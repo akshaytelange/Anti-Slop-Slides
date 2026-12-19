@@ -1,9 +1,10 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 14 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 16 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
   comparison_table, timeline, decision_ask, waterfall, line_chart,
-  matrix_2x2, rag_matrix, grouped_column, stacked_column
+  matrix_2x2, rag_matrix, grouped_column, stacked_column,
+  dumbbell, bullet
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
@@ -1194,6 +1195,182 @@ def render_stacked_column(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(6.28), CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
+def render_dumbbell(slide, theme, spec, page_num, default_source):
+    """Connected dot plot (dumbbell chart) for compact 2-period change comparisons across 6-12 rows."""
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    if spec.get("chart_heading"):
+        add_text(slide, theme, M_LEFT, Inches(1.56), Inches(8.6), Inches(0.28), spec["chart_heading"], size=SZ_HEADER, bold=True)
+
+    before_lbl = str(spec.get("before_label", "Before"))
+    after_lbl = str(spec.get("after_label", "After"))
+    unit = str(spec.get("unit", ""))
+    rows = spec["rows"]  # [{"label": ..., "before": ..., "after": ..., "delta_label": ...}]
+
+    # Compact inline legend at top right
+    leg_y = Inches(1.60)
+    leg_x = SLIDE_W - M_RIGHT - Inches(2.65)
+    b_dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, leg_x, leg_y + Inches(0.05), Inches(0.15), Inches(0.15))
+    b_dot.fill.solid()
+    b_dot.fill.fore_color.rgb = theme["muted"]
+    b_dot.line.fill.background()
+    disable_shadow(b_dot)
+    add_text(slide, theme, leg_x + Inches(0.21), leg_y, Inches(1.05), Inches(0.24), before_lbl, size=SZ_FOOTER, color=theme["muted"])
+    a_dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, leg_x + Inches(1.28), leg_y + Inches(0.05), Inches(0.15), Inches(0.15))
+    a_dot.fill.solid()
+    a_dot.fill.fore_color.rgb = theme["accent"]
+    a_dot.line.fill.background()
+    disable_shadow(a_dot)
+    add_text(slide, theme, leg_x + Inches(1.49), leg_y, Inches(1.10), Inches(0.24), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True)
+
+    all_vals = [float(r["before"]) for r in rows] + [float(r["after"]) for r in rows]
+    min_v = float(spec.get("min_value", 0.0))
+    max_v = float(spec.get("max_value", max(all_vals, default=1.0) * 1.12))
+    span = max(max_v - min_v, 1e-9)
+
+    longest_lbl = max((len(str(r["label"])) for r in rows), default=10)
+    label_w = Inches(min(3.15, max(1.85, longest_lbl * 0.095 + 0.25)))
+    delta_w = Inches(1.05)
+    plot_x = M_LEFT + label_w + Inches(0.55)
+    plot_w = SLIDE_W - M_RIGHT - plot_x - delta_w - Inches(0.55)
+    delta_x = SLIDE_W - M_RIGHT - delta_w
+
+    # Subtle header for delta column
+    add_text(slide, theme, delta_x, Inches(1.94), delta_w, Inches(0.24), spec.get("delta_heading", "Change"), size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.RIGHT)
+    add_rule(slide, M_LEFT, Inches(2.20), CONTENT_W, theme["ink"], height_pt=0.75)
+
+    n = max(len(rows), 1)
+    available_h = 3.80 if spec.get("note") else 4.25
+    step = Inches(min(0.68, available_h / n))
+    dot_d = Inches(0.20)
+    ty = Inches(2.38)
+    row_font = SZ_FOOTER if n >= 9 else SZ_BODY
+
+    for r in rows:
+        bv = float(r["before"])
+        av = float(r["after"])
+        hi_row = bool(r.get("highlight", False))
+        cy = ty + step / 2
+        bx = plot_x + plot_w * max(0.0, min(1.0, (bv - min_v) / span))
+        ax = plot_x + plot_w * max(0.0, min(1.0, (av - min_v) / span))
+
+        add_text(slide, theme, M_LEFT, ty, label_w, step - Inches(0.06), str(r["label"]), size=row_font, color=theme["ink"], bold=hi_row, valign=MSO_ANCHOR.MIDDLE)
+
+        # Connecting line between before & after dots
+        if abs(ax - bx) > Inches(0.02):
+            add_line(slide, min(bx, ax), cy, max(bx, ax), cy, theme["accent"] if hi_row else theme["rule"], width_pt=2.5 if hi_row else 2.0)
+
+        # Draw before (gray) then after (accent) dot on top
+        bd = slide.shapes.add_shape(MSO_SHAPE.OVAL, int(round(bx - dot_d / 2)), int(round(cy - dot_d / 2)), dot_d, dot_d)
+        bd.fill.solid()
+        bd.fill.fore_color.rgb = theme["muted"]
+        bd.line.fill.background()
+        disable_shadow(bd)
+
+        ad = slide.shapes.add_shape(MSO_SHAPE.OVAL, int(round(ax - dot_d / 2)), int(round(cy - dot_d / 2)), dot_d, dot_d)
+        ad.fill.solid()
+        ad.fill.fore_color.rgb = theme["accent"]
+        ad.line.fill.background()
+        disable_shadow(ad)
+
+        # Smart non-overlapping outside labels
+        b_txt = f"{int(round(bv))}{unit}" if abs(bv - round(bv)) < 1e-6 else f"{bv:.1f}{unit}"
+        a_txt = f"{int(round(av))}{unit}" if abs(av - round(av)) < 1e-6 else f"{av:.1f}{unit}"
+        val_w = Inches(0.56)
+        if av >= bv:
+            add_text(slide, theme, bx - dot_d / 2 - val_w - Inches(0.05), cy - Inches(0.14), val_w, Inches(0.28), b_txt, size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+            add_text(slide, theme, ax + dot_d / 2 + Inches(0.05), cy - Inches(0.14), val_w, Inches(0.28), a_txt, size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE)
+        else:
+            add_text(slide, theme, ax - dot_d / 2 - val_w - Inches(0.05), cy - Inches(0.14), val_w, Inches(0.28), a_txt, size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+            add_text(slide, theme, bx + dot_d / 2 + Inches(0.05), cy - Inches(0.14), val_w, Inches(0.28), b_txt, size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE)
+
+        diff = av - bv
+        default_d = f"{'+' if diff > 0 else ''}{int(round(diff)) if abs(diff - round(diff)) < 1e-6 else f'{diff:.1f}'}{unit}"
+        d_txt = str(r.get("delta_label", default_d))
+        add_text(slide, theme, delta_x, ty, delta_w, step - Inches(0.06), d_txt, size=row_font, color=theme["accent"] if hi_row else theme["ink"], bold=hi_row, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+
+        add_rule(slide, M_LEFT, ty + step - Inches(0.04), CONTENT_W, theme["track"], height_pt=0.5)
+        ty += step
+
+    if spec.get("note"):
+        note_y = min(ty + Inches(0.14), SLIDE_H - Inches(0.98))
+        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+
+
+def render_bullet(slide, theme, spec, page_num, default_source):
+    """Flat executive bullet chart: actual bar + vertical target line + muted performance bands."""
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    if spec.get("chart_heading"):
+        add_text(slide, theme, M_LEFT, Inches(1.56), Inches(9.0), Inches(0.28), spec["chart_heading"], size=SZ_HEADER, bold=True)
+
+    rows = spec["rows"]  # [{"label": ..., "actual": ..., "target": ..., "unit": ..., "highlight": bool}]
+    max_val = float(spec.get("max_value", max((max(float(r["actual"]), float(r["target"])) for r in rows), default=1.0) * 1.15))
+    safe_max = max(max_val, 1e-9)
+    unit = str(spec.get("unit", ""))
+
+    longest_lbl = max((len(str(r["label"])) for r in rows), default=10)
+    label_w = Inches(min(3.15, max(2.0, longest_lbl * 0.095 + 0.25)))
+    stats_w = Inches(1.85)
+    bar_x = M_LEFT + label_w + Inches(0.18)
+    bar_w = SLIDE_W - M_RIGHT - bar_x - stats_w - Inches(0.20)
+    stats_x = SLIDE_W - M_RIGHT - stats_w
+
+    # Compact legend row
+    add_text(slide, theme, bar_x, Inches(1.94), bar_w, Inches(0.24), spec.get("scale_note", "Bar = actual  |  Vertical line = target"), size=SZ_FOOTER, color=theme["muted"])
+    add_text(slide, theme, stats_x, Inches(1.94), stats_w, Inches(0.24), "Actual / Target", size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.RIGHT)
+    add_rule(slide, M_LEFT, Inches(2.20), CONTENT_W, theme["ink"], height_pt=0.75)
+
+    n = max(len(rows), 1)
+    available_h = 3.80 if spec.get("note") else 4.25
+    step = Inches(min(0.76, available_h / n))
+    band_h = Inches(0.36)
+    actual_h = Inches(0.18)
+    ty = Inches(2.38)
+    row_font = SZ_FOOTER if n >= 8 else SZ_BODY
+
+    # Optional muted range bands (e.g. [0.6, 0.85, 1.0] of max_val)
+    band_stops = spec.get("ranges")  # e.g., [60, 85, 100]
+    band_colors = [RGBColor(0xE2, 0xE8, 0xF0), RGBColor(0xEE, 0xF2, 0xF6), RGBColor(0xF8, 0xFA, 0xFC)]
+
+    for r in rows:
+        av = float(r["actual"])
+        tv = float(r["target"])
+        is_hi = bool(r.get("highlight", av < tv))
+        cy = ty + step / 2
+
+        add_text(slide, theme, M_LEFT, ty, label_w, step - Inches(0.06), str(r["label"]), size=row_font, color=theme["ink"], bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+
+        # Performance context track / stepped qualitative bands
+        if band_stops:
+            prev_x = bar_x
+            for bi, stop in enumerate(band_stops[:3]):
+                end_x = bar_x + bar_w * max(0.0, min(1.0, float(stop) / safe_max))
+                if end_x > prev_x:
+                    add_rect(slide, prev_x, cy - band_h / 2, end_x - prev_x, band_h, band_colors[bi])
+                prev_x = end_x
+        else:
+            add_rect(slide, bar_x, cy - band_h / 2, bar_w, band_h, theme["track"])
+
+        # Actual bar (accent when flagged below target / highlight, else charcoal)
+        if av > 0:
+            aw = max(Inches(0.04), bar_w * max(0.0, min(1.0, av / safe_max)))
+            add_rect(slide, bar_x, cy - actual_h / 2, aw, actual_h, theme["accent"] if is_hi else theme["bar_ctx"])
+
+        # Vertical target marker line
+        tx_m = bar_x + bar_w * max(0.0, min(1.0, tv / safe_max))
+        add_rect(slide, tx_m - Pt(1.0), cy - band_h / 2 - Inches(0.05), Pt(2.0), band_h + Inches(0.10), theme["ink"])
+
+        a_str = f"{int(round(av))}{unit}" if abs(av - round(av)) < 1e-6 else f"{av:.1f}{unit}"
+        t_str = f"{int(round(tv))}{unit}" if abs(tv - round(tv)) < 1e-6 else f"{tv:.1f}{unit}"
+        add_text(slide, theme, stats_x, ty, stats_w, step - Inches(0.06), f"{a_str} / {t_str}", size=row_font, color=theme["accent"] if is_hi else theme["ink"], bold=is_hi, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+
+        add_rule(slide, M_LEFT, ty + step - Inches(0.04), CONTENT_W, theme["track"], height_pt=0.5)
+        ty += step
+
+    if spec.get("note"):
+        note_y = min(ty + Inches(0.14), SLIDE_H - Inches(0.98))
+        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+
+
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
@@ -1209,6 +1386,8 @@ RENDERERS = {
     "rag_matrix": render_rag_matrix,
     "grouped_column": render_grouped_column,
     "stacked_column": render_stacked_column,
+    "dumbbell": render_dumbbell,
+    "bullet": render_bullet,
 }
 
 

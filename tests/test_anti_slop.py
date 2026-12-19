@@ -533,6 +533,60 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
             self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
 
+    def test_dumbbell_and_bullet_layouts_score_100(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = {
+                "theme": "neutral_slate",
+                "default_source": "Source: Quarterly Ops Snapshot, Q3 2026",
+                "slides": [
+                    {"type": "cover", "title": "Q3 Service & Target Review", "subtitle": "Ops Leadership  |  Q3 2026"},
+                    {
+                        "type": "dumbbell",
+                        "title": "Digital adoption rose 18 pp while branch visits fell 12 pp",
+                        "chart_heading": "Channel share (% of interactions)",
+                        "before_label": "Q3 2025",
+                        "after_label": "Q3 2026",
+                        "unit": "%",
+                        "min_value": 0,
+                        "max_value": 80,
+                        "delta_heading": "YoY change",
+                        "rows": [
+                            {"label": "Mobile app", "before": 34, "after": 52, "delta_label": "+18 pp", "highlight": True},
+                            {"label": "Web self-serve", "before": 28, "after": 33, "delta_label": "+5 pp"},
+                            {"label": "Phone support", "before": 44, "after": 36, "delta_label": "-8 pp"},
+                            {"label": "Branch visits", "before": 26, "after": 14, "delta_label": "-12 pp"},
+                        ],
+                    },
+                    {
+                        "type": "bullet",
+                        "title": "Support SLA and value perception lag targets entering Q4",
+                        "chart_heading": "Q3 performance against target",
+                        "unit": "%",
+                        "max_value": 100,
+                        "ranges": [60, 80, 100],
+                        "rows": [
+                            {"label": "Order accuracy", "actual": 96, "target": 95},
+                            {"label": "On-time delivery", "actual": 92, "target": 90},
+                            {"label": "Customer support SLA", "actual": 74, "target": 88, "highlight": True},
+                            {"label": "Value for money score", "actual": 66, "target": 78, "highlight": True},
+                        ],
+                    },
+                    {
+                        "type": "decision_ask",
+                        "title": "Assign owners to close SLA and value gaps before Q4 peak",
+                        "actions": [{"tag": "Action 1", "action": "Add tier-2 support coverage.", "owner": "Hannah Ortiz", "due": "Nov 15, 2026"}],
+                        "ask": "Approve staffing plan today.",
+                    },
+                ],
+            }
+            sp = Path(tmp) / "db.json"
+            out = Path(tmp) / "db.pptx"
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None)
+            rep = audit_deck.audit_pptx(out)
+            self.assertEqual(rep["score"], 100, rep["slides"])
+            self.assertEqual(rep["ship_status"], "READY")
+
 
 if __name__ == "__main__":
     unittest.main()

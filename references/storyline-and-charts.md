@@ -91,3 +91,5 @@ Use these exact `type` keys inside a JSON deck spec:
 12. `rag_matrix` — Flat status matrix with meaningful words (`Ready`, `Follow-up`, `Blocked`) inside muted tinted cells
 13. `grouped_column` — Before-vs-After grouped vertical column chart with direct labels and magnitude-shaded `% change` row
 14. `stacked_column` — Two-series stacked column chart with totals above bars and optional right-side CAGR summary
+15. `dumbbell` — Connected dot plot (`Before` gray dot → `After` accent dot) with outside labels and right-aligned delta column
+16. `bullet` — Compact actual-vs-target executive scorecard with muted performance bands and target marker line
