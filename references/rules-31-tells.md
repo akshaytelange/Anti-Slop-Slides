@@ -2,6 +2,8 @@
 
 Source: Analyst Academy — *Remove the AI slop from your decks* (Paul Moss, Nov 2026), comparing ~100 AI slides across 17 tools against 100 real consulting, bank, and research slides.
 
+> This catalog is an independent summary written for this project. It is not affiliated with or endorsed by Analyst Academy. The percentages are quoted from their published analysis; read the original for full context.
+
 ---
 
 ## Strong Signal (Top 5 Diagnostic Tells — 80% AI vs 21% Real)
@@ -69,9 +71,9 @@ Source: Analyst Academy — *Remove the AI slop from your decks* (Paul Moss, Nov
 
 ---
 
-## Swapping to Firm Branding Later (e.g., Accenture)
+## Swapping to Your Firm's Branding Later
 
-When switching from Neutral Corporate Slate (`#0F4C81`) to Accenture reference decks:
-- Accenture purple (`#A100FF`) is fine **when used flat and sparingly**—on white background with black/dark gray text and `#A100FF` only on the key data point.
+When switching from Neutral Corporate Slate (`#0F4C81`) to your firm's reference decks:
+- A strong brand color (for example a vivid violet) is fine **when used flat and sparingly**: white background, black or dark gray text, and the brand color only on the key data point.
 - Keep **zero** glow gradients, **zero** drop shadows, and **zero** frosted glass cards.
 - Update only the `PALETTE` dict inside `scripts/build_starter_deck.py` once you have sample decks to match.

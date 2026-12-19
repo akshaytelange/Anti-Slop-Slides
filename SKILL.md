@@ -9,7 +9,7 @@ Create clear, human-made, consulting-grade presentations that avoid repetitive A
 
 ## Core Principles
 
-- **The brief wins:** Official firm brand standards (e.g., Accenture guidelines, pinned fonts, approved purple) always override generic anti-slop warnings.
+- **The brief wins:** Official firm brand standards (your firm's guidelines, pinned fonts, approved colors) always override generic anti-slop warnings.
 - **Refinement preserves; redesign replaces:** During a cleanup or polish pass, never alter verified numbers, sources, or factual meaning.
 - **Surface modes:** Lock the deck's mode in `DECK.md` before building:
   - `Decide` — Recommendation-first, clean visuals, ends on decision/ask with owners + deadlines.
@@ -38,7 +38,7 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 - **Muted Gray (context / captions / rules):** `#64748B` (slate gray), light rule `#CBD5E1`, subtle track `#E2E8F0`
 - **Single Accent (highlights only):** `#0F4C81` (corporate slate blue) — use *only* on the one bar, number, or element that proves the slide title. If you cannot explain why something uses the accent, make it gray.
 
-**Brand-swap rule:** To switch to a firm palette later (for example, Accenture `#A100FF`), replace only `ACCENT` in `scripts/build_starter_deck.py`. Keep the flat, restrained discipline: no glow gradients, no frosted glass, and no accent color splashed on every heading or icon.
+**Brand-swap rule:** To switch to a firm palette later (for example, your firm's brand color), replace only `ACCENT` in `scripts/build_starter_deck.py`. Keep the flat, restrained discipline: no glow gradients, no frosted glass, and no accent color splashed on every heading or icon.
 
 **Typography:** One typeface (`Calibri` or `Arial`, or brand font), Regular and Bold only. Four boardroom-readable sizes across the deck:
 - Title: 24 pt Bold
@@ -87,7 +87,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 
 ## Included Pack Resources
 
-- `themes.json` — Swappable flat palettes (`neutral_slate` default, `accenture_flat`, `executive_charcoal`, `forest_ops`).
+- `themes.json` — Swappable flat palettes (`neutral_slate` default, `violet_flat`, `executive_charcoal`, `forest_ops`).
 - `templates/DECK.md` — Per-project design & storyline lock (keeps Slide 18 consistent with Slide 2).
 - `references/gates.md` — Tiered `FLOOR / REFLEX / FINISH` quality gates (`FLOOR` blocks shipping).
 - `references/rules-31-tells.md` — Full catalog of all 31 tells, signal ratings, fixes, and brand-swap notes.
@@ -95,7 +95,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `references/checklist.md` — Before-you-present QA checklist ordered by signal strength.
 - `references/copilot-prompt.md` — Copy-paste prompt for Microsoft 365 Copilot, ChatGPT, and Claude.
 - `scripts/csv_to_spec.py` — One-step CSV → JSON deck spec profiler (auto-computes ranks, totals, top-2 share, picks layouts, marks `[DATA NEEDED]` for missing owners).
-- `scripts/extract_theme.py` — Extracts real font, ink, and primary accent color from any reference `.pptx` (e.g., Accenture sample deck) straight into `themes.json`.
+- `scripts/extract_theme.py` — Extracts real font, ink, and primary accent color from any reference `.pptx` (e.g., your firm's sample deck) straight into `themes.json`.
 - `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**11 flat consulting layouts**: `cover`, `exec_summary`, `chart_table` with optional `native_chart: true`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, **`waterfall`**, **`line_chart`**, and **`matrix_2x2`**) + `--theme` switcher.
 - `scripts/render_slides.py` — Multi-backend slide-to-PNG renderer (PowerPoint COM → LibreOffice → Pillow wireframe QA fallback) for closed-loop visual inspection.
 - `scripts/audit_deck.py` — Automated `.pptx` auditor returning a **0–100 Anti-Slop Score**, top 3 priority fixes, storyline printout, **title-vs-data math cross-check**, and chart/density/color/shadow checks.

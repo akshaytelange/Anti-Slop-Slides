@@ -57,11 +57,16 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 ### 5. Automated Auditor (`0–100` Score + Math Cross-Check)
 - **`scripts/audit_deck.py`** scans any `.pptx` and prints:
   - **`0–100` Anti-Slop Score** (`Consulting-Grade` / `Needs Polish` / `AI Slop Risk`)
-  - **`Ship Status: READY | BLOCKED (FLOOR)`** (exits non-zero when any `FLOOR` issue exists)
+  - **`Ship Status: READY | REVIEW (N REFLEX) | BLOCKED (FLOOR)`**
+    - `BLOCKED`: a production slip (placeholder, overlap, off-slide shape). Exits non-zero.
+    - `REVIEW`: strong or some-signal AI tells remain (eyebrow, colon title, edge strip, banner, buzzwords). Add `--strict` to exit non-zero here too.
+    - `READY`: only minor polish items, or none.
+  - Use `--no-cover` when slide 1 is a content slide (a one-slide deck is always audited as content).
   - **Storyline printout** (all slide titles in order)
   - **Top 3 priority fixes**
   - **Title-vs-data math verifier** (flags numbers in slide titles not supported by body text, tables, or native chart series/sums)
-  - Native chart hygiene, bullet walls, slide density, saturated accent-color sprawl, font/size sprawl, drop shadows, and banned AI wording.
+  - Native chart hygiene, bullet walls, slide density, dashboard stat-tile rows, saturated accent-color sprawl, font/size sprawl, drop shadows (explicit or theme-inherited), and banned AI wording.
+  - Edge strips and bottom banners are caught even when the shape uses the default theme fill (no explicit color).
 
 ### 6. Closed-Loop Visual QA, Sanitizer & Automation
 - **`scripts/render_slides.py`** — Multi-backend slide-to-PNG renderer (auto-detects in order):
@@ -71,7 +76,7 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 - **`scripts/fix_deck.py`** — Non-destructively strips both direct XML shadows (`outerShdw`/`innerShdw`) and hidden theme-inherited shadows (`<a:effectRef idx="0">`), normalizes fonts (`--font Calibri`), and removes full-height edge strips (`--remove-edge-strips`).
 - **`scripts/csv_to_spec.py`** — Profiles any raw CSV (ranks, totals, top-2 share) into a ready-to-build JSON spec with `[DATA NEEDED]` placeholders for missing owners/deadlines.
 - **`scripts/extract_theme.py`** — Extracts dominant font, dark ink, and primary accent color from any real corporate `.pptx` reference deck directly into `themes.json`.
-- **`themes.json`** — Includes 4 flat starter palettes: `neutral_slate` (default), `accenture_flat`, `executive_charcoal`, and `forest_ops`.
+- **`themes.json`** — Includes 4 flat starter palettes: `neutral_slate` (default), `violet_flat`, `executive_charcoal`, and `forest_ops`.
 
 ---
 
@@ -115,7 +120,7 @@ python scripts/build_deck.py examples/q2_showcase_v2_spec.json --out my_deck.ppt
 ```
 Switch palettes anytime with `--theme`:
 - `neutral_slate` (default, `#0F4C81`, Calibri)
-- `accenture_flat` (flat `#A100FF`, Arial)
+- `violet_flat` (flat `#6D28D9`, Arial)
 - `executive_charcoal` (`#1E40AF`, Calibri)
 - `forest_ops` (`#14532D`, Calibri)
 
@@ -154,7 +159,9 @@ python scripts/build_deck.py spec.json --out branded.pptx --theme company_offici
 ```text
 Anti-Slop-Slides/
 ├── SKILL.md                          # Main skill instructions & command modes
-├── SETUP.md                          # Portable laptop migration guide
+├── SETUP.md                          # Portable setup guide
+├── CONTRIBUTING.md                   # How to report a break or send a fix
+├── LICENSE                           # MIT
 ├── themes.json                       # Swappable flat palettes
 ├── templates/
 │   └── DECK.md                       # Per-project design & storyline lock
@@ -176,3 +183,15 @@ Anti-Slop-Slides/
 ├── examples/                         # Synthetic CSV & JSON specs
 └── examples_pptx/                    # Verified synthetic demo decks
 ```
+
+---
+
+## Found a Slide It Gets Wrong?
+
+Break it and tell me. Open an issue with the **It broke** template: attach the `.pptx` (or a screenshot), the command you ran, and what the auditor said versus what you expected. Missed slop and false alarms are both useful. Fixes are welcome as pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits & License
+
+- The 31-tell catalog summarizes Analyst Academy's *Remove the AI slop from your decks* analysis. This project is independent and not affiliated with or endorsed by Analyst Academy.
+- All example data is synthetic.
+- Code and docs are released under the [MIT License](LICENSE).

@@ -12,7 +12,7 @@ Copy this file into any deck folder to lock decisions once so Slide 18 always ma
 - **Decision / Ask:** `<What do you need this room to approve or do, and by when?>`
 
 ## 2. Visual System (Locked)
-- **Theme key (`themes.json`):** `neutral_slate` *(swap to `accenture_official` via `extract_theme.py` once available)*
+- **Theme key (`themes.json`):** `neutral_slate` *(swap to your firm's theme via `extract_theme.py` once available)*
 - **Palette:** `#FFFFFF` bg | `#1E293B` ink | `#64748B` muted | `#0F4C81` single accent
 - **Font:** `Calibri` (Regular + Bold only)
 - **Sizes:** `22pt` title | `13pt` section/exhibit header | `11pt` body/table | `8.5pt` footer

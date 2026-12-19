@@ -1,10 +1,10 @@
 """Extract palette & font from a real reference .pptx into themes.json.
 
-Use this once you have an official corporate deck (e.g., Accenture sample deck)
+Use this once you have an official corporate deck (e.g., your firm's sample deck)
 so build_deck.py matches its exact font, dark ink, and primary accent color.
 
 Usage:
-    python extract_theme.py reference.pptx --name accenture_official
+    python extract_theme.py reference.pptx --name my_firm_official
 """
 
 from __future__ import annotations

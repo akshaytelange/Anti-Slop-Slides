@@ -45,10 +45,19 @@ def strip_shadows_from_element(el) -> int:
 
 
 def is_edge_strip(shape, slide_w_in: float, slide_h_in: float) -> bool:
+    # Count theme-styled fills too: inserted autoshapes have no explicit fill
+    # but still paint the theme accent via p:style/a:fillRef.
     try:
-        filled = shape.fill.type is not None and int(shape.fill.type) == 1
+        ftype = shape.fill.type
     except Exception:
         return False
+    if ftype is not None:
+        filled = int(ftype) in (1, 2, 3, 4, 6)
+    else:
+        spPr = shape._element.find(qn("p:spPr"))
+        no_fill = spPr is not None and spPr.find(qn("a:noFill")) is not None
+        fill_ref = shape._element.find(qn("p:style") + "/" + qn("a:fillRef"))
+        filled = (not no_fill) and fill_ref is not None and fill_ref.get("idx", "0") != "0"
     if not filled:
         return False
     left = (shape.left or 0) / 914400.0

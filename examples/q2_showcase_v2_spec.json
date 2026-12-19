@@ -11,7 +11,7 @@
       "type": "chart_table",
       "native_chart": true,
       "title": "North offers the most recoverable late orders, despite South's higher rate",
-      "chart_heading": "Estimated late orders above 5% target (editable chart)",
+      "chart_heading": "Estimated late orders above 5% target",
       "highlight": "North",
       "max_value": 360,
       "bars": [
@@ -38,12 +38,12 @@
         ["West", "5,000", "250", "5%", "0"],
         ["Coast", "3,000", "120", "4%", "0"]
       ],
-      "note": "Double-click the left bar chart in PowerPoint to edit embedded Excel values directly."
+      "note": "North holds 360 of the 860 excess late orders (42%) because its 12,000 orders outweigh a moderate 8% late rate."
     },
     {
       "type": "waterfall",
       "title": "Bringing four sites to 5% cuts late orders from 2,530 down to 1,670",
-      "chart_heading": "Late-order bridge from Q2 actuals to 5% target (editable chart)",
+      "chart_heading": "Late-order bridge from Q2 actuals to 5% target",
       "steps": [
         {"label": "Q2 Late", "value": 2530, "kind": "start"},
         {"label": "North", "value": -360, "kind": "delta"},
