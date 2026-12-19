@@ -40,21 +40,33 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 - **`templates/DECK.md`** — Locks audience, **surface mode** (`Decide`, `Deep-Dive`, `Read`), palette, font, sources, and the ghost-deck storyline (full-sentence action titles in order) once so Slide 18 matches Slide 2.
 - **`"The brief wins"`** — Official firm brand guidelines (e.g., approved corporate colors/fonts) always override generic anti-slop warnings.
 
-### 4. JSON-to-PPTX Builder (11 Flat Layouts + Native Editable Charts)
-- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **embedded Excel data** (double-click any native chart in PowerPoint to edit numbers):
+### 4. JSON-to-PPTX Builder (20 Flat Layouts + Firm Templates)
+- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 20 consulting layouts:
   1. `cover` — Minimal cover (title + short metadata line)
   2. `exec_summary` — Numbered sentence-takeaway overview
-  3. `chart_table` — Sorted horizontal bar chart (`native_chart: true` for editable PowerPoint chart) + matching-order right-aligned table
+  3. `chart_table` — Sorted horizontal bar chart (`native_chart: true` for editable PowerPoint chart, or omit table for a clean single-bar exhibit) + matching-order padded table
   4. `dual_ranked` — Two independently sorted horizontal bar charts + optional target reference line
   5. `hero_metric` — Single dominant metric + asymmetric context column
-  6. `comparison_table` — Full-width hairline-ruled table
+  6. `comparison_table` — Full-width padded hairline-ruled table
   7. `timeline` — Flat milestone sequence with dates and owners
-  8. `decision_ask` — Closing slide with concrete actions, owners, deadlines, and the ask
-  9. `waterfall` — Native editable waterfall/bridge chart (hidden base series, clean non-zero labels)
-  10. `line_chart` — Native editable multi-series line chart (`direct_labels: true` hides gridlines & auto-notes truncated Y-axis)
-  11. `matrix_2x2` — Flat 2×2 prioritization matrix with auto-side label placement to prevent overlaps
+  8. `decision_ask` — Closing slide with concrete actions, owners, right-aligned **Due date** column, and the ask
+  9. `waterfall` — Native editable waterfall/bridge chart (plus signed negative-crossing fallback with `0` baseline & dashed step connectors)
+  10. `line_chart` — Native editable multi-series line chart (`direct_labels: true` + optional `forecast_from` shaded dashed projection zone)
+  11. `matrix_2x2` — Flat 2×2 prioritization matrix with smart non-overlapping labels
+  12. `rag_matrix` — Flat status matrix with meaningful status words (`Ready`, `Follow-up`, `Blocked`) inside muted tinted cells
+  13. `grouped_column` — Before-vs-After grouped vertical columns with direct labels and magnitude-shaded `% change` row
+  14. `stacked_column` — Two-series stacked column chart with totals above bars and optional right-side CAGR callout
+  15. `dumbbell` — Connected dot plot (`Before` gray → `After` accent) with outside labels and delta column
+  16. `bullet` — Compact actual-vs-target scorecard with muted performance bands and auto-expanding scale
+  17. `diverging_bar` — Centered Likert/sentiment stacked bar chart with outer totals and dashed focal-row highlight
+  18. `harvey_matrix` — Flat vendor/option comparison matrix using vector Harvey balls (`0/25/50/75/100`)
+  19. `swimlane` — Flat horizontal operating-model / process-flow swimlanes (for complex cross-lane flows, prefer [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design))
+  20. `driver_tree` — Flat horizontal value-driver / issue decomposition tree (`Root → L1 → L2`) with orthogonal connectors
 
-### 5. Automated Auditor (`0–100` Score + Math Cross-Check)
+### 5. Automated Auditor + Partner Storyline Critic
+- **`scripts/critic_storyline.py`** — Partner-level ghost-deck reviewer for JSON specs or `.pptx` files:
+  - Scores argument strength `0–100` (`Partner-Ready` / `Tighten Storyline` / `Rewrite Argument First`).
+  - Flags hedged verbs, unquantified titles, generic labels, compound two-claim titles, numeric-range-safe dash checks, layout pacing, missing pyramid openings, orphan Exec Summary figures, mixed currencies without FX notes, and missing closing owners/deadlines.
 - **`scripts/audit_deck.py`** scans any `.pptx` and prints:
   - **`0–100` Anti-Slop Score** (`Consulting-Grade` / `Needs Polish` / `AI Slop Risk`)
   - **`Ship Status: READY | REVIEW (N REFLEX) | BLOCKED (FLOOR)`**
@@ -68,14 +80,12 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
   - Native chart hygiene, bullet walls, slide density, dashboard stat-tile rows, saturated accent-color sprawl, font/size sprawl, drop shadows (explicit or theme-inherited), and banned AI wording.
   - Edge strips and bottom banners are caught even when the shape uses the default theme fill (no explicit color).
 
-### 6. Closed-Loop Visual QA, Sanitizer & Automation
-- **`scripts/render_slides.py`** — Multi-backend slide-to-PNG renderer (auto-detects in order):
-  1. **Microsoft PowerPoint COM** (exact native render on Windows with Office)
-  2. **LibreOffice (`soffice`) + PyMuPDF (`pymupdf`)** (cross-platform exact render)
-  3. **Pillow wireframe fallback** (layout/bounding-box QA when neither Office nor LibreOffice is installed)
-- **`scripts/fix_deck.py`** — Non-destructively strips both direct XML shadows (`outerShdw`/`innerShdw`) and hidden theme-inherited shadows (`<a:effectRef idx="0">`), normalizes fonts (`--font Calibri`), and removes full-height edge strips (`--remove-edge-strips`).
-- **`scripts/csv_to_spec.py`** — Profiles any raw CSV (ranks, totals, top-2 share) into a ready-to-build JSON spec with `[DATA NEEDED]` placeholders for missing owners/deadlines.
+### 6. Closed-Loop Visual QA, Sanitizer, CI & Automation
+- **`scripts/render_slides.py`** — Multi-backend slide-to-PNG renderer (auto-detects PowerPoint COM → LibreOffice + PyMuPDF → Pillow wireframe fallback), plus **`--sheet`** to tile all slides into one labeled `contact_sheet.png` for 5-second visual review.
+- **`scripts/fix_deck.py`** — Non-destructively strips direct XML and theme-inherited shadows (`--strip-shadows`), normalizes fonts (`--font Calibri`), and removes full-height edge strips (`--remove-edge-strips`).
+- **`scripts/csv_to_spec.py`** — Profiles raw CSVs (`$`, `€`, `£`, `₹`, `%`, ranks, totals, `"Other (N rows)"` reconciliation, `high-is-good` direction detection, and automatic **`dual_ranked`** rank-flip slides) into ready-to-build JSON specs.
 - **`scripts/extract_theme.py`** — Extracts dominant font, dark ink, and primary accent color from any real corporate `.pptx` reference deck directly into `themes.json`.
+- **`tests/test_anti_slop.py` + `.github/workflows/ci.yml`** — Automated regression suite running on every push and PR to `main` via GitHub Actions.
 - **`themes.json`** — Includes 4 flat starter palettes: `neutral_slate` (default), `violet_flat`, `executive_charcoal`, and `forest_ops`.
 
 ---

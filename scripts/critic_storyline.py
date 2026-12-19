@@ -62,7 +62,7 @@ def _load_slides(path: Path) -> list[dict[str, Any]]:
                 "has_due": bool(
                     any((a.get("due") and "[DATA NEEDED]" not in str(a.get("due"))) for a in s.get("actions", []))
                 ),
-                "raw_text": json.dumps(s),
+                "raw_text": json.dumps(s, ensure_ascii=False),
             })
         return out
 
@@ -124,6 +124,34 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             "severity": "LOW",
             "check": "Pyramid opening",
             "message": f"Deck has {n} slides and opens with '{slides[1]['type']}' instead of an executive summary / answer-first slide.",
+        })
+
+    # Cross-slide consistency: Exec Summary figures must be backed up on later slides
+    if n >= 4 and slides[1]["type"] == "exec_summary":
+        later_text = " ".join(s["raw_text"] for s in slides[2:])
+        exec_nums = sorted({
+            m.group(0)
+            for m in re.finditer(r"(?:[\$€£₹]\d+(?:,\d{3})*(?:\.\d+)?[MBK]?|\d+(?:\.\d+)?%)", slides[1]["title"])
+        })
+        for tok in exec_nums:
+            num_core = re.sub(r"[^\d.]", "", tok)
+            if num_core and num_core not in later_text:
+                issues.append({
+                    "slide": 2,
+                    "severity": "MEDIUM",
+                    "check": "Orphan exec summary figure",
+                    "message": f'Exec summary title cites "{tok}", which is not backed up on any later slide.',
+                })
+
+    # Cross-slide currency consistency (ignore if deck explicitly discloses FX conversion)
+    full_deck_text = " ".join(s["raw_text"] for s in slides)
+    currencies_found = sorted({sym for sym in ("$", "€", "£", "₹") if sym in full_deck_text})
+    if len(currencies_found) >= 2 and not re.search(r"\b(fx|exchange\s+rate|converted|usd\s+equiv|eur\s+equiv)\b", full_deck_text, re.IGNORECASE):
+        issues.append({
+            "slide": 1,
+            "severity": "LOW",
+            "check": "Mixed currencies across deck",
+            "message": f"Deck mixes currency symbols ({', '.join(currencies_found)}) without an FX conversion note.",
         })
 
     for s in slides:

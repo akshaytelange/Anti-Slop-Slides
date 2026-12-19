@@ -861,6 +861,25 @@ class TestAntiSlopSlides(unittest.TestCase):
             r_tells = {f["tell"] for f in r_aud["slides"][0]["findings"]}
             self.assertNotIn("#12 Em/en-dash pivot in title", r_tells)
 
+    def test_cross_slide_orphan_figure_and_mixed_currency_checks(self) -> None:
+        import critic_storyline
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = Path(tmp) / "cross.json"
+            spec = {
+                "slides": [
+                    {"type": "cover", "title": "Cross-Slide Test"},
+                    {"type": "exec_summary", "title": "Churn erased €9.9M of EBITDA in FY26"},
+                    {"type": "waterfall", "title": "Bridge shows $3.1M net change"},
+                    {"type": "decision_ask", "title": "Approve plan today", "actions": [{"action": "Act", "owner": "Dana", "due": "Jan 10, 2027"}]},
+                ]
+            }
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            rep = critic_storyline.critique_storyline(sp)
+            checks = {i["check"] for i in rep["issues"]}
+            self.assertIn("Orphan exec summary figure", checks)
+            self.assertIn("Mixed currencies across deck", checks)
+
 
 if __name__ == "__main__":
     unittest.main()
