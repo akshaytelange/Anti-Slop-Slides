@@ -3,12 +3,13 @@
 Usage:
     python build_starter_deck.py --out neutral_slate_starter.pptx
 
-To swap to firm branding later (e.g., Accenture), update ONLY the PALETTE dict below.
+To switch to your firm's branding later, update ONLY the PALETTE dict below.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 from pathlib import Path
 
 from pptx import Presentation
@@ -20,7 +21,7 @@ from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Inches, Pt
 
 # ---------------------------------------------------------------------------
-# Palette & Typography (Swap ACCENT later for Accenture #A100FF etc.)
+# Palette & Typography (Swap ACCENT later for your firm's brand color)
 # ---------------------------------------------------------------------------
 PALETTE = {
     "bg": RGBColor(0xFF, 0xFF, 0xFF),         # Pure white canvas
@@ -43,6 +44,18 @@ SLIDE_H = Inches(7.5)
 M_LEFT = Inches(0.65)
 M_RIGHT = Inches(0.65)
 CONTENT_W = SLIDE_W - M_LEFT - M_RIGHT
+
+
+def set_core_properties(prs, title: str = "", author: str = "") -> None:
+    """Replace python-pptx template defaults (e.g. last modified by 'Steve Canny', 2013 dates)."""
+    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)
+    cp = prs.core_properties
+    cp.author = author or "Anti-Slop Slides"
+    cp.last_modified_by = author or "Anti-Slop Slides"
+    cp.title = title
+    cp.created = now
+    cp.modified = now
+    cp.revision = 1
 
 
 def disable_shadow(shape) -> None:
@@ -544,6 +557,7 @@ def build_deck(out_path: Path) -> None:
     )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    set_core_properties(prs, title="Anti-Slop Starter Deck", author="")
     prs.save(str(out_path))
     print(f"Saved: {out_path}")
 

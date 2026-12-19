@@ -10,8 +10,8 @@
     "bar_ctx": "#334155",
     "accent": "#0F4C81"
   },
-  "accenture_flat": {
-    "label": "Flat Purple Consulting (Swap when you have official Accenture templates)",
+  "violet_flat": {
+    "label": "Flat Violet Consulting (swap for your firm's official palette)",
     "font": "Arial",
     "bg": "#FFFFFF",
     "ink": "#111111",
@@ -19,7 +19,7 @@
     "rule": "#D9D9D9",
     "track": "#F0F0F0",
     "bar_ctx": "#3A3A3A",
-    "accent": "#A100FF"
+    "accent": "#6D28D9"
   },
   "executive_charcoal": {
     "label": "Executive Charcoal & Steel",

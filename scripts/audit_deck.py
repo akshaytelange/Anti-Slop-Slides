@@ -12,6 +12,8 @@ Scores decks 0-100 against Analyst Academy's 31 AI slide tells:
 Usage:
     python audit_deck.py path/to/deck.pptx
     python audit_deck.py path/to/deck.pptx --json
+    python audit_deck.py path/to/deck.pptx --no-cover   # slide 1 is a content slide
+    python audit_deck.py path/to/deck.pptx --strict     # also exit non-zero on REFLEX findings
 """
 
 from __future__ import annotations
@@ -117,9 +119,66 @@ def emu_to_in(val: int | None) -> float:
     return (val or 0) / 914400.0
 
 
+A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+P_NS = "http://schemas.openxmlformats.org/presentationml/2006/main"
+_THEME_EFFECT_CACHE: dict[int, list[bool]] = {}
+
+
+def _style_ref_idx(shape, tag: str) -> int:
+    """Return idx of p:style/a:<tag> (fillRef, effectRef, lnRef), or 0 when absent."""
+    el = shape._element.find(f"{{{P_NS}}}style/{{{A_NS}}}{tag}")
+    if el is None:
+        return 0
+    try:
+        return int(el.get("idx", "0"))
+    except ValueError:
+        return 0
+
+
+def _sppr(shape):
+    return shape._element.find(f"{{{P_NS}}}spPr")
+
+
+def _theme_effect_has_shadow(shape) -> list[bool]:
+    """For each theme effectStyle (1-based idx), whether it carries a shadow."""
+    try:
+        master = shape.part.slide.slide_layout.slide_master
+    except Exception:
+        return []
+    key = id(master.part)
+    if key in _THEME_EFFECT_CACHE:
+        return _THEME_EFFECT_CACHE[key]
+    flags: list[bool] = []
+    try:
+        from lxml import etree
+        from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+
+        theme_part = master.part.part_related_by(RT.THEME)
+        root = etree.fromstring(theme_part.blob)
+        for es in root.iter(f"{{{A_NS}}}effectStyle"):
+            xml = etree.tostring(es).decode()
+            flags.append(("outerShdw" in xml) or ("innerShdw" in xml))
+    except Exception:
+        flags = []
+    _THEME_EFFECT_CACHE[key] = flags
+    return flags
+
+
 def shape_has_shadow(shape) -> bool:
+    """Explicit shadow XML, or a theme effect style (p:style/a:effectRef) that resolves to a shadow."""
     xml = shape._element.xml
-    return ("outerShdw" in xml) or ("innerShdw" in xml)
+    if ("outerShdw" in xml) or ("innerShdw" in xml):
+        return True
+    sppr = _sppr(shape)
+    if sppr is not None and sppr.find(f"{{{A_NS}}}effectLst") is not None:
+        return False  # explicit (empty) effect list overrides the theme
+    idx = _style_ref_idx(shape, "effectRef")
+    if idx <= 0:
+        return False
+    flags = _theme_effect_has_shadow(shape)
+    if 1 <= idx <= len(flags):
+        return flags[idx - 1]
+    return False
 
 
 def shape_text(shape) -> str:
@@ -143,10 +202,29 @@ def boxes_overlap(a: tuple[float, float, float, float], b: tuple[float, float, f
 
 
 def is_filled(shape) -> bool:
+    """Explicit solid fill only (used for reading an exact RGB)."""
     try:
         return shape.fill.type is not None and int(shape.fill.type) == 1  # SOLID
     except Exception:
         return False
+
+
+def has_visible_fill(shape) -> bool:
+    """True when the shape paints a background: explicit solid/gradient/pattern/picture fill,
+    or no explicit fill but a theme style fillRef (default for inserted autoshapes)."""
+    try:
+        ftype = shape.fill.type
+    except Exception:
+        return False
+    if ftype is not None:
+        try:
+            return int(ftype) in (1, 2, 3, 4, 6)  # SOLID, PATTERNED, GRADIENT, TEXTURED, PICTURE
+        except Exception:
+            return False
+    sppr = _sppr(shape)
+    if sppr is not None and sppr.find(f"{{{A_NS}}}noFill") is not None:
+        return False
+    return _style_ref_idx(shape, "fillRef") > 0
 
 
 def get_saturated_rgb(shape) -> str | None:
@@ -248,6 +326,39 @@ def number_is_supported(target: float, evidence: set[float]) -> bool:
     return False
 
 
+NUM_IN_TILE_RE = re.compile(r"\d")
+
+
+def find_stat_tile_rows(slide) -> list[int]:
+    """Rows of 3+ same-size filled boxes at the same height, each holding a number (tell #28)."""
+    tiles = []
+    for sh in slide.shapes:
+        if getattr(sh, "has_chart", False):
+            continue
+        if not sh.has_text_frame or not has_visible_fill(sh):
+            continue
+        txt = shape_text(sh)
+        if not txt or not NUM_IN_TILE_RE.search(txt):
+            continue
+        tiles.append((emu_to_in(sh.top), emu_to_in(sh.width), emu_to_in(sh.height)))
+    rows: list[int] = []
+    used: set[int] = set()
+    for i, (t0, w0, h0) in enumerate(tiles):
+        if i in used or w0 <= 0 or h0 <= 0:
+            continue
+        group = [i]
+        for j in range(i + 1, len(tiles)):
+            t1, w1, h1 = tiles[j]
+            if j in used:
+                continue
+            if abs(t1 - t0) <= 0.12 and abs(w1 - w0) <= w0 * 0.10 and abs(h1 - h0) <= h0 * 0.10:
+                group.append(j)
+        if len(group) >= 3:
+            used.update(group)
+            rows.append(len(group))
+    return rows
+
+
 FLOOR_TELLS = {
     "#29 Out-of-bounds shape",
     "#29 Overlapping text boxes",
@@ -277,7 +388,7 @@ def compute_score(counts: dict[str, int]) -> tuple[int, str]:
     return score, tier
 
 
-def audit_pptx(path: Path) -> dict[str, Any]:
+def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
     prs = Presentation(str(path))
     slide_w = emu_to_in(prs.slide_width)
     slide_h = emu_to_in(prs.slide_height)
@@ -292,7 +403,8 @@ def audit_pptx(path: Path) -> dict[str, Any]:
 
     for idx, slide in enumerate(prs.slides, start=1):
         findings: list[dict[str, str]] = []
-        is_cover = idx == 1
+        # A one-slide deck is a content slide, not a cover.
+        is_cover = first_slide_is_cover and idx == 1 and total_slides > 1
         is_closing = idx == total_slides
 
         text_boxes: list[tuple[tuple[float, float, float, float], str]] = []
@@ -397,7 +509,7 @@ def audit_pptx(path: Path) -> dict[str, Any]:
                 accent_colors[sat] += 1
 
             # Full-height colored edge strip (#31)
-            if is_filled(sh) and h >= slide_h * 0.70 and w <= 0.45:
+            if has_visible_fill(sh) and h >= slide_h * 0.70 and w <= 0.45:
                 if left <= 0.25 or right >= slide_w - 0.25:
                     findings.append({
                         "severity": "STRONG",
@@ -465,7 +577,7 @@ def audit_pptx(path: Path) -> dict[str, Any]:
                         "tell": "#30 Takeaway box / label",
                         "detail": f'Found takeaway label: "{txt[:90]}"',
                     })
-                elif not is_cover and is_filled(sh) and top >= slide_h * 0.78 and w >= slide_w * 0.55 and len(txt) >= 15:
+                elif not is_cover and has_visible_fill(sh) and top >= slide_h * 0.78 and w >= slide_w * 0.55 and len(txt) >= 15:
                     findings.append({
                         "severity": "STRONG",
                         "tell": "#30 Bottom filled banner",
@@ -483,8 +595,17 @@ def audit_pptx(path: Path) -> dict[str, Any]:
             findings.append({
                 "severity": "WEAK",
                 "tell": "#24 Drop shadows",
-                "detail": f"{shadow_count} shape(s) contain outer/inner shadow XML. Run fix_deck.py --strip-shadows.",
+                "detail": f"{shadow_count} shape(s) have a drop/inner shadow (explicit or inherited from the theme). Run fix_deck.py --strip-shadows.",
             })
+
+        # Dashboard stat tiles (#28)
+        if not is_cover:
+            for n_tiles in find_stat_tile_rows(slide):
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#28 Dashboard stat tiles",
+                    "detail": f"Row of {n_tiles} equal filled boxes holding numbers. Show the one proving number large or in a chart; move the rest to a table.",
+                })
 
         # Overlapping text boxes (#29)
         for i in range(len(text_boxes)):
@@ -610,7 +731,12 @@ def audit_pptx(path: Path) -> dict[str, Any]:
         tell_counter[f["tell"]] += 1
 
     score, tier = compute_score(counts)
-    ship_status = "BLOCKED (FLOOR)" if gate_counts["FLOOR"] > 0 else "READY"
+    if gate_counts["FLOOR"] > 0:
+        ship_status = "BLOCKED (FLOOR)"
+    elif gate_counts["REFLEX"] > 0:
+        ship_status = f"REVIEW ({gate_counts['REFLEX']} REFLEX)"
+    else:
+        ship_status = "READY"
 
     return {
         "file": str(path),
@@ -675,19 +801,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Audit and score a .pptx file for AI slide slop tells.")
     parser.add_argument("pptx", type=Path, help="Path to the .pptx file to audit")
     parser.add_argument("--json", action="store_true", help="Output JSON instead of text report")
+    parser.add_argument("--no-cover", action="store_true", help="Treat slide 1 as a content slide (no cover exemptions)")
+    parser.add_argument("--strict", action="store_true", help="Exit non-zero on REFLEX findings as well as FLOOR")
     args = parser.parse_args()
 
     if not args.pptx.exists():
         print(f"Error: file not found: {args.pptx}", file=sys.stderr)
         return 2
 
-    report = audit_pptx(args.pptx)
+    report = audit_pptx(args.pptx, first_slide_is_cover=not args.no_cover)
     if args.json:
         print(json.dumps(report, indent=2))
     else:
         print_report(report)
 
-    return 1 if report["gate_counts"]["FLOOR"] > 0 else 0
+    if report["gate_counts"]["FLOOR"] > 0:
+        return 1
+    if args.strict and report["gate_counts"]["REFLEX"] > 0:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

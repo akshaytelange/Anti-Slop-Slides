@@ -1,0 +1,47 @@
+name: It broke
+description: The auditor missed slop, flagged a clean slide, or a script failed.
+title: "[It broke] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - Missed slop (obvious AI slide scored READY)
+        - False alarm (clean slide got flagged)
+        - Builder produced a bad slide
+        - Script crashed
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      render: bash
+      placeholder: python scripts/audit_deck.py my_deck.pptx
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What it said
+      description: Paste the auditor output or the error.
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Deck or screenshot
+      description: Drag the .pptx (zip it if GitHub refuses) or a screenshot here. Remove client names and real numbers first.
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Windows 11, Python 3.12, python-pptx 1.0.2

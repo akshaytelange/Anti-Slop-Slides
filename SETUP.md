@@ -1,13 +1,13 @@
 # Anti-Slop Slides Pack — Portable Setup Guide
 
-Take this pack with you when switching laptops. Zero employer data inside.
+Set the pack up on any machine. It contains only synthetic example data.
 
-## 1. Reinstall the Antigravity Skill (Personal Laptop)
-Unzip `anti-slop-slides/` into:
+## 1. Install as an Agent Skill
+Clone or unzip this repo as `anti-slop-slides/` into:
 - **Windows:** `C:\Users\<YOUR_USER>\.agents\skills\anti-slop-slides\`
 - **Mac/Linux:** `~/.agents/skills/anti-slop-slides/`
 
-Once placed there, Antigravity picks it up automatically whenever you ask to build, rewrite, or audit slides.
+Agents that read `~/.agents/skills/` (for example Antigravity) pick it up automatically whenever you ask to build, rewrite, or audit slides. For other agents, point them at `SKILL.md`.
 
 ## 2. Requirements (Optional — for Python Scripts Only)
 ```bash
@@ -18,7 +18,7 @@ pip install python-pptx
 ```bash
 # Build a 7-slide consulting deck from a JSON spec (swap theme anytime)
 python scripts/build_deck.py examples/q2_delivery_spec.json --out my_deck.pptx --theme neutral_slate
-python scripts/build_deck.py examples/q2_delivery_spec.json --out my_deck_purple.pptx --theme accenture_flat
+python scripts/build_deck.py examples/q2_delivery_spec.json --out my_deck_violet.pptx --theme violet_flat
 
 # Audit & score any .pptx (0-100)
 python scripts/audit_deck.py my_deck.pptx
@@ -31,4 +31,4 @@ python scripts/fix_deck.py messy.pptx --out cleaned.pptx --font Calibri --remove
 You can still use the three zero-install files immediately:
 1. `references/copilot-prompt.md` — Paste into Microsoft 365 Copilot, Claude, or ChatGPT before building any deck.
 2. `references/checklist.md` — Run a 2-minute QA pass before sending slides to a manager or client.
-3. `neutral_slate_starter.pptx` — Copy-paste clean flat layouts directly in PowerPoint.
+3. `examples_pptx/neutral_slate_starter.pptx` — Copy-paste clean flat layouts directly in PowerPoint. Replace every `[DATA NEEDED: ...]` placeholder before you share it (the auditor blocks the deck until you do).

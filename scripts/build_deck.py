@@ -6,12 +6,13 @@ Supports 8 flat, zero-shadow layouts and swappable themes from ../themes.json:
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
-    python build_deck.py spec.json --out deck.pptx --theme accenture_flat
+    python build_deck.py spec.json --out deck.pptx --theme violet_flat
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,18 @@ SZ_HEADER = Pt(15)
 SZ_BODY = Pt(12.5)
 SZ_FOOTER = Pt(10)
 SZ_HERO = Pt(80)
+
+
+def set_core_properties(prs, title: str = "", author: str = "") -> None:
+    """Replace python-pptx template defaults (e.g. last modified by 'Steve Canny', 2013 dates)."""
+    now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)
+    cp = prs.core_properties
+    cp.author = author or "Anti-Slop Slides"
+    cp.last_modified_by = author or "Anti-Slop Slides"
+    cp.title = title
+    cp.created = now
+    cp.modified = now
+    cp.revision = 1
 
 
 def hex_to_rgb(h: str) -> RGBColor:
@@ -475,6 +488,18 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
     data.add_series("Increase", pos_vals)
     data.add_series("Decrease", neg_vals)
 
+    # Thin bars cannot hold a centered label (it spills out as white-on-white).
+    # A hidden spacer stacked on top carries the label just above those bars instead.
+    thin_cut = max(max_y, 1.0) * 0.08
+    pad_h = max(max_y, 1.0) * 0.07
+    thin_idx = {
+        i for i in range(len(cats))
+        if 0 < max(total_vals[i], pos_vals[i], neg_vals[i]) < thin_cut
+    }
+    pad_vals = [pad_h if i in thin_idx else 0.0 for i in range(len(cats))]
+    if thin_idx:
+        data.add_series("Label spacer (hidden)", pad_vals)
+
     chart_h = Inches(4.25) if spec.get("note") else Inches(4.75)
     gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, M_LEFT, Inches(1.98), CONTENT_W, chart_h, data)
     chart = gframe.chart
@@ -504,25 +529,39 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         ser.has_data_labels = False
         vals = list(ser.values)
         for p_idx, v in enumerate(vals):
-            pt = ser.points[p_idx]
-            if v == 0:
+            if v == 0 or p_idx in thin_idx:
                 continue
-            dl = pt.data_label
-            dl.position = XL_LABEL_POSITION.CENTER
-            lbl_num = int(round(v)) if abs(v - round(v)) < 1e-6 else round(v, 1)
-            prefix = "-" if s_idx == 3 else ("+" if s_idx == 2 else "")
-            tf = dl.text_frame
-            tf.text = f"{prefix}{lbl_num:,}" if isinstance(lbl_num, int) else f"{prefix}{lbl_num:,.1f}"
-            p = tf.paragraphs[0]
-            if p.runs:
-                r = p.runs[0]
-                r.font.name = theme["font"]
-                r.font.size = SZ_BODY
-                r.font.bold = (s_idx in (1, 3))
-                r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+            _waterfall_label(ser.points[p_idx], v, s_idx, theme, RGBColor(0xFF, 0xFF, 0xFF))
+
+    if thin_idx:
+        s_pad = chart.series[4]
+        s_pad.format.fill.background()
+        s_pad.format.line.fill.background()
+        s_pad.has_data_labels = False
+        for p_idx in sorted(thin_idx):
+            for s_idx, arr in ((1, total_vals), (2, pos_vals), (3, neg_vals)):
+                if arr[p_idx]:
+                    _waterfall_label(s_pad.points[p_idx], arr[p_idx], s_idx, theme, theme["ink"])
 
     if spec.get("note"):
         add_text(slide, theme, M_LEFT, Inches(6.32), CONTENT_W, Inches(0.45), spec["note"], color=theme["muted"])
+
+
+def _waterfall_label(pt, v, s_idx, theme, color):
+    """Write one explicit waterfall point label (Total plain, Increase +, Decrease -)."""
+    dl = pt.data_label
+    dl.position = XL_LABEL_POSITION.CENTER
+    lbl_num = int(round(v)) if abs(v - round(v)) < 1e-6 else round(v, 1)
+    prefix = "-" if s_idx == 3 else ("+" if s_idx == 2 else "")
+    tf = dl.text_frame
+    tf.text = f"{prefix}{lbl_num:,}" if isinstance(lbl_num, int) else f"{prefix}{lbl_num:,.1f}"
+    p = tf.paragraphs[0]
+    if p.runs:
+        r = p.runs[0]
+        r.font.name = theme["font"]
+        r.font.size = SZ_BODY
+        r.font.bold = s_idx in (1, 3)
+        r.font.color.rgb = color
 
 
 def render_line_chart(slide, theme, spec, page_num, default_source):
@@ -736,6 +775,7 @@ def build_from_spec(spec_path: Path, out_path: Path, theme_name: str) -> None:
         RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))
     prs.save(str(out_path))
     print(f"Built {len(spec['slides'])} slide(s) [{theme_name}] -> {out_path}")
 
