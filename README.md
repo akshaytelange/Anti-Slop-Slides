@@ -2,6 +2,19 @@
 
 A portable, consulting-grade PowerPoint skill, automated auditor, and JSON-to-PPTX build pipeline that eliminates repetitive AI slide defaults. Built for business/work reports and executive decks.
 
+## How It Works (5-Stage Pipeline)
+
+Think of `anti-slop-slides` as five small specialists passing work down a line:
+
+```text
+1. BRIEF & DATA        2. STORYBOARD          3. BUILD               4. AUTO-AUDIT          5. PIXEL QA
+Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–100 score        →  Render to PNG
+[DATA NEEDED] gaps     (ghost-deck check)     Native Excel charts    FLOOR/REFLEX/FINISH   PowerPoint/LibreOffice
+                                              Boardroom font scale   Math cross-check      Fix overlaps & ship
+```
+
+*Helper utilities:* `csv_to_spec.py` (skip manual drafting from spreadsheets) and `extract_theme.py` (clone any company's font & accent color into `themes.json`).
+
 ---
 
 ## Core Features
