@@ -294,28 +294,87 @@ def extract_numbers(text: str) -> list[float]:
     return vals
 
 
+NOVELTY_FONTS = {
+    "comic sans ms",
+    "papyrus",
+    "impact",
+    "brush script mt",
+    "curlz mt",
+    "chiller",
+    "jokerman",
+}
+
+
+def estimate_wrapped_lines(text: str, box_w_in: float, font_pt: float) -> int:
+    if not text or box_w_in <= 0 or font_pt <= 0:
+        return 1
+    chars_per_line = max(1, int((box_w_in * 72.0) / (font_pt * 0.54)))
+    total = 0
+    for para in text.splitlines() or [""]:
+        words = para.split()
+        if not words:
+            continue
+        cur = len(words[0])
+        lines = 1
+        for w in words[1:]:
+            if cur + 1 + len(w) <= chars_per_line:
+                cur += 1 + len(w)
+            else:
+                lines += 1
+                cur = len(w)
+        total += lines
+    return max(1, total)
+
+
 def collect_slide_evidence_numbers(slide, title_shape) -> set[float]:
     evidence: set[float] = set()
+    all_raw_nums: list[float] = []
     series_totals: list[float] = []
     for sh in slide.shapes:
         if title_shape is not None and sh == title_shape:
             continue
         txt = shape_text(sh)
         if txt:
-            evidence.update(extract_numbers(txt))
+            nums = extract_numbers(txt)
+            evidence.update(nums)
+            all_raw_nums.extend(n for n in nums if not (2020 <= n <= 2035))
         if sh.has_chart:
             try:
-                for ser in sh.chart.series:
+                series_list = list(sh.chart.series)
+                for ser in series_list:
                     s_vals = [float(v) for v in ser.values if v is not None]
                     evidence.update(s_vals)
                     evidence.update(abs(v) for v in s_vals)
                     if s_vals:
                         series_totals.append(sum(s_vals))
+                # Recognize waterfall/bridge start-to-end net delta (e.g., Total series first vs last non-zero)
+                if len(series_list) >= 2:
+                    for ser in series_list:
+                        if (ser.name or "").strip().lower() in ("total", "totals"):
+                            nz = [float(v) for v in ser.values if v is not None and abs(float(v)) > 1e-9]
+                            if len(nz) >= 2:
+                                diff = abs(nz[-1] - nz[0])
+                                evidence.add(diff)
             except Exception:
                 pass
     for tot in series_totals:
         evidence.add(tot)
         evidence.add(abs(tot))
+    # Recognize exact pairwise / top-3 sums & % shares among distinct positive body numbers (capped for speed)
+    uniq = sorted({round(n, 2) for n in all_raw_nums if n > 0}, reverse=True)[:12]
+    total_cand = uniq[0] if uniq else 0.0
+    for i in range(len(uniq)):
+        for j in range(i + 1, len(uniq)):
+            s2 = uniq[i] + uniq[j]
+            evidence.add(s2)
+            if total_cand > 0:
+                evidence.add(round((s2 / total_cand) * 100.0, 1))
+                evidence.add(round((uniq[i] / total_cand) * 100.0, 1))
+            for k in range(j + 1, min(len(uniq), j + 4)):
+                s3 = s2 + uniq[k]
+                evidence.add(s3)
+                if total_cand > 0:
+                    evidence.add(round((s3 / total_cand) * 100.0, 1))
     return evidence
 
 
@@ -407,7 +466,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
         is_cover = first_slide_is_cover and idx == 1 and total_slides > 1
         is_closing = idx == total_slides
 
-        text_boxes: list[tuple[tuple[float, float, float, float], str]] = []
+        text_boxes: list[tuple[tuple[float, float, float, float], str, Any, float]] = []
+        footer_text_parts: list[str] = []
         all_slide_text_parts: list[str] = []
         shadow_count = 0
         body_word_count = 0
@@ -529,6 +589,15 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
                                 "tell": "#11 Crowded pie/donut chart",
                                 "detail": f"Pie/donut chart has {n_pts} slices — use a sorted horizontal bar chart instead.",
                             })
+                        try:
+                            if not ch.plots[0].has_data_labels:
+                                findings.append({
+                                    "severity": "WEAK",
+                                    "tell": "#11 Unlabeled chart",
+                                    "detail": "Pie/donut chart has no visible data labels.",
+                                })
+                        except Exception:
+                            pass
                     if ch.has_title and ch.chart_title.text_frame.text.strip().lower() == "chart title":
                         findings.append({
                             "severity": "STRONG",
@@ -548,6 +617,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
             txt = shape_text(sh)
             if txt:
                 all_slide_text_parts.append(txt)
+                if top >= slide_h - 0.65:
+                    footer_text_parts.append(txt)
                 is_title_sh = title_entry and sh == title_entry[0]
                 if not is_title_sh and top < slide_h - 0.55:
                     body_word_count += len(txt.split())
@@ -560,15 +631,32 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
                             "tell": "#7 Bullet wall",
                             "detail": f"Text box has {len(nonempty_paras)} paragraphs/bullets — split or turn into a structured layout.",
                         })
+                    max_run_pt = 12.0
+                    p_align = None
                     for p in sh.text_frame.paragraphs:
+                        if p_align is None and p.alignment is not None:
+                            p_align = int(p.alignment)
                         for r in p.runs:
                             if r.font.name:
                                 fonts_used.add(r.font.name)
                             if r.font.size:
-                                sizes_used.add(round(r.font.size.pt, 1))
+                                sz = round(r.font.size.pt, 1)
+                                sizes_used.add(sz)
+                                max_run_pt = max(max_run_pt, sz)
+
+                    # Wrapped-text overflow check inside tight boxes (table rows / titles)
+                    if not is_cover and w > 0.3 and h > 0.15 and len(txt) >= 12:
+                        est_lines = estimate_wrapped_lines(txt, w, max_run_pt)
+                        needed_h = est_lines * (max_run_pt / 72.0) * 1.15
+                        if needed_h > h + 0.18:
+                            findings.append({
+                                "severity": "WEAK",
+                                "tell": "#29 Potential text overflow",
+                                "detail": f'"{txt[:45]}" (~{est_lines} lines at {max_run_pt:.0f}pt) may overflow box height ({h:.2f} in).',
+                            })
 
                     if h > 0.12 and w > 0.2:
-                        text_boxes.append(((left, top, right, bottom), txt))
+                        text_boxes.append(((left, top, right, bottom), txt, p_align, max_run_pt))
 
                 # Takeaway box / bottom banner (#30)
                 if not is_cover and TAKEAWAY_PREFIX_RE.search(txt):
@@ -607,17 +695,37 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
                     "detail": f"Row of {n_tiles} equal filled boxes holding numbers. Show the one proving number large or in a chart; move the rest to a table.",
                 })
 
-        # Overlapping text boxes (#29)
+        # Overlapping text boxes & zero-gap column jams (#29)
         for i in range(len(text_boxes)):
             for j in range(i + 1, len(text_boxes)):
-                if boxes_overlap(text_boxes[i][0], text_boxes[j][0]):
-                    a_txt = text_boxes[i][1][:40].replace("\n", " ")
-                    b_txt = text_boxes[j][1][:40].replace("\n", " ")
+                ba, ta, aa, _ = text_boxes[i]
+                bb, tb, ab, _ = text_boxes[j]
+                if boxes_overlap(ba, bb):
+                    a_txt = ta[:40].replace("\n", " ")
+                    b_txt = tb[:40].replace("\n", " ")
                     findings.append({
                         "severity": "STRONG",
                         "tell": "#29 Overlapping text boxes",
                         "detail": f'"{a_txt}" overlaps "{b_txt}"',
                     })
+                else:
+                    # Same vertical band: right-aligned column flush against left-aligned column
+                    v_overlap = min(ba[3], bb[3]) - max(ba[1], bb[1])
+                    if v_overlap >= 0.14:
+                        gap_ab = bb[0] - ba[2]
+                        gap_ba = ba[0] - bb[2]
+                        if -0.05 <= gap_ab < 0.06 and aa == 3 and (ab in (None, 1)):
+                            findings.append({
+                                "severity": "WEAK",
+                                "tell": "#29 Zero-gap column jam",
+                                "detail": f'Right-aligned "{ta[:20]}" touches left-aligned "{tb[:20]}" with {gap_ab:.2f}in gap.',
+                            })
+                        elif -0.05 <= gap_ba < 0.06 and ab == 3 and (aa in (None, 1)):
+                            findings.append({
+                                "severity": "WEAK",
+                                "tell": "#29 Zero-gap column jam",
+                                "detail": f'Right-aligned "{tb[:20]}" touches left-aligned "{ta[:20]}" with {gap_ba:.2f}in gap.',
+                            })
 
         joined = "\n".join(all_slide_text_parts)
 
@@ -663,7 +771,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
 
         if not is_cover and not is_closing:
             has_numbers = bool(re.search(r"\b\d+(?:,\d{3})*(?:\.\d+)?%?\b", joined))
-            has_source = bool(re.search(r"\b(source|synthetic|data|internal|fiscal|q[1-4]\s+20\d{2})\b", joined, re.IGNORECASE))
+            footer_joined = "\n".join(footer_text_parts)
+            has_source = bool(re.search(r"\b(source|synthetic|data|internal|fiscal|q[1-4]\s+20\d{2})\b", footer_joined, re.IGNORECASE))
             if has_numbers and not has_source:
                 findings.append({
                     "severity": "WEAK",
@@ -696,6 +805,13 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
         })
 
     deck_findings: list[dict[str, str]] = []
+    bad_fonts = sorted(f for f in fonts_used if f.strip().lower() in NOVELTY_FONTS)
+    if bad_fonts:
+        deck_findings.append({
+            "severity": "SOME",
+            "tell": "#23 Unprofessional display font",
+            "detail": f"Avoid novelty/display font(s) in executive decks: {', '.join(bad_fonts)}.",
+        })
     if len(fonts_used) > 2:
         deck_findings.append({
             "severity": "WEAK",

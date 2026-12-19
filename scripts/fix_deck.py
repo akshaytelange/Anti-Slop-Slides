@@ -127,6 +127,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="Output .pptx file")
     parser.add_argument("--font", type=str, default=None, help="Normalize all text runs to this font (e.g. Calibri)")
     parser.add_argument("--remove-edge-strips", action="store_true", help="Remove full-height edge strips")
+    parser.add_argument("--strip-shadows", action="store_true", default=True, help="Strip drop/inner shadows (enabled by default)")
     args = parser.parse_args()
     fix_deck(args.input, args.out, font_name=args.font, remove_edge_strips=args.remove_edge_strips)
 
