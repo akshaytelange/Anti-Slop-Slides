@@ -85,6 +85,9 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | Actuals vs targets (executive scorecard) | `bullet` |
 | Survey / Likert sentiment (positive vs negative scale) | `diverging_bar` |
 | Initiatives scored on 2 axes (Impact vs Ease) | `matrix_2x2` |
+| Vendors/options scored qualitatively (`Full`/`High`/`Partial`/`Low`) | `harvey_matrix` |
+| Operating model / cross-team workflow across stages | `swimlane` |
+| Metric decomposition (Root KPI → drivers → root causes) | `driver_tree` |
 | Final ask, owners, and due dates | `decision_ask` |
 4. **Audit and fix before delivering.**
    - Run `scripts/audit_deck.py <path-to-deck.pptx>` on every generated or reviewed `.pptx`.
@@ -120,7 +123,8 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `references/copilot-prompt.md` — Copy-paste prompt for Microsoft 365 Copilot, ChatGPT, and Claude.
 - `scripts/csv_to_spec.py` — One-step CSV → JSON deck spec profiler (auto-computes ranks, totals, top-2 share, picks layouts, marks `[DATA NEEDED]` for missing owners).
 - `scripts/extract_theme.py` — Extracts real font, ink, and primary accent color from any reference `.pptx` (e.g., your firm's sample deck) straight into `themes.json`.
-- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**17 flat consulting layouts**: `cover`, `exec_summary`, `chart_table` with optional `native_chart: true` or table-free single bar mode, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask` with right-aligned `Due date` column, **`waterfall`**, **`line_chart`** with optional `forecast_from` shaded dashed zone, **`matrix_2x2`**, **`rag_matrix`**, **`grouped_column`**, **`stacked_column`**, **`dumbbell`**, **`bullet`**, and **`diverging_bar`**) + `--theme` switcher.
+- `scripts/critic_storyline.py` — Partner-level storyline critic for JSON specs or `.pptx` files (scores argument strength `0–100`, flags hedged/unquantified/label/compound titles, layout pacing, and missing closing owners/deadlines).
+- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**20 flat consulting layouts**: `cover`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart` with `forecast_from`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, **`harvey_matrix`**, **`swimlane`**, and **`driver_tree`**) + `--theme` switcher + **`--template firm.pptx`** Slide Master support.
 - `scripts/render_slides.py` — Multi-backend slide-to-PNG renderer (PowerPoint COM → LibreOffice → Pillow wireframe QA fallback) with `--sheet` contact sheet export for fast visual inspection.
 - `scripts/audit_deck.py` — Automated `.pptx` auditor returning a **0–100 Anti-Slop Score**, top 3 priority fixes, storyline printout, **title-vs-data math cross-check**, and chart/density/color/shadow checks.
 - `scripts/fix_deck.py` — Safe non-destructive `.pptx` sanitizer (strips drop shadows, normalizes fonts, removes full-height edge strips).

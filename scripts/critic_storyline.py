@@ -1,0 +1,210 @@
+"""Partner-level Storyline & Synthesis Critic for JSON deck specs or .pptx files.
+
+Reads ONLY the ghost-deck storyline (titles, layout sequence, and closing ask)
+to pressure-test argument strength before or after building slides:
+  - Missing quantification ($, %, numbers) on body/analytical titles
+  - Weak hedging verbs ("may", "could", "might", "explore", "consider")
+  - Generic/label titles ("Overview", "Next Steps", "Appendix")
+  - Compound two-claim titles ("while", "whereas") that should be split
+  - Long hard-to-scan titles (>16 words)
+  - Layout repetition (3+ consecutive slides with the same type)
+  - Weak closing ask (missing owner, due date, or concrete decision)
+
+Usage:
+    python critic_storyline.py spec.json
+    python critic_storyline.py deck.pptx --json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+from pptx import Presentation
+
+HEDGE_RE = re.compile(r"\b(may|might|could|potentially|explore|consider|possibly|somewhat|various|several)\b", re.IGNORECASE)
+QUANT_RE = re.compile(r"(\$|€|£|₹|\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:pp|bps|M|B|K|x|hrs?|days?|weeks?|months?|sites?|rows?|tickets?)?\b)", re.IGNORECASE)
+COMPOUND_RE = re.compile(r"\b(while|whereas|and\s+also)\b", re.IGNORECASE)
+LABEL_TITLES = {
+    "overview",
+    "summary",
+    "executive summary",
+    "key insights",
+    "insights",
+    "findings",
+    "next steps",
+    "introduction",
+    "agenda",
+    "background",
+    "conclusion",
+    "challenges and future prospects",
+    "thank you",
+}
+DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|cut|stop|prioritize|lock|ship)\b", re.IGNORECASE)
+
+
+def _load_slides(path: Path) -> list[dict[str, Any]]:
+    if path.suffix.lower() == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        out = []
+        for idx, s in enumerate(data.get("slides", []), start=1):
+            out.append({
+                "slide": idx,
+                "type": s.get("type", "unknown"),
+                "title": (s.get("title") or "").strip(),
+                "has_owner": bool(
+                    any((a.get("owner") and "[DATA NEEDED]" not in str(a.get("owner"))) for a in s.get("actions", []))
+                ),
+                "has_due": bool(
+                    any((a.get("due") and "[DATA NEEDED]" not in str(a.get("due"))) for a in s.get("actions", []))
+                ),
+                "raw_text": json.dumps(s),
+            })
+        return out
+
+    prs = Presentation(str(path))
+    slides = []
+    for idx, sl in enumerate(prs.slides, start=1):
+        texts = []
+        best_title = ""
+        best_pt = -1.0
+        for sh in sl.shapes:
+            if not sh.has_text_frame:
+                continue
+            t = " ".join(p.text.strip() for p in sh.text_frame.paragraphs if p.text.strip())
+            if not t:
+                continue
+            texts.append(t)
+            pt = max((r.font.size.pt for p in sh.text_frame.paragraphs for r in p.runs if r.font.size), default=12.0)
+            if pt > best_pt:
+                best_pt = pt
+                best_title = t
+        joined = " ".join(texts)
+        slides.append({
+            "slide": idx,
+            "type": "cover" if (idx == 1 and len(prs.slides) > 1) else "slide",
+            "title": best_title,
+            "has_owner": bool(re.search(r"\bowner\b", joined, re.IGNORECASE)) and "[DATA NEEDED]" not in joined,
+            "has_due": bool(re.search(r"\b(due|deadline|by\s+\w+\s+\d{1,2})\b", joined, re.IGNORECASE)) and "[DATA NEEDED]" not in joined,
+            "raw_text": joined,
+        })
+    return slides
+
+
+def critique_storyline(path: Path) -> dict[str, Any]:
+    slides = _load_slides(path)
+    issues: list[dict[str, Any]] = []
+    n = len(slides)
+
+    # Check consecutive layout repetition (for JSON specs with explicit type)
+    run_len = 1
+    for i in range(1, n):
+        t_cur = slides[i]["type"]
+        t_prev = slides[i - 1]["type"]
+        if t_cur not in ("cover", "slide", "unknown") and t_cur == t_prev:
+            run_len += 1
+            if run_len == 3:
+                issues.append({
+                    "slide": slides[i]["slide"],
+                    "severity": "MEDIUM",
+                    "check": "Layout pacing",
+                    "message": f"Slides {i - 1}–{i + 1} repeat '{t_cur}' 3 times in a row. Rotate layouts for pacing.",
+                })
+        else:
+            run_len = 1
+
+    # Check exec_summary right after cover on 5+ slide JSON decks
+    if n >= 5 and slides[0]["type"] == "cover" and slides[1]["type"] not in ("exec_summary", "slide"):
+        issues.append({
+            "slide": 2,
+            "severity": "LOW",
+            "check": "Pyramid opening",
+            "message": f"Deck has {n} slides and opens with '{slides[1]['type']}' instead of an executive summary / answer-first slide.",
+        })
+
+    for s in slides:
+        idx = s["slide"]
+        stype = s["type"]
+        title = s["title"]
+        is_cover = idx == 1 and n > 1 and stype == "cover"
+        is_closing = idx == n and n >= 3
+        if is_cover:
+            continue
+
+        wc = len(title.split())
+        low = title.lower().strip().rstrip(".!?:")
+
+        if not title:
+            issues.append({"slide": idx, "severity": "HIGH", "check": "Missing title", "message": "Slide has no action title."})
+            continue
+        if low in LABEL_TITLES:
+            issues.append({"slide": idx, "severity": "HIGH", "check": "Label title", "message": f'"{title}" is a topic label, not an insight sentence.'})
+        if ":" in title or "—" in title or "–" in title:
+            issues.append({"slide": idx, "severity": "MEDIUM", "check": "Colon/dash title", "message": f'Rewrite "{title}" as one plain active sentence.'})
+        if wc > 16:
+            issues.append({"slide": idx, "severity": "LOW", "check": "Long title", "message": f"Title has {wc} words (target 8–15 for instant scanning)."})
+        if HEDGE_RE.search(title):
+            m = HEDGE_RE.search(title)
+            issues.append({"slide": idx, "severity": "MEDIUM", "check": "Hedged claim", "message": f'Avoid hedging ("{m.group(0)}") in title: take a clear point of view.'})
+        if COMPOUND_RE.search(title) and stype not in ("dual_ranked", "dumbbell", "bullet", "grouped_column"):
+            m = COMPOUND_RE.search(title)
+            issues.append({"slide": idx, "severity": "LOW", "check": "Two claims on one slide", "message": f'Title joins two clauses with "{m.group(0)}" — check whether it should split into 2 slides.'})
+        if not is_closing and stype not in ("timeline", "decision_ask") and not QUANT_RE.search(title):
+            issues.append({"slide": idx, "severity": "LOW", "check": "Unquantified title", "message": f'Title lacks a specific number ($, %, count): "{title}". Quantify the "so what?".'})
+
+        if is_closing:
+            if not DECISION_RE.search(title):
+                issues.append({"slide": idx, "severity": "MEDIUM", "check": "Weak closing ask", "message": f'Closing title lacks a decisive verb (approve/assign/fund/stop): "{title}".'})
+            if not s["has_owner"]:
+                issues.append({"slide": idx, "severity": "HIGH", "check": "Missing owner", "message": "Closing slide is missing confirmed action owner(s)."})
+            if not s["has_due"]:
+                issues.append({"slide": idx, "severity": "HIGH", "check": "Missing deadline", "message": "Closing slide is missing confirmed due date(s)."})
+
+    penalties = {"HIGH": 15, "MEDIUM": 8, "LOW": 4}
+    score = max(0, 100 - sum(penalties.get(i["severity"], 4) for i in issues))
+    verdict = "Partner-Ready" if score >= 90 else ("Tighten Storyline" if score >= 70 else "Rewrite Argument First")
+
+    return {
+        "file": str(path),
+        "slides_count": n,
+        "partner_score": score,
+        "verdict": verdict,
+        "storyline": [{"slide": s["slide"], "type": s["type"], "title": s["title"]} for s in slides],
+        "issues": issues,
+    }
+
+
+def print_report(rep: dict[str, Any]) -> None:
+    print(f"=== PARTNER STORYLINE CRITIC: {Path(rep['file']).name} ===")
+    print(f"Score: {rep['partner_score']}/100 ({rep['verdict']}) | Slides: {rep['slides_count']} | Issues: {len(rep['issues'])}\n")
+    print("--- GHOST DECK (read titles aloud in 30 seconds) ---")
+    for s in rep["storyline"]:
+        tag = f"[{s['type']}]" if s["type"] != "slide" else ""
+        print(f"  {s['slide']}. {s['title']} {tag}".rstrip())
+    if rep["issues"]:
+        print("\n--- PARTNER FEEDBACK ---")
+        for i in rep["issues"]:
+            print(f"  [{i['severity']}] Slide {i['slide']} · {i['check']}: {i['message']}")
+    else:
+        print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. Ready to build/present.")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Pressure-test a deck's storyline like a consulting partner.")
+    parser.add_argument("input", type=Path, help="JSON deck spec or .pptx file")
+    parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+    args = parser.parse_args()
+    rep = critique_storyline(args.input)
+    if args.json:
+        print(json.dumps(rep, indent=2))
+    else:
+        print_report(rep)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

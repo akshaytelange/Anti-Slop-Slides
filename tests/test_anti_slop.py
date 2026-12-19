@@ -720,6 +720,120 @@ class TestAntiSlopSlides(unittest.TestCase):
             gtells = {f["tell"] for f in grep["slides"][0]["findings"]}
             self.assertIn("#29 Leftover placeholder", gtells)
 
+    def test_critic_template_and_consulting_diagrams(self) -> None:
+        import critic_storyline
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            # 1. Partner Storyline Critic catches weak titles & missing owner/due
+            weak_spec = {
+                "slides": [
+                    {"type": "cover", "title": "Review"},
+                    {"type": "chart_table", "title": "Overview"},
+                    {"type": "chart_table", "title": "Revenue may grow"},
+                    {"type": "chart_table", "title": "Challenges and Future Prospects"},
+                ]
+            }
+            wp = tp / "weak.json"
+            wp.write_text(json.dumps(weak_spec), encoding="utf-8")
+            wrep = critic_storyline.critique_storyline(wp)
+            self.assertLess(wrep["partner_score"], 70)
+            checks = {i["check"] for i in wrep["issues"]}
+            self.assertIn("Label title", checks)
+            self.assertIn("Hedged claim", checks)
+            self.assertIn("Missing owner", checks)
+            self.assertIn("Missing deadline", checks)
+            self.assertIn("Layout pacing", checks)
+
+            # 2. Build a dummy firm template .pptx with 1 pre-existing slide and build on top of it
+            tpl_p = tp / "firm_tpl.pptx"
+            tprs = Presentation()
+            tprs.slide_width = Inches(13.333)
+            tprs.slide_height = Inches(7.5)
+            tprs.slides.add_slide(tprs.slide_layouts[6]).shapes.add_textbox(Inches(1), Inches(1), Inches(4), Inches(1)).text_frame.text = "Old sample"
+            tprs.save(str(tpl_p))
+
+            diag_spec = {
+                "theme": "neutral_slate",
+                "default_source": "Source: Internal Strategy Analysis, Q4 2026",
+                "slides": [
+                    {"type": "cover", "title": "Operating Model & Vendor Review", "subtitle": "Executive Committee  |  Dec 2026"},
+                    {
+                        "type": "exec_summary",
+                        "title": "Vendor A saves 22% while cutting approval cycle time by 4 days",
+                        "items": [
+                            {"headline": "Vendor A scores highest on security and speed.", "detail": "Full marks on 3 of 4 core criteria."},
+                            {"headline": "Finance sign-off drives 60% of cycle delay.", "detail": "Streamlining >$50K approvals removes 4 days."},
+                        ],
+                    },
+                    {
+                        "type": "harvey_matrix",
+                        "title": "Vendor A leads 3 of 4 evaluation criteria at competitive pricing",
+                        "criteria": ["Cost", "Speed", "Security", "API"],
+                        "options": [
+                            {"name": "Vendor A", "scores": [75, 100, 100, 100], "note": "Recommended; 22% lower TCO", "highlight": True},
+                            {"name": "Vendor B", "scores": [100, 50, 75, 50], "note": "Lowest price; slower rollout"},
+                            {"name": "Vendor C", "scores": [25, 75, 75, 100], "note": "Strong API; highest cost"},
+                        ],
+                    },
+                    {
+                        "type": "swimlane",
+                        "title": "Target workflow cuts 4 handoffs across Sales, Finance, and Legal",
+                        "stages": ["Intake", "Review", "Approve", "Execute"],
+                        "lanes": [
+                            {"name": "Sales", "steps": [{"col": 0, "text": "Submit quote"}, {"col": 3, "text": "Close deal"}]},
+                            {"name": "Finance", "steps": [{"col": 1, "text": "Check margin >20%"}, {"col": 2, "text": "Approve exception", "highlight": True}]},
+                            {"name": "Legal", "steps": [{"col": 1, "text": "Standard MSA"}, {"col": 2, "text": "Sign-off"}]},
+                        ],
+                    },
+                    {
+                        "type": "driver_tree",
+                        "title": "Discounting drives $9.4M of the $12.6M Q3 EBITDA leakage",
+                        "root": {"label": "Q3 Margin Leakage", "value": "-$12.6M"},
+                        "branches": [
+                            {
+                                "label": "Price & Discounting",
+                                "value": "-$9.4M",
+                                "highlight": True,
+                                "leaves": [
+                                    {"label": "Renewal cap overrides", "value": "-$6.1M", "highlight": True},
+                                    {"label": "Multi-year concessions", "value": "-$3.3M"},
+                                ],
+                            },
+                            {
+                                "label": "Cloud COGS",
+                                "value": "-$3.2M",
+                                "leaves": [
+                                    {"label": "Unmetered AI tokens", "value": "-$2.4M"},
+                                    {"label": "Idle staging GPU", "value": "-$0.8M"},
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        "type": "decision_ask",
+                        "title": "Approve Vendor A contract and new discount workflow today",
+                        "actions": [
+                            {"tag": "Decision 1", "action": "Sign Vendor A MSA and begin Q1 rollout.", "owner": "Dana Patel", "due": "Jan 15, 2027"},
+                            {"tag": "Decision 2", "action": "Enforce CRM exception gate for >12% discounts.", "owner": "Carlos Vega", "due": "Jan 22, 2027"},
+                        ],
+                        "ask": "Decision requested today: Approve Decisions 1-2.",
+                    },
+                ],
+            }
+            sp = tp / "diag.json"
+            out = tp / "diag.pptx"
+            sp.write_text(json.dumps(diag_spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None, template_path=tpl_p, clear_template_slides=True)
+
+            # Confirm old template slide was cleared (exact 6 slides built)
+            self.assertEqual(len(Presentation(str(out)).slides), 6)
+            rep = audit_deck.audit_pptx(out)
+            self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
+            self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
+            crep = critic_storyline.critique_storyline(sp)
+            self.assertGreaterEqual(crep["partner_score"], 90, crep["issues"])
+
 
 if __name__ == "__main__":
     unittest.main()

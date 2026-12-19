@@ -1,14 +1,14 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 17 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 20 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
   comparison_table, timeline, decision_ask, waterfall, line_chart,
   matrix_2x2, rag_matrix, grouped_column, stacked_column,
-  dumbbell, bullet, diverging_bar
+  dumbbell, bullet, diverging_bar, harvey_matrix, swimlane, driver_tree
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
-    python build_deck.py spec.json --out deck.pptx --theme violet_flat
+    python build_deck.py spec.json --out deck.pptx --template firm_master.pptx --clear-template-slides
 """
 
 from __future__ import annotations
@@ -1587,6 +1587,241 @@ def render_diverging_bar(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
+def _draw_harvey_ball(slide, theme, cx, cy, diameter, score: int, highlight: bool = False) -> None:
+    """Draw a crisp flat vector Harvey ball for score in {0, 25, 50, 75, 100} (no font glyph hacks)."""
+    x = int(round(cx - diameter / 2))
+    y = int(round(cy - diameter / 2))
+    d = int(round(diameter))
+    fill_col = theme["accent"] if highlight else theme["ink"]
+
+    ring = slide.shapes.add_shape(MSO_SHAPE.OVAL, x, y, d, d)
+    if score >= 100:
+        ring.fill.solid()
+        ring.fill.fore_color.rgb = fill_col
+    else:
+        ring.fill.solid()
+        ring.fill.fore_color.rgb = theme["bg"]
+    ring.line.color.rgb = fill_col
+    ring.line.width = Pt(1.25)
+    disable_shadow(ring)
+
+    if 0 < score < 100:
+        # Pie sector clockwise from 12 o'clock (-90 deg in OOXML adj1/adj2 -> degrees * 60000)
+        sweep_deg = 90 if score <= 25 else (180 if score <= 50 else 270)
+        pie = slide.shapes.add_shape(MSO_SHAPE.PIE, x, y, d, d)
+        pie.fill.solid()
+        pie.fill.fore_color.rgb = fill_col
+        pie.line.fill.background()
+        # Start at top (-90 deg = 270 deg), end at 270 + sweep (mod 360)
+        pie.adjustments[0] = (-90.0) * 1.0  # python-pptx PIE adjustments are degrees in [-360..360] or ratio depending on version
+        # Set exact OOXML angle attributes so PowerPoint & LibreOffice match reliably
+        prst = pie._element.find(qn("p:spPr")).find(qn("a:prstGeom"))
+        if prst is not None:
+            avLst = prst.find(qn("a:avLst"))
+            if avLst is not None:
+                prst.remove(avLst)
+            avLst = OxmlElement("a:avLst")
+            for name, val in (("adj1", 16200000), ("adj2", (16200000 + sweep_deg * 60000) % 21600000)):
+                gd = OxmlElement("a:gd")
+                gd.set("name", name)
+                gd.set("fmla", f"val {val}")
+                avLst.append(gd)
+            prst.append(avLst)
+        disable_shadow(pie)
+
+
+def render_harvey_matrix(slide, theme, spec, page_num, default_source):
+    """Flat consulting Harvey-ball comparison matrix (0/25/50/75/100 vector circles)."""
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    criteria = spec["criteria"]  # ["Cost", "Speed", "Security", ...]
+    options = spec["options"]    # [{"name": "Vendor A", "scores": [100, 75, 50], "note": "...", "highlight": bool}]
+    has_notes = any(o.get("note") for o in options)
+
+    name_w = Inches(2.55)
+    note_w = Inches(3.05) if has_notes else Inches(0.0)
+    grid_w = CONTENT_W - name_w - note_w
+    col_w = grid_w / max(len(criteria), 1)
+    gx = M_LEFT + name_w
+
+    hdr_y = Inches(1.75)
+    add_text(slide, theme, M_LEFT, hdr_y, name_w - Inches(0.1), Inches(0.32), spec.get("row_heading", "Option"), size=SZ_FOOTER, color=theme["muted"], bold=True)
+    for i, crit in enumerate(criteria):
+        add_text(slide, theme, int(round(gx + i * col_w)), hdr_y, int(round(col_w)), Inches(0.32), str(crit), size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
+    if has_notes:
+        add_text(slide, theme, int(round(gx + grid_w + Inches(0.16))), hdr_y, note_w - Inches(0.16), Inches(0.32), spec.get("note_heading", "Key trade-off"), size=SZ_FOOTER, color=theme["muted"], bold=True)
+    add_rule(slide, M_LEFT, hdr_y + Inches(0.36), CONTENT_W, theme["ink"], height_pt=1.0)
+
+    n = max(len(options), 1)
+    step = Inches(min(0.80, 3.65 / n))
+    ty = hdr_y + Inches(0.48)
+    ball_d = Inches(0.30)
+
+    for opt in options:
+        is_hi = bool(opt.get("highlight", False))
+        if is_hi:
+            add_rect(slide, M_LEFT, int(round(ty + Inches(0.03))), CONTENT_W, int(round(step - Inches(0.08))), theme["track"])
+        add_text(slide, theme, M_LEFT + Inches(0.08), ty, name_w - Inches(0.16), step - Inches(0.06), str(opt["name"]), size=SZ_BODY, color=theme["accent"] if is_hi else theme["ink"], bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        for i, sc in enumerate(opt["scores"]):
+            cx = gx + (i + 0.5) * col_w
+            cy = ty + (step - Inches(0.06)) / 2
+            _draw_harvey_ball(slide, theme, cx, cy, ball_d, int(sc), highlight=is_hi)
+        if has_notes and opt.get("note"):
+            add_text(slide, theme, int(round(gx + grid_w + Inches(0.16))), ty, note_w - Inches(0.22), step - Inches(0.06), str(opt["note"]), size=SZ_FOOTER, color=theme["muted"], valign=MSO_ANCHOR.MIDDLE)
+        add_rule(slide, M_LEFT, int(round(ty + step - Inches(0.03))), CONTENT_W, theme["rule"], height_pt=0.5)
+        ty += step
+
+    # Compact inline Harvey-ball scale key at bottom
+    key_y = Inches(6.28)
+    kx = M_LEFT
+    for val, lbl in ((0, "None"), (25, "Low"), (50, "Partial"), (75, "High"), (100, "Full")):
+        _draw_harvey_ball(slide, theme, kx + Inches(0.10), key_y + Inches(0.11), Inches(0.18), val, highlight=False)
+        add_text(slide, theme, int(round(kx + Inches(0.25))), key_y, Inches(0.75), Inches(0.24), lbl, size=SZ_FOOTER, color=theme["muted"], valign=MSO_ANCHOR.MIDDLE)
+        kx += Inches(1.08)
+
+
+def render_swimlane(slide, theme, spec, page_num, default_source):
+    """Flat horizontal operating-model / process-flow swimlanes (3-5 functional lanes)."""
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    stages = spec.get("stages", [])  # optional column headers ["Intake", "Review", "Approve", "Execute"]
+    lanes = spec["lanes"]            # [{"name": "Sales", "steps": [{"col": 0, "text": "...", "highlight": bool}]}]
+
+    lbl_w = Inches(1.65)
+    body_x = M_LEFT + lbl_w
+    body_w = CONTENT_W - lbl_w
+    n_cols = max(len(stages) or max((s["col"] + 1 for ln in lanes for s in ln.get("steps", [])), default=4), 1)
+    col_w = body_w / n_cols
+
+    top_y = Inches(1.72)
+    if stages:
+        for i, st in enumerate(stages):
+            add_text(slide, theme, int(round(body_x + i * col_w)), top_y, int(round(col_w - Inches(0.12))), Inches(0.28), str(st), size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
+        add_rule(slide, M_LEFT, top_y + Inches(0.32), CONTENT_W, theme["ink"], height_pt=1.0)
+        top_y += Inches(0.42)
+
+    avail_h = (Inches(6.25) - top_y) if spec.get("note") else (Inches(6.55) - top_y)
+    lane_h = avail_h / max(len(lanes), 1)
+
+    for li, ln in enumerate(lanes):
+        ly = top_y + li * lane_h
+        if li % 2 == 1:
+            add_rect(slide, M_LEFT, int(round(ly)), CONTENT_W, int(round(lane_h)), theme["track"])
+        add_text(slide, theme, M_LEFT + Inches(0.10), int(round(ly)), lbl_w - Inches(0.18), int(round(lane_h)), str(ln["name"]), size=SZ_BODY, color=theme["ink"], bold=True, valign=MSO_ANCHOR.MIDDLE)
+        add_rect(slide, int(round(body_x)), int(round(ly)), Pt(0.75), int(round(lane_h)), theme["rule"])
+
+        step_boxes = sorted(ln.get("steps", []), key=lambda s: int(s["col"]))
+        box_h = min(Inches(0.76), lane_h - Inches(0.24))
+        box_y = ly + (lane_h - box_h) / 2
+        for si, st in enumerate(step_boxes):
+            col_idx = int(st["col"])
+            is_hi = bool(st.get("highlight", False))
+            bx = body_x + col_idx * col_w + Inches(0.14)
+            bw = col_w - Inches(0.28)
+            rect = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, int(round(bx)), int(round(box_y)), int(round(bw)), int(round(box_h)))
+            rect.fill.solid()
+            rect.fill.fore_color.rgb = theme["accent"] if is_hi else theme["bg"]
+            rect.line.color.rgb = theme["accent"] if is_hi else theme["rule"]
+            rect.line.width = Pt(1.0)
+            disable_shadow(rect)
+            add_text(slide, theme, int(round(bx + Inches(0.08))), int(round(box_y + Inches(0.04))), int(round(bw - Inches(0.16))), int(round(box_h - Inches(0.08))), str(st["text"]), size=SZ_FOOTER, color=RGBColor(0xFF, 0xFF, 0xFF) if is_hi else theme["ink"], bold=is_hi, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.08)
+            # Clean horizontal connector to next step in the same lane
+            if si + 1 < len(step_boxes):
+                next_col = int(step_boxes[si + 1]["col"])
+                nx = body_x + next_col * col_w + Inches(0.14)
+                add_line(slide, bx + bw, box_y + box_h / 2, nx, box_y + box_h / 2, theme["muted"], width_pt=1.0)
+
+        add_rule(slide, M_LEFT, int(round(ly + lane_h)), CONTENT_W, theme["rule"], height_pt=0.5)
+
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+
+
+def render_driver_tree(slide, theme, spec, page_num, default_source):
+    """Flat horizontal consulting value-driver / issue decomposition tree (Root -> L1 -> L2)."""
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    root = spec["root"]          # {"label": "EBITDA", "value": "$36.8M"}
+    branches = spec["branches"]  # [{"label": "Revenue", "value": "+$5.1M", "highlight": bool, "leaves": [{"label": ..., "value": ...}]}]
+
+    col_w = Inches(2.95)
+    root_x = M_LEFT
+    l1_x = M_LEFT + Inches(4.15)
+    l2_x = M_LEFT + Inches(8.35)
+    top_y = Inches(1.85)
+    area_h = Inches(4.35)
+
+    # Flatten leaves to allocate vertical slots cleanly with zero overlap
+    flat_counts = [max(len(b.get("leaves", [])), 1) for b in branches]
+    total_slots = max(sum(flat_counts), 1)
+    slot_h = area_h / total_slots
+    box_h = min(Inches(0.68), slot_h - Inches(0.14))
+
+    root_y = top_y + area_h / 2 - Inches(0.45)
+    # Root box
+    rb = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, int(round(root_x)), int(round(root_y)), int(round(col_w)), Inches(0.90))
+    rb.fill.solid()
+    rb.fill.fore_color.rgb = theme["bar_ctx"]
+    rb.line.fill.background()
+    disable_shadow(rb)
+    root_txt = f"{root['label']}\n{root['value']}" if root.get("value") else str(root["label"])
+    add_text(slide, theme, int(round(root_x + Inches(0.10))), int(round(root_y + Inches(0.06))), int(round(col_w - Inches(0.20))), Inches(0.78), root_txt, size=SZ_BODY, color=RGBColor(0xFF, 0xFF, 0xFF), bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.18)
+
+    root_mid_y = root_y + Inches(0.45)
+    root_right = root_x + col_w
+    spine_x1 = root_right + (l1_x - root_right) / 2
+
+    cur_slot = 0
+    l1_mids = []
+    for b, cnt in zip(branches, flat_counts):
+        is_hi = bool(b.get("highlight", False))
+        by_start = top_y + cur_slot * slot_h
+        by_end = by_start + cnt * slot_h
+        b_mid_y = (by_start + by_end) / 2
+        l1_mids.append((b_mid_y, is_hi))
+
+        b_top = b_mid_y - Inches(0.36)
+        b_box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, int(round(l1_x)), int(round(b_top)), int(round(col_w)), Inches(0.72))
+        b_box.fill.solid()
+        b_box.fill.fore_color.rgb = theme["accent"] if is_hi else theme["bg"]
+        b_box.line.color.rgb = theme["accent"] if is_hi else theme["rule"]
+        b_box.line.width = Pt(1.25 if is_hi else 1.0)
+        disable_shadow(b_box)
+        b_txt = f"{b['label']}\n{b['value']}" if b.get("value") else str(b["label"])
+        add_text(slide, theme, int(round(l1_x + Inches(0.10))), int(round(b_top + Inches(0.04))), int(round(col_w - Inches(0.20))), Inches(0.64), b_txt, size=SZ_FOOTER, color=RGBColor(0xFF, 0xFF, 0xFF) if is_hi else theme["ink"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.15)
+
+        leaves = b.get("leaves", [])
+        if leaves:
+            l1_right = l1_x + col_w
+            spine_x2 = l1_right + (l2_x - l1_right) / 2
+            l2_mids = []
+            for li, lf in enumerate(leaves):
+                lf_mid = by_start + (li + 0.5) * slot_h
+                l2_mids.append(lf_mid)
+                lf_top = lf_mid - box_h / 2
+                lf_hi = bool(lf.get("highlight", is_hi))
+                l_box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, int(round(l2_x)), int(round(lf_top)), int(round(SLIDE_W - M_RIGHT - l2_x)), int(round(box_h)))
+                l_box.fill.solid()
+                l_box.fill.fore_color.rgb = theme["track"] if lf_hi else theme["bg"]
+                l_box.line.color.rgb = theme["accent"] if lf_hi else theme["rule"]
+                l_box.line.width = Pt(1.0)
+                disable_shadow(l_box)
+                lf_txt = f"{lf['label']}  ({lf['value']})" if lf.get("value") else str(lf["label"])
+                add_text(slide, theme, int(round(l2_x + Inches(0.12))), int(round(lf_top + Inches(0.03))), int(round(SLIDE_W - M_RIGHT - l2_x - Inches(0.24))), int(round(box_h - Inches(0.06))), lf_txt, size=SZ_FOOTER, color=theme["ink"], bold=lf_hi, align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE)
+                add_line(slide, spine_x2, lf_mid, l2_x, lf_mid, theme["muted"], width_pt=0.75)
+            add_line(slide, l1_right, b_mid_y, spine_x2, b_mid_y, theme["muted"], width_pt=0.75)
+            if len(l2_mids) >= 2:
+                add_line(slide, spine_x2, min(l2_mids), spine_x2, max(l2_mids), theme["muted"], width_pt=0.75)
+
+        add_line(slide, spine_x1, b_mid_y, l1_x, b_mid_y, theme["accent"] if is_hi else theme["muted"], width_pt=1.0 if is_hi else 0.75)
+        cur_slot += cnt
+
+    add_line(slide, root_right, root_mid_y, spine_x1, root_mid_y, theme["muted"], width_pt=1.0)
+    if l1_mids:
+        ys = [m[0] for m in l1_mids]
+        add_line(slide, spine_x1, min(ys), spine_x1, max(ys), theme["muted"], width_pt=0.75)
+
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+
+
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
@@ -1605,19 +1840,45 @@ RENDERERS = {
     "dumbbell": render_dumbbell,
     "bullet": render_bullet,
     "diverging_bar": render_diverging_bar,
+    "harvey_matrix": render_harvey_matrix,
+    "swimlane": render_swimlane,
+    "driver_tree": render_driver_tree,
 }
 
 
-def build_from_spec(spec_path: Path, out_path: Path, theme_name: str | None) -> None:
+def _pick_blank_layout(prs: Presentation):
+    for lay in prs.slide_layouts:
+        if len(lay.placeholders) == 0:
+            return lay
+    return prs.slide_layouts[min(6, len(prs.slide_layouts) - 1)]
+
+
+def build_from_spec(
+    spec_path: Path,
+    out_path: Path,
+    theme_name: str | None,
+    template_path: Path | None = None,
+    clear_template_slides: bool = False,
+) -> None:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     resolved_theme = theme_name or spec.get("theme", "neutral_slate")
     theme = load_theme(resolved_theme)
     default_source = spec.get("default_source", "")
 
-    prs = Presentation()
-    prs.slide_width = SLIDE_W
-    prs.slide_height = SLIDE_H
-    blank = prs.slide_layouts[6]
+    resolved_tpl = template_path or (Path(spec["template"]) if spec.get("template") else None)
+    if resolved_tpl:
+        prs = Presentation(str(resolved_tpl))
+        if clear_template_slides:
+            for sldId in list(prs.slides._sldIdLst):
+                rId = sldId.rId
+                prs.part.drop_rel(rId)
+                prs.slides._sldIdLst.remove(sldId)
+    else:
+        prs = Presentation()
+        prs.slide_width = SLIDE_W
+        prs.slide_height = SLIDE_H
+
+    blank = _pick_blank_layout(prs)
 
     for idx, slide_spec in enumerate(spec["slides"], start=1):
         stype = slide_spec["type"]
@@ -1629,7 +1890,8 @@ def build_from_spec(spec_path: Path, out_path: Path, theme_name: str | None) -> 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))
     prs.save(str(out_path))
-    print(f"Built {len(spec['slides'])} slide(s) [{resolved_theme}] -> {out_path}")
+    tpl_note = f" + template={resolved_tpl.name}" if resolved_tpl else ""
+    print(f"Built {len(spec['slides'])} slide(s) [{resolved_theme}{tpl_note}] -> {out_path}")
 
 
 def main() -> None:
@@ -1637,8 +1899,10 @@ def main() -> None:
     parser.add_argument("spec", type=Path, help="Path to JSON deck specification")
     parser.add_argument("--out", type=Path, required=True, help="Output .pptx file path")
     parser.add_argument("--theme", type=str, default=None, help="Theme name from themes.json (overrides spec 'theme')")
+    parser.add_argument("--template", type=Path, default=None, help="Optional firm .pptx Slide Master template")
+    parser.add_argument("--clear-template-slides", action="store_true", help="Drop existing slides from --template before adding new ones")
     args = parser.parse_args()
-    build_from_spec(args.spec, args.out, args.theme)
+    build_from_spec(args.spec, args.out, args.theme, template_path=args.template, clear_template_slides=args.clear_template_slides)
 
 
 if __name__ == "__main__":
