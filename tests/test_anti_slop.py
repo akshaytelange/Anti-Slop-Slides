@@ -834,6 +834,33 @@ class TestAntiSlopSlides(unittest.TestCase):
             crep = critic_storyline.critique_storyline(sp)
             self.assertGreaterEqual(crep["partner_score"], 90, crep["issues"])
 
+            # 3. Numeric en-dash ranges ("17–21") must NOT trigger Colon/dash pivot warnings
+            rng_spec = {
+                "slides": [
+                    {"type": "cover", "title": "Range Check"},
+                    {"type": "bullet", "title": "Two KPIs trail Q4 targets by 17–21 percentage points"},
+                    {"type": "decision_ask", "title": "Approve staffing plan today", "actions": [{"action": "Hire 2", "owner": "Dana", "due": "Jan 5, 2027"}]},
+                ]
+            }
+            rp = tp / "rng.json"
+            rp.write_text(json.dumps(rng_spec), encoding="utf-8")
+            r_crit = critic_storyline.critique_storyline(rp)
+            self.assertNotIn("Colon/dash title", {i["check"] for i in r_crit["issues"]})
+            r_out = tp / "rng.pptx"
+            # Also verify audit_deck ignores numeric en-dash range
+            rprs = Presentation()
+            rprs.slide_width = Inches(13.333)
+            rprs.slide_height = Inches(7.5)
+            rs = rprs.slides.add_slide(rprs.slide_layouts[6])
+            rtb = rs.shapes.add_textbox(Inches(0.65), Inches(0.4), Inches(11), Inches(0.6))
+            rr = rtb.text_frame.paragraphs[0].add_run()
+            rr.text = "Two KPIs trail Q4 targets by 17–21 percentage points"
+            rr.font.size = Pt(24)
+            rprs.save(str(r_out))
+            r_aud = audit_deck.audit_pptx(r_out, first_slide_is_cover=False)
+            r_tells = {f["tell"] for f in r_aud["slides"][0]["findings"]}
+            self.assertNotIn("#12 Em/en-dash pivot in title", r_tells)
+
 
 if __name__ == "__main__":
     unittest.main()

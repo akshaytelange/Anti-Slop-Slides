@@ -143,7 +143,9 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             continue
         if low in LABEL_TITLES:
             issues.append({"slide": idx, "severity": "HIGH", "check": "Label title", "message": f'"{title}" is a topic label, not an insight sentence.'})
-        if ":" in title or "—" in title or "–" in title:
+        # Ignore numeric/year en-dash ranges like "17–21" or "2012–2021"
+        title_no_ranges = re.sub(r"\d\s*[–-]\s*\d", "", title)
+        if ":" in title_no_ranges or "—" in title_no_ranges or "–" in title_no_ranges:
             issues.append({"slide": idx, "severity": "MEDIUM", "check": "Colon/dash title", "message": f'Rewrite "{title}" as one plain active sentence.'})
         if wc > 16:
             issues.append({"slide": idx, "severity": "LOW", "check": "Long title", "message": f"Title has {wc} words (target 8–15 for instant scanning)."})

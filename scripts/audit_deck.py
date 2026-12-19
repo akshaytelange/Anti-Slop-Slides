@@ -524,7 +524,9 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
                     "tell": "#12 Colon title",
                     "detail": f'Colon found in title: "{title_text}"',
                 })
-            if "—" in title_text or "–" in title_text:
+            # Ignore numeric/year en-dash ranges like "17–21" or "2012–2021"
+            title_no_ranges = re.sub(r"\d\s*[–-]\s*\d", "", title_text)
+            if "—" in title_no_ranges or "–" in title_no_ranges:
                 findings.append({
                     "severity": "STRONG",
                     "tell": "#12 Em/en-dash pivot in title",
