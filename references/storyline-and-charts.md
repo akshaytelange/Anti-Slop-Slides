@@ -53,6 +53,7 @@ Pick the exhibit that matches the **comparison**, never the prettiest visual.
 | How did a metric move from A to B? | **Waterfall / bridge** | Gray start/end bars, accent only on the largest driver. |
 | What changed over time? | **Simple line chart** | Direct-label lines at the end; drop the floating legend. Highlight one series. |
 | Where should we focus? | **2x2 or plain comparison table** | No decorative bubbles or rounded card grids. Plain thin gray rules. |
+| How did 5+ categories shift Before vs After? | **Grouped vertical columns + `% change` row** | Never use two stacked horizontal bars with connector lines. Gray context (`Before`) vs single accent (`After`), direct labels above every bar, magnitude-shaded `% change` row below. |
 | What happened in sequence? | **Horizontal timeline (3–5 steps)** | Real dates/owners/milestones only. Flat markers, zero 3D arrows. |
 | One big number proves the point? | **Single hero metric (asymmetric)** | One number large (`68–78pt`) + plain-text context column. Never 4–6 equal KPI tiles. |
 
@@ -70,9 +71,14 @@ Use these exact `type` keys inside a JSON deck spec:
 
 1. `cover` — Minimal cover (title + short metadata line)
 2. `exec_summary` — Numbered plain-text sentence takeaways (no cards)
-3. `chart_table` — Sorted horizontal bar chart + matching-order right-aligned table
+3. `chart_table` — Sorted horizontal bar chart + matching-order right-aligned table (or omit table for a clean single bar exhibit)
 4. `dual_ranked` — Two independently sorted bar charts with optional target line
 5. `hero_metric` — Single dominant number + asymmetric right context blocks
 6. `comparison_table` — Full-width clean horizontal-rule table (for options, vendors, risks, statuses)
 7. `timeline` — Flat milestone sequence with dates, actions, and owners
-8. `decision_ask` — Closing slide with concrete actions, owners, deadlines, and the ask
+8. `decision_ask` — Closing slide with concrete actions, owners, right-aligned due dates, and the ask
+9. `waterfall` — Native stacked-column bridge chart with dashed step connectors and thin-bar spacer labels
+10. `line_chart` — Multi-series trend chart with direct end labels and optional inline point labels
+11. `matrix_2x2` — Flat 2×2 prioritization matrix with smart non-overlapping labels
+12. `rag_matrix` — Flat status matrix with meaningful words (`Ready`, `Follow-up`, `Blocked`) inside muted tinted cells
+13. `grouped_column` — Before-vs-After grouped vertical column chart with direct labels and magnitude-shaded `% change` row

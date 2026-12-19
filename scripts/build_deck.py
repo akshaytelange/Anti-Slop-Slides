@@ -1,9 +1,9 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 12 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 13 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
   comparison_table, timeline, decision_ask, waterfall, line_chart,
-  matrix_2x2, rag_matrix
+  matrix_2x2, rag_matrix, grouped_column
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
@@ -140,15 +140,17 @@ def add_text(
     tf.margin_right = Inches(0)
     tf.margin_top = Inches(0)
     tf.margin_bottom = Inches(0)
-    p = tf.paragraphs[0]
-    p.alignment = align
-    p.line_spacing = line_spacing
-    r = p.add_run()
-    r.text = text
-    r.font.name = theme["font"]
-    r.font.size = size
-    r.font.bold = bold
-    r.font.color.rgb = color if color is not None else theme["ink"]
+    lines = text.splitlines() if text else [""]
+    for i, line_txt in enumerate(lines):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = align
+        p.line_spacing = line_spacing
+        r = p.add_run()
+        r.text = line_txt
+        r.font.name = theme["font"]
+        r.font.size = size
+        r.font.bold = bold
+        r.font.color.rgb = color if color is not None else theme["ink"]
     return tb
 
 
@@ -1002,6 +1004,117 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.45), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
+def _delta_pill_colors(pct: float, max_abs: float) -> tuple[RGBColor, RGBColor]:
+    """Magnitude-scaled flat tint for % change row (gray for decreases, muted sage for increases)."""
+    strength = min(1.0, abs(pct) / max(max_abs, 1.0))
+    if pct < 0:
+        if strength >= 0.70:
+            return RGBColor(0x33, 0x41, 0x55), RGBColor(0xFF, 0xFF, 0xFF)
+        if strength >= 0.40:
+            return RGBColor(0x64, 0x74, 0x8B), RGBColor(0xFF, 0xFF, 0xFF)
+        return RGBColor(0xE2, 0xE8, 0xF0), RGBColor(0x1E, 0x29, 0x3B)
+    if strength >= 0.70:
+        return RGBColor(0x16, 0x65, 0x34), RGBColor(0xFF, 0xFF, 0xFF)
+    if strength >= 0.40:
+        return RGBColor(0xBB, 0xF7, 0xD0), RGBColor(0x14, 0x53, 0x2D)
+    return RGBColor(0xDC, 0xFC, 0xE7), RGBColor(0x14, 0x53, 0x2D)
+
+
+def render_grouped_column(slide, theme, spec, page_num, default_source):
+    """Flat Before-vs-After grouped vertical column chart with optional magnitude-shaded % change row.
+
+    Replaces spaghetti stacked horizontal bars with connector lines:
+    gray context bar ('before') vs single accent bar ('after'), direct labels above every bar,
+    aligned category descriptors underneath, and an optional '% change' callout strip.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    if spec.get("chart_heading"):
+        add_text(slide, theme, M_LEFT, Inches(1.56), Inches(8.8), Inches(0.28), spec["chart_heading"], size=SZ_BODY, color=theme["muted"])
+
+    before_lbl = str(spec.get("before_label", "Before"))
+    after_lbl = str(spec.get("after_label", "After"))
+    accent_override = hex_to_rgb(spec["accent_color"]) if spec.get("accent_color") else theme["accent"]
+
+    # Minimal 2-item inline legend at top right (before gray vs after accent)
+    leg_y = Inches(1.58)
+    leg_x = SLIDE_W - M_RIGHT - Inches(2.65)
+    add_rect(slide, leg_x, leg_y + Inches(0.05), Inches(0.16), Inches(0.16), theme["rule"])
+    add_text(slide, theme, leg_x + Inches(0.22), leg_y, Inches(1.05), Inches(0.26), before_lbl, size=SZ_FOOTER, color=theme["muted"])
+    add_rect(slide, leg_x + Inches(1.30), leg_y + Inches(0.05), Inches(0.16), Inches(0.16), accent_override)
+    add_text(slide, theme, leg_x + Inches(1.52), leg_y, Inches(1.10), Inches(0.26), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True)
+
+    cats = spec["categories"]
+    n = max(len(cats), 1)
+    max_val = float(spec.get("max_value", max((max(float(c["before"]), float(c["after"])) for c in cats), default=1.0)))
+    safe_max = max(max_val * 1.12, 1e-9)
+
+    has_delta = any(c.get("delta_pct") is not None for c in cats)
+    chart_left = M_LEFT + (Inches(1.15) if has_delta else Inches(0.0))
+    chart_w = SLIDE_W - M_RIGHT - chart_left
+    base_y = Inches(4.52)
+    plot_h = Inches(2.28)
+    slot_w = chart_w / n
+    pair_gap = Inches(0.05)
+    bar_w = min(Inches(0.56), (slot_w - Inches(0.28) - pair_gap) / 2)
+
+    # Subtle baseline axis rule
+    add_rule(slide, chart_left, base_y, chart_w, theme["rule"], height_pt=1.0)
+
+    max_abs_delta = max((abs(float(c["delta_pct"])) for c in cats if c.get("delta_pct") is not None), default=1.0)
+    delta_y = Inches(5.88)
+
+    if has_delta:
+        add_text(
+            slide, theme, M_LEFT, delta_y - Inches(0.05), Inches(1.10), Inches(0.50),
+            spec.get("delta_label", "Change (%)"), size=SZ_FOOTER, color=theme["ink"], bold=True, valign=MSO_ANCHOR.MIDDLE,
+        )
+
+    for i, c in enumerate(cats):
+        slot_cx = chart_left + slot_w * (i + 0.5)
+        b_val = float(c["before"])
+        a_val = float(c["after"])
+        b_lbl = str(c.get("before_text", f"{b_val:.1f}" if b_val % 1 else f"{int(b_val)}"))
+        a_lbl = str(c.get("after_text", f"{a_val:.1f}" if a_val % 1 else f"{int(a_val)}"))
+
+        bx = slot_cx - pair_gap / 2 - bar_w
+        ax = slot_cx + pair_gap / 2
+        bh = max(Inches(0.04), plot_h * (b_val / safe_max)) if b_val > 0 else Inches(0.0)
+        ah = max(Inches(0.04), plot_h * (a_val / safe_max)) if a_val > 0 else Inches(0.0)
+
+        if b_val > 0:
+            add_rect(slide, bx, base_y - bh, bar_w, bh, theme["rule"])
+        add_text(slide, theme, bx, base_y - bh - Inches(0.28), bar_w, Inches(0.24), b_lbl, size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.CENTER)
+
+        if a_val > 0:
+            add_rect(slide, ax, base_y - ah, bar_w, ah, accent_override)
+        add_text(slide, theme, ax, base_y - ah - Inches(0.28), bar_w, Inches(0.24), a_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
+
+        # Category label & short descriptor cleanly aligned beneath baseline (zero boxes, zero connectors)
+        lbl_w = slot_w - Inches(0.12)
+        lbl_x = slot_cx - lbl_w / 2
+        add_text(slide, theme, lbl_x, base_y + Inches(0.14), lbl_w, Inches(0.42), str(c["label"]), size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER, line_spacing=1.06)
+        if c.get("detail"):
+            add_text(slide, theme, lbl_x, base_y + Inches(0.56), lbl_w, Inches(0.68), str(c["detail"]), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.CENTER, line_spacing=1.08)
+
+        # Flat magnitude-shaded % change badge
+        if c.get("delta_pct") is not None:
+            dp = float(c["delta_pct"])
+            bg_c, fg_c = _delta_pill_colors(dp, max_abs_delta)
+            pill_w = min(Inches(0.95), slot_w - Inches(0.22))
+            pill_h = Inches(0.36)
+            pill_x = slot_cx - pill_w / 2
+            ov = slide.shapes.add_shape(MSO_SHAPE.OVAL, pill_x, delta_y, pill_w, pill_h)
+            ov.fill.solid()
+            ov.fill.fore_color.rgb = bg_c
+            ov.line.fill.background()
+            disable_shadow(ov)
+            d_txt = str(c.get("delta_text", f"+{dp:.0f}%" if dp > 0 else f"{dp:.0f}%"))
+            add_text(slide, theme, pill_x, delta_y, pill_w, pill_h, d_txt, size=SZ_FOOTER, color=fg_c, bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, Inches(6.48), CONTENT_W, Inches(0.32), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+
+
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
@@ -1015,6 +1128,7 @@ RENDERERS = {
     "line_chart": render_line_chart,
     "matrix_2x2": render_matrix_2x2,
     "rag_matrix": render_rag_matrix,
+    "grouped_column": render_grouped_column,
 }
 
 

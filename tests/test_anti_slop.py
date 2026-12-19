@@ -471,6 +471,39 @@ class TestAntiSlopSlides(unittest.TestCase):
             deck_tells = {f["tell"] for f in rep_check["deck_findings"]}
             self.assertIn("#23 Repetitive consecutive layout", deck_tells)
 
+    def test_grouped_column_before_after_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gc_spec = {
+                "theme": "neutral_slate",
+                "default_source": "Source: Bain survey (N=2,131)",
+                "slides": [
+                    {
+                        "type": "grouped_column",
+                        "title": "Customers cut outdoor time by half while shifting 47% more into digital",
+                        "chart_heading": "Hours spent per day by activity",
+                        "before_label": "Pre Covid",
+                        "after_label": "Now",
+                        "accent_color": "#CC0000",
+                        "delta_label": "Change (%)",
+                        "categories": [
+                            {"label": "Outdoor", "detail": "Exercise, jogging", "before": 1.6, "after": 0.7, "delta_pct": -53},
+                            {"label": "Transport", "detail": "Public or own", "before": 1.6, "after": 0.9, "delta_pct": -46},
+                            {"label": "Work & study", "detail": "Meetings, tasks", "before": 6.7, "after": 5.0, "delta_pct": -23},
+                            {"label": "Daily needs", "detail": "Sleep, eat", "before": 8.0, "after": 9.0, "delta_pct": 11},
+                            {"label": "Digital", "detail": "Mobile, TV, gaming", "before": 3.0, "after": 4.4, "delta_pct": 47},
+                        ],
+                        "note": "Percentages from unrounded survey hours.",
+                    }
+                ],
+            }
+            sp = Path(tmp) / "gc.json"
+            out = Path(tmp) / "gc.pptx"
+            sp.write_text(json.dumps(gc_spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None)
+            rep = audit_deck.audit_pptx(out, first_slide_is_cover=False)
+            self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
+            self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
+
 
 if __name__ == "__main__":
     unittest.main()
