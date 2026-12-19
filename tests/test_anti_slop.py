@@ -504,6 +504,35 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
             self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
 
+    def test_stacked_column_layout_with_cagr(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sc_spec = {
+                "theme": "neutral_slate",
+                "default_source": "Source: Capital IQ; illustrative test data",
+                "slides": [
+                    {
+                        "type": "stacked_column",
+                        "title": "Japan-based firms used overseas growth to offset domestic losses",
+                        "chart_heading": "Japan-based consumer products companies (n=21)",
+                        "chart_subheading": "Yearly revenue ($B), 2012-2021",
+                        "base_label": "Domestic",
+                        "top_label": "Overseas",
+                        "accent_color": "#CC0000",
+                        "categories": ["2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021"],
+                        "base_values": [146, 128, 118, 116, 117, 117, 123, 120, 114, 107],
+                        "top_values": [39, 37, 38, 39, 40, 42, 47, 48, 49, 53],
+                        "cagr": {"label": "CAGR\n(2012-21)", "total": "-1%", "top": "6%", "base": "-4%"},
+                    }
+                ],
+            }
+            sp = Path(tmp) / "sc.json"
+            out = Path(tmp) / "sc.pptx"
+            sp.write_text(json.dumps(sc_spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None)
+            rep = audit_deck.audit_pptx(out, first_slide_is_cover=False)
+            self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
+            self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
+
 
 if __name__ == "__main__":
     unittest.main()

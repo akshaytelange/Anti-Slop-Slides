@@ -1,9 +1,9 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 13 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 14 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
   comparison_table, timeline, decision_ask, waterfall, line_chart,
-  matrix_2x2, rag_matrix, grouped_column
+  matrix_2x2, rag_matrix, grouped_column, stacked_column
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
@@ -1115,6 +1115,85 @@ def render_grouped_column(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(6.48), CONTENT_W, Inches(0.32), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
+def render_stacked_column(slide, theme, spec, page_num, default_source):
+    """Flat 2-series stacked column chart with totals above bars and optional right-side CAGR callout.
+
+    Designed for composition + trend stories (e.g., Domestic gray + Overseas accent) without cramming
+    multiple tiny small-multiples charts onto one slide.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    if spec.get("chart_heading"):
+        add_text(slide, theme, M_LEFT, Inches(1.56), Inches(10.0), Inches(0.30), spec["chart_heading"], size=SZ_HEADER, bold=True)
+    if spec.get("chart_subheading"):
+        add_text(slide, theme, M_LEFT, Inches(1.88), Inches(10.0), Inches(0.24), spec["chart_subheading"], size=SZ_FOOTER, color=theme["muted"])
+
+    base_lbl = str(spec.get("base_label", "Base"))
+    top_lbl = str(spec.get("top_label", "Highlight"))
+    accent_override = hex_to_rgb(spec["accent_color"]) if spec.get("accent_color") else theme["accent"]
+
+    cats = spec["categories"]
+    base_vals = [float(v) for v in spec["base_values"]]
+    top_vals = [float(v) for v in spec["top_values"]]
+    totals = [b + t for b, t in zip(base_vals, top_vals)]
+    max_tot = max(totals, default=1.0)
+    safe_max = max(max_tot * 1.16, 1e-9)
+
+    cagr = spec.get("cagr")  # optional {"label": "CAGR (2012-21)", "total": "-1%", "top": "6%", "base": "-4%"}
+    has_cagr = bool(cagr)
+    chart_left = M_LEFT
+    chart_w = Inches(10.15) if has_cagr else CONTENT_W
+    base_y = Inches(5.32)
+    plot_h = Inches(2.85)
+    n = max(len(cats), 1)
+    slot_w = chart_w / n
+    bar_w = min(Inches(0.68), slot_w * 0.62)
+
+    add_rule(slide, chart_left, base_y, chart_w, theme["rule"], height_pt=1.0)
+
+    for i, cat in enumerate(cats):
+        cx = chart_left + slot_w * (i + 0.5)
+        bx = cx - bar_w / 2
+        bv = base_vals[i]
+        tv = top_vals[i]
+        bh = max(Inches(0.03), plot_h * (bv / safe_max)) if bv > 0 else Inches(0.0)
+        th = max(Inches(0.03), plot_h * (tv / safe_max)) if tv > 0 else Inches(0.0)
+
+        if bv > 0:
+            add_rect(slide, bx, base_y - bh, bar_w, bh, theme["rule"])
+        if tv > 0:
+            add_rect(slide, bx, base_y - bh - th, bar_w, th, accent_override)
+
+        tot_v = totals[i]
+        tot_str = f"{int(round(tot_v))}" if abs(tot_v - round(tot_v)) < 1e-6 else f"{tot_v:.1f}"
+        add_text(slide, theme, bx - Inches(0.06), base_y - bh - th - Inches(0.28), bar_w + Inches(0.12), Inches(0.24), tot_str, size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
+        add_text(slide, theme, cx - slot_w / 2, base_y + Inches(0.12), slot_w, Inches(0.28), str(cat), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.CENTER)
+
+    # Centered compact 2-item legend directly under X-axis
+    leg_y = base_y + Inches(0.50)
+    leg_x = chart_left + chart_w / 2 - Inches(1.45)
+    add_rect(slide, leg_x, leg_y + Inches(0.04), Inches(0.16), Inches(0.16), accent_override)
+    add_text(slide, theme, leg_x + Inches(0.22), leg_y, Inches(1.25), Inches(0.24), top_lbl, size=SZ_FOOTER, color=theme["ink"])
+    add_rect(slide, leg_x + Inches(1.52), leg_y + Inches(0.04), Inches(0.16), Inches(0.16), theme["rule"])
+    add_text(slide, theme, leg_x + Inches(1.74), leg_y, Inches(1.25), Inches(0.24), base_lbl, size=SZ_FOOTER, color=theme["muted"])
+
+    # Optional right-side CAGR summary column aligned visually with total / top / base
+    if has_cagr:
+        rx = chart_left + chart_w + Inches(0.32)
+        rw = SLIDE_W - M_RIGHT - rx
+        add_text(slide, theme, rx, Inches(2.22), rw, Inches(0.45), str(cagr.get("label", "CAGR")), size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
+        if cagr.get("total"):
+            add_text(slide, theme, rx, Inches(2.74), rw, Inches(0.34), str(cagr["total"]), size=SZ_HEADER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
+        last_bh = plot_h * (base_vals[-1] / safe_max) if base_vals else Inches(0.5)
+        last_th = plot_h * (top_vals[-1] / safe_max) if top_vals else Inches(0.5)
+        if cagr.get("top"):
+            add_text(slide, theme, rx, base_y - last_bh - last_th / 2 - Inches(0.16), rw, Inches(0.32), str(cagr["top"]), size=SZ_BODY, color=accent_override, bold=True, align=PP_ALIGN.CENTER)
+        if cagr.get("base"):
+            add_text(slide, theme, rx, base_y - last_bh / 2 - Inches(0.16), rw, Inches(0.32), str(cagr["base"]), size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
+
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, Inches(6.28), CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+
+
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
@@ -1129,6 +1208,7 @@ RENDERERS = {
     "matrix_2x2": render_matrix_2x2,
     "rag_matrix": render_rag_matrix,
     "grouped_column": render_grouped_column,
+    "stacked_column": render_stacked_column,
 }
 
 
