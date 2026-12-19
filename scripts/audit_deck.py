@@ -769,6 +769,14 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
                     "detail": f'Simplify "{m.group(0)}" — say the point directly.',
                 })
 
+        if is_closing and total_slides >= 4:
+            if not re.search(r"\b(owner|due|deadline|decision|approve|assign|next\s+review)\b", joined, re.IGNORECASE):
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#15 Closing lacks decision/owner",
+                    "detail": "Closing slide has no clear owner, due date, or decision request.",
+                })
+
         if not is_cover and not is_closing:
             has_numbers = bool(re.search(r"\b\d+(?:,\d{3})*(?:\.\d+)?%?\b", joined))
             footer_joined = "\n".join(footer_text_parts)

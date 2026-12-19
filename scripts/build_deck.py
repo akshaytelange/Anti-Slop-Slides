@@ -775,6 +775,23 @@ def render_line_chart(slide, theme, spec, page_num, default_source):
             dl.font.name = theme["font"]
             dl.font.size = SZ_FOOTER
             dl.font.color.rgb = theme["accent"] if is_hi else theme["muted"]
+            # Suppress the final inline label because right-side direct labels already show it
+            # (prevents colliding numbers when lines converge at the final period).
+            if categories:
+                last_idx = len(categories) - 1
+                try:
+                    dLbls = ser._element.find(qn("c:dLbls"))
+                    if dLbls is not None:
+                        dLbl = OxmlElement("c:dLbl")
+                        idx_el = OxmlElement("c:idx")
+                        idx_el.set("val", str(last_idx))
+                        del_el = OxmlElement("c:delete")
+                        del_el.set("val", "1")
+                        dLbl.append(idx_el)
+                        dLbl.append(del_el)
+                        dLbls.insert(0, dLbl)
+                except Exception:
+                    pass
 
     # Right-side clean direct labels positioned vertically near actual final values
     lx = M_LEFT + chart_w + Inches(0.18)
@@ -872,24 +889,27 @@ def render_matrix_2x2(slide, theme, spec, page_num, default_source):
         disable_shadow(dot)
         # Put label left of dot if near center hairline or right border
         put_left = (32.0 <= xv <= 50.0) or (xv >= 78.0)
+        ly = py - Inches(0.03)
+        lw_use = label_w
         if put_left:
-            lx = px - label_w - Inches(0.08)
+            # Keep label vertically aligned with its dot; narrow width if next to a quadrant header
+            if xv >= 50.0 and (yv >= 90.0 or 38.0 <= yv <= 52.0):
+                hdr_right = mid_x + Inches(1.42)
+                lw_use = max(Inches(0.95), min(label_w, px - Inches(0.08) - hdr_right))
+            elif xv < 50.0 and (yv >= 90.0 or 38.0 <= yv <= 52.0):
+                hdr_right = mx + Inches(1.42)
+                lw_use = max(Inches(0.95), min(label_w, px - Inches(0.08) - hdr_right))
+            lx = px - lw_use - Inches(0.08)
             lalign = PP_ALIGN.RIGHT
         else:
             lx = px + dot_r + Inches(0.08)
             lalign = PP_ALIGN.LEFT
-        # Drop label below quadrant header when near top edge of either quadrant row
-        ly = py - Inches(0.03)
-        if yv >= 90.0:
-            ly = max(ly, my + Inches(0.40))
-        elif 38.0 <= yv <= 50.0:
-            ly = max(ly, mid_y + Inches(0.40))
         add_text(
             slide,
             theme,
             lx,
             ly,
-            label_w,
+            lw_use,
             Inches(0.28),
             pt["label"],
             size=SZ_BODY,

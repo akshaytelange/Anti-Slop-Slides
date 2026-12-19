@@ -223,6 +223,54 @@ def build_spec_from_csv(
         },
     ]
 
+    # Detect a complementary secondary metric (prefer % rate vs count/cost) for a rank-flip dual_ranked slide
+    secondary_candidates = [c for c in num_cols if c != mcol]
+    pct_candidates = [
+        c for c in secondary_candidates
+        if any("%" in (r.get(c, "")) for r in rows) or detect_direction(c, "auto") == "high-is-good"
+    ]
+    sec_col = pct_candidates[0] if pct_candidates else (secondary_candidates[0] if secondary_candidates else None)
+    if sec_col and len(sorted_rows) >= 3:
+        sec_raw = [r.get(sec_col, "") for r in rows if r.get(sec_col, "").strip()]
+        sec_is_pct = bool(sec_raw) and all("%" in v for v in sec_raw)
+        sec_is_cur = bool(sec_raw) and all("$" in v for v in sec_raw)
+        sec_sorted = sorted(rows, key=lambda r: parse_number(r.get(sec_col, "")) or float("-inf"), reverse=True)
+        sec_top1 = sec_sorted[0][lcol]
+        if sec_top1 != top1_name:
+            sec_vals = [parse_number(r.get(sec_col, "")) or 0.0 for r in sec_sorted]
+            sec_avg = sum(sec_vals) / len(sec_vals) if sec_vals else 0.0
+            m_avg = sum(metric_vals) / len(metric_vals) if metric_vals else 0.0
+            sec_lbl = humanize_col(sec_col)
+            dual_n = min(6, len(sorted_rows))
+            left_bars = [
+                {"label": r.get(lcol, ""), "value": parse_number(r.get(mcol, "")) or 0.0, "value_label": fmt_num(parse_number(r.get(mcol, "")) or 0.0, is_pct_metric, is_currency_metric)}
+                for r in sorted_rows[:dual_n]
+            ]
+            right_bars = [
+                {"label": r.get(lcol, ""), "value": parse_number(r.get(sec_col, "")) or 0.0, "value_label": fmt_num(parse_number(r.get(sec_col, "")) or 0.0, sec_is_pct, sec_is_cur)}
+                for r in sec_sorted[:dual_n]
+            ]
+            slides.append({
+                "type": "dual_ranked",
+                "title": f"{top1_name} leads {m_lower}, while {sec_top1} leads {sec_lbl.lower()}",
+                "left": {
+                    "heading": f"{m_label} (top {dual_n})",
+                    "highlight": top1_name,
+                    "max_value": max(metric_vals) * 1.08 if metric_vals else 1,
+                    "bars": left_bars,
+                    "ref_line": {"value": round(m_avg, 1), "label": f"Avg {fmt_num(m_avg, is_pct_metric, is_currency_metric)}"},
+                    "note": f"Average across all {len(sorted_rows)} rows: {fmt_num(m_avg, is_pct_metric, is_currency_metric)}.",
+                },
+                "right": {
+                    "heading": f"{sec_lbl} (top {dual_n})",
+                    "highlight": sec_top1,
+                    "max_value": max(sec_vals) * 1.08 if sec_vals else 1,
+                    "bars": right_bars,
+                    "ref_line": {"value": round(sec_avg, 1), "label": f"Avg {fmt_num(sec_avg, sec_is_pct, sec_is_cur)}"},
+                    "note": f"Rank flip detected: {sec_top1} leads {sec_lbl.lower()} instead of {top1_name}.",
+                },
+            })
+
     if not is_pct_metric and total_metric > 0 and top2_name:
         slides.append({
             "type": "hero_metric",

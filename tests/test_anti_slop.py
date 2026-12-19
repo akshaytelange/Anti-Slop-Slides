@@ -251,6 +251,9 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertIn("$148,500", spec_dmg["slides"][1]["title"])
             self.assertEqual(spec_dmg["slides"][2]["number_format"], '"$"#,##0')
             self.assertTrue(spec_dmg["slides"][2]["table_rows"][-1][0].startswith("Other (4 rows)"))
+            # Rank-flip detection auto-adds a dual_ranked slide comparing Damaged Cost vs On Time %
+            slide_types = [sl["type"] for sl in spec_dmg["slides"]]
+            self.assertIn("dual_ranked", slide_types)
             dmg_json = Path(tmp) / "dmg.json"
             dmg_pptx = Path(tmp) / "dmg.pptx"
             dmg_json.write_text(json.dumps(spec_dmg), encoding="utf-8")
