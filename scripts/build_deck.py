@@ -1,10 +1,10 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 16 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 17 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
   comparison_table, timeline, decision_ask, waterfall, line_chart,
   matrix_2x2, rag_matrix, grouped_column, stacked_column,
-  dumbbell, bullet
+  dumbbell, bullet, diverging_bar
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
@@ -737,13 +737,41 @@ def render_line_chart(slide, theme, spec, page_num, default_source):
 
     categories = spec["categories"]
     series_list = spec["series"]  # [{"name": ..., "values": [...], "highlight": bool}]
+    forecast_from = spec.get("forecast_from")  # optional 0-based category index where forecast begins
+    has_forecast = forecast_from is not None and 0 < int(forecast_from) < len(categories) - 1
+    f_idx = int(forecast_from) if has_forecast else -1
+
     data = CategoryChartData()
     data.categories = categories
-    for s in series_list:
-        data.add_series(s["name"], [float(v) for v in s["values"]])
+    if has_forecast:
+        for s in series_list:
+            vals = [float(v) for v in s["values"]]
+            act_vals = [vals[i] if i <= f_idx else None for i in range(len(vals))]
+            fc_vals = [vals[i] if i >= f_idx else None for i in range(len(vals))]
+            data.add_series(s["name"], act_vals)
+            data.add_series(f"{s['name']} (forecast)", fc_vals)
+    else:
+        for s in series_list:
+            data.add_series(s["name"], [float(v) for v in s["values"]])
 
     chart_w = Inches(9.35)
     chart_h = Inches(4.3) if spec.get("note") else Inches(4.75)
+
+    # Shaded forecast zone sent behind the native chart frame
+    if has_forecast:
+        n_cats = max(len(categories) - 1, 1)
+        px_l = M_LEFT + Inches(0.55)
+        px_w = chart_w - Inches(0.82)
+        fx = px_l + px_w * (f_idx / n_cats)
+        fw = max(Inches(0.3), (px_l + px_w) - fx)
+        fc_bg = add_rect(slide, int(round(fx)), Inches(2.05), int(round(fw)), chart_h - Inches(0.45), theme["track"])
+        add_text(slide, theme, int(round(fx - Inches(0.68))), Inches(1.90), Inches(0.64), Inches(0.22), "Actual", size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
+        add_text(slide, theme, int(round(fx + Inches(0.06))), Inches(1.90), Inches(0.95), Inches(0.22), "Forecast", size=SZ_FOOTER, color=theme["ink"], bold=True)
+        # Keep shaded rectangle behind text & chart
+        spTree = slide.shapes._spTree
+        spTree.remove(fc_bg._element)
+        spTree.insert(2, fc_bg._element)
+
     gframe = slide.shapes.add_chart(XL_CHART_TYPE.LINE, M_LEFT, Inches(2.0), chart_w, chart_h, data)
     chart = gframe.chart
     _clean_chart_chrome(chart, theme)
@@ -764,38 +792,50 @@ def render_line_chart(slide, theme, spec, page_num, default_source):
         chart.value_axis.maximum_scale = float(spec["max_value"])
 
     for idx, s_cfg in enumerate(series_list):
-        ser = chart.series[idx]
         is_hi = bool(s_cfg.get("highlight", False))
-        ser.format.line.color.rgb = theme["accent"] if is_hi else theme["rule"]
-        ser.format.line.width = Pt(2.75 if is_hi else 1.75)
-        ser.smooth = False
-        if direct_labels:
-            ser.has_data_labels = True
-            dl = ser.data_labels
-            dl.show_value = True
-            dl.show_category_name = False
-            dl.show_series_name = False
-            dl.position = XL_LABEL_POSITION.ABOVE
-            dl.font.name = theme["font"]
-            dl.font.size = SZ_FOOTER
-            dl.font.color.rgb = theme["accent"] if is_hi else theme["muted"]
-            # Suppress the final inline label because right-side direct labels already show it
-            # (prevents colliding numbers when lines converge at the final period).
-            if categories:
-                last_idx = len(categories) - 1
-                try:
-                    dLbls = ser._element.find(qn("c:dLbls"))
-                    if dLbls is not None:
-                        dLbl = OxmlElement("c:dLbl")
-                        idx_el = OxmlElement("c:idx")
-                        idx_el.set("val", str(last_idx))
-                        del_el = OxmlElement("c:delete")
-                        del_el.set("val", "1")
-                        dLbl.append(idx_el)
-                        dLbl.append(del_el)
-                        dLbls.insert(0, dLbl)
-                except Exception:
-                    pass
+        line_col = theme["accent"] if is_hi else theme["rule"]
+        line_w = Pt(2.75 if is_hi else 1.75)
+        if has_forecast:
+            ser_indices = [(idx * 2, False), (idx * 2 + 1, True)]
+        else:
+            ser_indices = [(idx, False)]
+        for s_pos, is_dash in ser_indices:
+            ser = chart.series[s_pos]
+            ser.format.line.color.rgb = line_col
+            ser.format.line.width = line_w
+            ser.smooth = False
+            if is_dash:
+                ln = ser.format.line._get_or_add_ln()
+                for old_d in list(ln.findall(qn("a:prstDash"))):
+                    ln.remove(old_d)
+                prst = OxmlElement("a:prstDash")
+                prst.set("val", "dash")
+                ln.append(prst)
+            if direct_labels and not is_dash:
+                ser.has_data_labels = True
+                dl = ser.data_labels
+                dl.show_value = True
+                dl.show_category_name = False
+                dl.show_series_name = False
+                dl.position = XL_LABEL_POSITION.ABOVE
+                dl.font.name = theme["font"]
+                dl.font.size = SZ_FOOTER
+                dl.font.color.rgb = theme["accent"] if is_hi else theme["muted"]
+                if categories and not has_forecast:
+                    last_idx = len(categories) - 1
+                    try:
+                        dLbls = ser._element.find(qn("c:dLbls"))
+                        if dLbls is not None:
+                            dLbl = OxmlElement("c:dLbl")
+                            idx_el = OxmlElement("c:idx")
+                            idx_el.set("val", str(last_idx))
+                            del_el = OxmlElement("c:delete")
+                            del_el.set("val", "1")
+                            dLbl.append(idx_el)
+                            dLbl.append(del_el)
+                            dLbls.insert(0, dLbl)
+                    except Exception:
+                        pass
 
     # Right-side clean direct labels positioned vertically near actual final values
     lx = M_LEFT + chart_w + Inches(0.18)
@@ -1371,6 +1411,117 @@ def render_bullet(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
+def render_diverging_bar(slide, theme, spec, page_num, default_source):
+    """Flat diverging Likert / sentiment stacked horizontal bar chart centered on neutral split.
+
+    Shows positive segments stacked left of center (muted slate/blue ramp) and negative segments
+    stacked right of center (muted rose/crimson ramp), outer totals on both ends, and an optional
+    dashed highlight outline around the focal row.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    if spec.get("chart_heading"):
+        add_text(slide, theme, M_LEFT, Inches(1.56), CONTENT_W, Inches(0.28), spec["chart_heading"], size=SZ_HEADER, bold=True)
+
+    pos_labels = spec["pos_labels"]  # ordered outer-left -> near-center (e.g. ["Definitely would", "Probably would", "Might consider"])
+    neg_labels = spec["neg_labels"]  # ordered near-center -> outer-right (e.g. ["Probably would not", "Definitely would not"])
+    rows = spec["rows"]              # [{"label": ..., "pos": [...], "neg": [...], "highlight": bool}]
+
+    pos_ramp = [RGBColor(0xCB, 0xD5, 0xE1), RGBColor(0x94, 0xA3, 0xB8), RGBColor(0x47, 0x55, 0x69)]
+    neg_ramp = [RGBColor(0xDC, 0x26, 0x26), RGBColor(0x99, 0x1B, 0x1B), RGBColor(0x7F, 0x1D, 0x1D)]
+    pos_text = [RGBColor(0x1E, 0x29, 0x3B), RGBColor(0x1E, 0x29, 0x3B), RGBColor(0xFF, 0xFF, 0xFF)]
+    neg_text = [RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0xFF, 0xFF, 0xFF)]
+
+    longest_lbl = max((len(str(r["label"])) for r in rows), default=12)
+    label_w = Inches(min(2.65, max(1.65, longest_lbl * 0.088 + 0.18)))
+    bar_area_x = M_LEFT + label_w + Inches(0.45)
+    bar_area_w = SLIDE_W - M_RIGHT - bar_area_x - Inches(0.48)
+    max_pos = max((sum(float(v) for v in r["pos"]) for r in rows), default=50.0)
+    max_neg = max((sum(float(v) for v in r["neg"]) for r in rows), default=50.0)
+    max_side = max(max_pos, max_neg, 1.0) * 1.02
+    center_x = bar_area_x + bar_area_w / 2
+    half_w = bar_area_w / 2
+
+    # Compact inline swatch legend above bars (pos left, neg right)
+    leg_y = Inches(1.96)
+    n_pos = len(pos_labels)
+    n_neg = len(neg_labels)
+    sw_pos_w = half_w / max(n_pos, 1)
+    for i, lbl in enumerate(pos_labels):
+        col = pos_ramp[min(i, len(pos_ramp) - 1)]
+        sx = bar_area_x + i * sw_pos_w
+        add_rect(slide, int(round(sx + Inches(0.06))), leg_y + Inches(0.05), Inches(0.14), Inches(0.14), col)
+        add_text(slide, theme, int(round(sx + Inches(0.24))), leg_y, int(round(sw_pos_w - Inches(0.26))), Inches(0.28), lbl, size=SZ_FOOTER, color=theme["muted"], valign=MSO_ANCHOR.MIDDLE)
+    sw_neg_w = half_w / max(n_neg, 1)
+    for i, lbl in enumerate(neg_labels):
+        col = neg_ramp[min(i, len(neg_ramp) - 1)]
+        sx = center_x + i * sw_neg_w
+        add_rect(slide, int(round(sx + Inches(0.08))), leg_y + Inches(0.05), Inches(0.14), Inches(0.14), col)
+        add_text(slide, theme, int(round(sx + Inches(0.26))), leg_y, int(round(sw_neg_w - Inches(0.28))), Inches(0.28), lbl, size=SZ_FOOTER, color=theme["muted"], valign=MSO_ANCHOR.MIDDLE)
+
+    top_y = Inches(2.38)
+    n = max(len(rows), 1)
+    avail_h = 3.75 if spec.get("note") else 4.25
+    step = Inches(min(0.56, avail_h / n))
+    bar_h = step * 0.62
+    row_font = SZ_FOOTER if n >= 7 else SZ_BODY
+
+    # Center split hairline
+    add_rect(slide, int(round(center_x - Pt(0.75))), int(round(top_y - Inches(0.06))), Pt(1.5), int(round(step * n + Inches(0.12))), theme["ink"])
+
+    for r_idx, r in enumerate(rows):
+        ry = top_y + r_idx * step
+        cy = ry + step / 2
+        is_hi = bool(r.get("highlight", False))
+        p_vals = [float(v) for v in r["pos"]]
+        n_vals = [float(v) for v in r["neg"]]
+
+        if is_hi:
+            # Subtle dashed highlight border framing the focal row
+            hl_box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, M_LEFT - Inches(0.06), int(round(ry + Inches(0.02))), CONTENT_W + Inches(0.12), int(round(step - Inches(0.04))))
+            hl_box.fill.background()
+            hl_box.line.color.rgb = theme["ink"]
+            hl_box.line.width = Pt(1.0)
+            ln = hl_box._element.find(qn("p:spPr")).find(qn("a:ln"))
+            if ln is not None:
+                prst = OxmlElement("a:prstDash")
+                prst.set("val", "dash")
+                ln.append(prst)
+            disable_shadow(hl_box)
+
+        add_text(slide, theme, M_LEFT, ry, label_w, step, str(r["label"]), size=row_font, color=theme["ink"], bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+
+        # Stack positive segments leftward from center (last pos_label closest to center)
+        cur_x = center_x
+        for i in range(len(p_vals) - 1, -1, -1):
+            v = p_vals[i]
+            if v <= 0:
+                continue
+            seg_w = half_w * (v / max_side)
+            cur_x -= seg_w
+            add_rect(slide, int(round(cur_x)), int(round(cy - bar_h / 2)), int(round(seg_w)), int(round(bar_h)), pos_ramp[min(i, len(pos_ramp) - 1)])
+            if seg_w >= Inches(0.32):
+                add_text(slide, theme, int(round(cur_x)), int(round(cy - bar_h / 2)), int(round(seg_w)), int(round(bar_h)), f"{int(round(v))}", size=SZ_FOOTER, color=pos_text[min(i, len(pos_text) - 1)], align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+        p_tot = sum(p_vals)
+        add_text(slide, theme, int(round(cur_x - Inches(0.42))), ry, Inches(0.36), step, f"{int(round(p_tot))}", size=SZ_FOOTER, color=theme["ink"], bold=is_hi, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
+
+        # Stack negative segments rightward from center (first neg_label closest to center)
+        cur_x = center_x
+        for i, v in enumerate(n_vals):
+            if v <= 0:
+                continue
+            seg_w = half_w * (v / max_side)
+            add_rect(slide, int(round(cur_x)), int(round(cy - bar_h / 2)), int(round(seg_w)), int(round(bar_h)), neg_ramp[min(i, len(neg_ramp) - 1)])
+            if seg_w >= Inches(0.32):
+                add_text(slide, theme, int(round(cur_x)), int(round(cy - bar_h / 2)), int(round(seg_w)), int(round(bar_h)), f"{int(round(v))}", size=SZ_FOOTER, color=neg_text[min(i, len(neg_text) - 1)], align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+            cur_x += seg_w
+        n_tot = sum(n_vals)
+        add_text(slide, theme, int(round(cur_x + Inches(0.06))), ry, Inches(0.38), step, f"{int(round(n_tot))}", size=SZ_FOOTER, color=theme["ink"], bold=is_hi, align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE)
+
+    if spec.get("note"):
+        note_y = min(top_y + step * n + Inches(0.16), SLIDE_H - Inches(0.98))
+        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+
+
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
@@ -1388,6 +1539,7 @@ RENDERERS = {
     "stacked_column": render_stacked_column,
     "dumbbell": render_dumbbell,
     "bullet": render_bullet,
+    "diverging_bar": render_diverging_bar,
 }
 
 

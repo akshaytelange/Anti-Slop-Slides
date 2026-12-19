@@ -587,6 +587,58 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertEqual(rep["score"], 100, rep["slides"])
             self.assertEqual(rep["ship_status"], "READY")
 
+    def test_forecast_line_and_diverging_bar_layouts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = {
+                "theme": "neutral_slate",
+                "default_source": "Source: Illustrative Survey & UN-style Projection",
+                "slides": [
+                    {"type": "cover", "title": "Forecast & Sentiment Demo", "subtitle": "QA Test  |  2026"},
+                    {
+                        "type": "line_chart",
+                        "title": "Projected India population stays near 1.5B while China falls to 0.6B",
+                        "chart_heading": "Population in billions (1950-2100)",
+                        "categories": ["1950", "1975", "2000", "2025", "2050", "2075", "2100"],
+                        "forecast_from": 3,
+                        "min_value": 0,
+                        "max_value": 1.8,
+                        "unit": "B",
+                        "series": [
+                            {"name": "India", "values": [0.3, 0.6, 1.0, 1.4, 1.7, 1.6, 1.5], "highlight": True},
+                            {"name": "China", "values": [0.5, 0.9, 1.3, 1.4, 1.3, 0.9, 0.6], "highlight": False},
+                            {"name": "USA", "values": [0.2, 0.2, 0.3, 0.3, 0.4, 0.4, 0.4], "highlight": False},
+                        ],
+                    },
+                    {
+                        "type": "diverging_bar",
+                        "title": "Mining trails all sectors in attracting young talent",
+                        "chart_heading": "Share of respondents (ages 15-30) who would consider each sector (%)",
+                        "pos_labels": ["Definitely would", "Probably would", "Might consider"],
+                        "neg_labels": ["Probably would not", "Definitely would not"],
+                        "rows": [
+                            {"label": "Healthcare", "pos": [16, 19, 31], "neg": [21, 13]},
+                            {"label": "High tech", "pos": [13, 22, 31], "neg": [21, 13]},
+                            {"label": "Manufacturing", "pos": [5, 14, 31], "neg": [32, 18]},
+                            {"label": "Oil and gas", "pos": [5, 9, 20], "neg": [29, 37]},
+                            {"label": "Mining", "pos": [4, 7, 19], "neg": [28, 42], "highlight": True},
+                        ],
+                    },
+                    {
+                        "type": "decision_ask",
+                        "title": "Assign owner for talent-perception campaign before Q2 hiring",
+                        "actions": [{"tag": "Action 1", "action": "Launch university outreach pilot.", "owner": "Dana Patel", "due": "Mar 1, 2027"}],
+                        "ask": "Approve budget today.",
+                    },
+                ],
+            }
+            sp = Path(tmp) / "fd.json"
+            out = Path(tmp) / "fd.pptx"
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None)
+            rep = audit_deck.audit_pptx(out)
+            self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
+            self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
+
 
 if __name__ == "__main__":
     unittest.main()

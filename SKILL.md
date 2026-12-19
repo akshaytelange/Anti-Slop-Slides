@@ -62,6 +62,30 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
    - **Asymmetric 2-column:** One dominant element (60–65% width) + concise context column (35–40%).
    - **Plain horizontal-rule table:** Thin gray horizontal lines only, zero row shadows, right-aligned numbers.
    - **Decision / Ask closing:** Clear action, owner, and deadline.
+
+### Raw Text → Layout Selector (Use First on Unstructured Inputs)
+
+Match the **shape of the data in the raw notes** to one layout (rotate layouts—avoid 3+ identical exhibits in a row):
+
+| What the raw text contains | Best `build_deck.py` `type` |
+|---|---|
+| Deck title, audience, date | `cover` |
+| 3–4 top-level takeaways / agenda-free summary | `exec_summary` |
+| Ranked single metric (`%` or count); omit table if it only repeats share | `chart_table` (table-free or paired) |
+| Count + rate where top rank flips | `dual_ranked` |
+| One headline stat + 2 short implications | `hero_metric` |
+| Options, risks, or vendors across 3–5 columns | `comparison_table` |
+| Launch/program status by workstream (`Ready` / `Follow-up` / `Blocked`) | `rag_matrix` |
+| Phased milestones with dates and owners (3–5 steps) | `timeline` |
+| Starting value → +/- drivers → ending total | `waterfall` |
+| Time trend (add `forecast_from` for shaded dashed projections; index to 100 for unequal sizes) | `line_chart` |
+| 5–8 categories compared Before vs After with `% change` row | `grouped_column` |
+| 1 group's 2-part composition over time + CAGR split | `stacked_column` |
+| 5–12 categories comparing Before → After delta cleanly | `dumbbell` |
+| Actuals vs targets (executive scorecard) | `bullet` |
+| Survey / Likert sentiment (positive vs negative scale) | `diverging_bar` |
+| Initiatives scored on 2 axes (Impact vs Ease) | `matrix_2x2` |
+| Final ask, owners, and due dates | `decision_ask` |
 4. **Audit and fix before delivering.**
    - Run `scripts/audit_deck.py <path-to-deck.pptx>` on every generated or reviewed `.pptx`.
    - Walk through `references/checklist.md`, fixing the 5 strongest diagnostic signals first.
@@ -96,7 +120,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `references/copilot-prompt.md` — Copy-paste prompt for Microsoft 365 Copilot, ChatGPT, and Claude.
 - `scripts/csv_to_spec.py` — One-step CSV → JSON deck spec profiler (auto-computes ranks, totals, top-2 share, picks layouts, marks `[DATA NEEDED]` for missing owners).
 - `scripts/extract_theme.py` — Extracts real font, ink, and primary accent color from any reference `.pptx` (e.g., your firm's sample deck) straight into `themes.json`.
-- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**16 flat consulting layouts**: `cover`, `exec_summary`, `chart_table` with optional `native_chart: true` or table-free single bar mode, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask` with right-aligned `Due date` column, **`waterfall`**, **`line_chart`**, **`matrix_2x2`**, **`rag_matrix`**, **`grouped_column`**, **`stacked_column`**, **`dumbbell`**, and **`bullet`**) + `--theme` switcher.
+- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**17 flat consulting layouts**: `cover`, `exec_summary`, `chart_table` with optional `native_chart: true` or table-free single bar mode, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask` with right-aligned `Due date` column, **`waterfall`**, **`line_chart`** with optional `forecast_from` shaded dashed zone, **`matrix_2x2`**, **`rag_matrix`**, **`grouped_column`**, **`stacked_column`**, **`dumbbell`**, **`bullet`**, and **`diverging_bar`**) + `--theme` switcher.
 - `scripts/render_slides.py` — Multi-backend slide-to-PNG renderer (PowerPoint COM → LibreOffice → Pillow wireframe QA fallback) with `--sheet` contact sheet export for fast visual inspection.
 - `scripts/audit_deck.py` — Automated `.pptx` auditor returning a **0–100 Anti-Slop Score**, top 3 priority fixes, storyline printout, **title-vs-data math cross-check**, and chart/density/color/shadow checks.
 - `scripts/fix_deck.py` — Safe non-destructive `.pptx` sanitizer (strips drop shadows, normalizes fonts, removes full-height edge strips).
