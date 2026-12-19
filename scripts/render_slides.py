@@ -245,12 +245,56 @@ def render_wireframe(pptx_path: Path, out_dir: Path, width: int = 1600) -> list[
     return imgs
 
 
+def build_contact_sheet(imgs: list[Path], out_path: Path, cols: int = 3, thumb_w: int = 640, pad: int = 24) -> Path:
+    """Tile rendered slide PNGs into a single labeled contact sheet for fast visual QA."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    if not imgs:
+        raise ValueError("No slide images to combine into a contact sheet.")
+
+    first = Image.open(imgs[0]).convert("RGB")
+    ratio = first.height / max(first.width, 1)
+    thumb_h = int(round(thumb_w * ratio))
+    header_h = 26
+    n = len(imgs)
+    cols = max(1, min(cols, n))
+    rows = (n + cols - 1) // cols
+
+    canvas_w = pad + cols * (thumb_w + pad)
+    canvas_h = pad + rows * (thumb_h + header_h + pad)
+    sheet = Image.new("RGB", (canvas_w, canvas_h), (241, 245, 249))
+    draw = ImageDraw.Draw(sheet)
+
+    font = ImageFont.load_default()
+    for cand in (r"C:\Windows\Fonts\calibrib.ttf", r"C:\Windows\Fonts\arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        if Path(cand).exists():
+            try:
+                font = ImageFont.truetype(cand, 16)
+                break
+            except Exception:
+                pass
+
+    for idx, p in enumerate(imgs):
+        r, c = divmod(idx, cols)
+        x = pad + c * (thumb_w + pad)
+        y = pad + r * (thumb_h + header_h + pad)
+        draw.text((x, y + 4), f"Slide {idx + 1}", fill=(30, 41, 59), font=font)
+        im = Image.open(p).convert("RGB").resize((thumb_w, thumb_h), Image.Resampling.LANCZOS)
+        sheet.paste(im, (x, y + header_h))
+        draw.rectangle([x, y + header_h, x + thumb_w - 1, y + header_h + thumb_h - 1], outline=(203, 213, 225), width=1)
+
+    sheet.save(str(out_path))
+    return out_path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Render .pptx slides to PNGs for visual QA.")
     parser.add_argument("pptx", type=Path, help="Input .pptx file")
     parser.add_argument("--out", type=Path, default=Path("slide_previews"), help="Output folder")
     parser.add_argument("--width", type=int, default=1600, help="Target PNG width in px")
     parser.add_argument("--wireframe", action="store_true", help="Force Pillow wireframe QA render")
+    parser.add_argument("--sheet", action="store_true", help="Also generate contact_sheet.png tiling all slides")
+    parser.add_argument("--cols", type=int, default=3, help="Columns per row in contact_sheet.png (default: 3)")
     args = parser.parse_args()
 
     if not args.pptx.exists():
@@ -260,20 +304,31 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     for old in args.out.glob("slide_*.png"):
         old.unlink()
+    old_sheet = args.out / "contact_sheet.png"
+    if old_sheet.exists():
+        old_sheet.unlink()
 
+    imgs: list[Path] | None = None
+    backend = "Pillow wireframe"
     if not args.wireframe:
         imgs = try_powerpoint_com(args.pptx, args.out, width=args.width)
         if imgs:
-            print(f"Rendered {len(imgs)} slide(s) via Microsoft PowerPoint COM -> {args.out}")
-            return 0
-        imgs = try_libreoffice(args.pptx, args.out)
-        if imgs:
-            print(f"Rendered {len(imgs)} slide(s) via LibreOffice -> {args.out}")
-            return 0
+            backend = "Microsoft PowerPoint COM"
+        else:
+            imgs = try_libreoffice(args.pptx, args.out)
+            if imgs:
+                backend = "LibreOffice"
 
-    imgs = render_wireframe(args.pptx, args.out, width=args.width)
-    print(f"Rendered {len(imgs)} wireframe QA preview(s) via Pillow -> {args.out}")
-    print("Note: Install Microsoft PowerPoint or LibreOffice for pixel-exact chart rendering.")
+    if not imgs:
+        imgs = render_wireframe(args.pptx, args.out, width=args.width)
+        print(f"Rendered {len(imgs)} wireframe QA preview(s) via Pillow -> {args.out}")
+        print("Note: Install Microsoft PowerPoint or LibreOffice for pixel-exact chart rendering.")
+    else:
+        print(f"Rendered {len(imgs)} slide(s) via {backend} -> {args.out}")
+
+    if args.sheet:
+        sheet_path = build_contact_sheet(imgs, args.out / "contact_sheet.png", cols=args.cols)
+        print(f"Wrote contact sheet ({len(imgs)} slides) -> {sheet_path}")
     return 0
 
 

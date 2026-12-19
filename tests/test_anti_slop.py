@@ -1,0 +1,413 @@
+"""Regression test suite for anti-slop-slides scripts.
+
+Run locally or in CI:
+    python -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.chart.data import CategoryChartData
+from pptx.dml.color import RGBColor
+from pptx.enum.chart import XL_CHART_TYPE
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.oxml.xmlchemy import OxmlElement
+from pptx.util import Inches, Pt
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import audit_deck  # noqa: E402
+import build_deck  # noqa: E402
+import csv_to_spec  # noqa: E402
+
+
+def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, *args], capture_output=True, text=True)
+
+
+def _add_explicit_shadow(shape) -> None:
+    spPr = shape._element.find(qn("p:spPr"))
+    if spPr is None:
+        return
+    eff = spPr.find(qn("a:effectLst"))
+    if eff is None:
+        eff = OxmlElement("a:effectLst")
+        spPr.append(eff)
+    shdw = OxmlElement("a:outerShdw")
+    shdw.set("blurRad", "50800")
+    shdw.set("dist", "38100")
+    shdw.set("dir", "2700000")
+    srgb = OxmlElement("a:srgbClr")
+    srgb.set("val", "000000")
+    eff.append(shdw)
+    shdw.append(srgb)
+
+
+def _make_slop_deck(path: Path) -> None:
+    prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
+    blank = prs.slide_layouts[6]
+
+    def tb(slide, x, y, w, h, text, size=14, font="Calibri", bold=False, color=(30, 41, 59), align=PP_ALIGN.LEFT):
+        sh = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+        sh.text_frame.word_wrap = True
+        p = sh.text_frame.paragraphs[0]
+        p.alignment = align
+        r = p.add_run()
+        r.text = text
+        r.font.name = font
+        r.font.size = Pt(size)
+        r.font.bold = bold
+        r.font.color.rgb = RGBColor(*color)
+        return sh
+
+    # Slide 1: cover with long subtitle & edge strip
+    s1 = prs.slides.add_slide(blank)
+    strip = s1.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(0.25), Inches(7.5))
+    strip.fill.solid()
+    strip.fill.fore_color.rgb = RGBColor(124, 58, 237)
+    _add_explicit_shadow(strip)
+    tb(s1, 0.9, 2.3, 10.5, 0.9, "Service Desk Review", size=38, font="Georgia", bold=True)
+    tb(s1, 0.9, 3.5, 10.0, 0.9, "How our team will unlock transformative support synergies across four regions in FY2027.", size=18)
+
+    # Slide 2: eyebrow + stat tiles + buzzwords + takeaway banner
+    s2 = prs.slides.add_slide(blank)
+    tb(s2, 0.65, 0.2, 4.0, 0.3, "STRATEGIC IMPERATIVE", size=10, color=(239, 68, 68), bold=True)
+    tb(s2, 0.65, 0.58, 11.0, 0.6, "Executive Overview", size=26, font="Georgia", bold=True)
+    for i, (num, lbl) in enumerate([("42%", "Growth"), ("1,240", "Backlog"), ("18 hrs", "SLA"), ("$1.4M", "Cost")]):
+        bx = s2.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.65 + i * 3.0), Inches(1.8), Inches(2.7), Inches(1.6))
+        bx.fill.solid()
+        bx.fill.fore_color.rgb = RGBColor(245, 243, 255)
+        bx.text_frame.text = f"{num}\n{lbl}"
+    tb(s2, 0.65, 4.1, 11.5, 1.0, "Studies show teams who leverage robust automation unlock seamless synergies.")
+    banner = s2.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.65), Inches(6.05), Inches(12.0), Inches(0.8))
+    banner.fill.solid()
+    banner.fill.fore_color.rgb = RGBColor(234, 88, 12)
+    banner.text_frame.text = "Key takeaway: Act now."
+
+    # Slide 3: colon title + 6-slice unlabeled pie + default title/series + bullet wall + overlap
+    s3 = prs.slides.add_slide(blank)
+    tb(s3, 0.65, 0.4, 12.0, 0.6, "Growth: The Path Forward", size=24, bold=True)
+    cd = CategoryChartData()
+    cd.categories = ["A", "B", "C", "D", "E", "F"]
+    cd.add_series("Series 1", (340, 290, 210, 175, 130, 95))
+    gf = s3.shapes.add_chart(XL_CHART_TYPE.PIE, Inches(0.65), Inches(1.4), Inches(5.8), Inches(4.5), cd)
+    gf.chart.has_title = True
+    gf.chart.chart_title.text_frame.text = "Chart Title"
+    bw = s3.shapes.add_textbox(Inches(6.9), Inches(1.5), Inches(5.5), Inches(4.0))
+    for i in range(7):
+        p = bw.text_frame.paragraphs[0] if i == 0 else bw.text_frame.add_paragraph()
+        p.text = f"• Bullet item {i + 1}"
+    tb(s3, 7.1, 3.0, 4.0, 0.6, "Overlapping note", size=11)
+
+    # Slide 4: Comic Sans + em-dash + OOB + placeholder + theme shadow
+    s4 = prs.slides.add_slide(blank)
+    tb(s4, 0.65, 0.4, 12.0, 0.6, "Model — A Pivotal Shift", size=27, font="Comic Sans MS", bold=True)
+    tb(s4, 0.65, 1.5, 11.0, 1.0, "[Detail] TBD owner. It's not just cost, it's velocity.", size=17)
+    oob = s4.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(12.3), Inches(3.2), Inches(1.4), Inches(1.2))
+    oob.fill.solid()
+    oob.fill.fore_color.rgb = RGBColor(22, 163, 74)
+    oob.text_frame.text = "FY27"
+    # Theme-inherited shadow (no explicit fill/effectLst override)
+    s4.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(3.5), Inches(4.0), Inches(1.2)).text_frame.text = "Theme shadow"
+
+    # Slide 5: wrong title math
+    s5 = prs.slides.add_slide(blank)
+    tb(s5, 0.65, 0.4, 12.0, 0.6, "Backlog jumped 42% despite flat staff", size=24, bold=True)
+    tb(s5, 0.8, 2.0, 10.0, 0.8, "South: 18% QoQ increase | Source: Q3 export", size=14)
+
+    # Slide 6: tidy future-outlook ending
+    s6 = prs.slides.add_slide(blank)
+    tb(s6, 0.65, 0.4, 12.0, 0.6, "Challenges and Future Prospects", size=24, bold=True)
+    tb(s6, 0.8, 1.8, 10.0, 1.0, "Automation plays a crucial role ahead.", size=16)
+
+    prs.save(str(path))
+
+
+class TestAntiSlopSlides(unittest.TestCase):
+    def test_scenario1_all_executive_layouts_score_100_and_honors_spec_theme(self) -> None:
+        spec = {
+            "theme": "executive_charcoal",
+            "title": "Q3 2026 Pricing Review",
+            "default_source": "Source: Internal Finance & CRM, Q3 2026",
+            "slides": [
+                {"type": "cover", "title": "Q3 2026 Pricing Review", "subtitle": "Exec Committee  |  Oct 22, 2026"},
+                {
+                    "type": "exec_summary",
+                    "title": "Discounting and AI usage drove $12.6M of Q3 margin leakage",
+                    "items": [
+                        {"headline": "EBITDA fell $5.7M from $42.5M to $36.8M.", "detail": "Discounting (-$9.4M) and AI compute (-$3.2M) erased gains."},
+                        {"headline": "Core NRR dropped 7.8 pp since Q1 2025.", "detail": "Moved from 109.0% to 101.2%."},
+                    ],
+                },
+                {
+                    "type": "waterfall",
+                    "title": "Renewal discounting cut EBITDA by $9.4M against a $5.7M net drop",
+                    "chart_heading": "Q2 to Q3 EBITDA bridge ($M)",
+                    "steps": [
+                        {"label": "Q2", "value": 42.5, "kind": "start"},
+                        {"label": "Expansion", "value": 5.1, "kind": "delta"},
+                        {"label": "Support", "value": 1.8, "kind": "delta"},
+                        {"label": "Discounting", "value": -9.4, "kind": "delta"},
+                        {"label": "AI compute", "value": -3.2, "kind": "delta"},
+                        {"label": "Q3", "value": 36.8, "kind": "total"},
+                    ],
+                },
+                {
+                    "type": "line_chart",
+                    "title": "Core Platform retention fell to 101.2%, converging with Mid-Market",
+                    "chart_heading": "Quarterly NRR (%)",
+                    "categories": ["Q1 '25", "Q2 '25", "Q3 '25", "Q4 '25"],
+                    "min_value": 96,
+                    "max_value": 115,
+                    "unit": "%",
+                    "direct_labels": True,
+                    "series": [
+                        {"name": "Strategic Accounts", "values": [112.0, 110.0, 107.0, 104.6], "highlight": False},
+                        {"name": "Core Platform", "values": [109.0, 106.2, 103.0, 101.2], "highlight": True},
+                        {"name": "Mid-Market", "values": [101.0, 100.5, 100.7, 100.8], "highlight": False},
+                    ],
+                },
+                {
+                    "type": "matrix_2x2",
+                    "title": "Prioritize discount floor and AI metering before legacy migrations",
+                    "x_label": "Ease of Execution",
+                    "y_label": "Impact",
+                    "quadrant_labels": {"top_left": "Major Bets", "top_right": "Act Now", "bottom_left": "Defer", "bottom_right": "Opportunistic"},
+                    "points": [
+                        {"label": "Multi-Year Floor Policy", "x": 78, "y": 88, "highlight": True},
+                        {"label": "Legacy Seat Migration", "x": 86, "y": 46, "highlight": False},
+                        {"label": "AI Usage Metering", "x": 45, "y": 82, "highlight": True},
+                    ],
+                    "side_heading": "Rationale",
+                    "side_body": "Start with policy fixes.",
+                },
+                {
+                    "type": "timeline",
+                    "title": "Four milestones recover margin across Q4 2026 to Q3 2027",
+                    "steps": [
+                        {"when": "Q4 2026", "headline": "Lock floor", "detail": "Cap at 12%", "owner": "Dana Patel"},
+                        {"when": "Q1 2027", "headline": "Pilot metering", "detail": "Top 25 renewals", "owner": "Priya Nair"},
+                    ],
+                },
+                {
+                    "type": "decision_ask",
+                    "title": "Approve two guardrails before Q4 renewals close",
+                    "actions": [
+                        {"tag": "Decision 1", "action": "Freeze flat-fee AI quotes.", "owner": "Carlos Vega", "due": "Oct 31, 2026"},
+                        {"tag": "Decision 2", "action": "Enforce 12% discount cap.", "owner": "Dana Patel", "due": "Nov 1, 2026"},
+                    ],
+                    "ask": "Approve Decisions 1-2 today.",
+                },
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = Path(tmp) / "s1.json"
+            out = Path(tmp) / "s1.pptx"
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            # Intentionally omit --theme to verify spec["theme"] is honored
+            res = _run_cli(str(SCRIPTS_DIR / "build_deck.py"), str(sp), "--out", str(out))
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("[executive_charcoal]", res.stdout)
+
+            report = audit_deck.audit_pptx(out)
+            self.assertEqual(report["score"], 100, report["slides"])
+            self.assertEqual(report["ship_status"], "READY")
+
+    def test_scenario2_csv_currency_reconciliation_and_direction(self) -> None:
+        csv_text = "\n".join([
+            "Site,Region,Orders,On_Time_Pct,Damaged_Cost",
+            'Chicago North Distribution,Midwest,"14,250",91.4%,"$148,500"',
+            'Dallas-Fort Worth Hub,South,"12,800",93.8%,"$112,200"',
+            'Atlanta Cold-Chain Center,South,"9,400",89.2%,"$84,600"',
+            'Newark Port Facility,Northeast,"11,600",94.5%,"$61,400"',
+            'Phoenix Desert Depot,West,"8,950",95.1%,"$42,800"',
+            'Seattle Maritime Annex,West,"7,300",92.0%,"$39,500"',
+            'Denver Mountain Terminal,West,"6,800",96.2%,"$28,400"',
+            'Columbus Regional Cross-Dock,Midwest,"8,100",94.9%,"$24,100"',
+            'Memphis Air Cargo Hub,South,"5,900",90.8%,"$21,600"',
+            'Boston Bio-Storage Annex,Northeast,"4,600",97.4%,"$14,900"',
+            'Miami Perishables Gate,South,"4,100",88.5%,"$12,300"',
+            'Salt Lake Auxiliary Site,West,"3,200",96.8%,"$7,700"',
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_p = Path(tmp) / "ops.csv"
+            csv_p.write_text(csv_text, encoding="utf-8")
+
+            # High-is-bad currency metric
+            spec_dmg = csv_to_spec.build_spec_from_csv(csv_p, "Cold-Chain Damage", "Ops", "Q3 2026")
+            self.assertIn("$148,500", spec_dmg["slides"][1]["title"])
+            self.assertEqual(spec_dmg["slides"][2]["number_format"], '"$"#,##0')
+            self.assertTrue(spec_dmg["slides"][2]["table_rows"][-1][0].startswith("Other (4 rows)"))
+            dmg_json = Path(tmp) / "dmg.json"
+            dmg_pptx = Path(tmp) / "dmg.pptx"
+            dmg_json.write_text(json.dumps(spec_dmg), encoding="utf-8")
+            build_deck.build_from_spec(dmg_json, dmg_pptx, "forest_ops")
+            rep_dmg = audit_deck.audit_pptx(dmg_pptx)
+            self.assertEqual(rep_dmg["gate_counts"]["REFLEX"], 0)
+            self.assertEqual(rep_dmg["gate_counts"]["FINISH"], 0)
+            # Only Slide 5 intentional [DATA NEEDED] placeholders should block
+            for s in rep_dmg["slides"][:-1]:
+                self.assertEqual(s["findings"], [], f"Unexpected findings on slide {s['slide']}: {s['findings']}")
+
+            # High-is-good rate metric should target the LAGGING site (Miami 88.5%)
+            spec_ot = csv_to_spec.build_spec_from_csv(csv_p, "On-Time Review", "Ops", "Q3 2026", metric_col="On_Time_Pct")
+            self.assertEqual(spec_ot["slides"][2]["number_format"], '0.0"%"')
+            self.assertIn("Miami Perishables Gate", spec_ot["slides"][-1]["title"])
+
+    def test_scenario3_slop_detection_fix_deck_and_redesign(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            slop = Path(tmp) / "slop.pptx"
+            fixed = Path(tmp) / "fixed.pptx"
+            _make_slop_deck(slop)
+
+            rep = audit_deck.audit_pptx(slop)
+            self.assertEqual(rep["score"], 0)
+            self.assertTrue(rep["ship_status"].startswith("BLOCKED"))
+            all_tells = {f["tell"] for f in rep["deck_findings"]}
+            for s in rep["slides"]:
+                all_tells.update(f["tell"] for f in s["findings"])
+            for expected in (
+                "#23 Unprofessional display font",
+                "#11 Unlabeled chart",
+                "#19 Eyebrow above title",
+                "#31 Full-height edge strip",
+                "#24 Drop shadows",
+                "#29 Out-of-bounds shape",
+                "#29 Leftover placeholder",
+                "#29 Verify title number",
+            ):
+                self.assertIn(expected, all_tells)
+
+            # Verify --strip-shadows CLI flag works (regression test)
+            res = _run_cli(
+                str(SCRIPTS_DIR / "fix_deck.py"),
+                str(slop),
+                "--out",
+                str(fixed),
+                "--strip-shadows",
+                "--font",
+                "Calibri",
+                "--remove-edge-strips",
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            rep_fixed = audit_deck.audit_pptx(fixed)
+            self.assertEqual(rep_fixed["fonts_used"], ["Calibri"])
+
+            # Clean redesign (single bar chart, dual_ranked, comparison_table, decision_ask)
+            redesign_spec = {
+                "theme": "violet_flat",
+                "default_source": "Source: Q3 Service Desk export (1,240 tickets)",
+                "slides": [
+                    {"type": "cover", "title": "Service Desk Backlog Review", "subtitle": "Support Leadership  |  Q3 2026"},
+                    {
+                        "type": "chart_table",
+                        "title": "Billing and SSO make up 630 of 1,240 open tickets",
+                        "chart_heading": "Open tickets by root cause",
+                        "highlight": "Billing",
+                        "max_value": 360,
+                        "bars": [
+                            {"label": "Billing", "value": 340, "value_label": "340 (27%)"},
+                            {"label": "SSO Login", "value": 290, "value_label": "290 (23%)"},
+                            {"label": "API", "value": 210, "value_label": "210 (17%)"},
+                        ],
+                    },
+                    {
+                        "type": "dual_ranked",
+                        "title": "South leads volume at 480 tickets and grew 18%",
+                        "left": {
+                            "heading": "Count",
+                            "highlight": "South",
+                            "bars": [{"label": "South", "value": 480, "value_label": "480"}, {"label": "North", "value": 290, "value_label": "290"}],
+                            "ref_line": {"value": 310, "label": "Avg 310"},
+                        },
+                        "right": {
+                            "heading": "QoQ %",
+                            "highlight": "South",
+                            "bars": [{"label": "South", "value": 18, "value_label": "18%"}, {"label": "North", "value": 6, "value_label": "6%"}],
+                            "ref_line": {"value": 10, "label": "Target 10%"},
+                        },
+                    },
+                    {
+                        "type": "comparison_table",
+                        "title": "Three fixes address 840 tickets across existing teams",
+                        "columns": [
+                            {"label": "Cause", "width": 1.6, "align": "left"},
+                            {"label": "Tickets", "width": 0.9, "align": "right"},
+                            {"label": "Share", "width": 0.8, "align": "right"},
+                            {"label": "Driver", "width": 2.4, "align": "left"},
+                        ],
+                        "rows": [
+                            ["Billing", "340", "27%", "Invoice PDF defect"],
+                            ["SSO Login", "290", "23%", "Token refresh loop"],
+                            ["API", "210", "17%", "Connection pool cap"],
+                        ],
+                    },
+                    {
+                        "type": "decision_ask",
+                        "title": "Assign owners to top three fixes before Q4 freeze",
+                        "actions": [{"tag": "Action 1", "action": "Ship Billing fix (340 tickets).", "owner": "Elena Brooks", "due": "Nov 7, 2026"}],
+                        "ask": "Approve defect-first freeze today.",
+                    },
+                ],
+            }
+            rsp = Path(tmp) / "redesign.json"
+            rout = Path(tmp) / "redesign.pptx"
+            rsp.write_text(json.dumps(redesign_spec), encoding="utf-8")
+            build_deck.build_from_spec(rsp, rout, None)
+            rep_red = audit_deck.audit_pptx(rout)
+            self.assertEqual(rep_red["score"], 100, rep_red["slides"])
+            self.assertEqual(rep_red["ship_status"], "READY")
+
+    def test_zero_gap_column_jam_detected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "jam.pptx"
+            prs = Presentation()
+            prs.slide_width = Inches(13.333)
+            prs.slide_height = Inches(7.5)
+            s = prs.slides.add_slide(prs.slide_layouts[6])
+            a = s.shapes.add_textbox(Inches(2.0), Inches(2.0), Inches(1.0), Inches(0.4))
+            a.text_frame.paragraphs[0].alignment = PP_ALIGN.RIGHT
+            a.text_frame.paragraphs[0].text = "27%"
+            b = s.shapes.add_textbox(Inches(3.0), Inches(2.0), Inches(2.5), Inches(0.4))
+            b.text_frame.paragraphs[0].alignment = PP_ALIGN.LEFT
+            b.text_frame.paragraphs[0].text = "Invoice PDF defect"
+            prs.save(str(p))
+
+            rep = audit_deck.audit_pptx(p, first_slide_is_cover=False)
+            tells = {f["tell"] for f in rep["slides"][0]["findings"]}
+            self.assertIn("#29 Zero-gap column jam", tells)
+
+    def test_contact_sheet_wireframe_generation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "mini.pptx"
+            out_dir = Path(tmp) / "previews"
+            spec = {
+                "theme": "neutral_slate",
+                "slides": [
+                    {"type": "cover", "title": "Mini Deck", "subtitle": "QA Test"},
+                    {"type": "decision_ask", "title": "Confirm launch owner", "actions": [{"action": "Approve plan", "owner": "Alex", "due": "Dec 1"}]},
+                ],
+            }
+            sp = Path(tmp) / "mini.json"
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, p, None)
+            res = _run_cli(str(SCRIPTS_DIR / "render_slides.py"), str(p), "--out", str(out_dir), "--wireframe", "--sheet", "--cols", "2")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertTrue((out_dir / "contact_sheet.png").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
