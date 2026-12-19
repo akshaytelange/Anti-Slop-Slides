@@ -23,7 +23,7 @@ Create clear, human-made, consulting-grade presentations that avoid repetitive A
 | `storyline` | "outline / draft titles" | Output `DECK.md` ghost deck (full-sentence action titles in order) only — no slides yet. |
 | `build` | "build deck from..." | Confirm/lock `DECK.md`, generate JSON spec (`csv_to_spec.py` if CSV), build `.pptx`, run `audit_deck.py` + `render_slides.py`. |
 | `audit` | "audit / review / judge" | Run `audit_deck.py` (or visual rubric for screenshots) and report `FLOOR / REFLEX / FINISH` gates + `0–100` score. |
-| `distill` | "simplify / cut clutter" | Strip redundant words, secondary boxes, and low-signal bars; enforce one point per slide. |
+| `distill` | "simplify / hatchet / cut clutter" | Cut ~50% of words per pass while preserving every number, owner, and date (repeatable); enforce one point per slide. |
 | `clarify` | "rewrite copy / titles" | Replace labels, buzzwords, and colon/em-dash titles with plain active sentences and specific nouns. |
 | `polish` | "final QA / ship check" | Run `fix_deck.py`, `audit_deck.py`, and `render_slides.py`; fix alignment, zero-value artifacts, and `FINISH` issues. |
 | `redesign` | "overhaul AI-slop deck" | Run Unslop staged passes in order: `data check → copy → layout → spacing → color → typography`. |
