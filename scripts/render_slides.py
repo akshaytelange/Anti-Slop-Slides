@@ -122,6 +122,7 @@ def render_wireframe(pptx_path: Path, out_dir: Path, width: int = 1600) -> list[
     """Render proportional layout QA previews using Pillow (no Office needed)."""
     from PIL import Image, ImageDraw, ImageFont
 
+    out_dir.mkdir(parents=True, exist_ok=True)
     prs = Presentation(str(pptx_path))
     sw_emu = prs.slide_width or 12192000
     sh_emu = prs.slide_height or 6858000

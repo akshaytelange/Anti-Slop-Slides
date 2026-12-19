@@ -17,8 +17,21 @@ from pathlib import Path
 from typing import Any
 
 
+CURRENCY_SYMBOLS = ("$", "€", "£", "₹")
+
+
+def detect_currency_symbol(raw_cells: list[str]) -> str:
+    for sym in CURRENCY_SYMBOLS:
+        if raw_cells and all(sym in v for v in raw_cells):
+            return sym
+    return ""
+
+
 def parse_number(raw: str) -> float | None:
-    s = (raw or "").strip().replace(",", "").replace("$", "").replace("%", "")
+    s = (raw or "").strip().replace(",", "").replace("%", "")
+    for sym in CURRENCY_SYMBOLS:
+        s = s.replace(sym, "")
+    s = s.strip()
     if not s:
         return None
     try:
@@ -27,10 +40,10 @@ def parse_number(raw: str) -> float | None:
         return None
 
 
-def fmt_num(val: float, is_pct: bool = False, is_currency: bool = False) -> str:
+def fmt_num(val: float, is_pct: bool = False, is_currency: bool = False, currency_symbol: str = "$") -> str:
     if is_pct:
         return f"{val:.0f}%" if abs(val - round(val)) < 1e-6 else f"{val:.1f}%"
-    prefix = "$" if is_currency else ""
+    prefix = currency_symbol if is_currency else ""
     if abs(val - round(val)) < 1e-6:
         return f"{prefix}{int(round(val)):,}"
     return f"{prefix}{val:,.1f}"
@@ -103,7 +116,8 @@ def build_spec_from_csv(
 
     raw_metric_cells = [r.get(mcol, "") for r in rows if r.get(mcol, "").strip()]
     is_pct_metric = bool(raw_metric_cells) and all("%" in v for v in raw_metric_cells)
-    is_currency_metric = bool(raw_metric_cells) and all("$" in v for v in raw_metric_cells)
+    currency_sym = detect_currency_symbol(raw_metric_cells)
+    is_currency_metric = bool(currency_sym)
     m_label = humanize_col(mcol)
     m_lower = m_label.lower()
     l_label = humanize_col(lcol)
@@ -112,7 +126,7 @@ def build_spec_from_csv(
     if is_pct_metric:
         chart_num_fmt = '0.0"%"'
     elif is_currency_metric:
-        chart_num_fmt = '"$"#,##0'
+        chart_num_fmt = f'"{currency_sym}"#,##0'
     else:
         chart_num_fmt = '#,##0'
 
@@ -150,10 +164,10 @@ def build_spec_from_csv(
     table_rows = [[r.get(c, "") for c in display_cols] for r in shown_rows]
     if hidden_rows and not is_pct_metric:
         other_sum = sum(parse_number(r.get(mcol, "")) or 0.0 for r in hidden_rows)
-        other_row = [f"Other ({len(hidden_rows)} rows)"] + ["—" for _ in display_cols[1:-1]] + [fmt_num(other_sum, is_pct_metric, is_currency_metric)]
+        other_row = [f"Other ({len(hidden_rows)} rows)"] + ["—" for _ in display_cols[1:-1]] + [fmt_num(other_sum, is_pct_metric, is_currency_metric, currency_sym)]
         table_rows.append(other_row)
     bars = [
-        {"label": r.get(lcol, ""), "value": parse_number(r.get(mcol, "")) or 0.0, "value_label": fmt_num(parse_number(r.get(mcol, "")) or 0.0, is_pct_metric, is_currency_metric)}
+        {"label": r.get(lcol, ""), "value": parse_number(r.get(mcol, "")) or 0.0, "value_label": fmt_num(parse_number(r.get(mcol, "")) or 0.0, is_pct_metric, is_currency_metric, currency_sym)}
         for r in shown_rows
     ]
 
@@ -176,30 +190,30 @@ def build_spec_from_csv(
         {
             "type": "exec_summary",
             "title": (
-                f"{top1_name} leads {m_lower} at {fmt_num(top1_val, is_pct_metric, is_currency_metric)} while {bot1_name} trails at {fmt_num(bot1_val, is_pct_metric, is_currency_metric)}"
+                f"{top1_name} leads {m_lower} at {fmt_num(top1_val, is_pct_metric, is_currency_metric, currency_sym)} while {bot1_name} trails at {fmt_num(bot1_val, is_pct_metric, is_currency_metric, currency_sym)}"
                 if is_pct_metric and resolved_dir == "high-is-good"
-                else f"{top1_name} leads {m_lower} with {fmt_num(top1_val, is_pct_metric, is_currency_metric)} of {fmt_num(total_metric, is_pct_metric, is_currency_metric)} total"
+                else f"{top1_name} leads {m_lower} with {fmt_num(top1_val, is_pct_metric, is_currency_metric, currency_sym)} of {fmt_num(total_metric, is_pct_metric, is_currency_metric, currency_sym)} total"
             ),
             "items": [
                 {
                     "headline": (
-                        f"{top1_name} ranks highest at {fmt_num(top1_val, is_pct_metric, is_currency_metric)}; {bot1_name} is lowest at {fmt_num(bot1_val, is_pct_metric, is_currency_metric)}."
+                        f"{top1_name} ranks highest at {fmt_num(top1_val, is_pct_metric, is_currency_metric, currency_sym)}; {bot1_name} is lowest at {fmt_num(bot1_val, is_pct_metric, is_currency_metric, currency_sym)}."
                         if resolved_dir == "high-is-good"
-                        else f"{top1_name} ranks first with {fmt_num(top1_val, is_pct_metric, is_currency_metric)} in {m_lower}."
+                        else f"{top1_name} ranks first with {fmt_num(top1_val, is_pct_metric, is_currency_metric, currency_sym)} in {m_lower}."
                     ),
                     "detail": (
                         f"Prioritize review on {bot1_name} to close the gap with {top1_name}."
                         if resolved_dir == "high-is-good"
-                        else f"Focus initial review on {top1_name} out of {fmt_num(total_metric, is_pct_metric, is_currency_metric)} total across {len(sorted_rows)} rows."
+                        else f"Focus initial review on {top1_name} out of {fmt_num(total_metric, is_pct_metric, is_currency_metric, currency_sym)} total across {len(sorted_rows)} rows."
                     ),
                 },
                 {
                     "headline": (
                         f"{top1_name} and {top2_name} together drive {top2_share}% of total {m_lower}."
                         if top2_name and not is_pct_metric
-                        else f"{top2_name} ranks second at {fmt_num(top2_val, is_pct_metric, is_currency_metric)}."
+                        else f"{top2_name} ranks second at {fmt_num(top2_val, is_pct_metric, is_currency_metric, currency_sym)}."
                     ),
-                    "detail": f"Combined top two value: {fmt_num(top1_val + top2_val, is_pct_metric, is_currency_metric)}." if not is_pct_metric else "Compare lagging rows against your target SLA or benchmark.",
+                    "detail": f"Combined top two value: {fmt_num(top1_val + top2_val, is_pct_metric, is_currency_metric, currency_sym)}." if not is_pct_metric else "Compare lagging rows against your target SLA or benchmark.",
                 },
                 {
                     "headline": f"Confirm operational drivers and owners across all {len(sorted_rows)} rows.",

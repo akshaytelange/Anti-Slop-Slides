@@ -583,6 +583,68 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(1.56), CONTENT_W, Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
 
     steps = spec["steps"]  # [{"label": ..., "value": ..., "kind": "start|delta|total"}]
+    # Detect if the bridge crosses below zero (native stacked column hides negative segments)
+    running = 0.0
+    min_y = 0.0
+    max_y = 0.0
+    signed_spans: list[tuple[str, float, float, float, str]] = []  # (label, lo, hi, val, kind)
+    for st in steps:
+        val = float(st["value"])
+        kind = st.get("kind", "delta")
+        if kind in ("total", "start"):
+            lo, hi = min(0.0, val), max(0.0, val)
+            running = val
+        else:
+            new_run = running + val
+            lo, hi = min(running, new_run), max(running, new_run)
+            running = new_run
+        min_y = min(min_y, lo)
+        max_y = max(max_y, hi)
+        signed_spans.append((st["label"], lo, hi, val, kind))
+
+    if min_y < 0:
+        chart_h = Inches(4.05) if spec.get("note") else Inches(4.45)
+        top_y = Inches(2.05)
+        pad_span = max(max_y - min_y, 1.0) * 0.14
+        lo_scale = min_y - pad_span
+        hi_scale = max_y + pad_span
+        span = max(hi_scale - lo_scale, 1e-9)
+        y_of = lambda v: top_y + chart_h * (hi_scale - v) / span
+        y0 = y_of(0.0)
+        add_rule(slide, M_LEFT, int(round(y0)), CONTENT_W, theme["ink"], height_pt=1.0)
+        n_s = len(signed_spans)
+        slot_w = CONTENT_W / max(n_s, 1)
+        bar_w = slot_w * 0.62
+        after_levels: list[float] = []
+        run_c = 0.0
+        for i, (lbl, lo, hi, val, kind) in enumerate(signed_spans):
+            run_c = val if kind in ("start", "total") else run_c + val
+            after_levels.append(run_c)
+            cx = M_LEFT + slot_w * (i + 0.5)
+            bx = cx - bar_w / 2
+            by_top = y_of(hi)
+            by_bot = y_of(lo)
+            bh = max(Inches(0.04), by_bot - by_top)
+            bcol = theme["bar_ctx"] if kind in ("start", "total") else (theme["muted"] if val >= 0 else theme["accent"])
+            add_rect(slide, int(round(bx)), int(round(by_top)), int(round(bar_w)), int(round(bh)), bcol)
+            lbl_num = int(round(val)) if abs(val - round(val)) < 1e-6 else round(val, 1)
+            prefix = "+" if (kind == "delta" and val > 0) else ""
+            val_txt = f"{prefix}{lbl_num:,}" if isinstance(lbl_num, int) else f"{prefix}{lbl_num:,.1f}"
+            if bh >= Inches(0.36):
+                add_text(slide, theme, int(round(bx)), int(round(by_top)), int(round(bar_w)), int(round(bh)), val_txt, size=SZ_BODY, color=RGBColor(0xFF, 0xFF, 0xFF), bold=(kind in ("start", "total") or val < 0), align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+            else:
+                ly_lbl = by_top - Inches(0.28) if val >= 0 else by_bot + Inches(0.04)
+                add_text(slide, theme, int(round(bx - Inches(0.1))), int(round(ly_lbl)), int(round(bar_w + Inches(0.2))), Inches(0.24), val_txt, size=SZ_BODY, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
+            add_text(slide, theme, int(round(cx - slot_w / 2)), int(round(top_y + chart_h + Inches(0.08))), int(round(slot_w)), Inches(0.30), lbl, size=SZ_BODY, color=theme["ink"], align=PP_ALIGN.CENTER)
+        for i in range(n_s - 1):
+            ly = y_of(after_levels[i])
+            x1 = M_LEFT + slot_w * (i + 0.5) + bar_w / 2
+            x2 = M_LEFT + slot_w * (i + 1.5) - bar_w / 2
+            add_line(slide, x1, ly, x2, ly, theme["muted"], width_pt=0.75, dashed=True)
+        if spec.get("note"):
+            add_text(slide, theme, M_LEFT, Inches(6.50), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        return
+
     cats, base_vals, total_vals, pos_vals, neg_vals = [], [], [], [], []
     running = 0.0
     max_y = 0.0
@@ -1343,7 +1405,10 @@ def render_bullet(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(1.56), Inches(9.0), Inches(0.28), spec["chart_heading"], size=SZ_HEADER, bold=True)
 
     rows = spec["rows"]  # [{"label": ..., "actual": ..., "target": ..., "unit": ..., "highlight": bool}]
-    max_val = float(spec.get("max_value", max((max(float(r["actual"]), float(r["target"])) for r in rows), default=1.0) * 1.15))
+    max_actual = max((float(r["actual"]) for r in rows), default=1.0)
+    max_target = max((float(r["target"]) for r in rows), default=1.0)
+    spec_max = float(spec.get("max_value", max(max_actual, max_target) * 1.15))
+    max_val = max(spec_max, max_actual * 1.06)
     safe_max = max(max_val, 1e-9)
     unit = str(spec.get("unit", ""))
 

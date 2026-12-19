@@ -181,6 +181,17 @@ def shape_has_shadow(shape) -> bool:
     return False
 
 
+def _iter_shapes(shapes):
+    """Yield every shape including children nested inside PowerPoint group shapes."""
+    for sh in shapes:
+        yield sh
+        if hasattr(sh, "shapes"):
+            try:
+                yield from _iter_shapes(sh.shapes)
+            except Exception:
+                pass
+
+
 def shape_text(shape) -> str:
     if shape.has_text_frame:
         return " ".join(p.text.strip() for p in shape.text_frame.paragraphs if p.text.strip())
@@ -330,7 +341,7 @@ def collect_slide_evidence_numbers(slide, title_shape) -> set[float]:
     evidence: set[float] = set()
     all_raw_nums: list[float] = []
     series_totals: list[float] = []
-    for sh in slide.shapes:
+    for sh in _iter_shapes(slide.shapes):
         if title_shape is not None and sh == title_shape:
             continue
         txt = shape_text(sh)
@@ -543,7 +554,7 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
                     "detail": f'Closing slide should end on a decision or ask: "{title_text}"',
                 })
 
-        for sh in slide.shapes:
+        for sh in _iter_shapes(slide.shapes):
             left = emu_to_in(sh.left)
             top = emu_to_in(sh.top)
             w = emu_to_in(sh.width)
@@ -818,21 +829,46 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
     for idx_s, slide in enumerate(prs.slides, start=1):
         if first_slide_is_cover and idx_s == 1 and total_slides > 1:
             continue
-        has_ch = any(sh.has_chart for sh in slide.shapes)
+        chart_families = set()
+        for sh in slide.shapes:
+            if sh.has_chart:
+                try:
+                    ct_name = str(sh.chart.chart_type).upper()
+                    if "LINE" in ct_name:
+                        chart_families.add("chart:line")
+                    elif "BAR" in ct_name:
+                        chart_families.add("chart:bar")
+                    elif "COLUMN" in ct_name:
+                        chart_families.add("chart:column")
+                    elif "PIE" in ct_name or "DOUGHNUT" in ct_name:
+                        chart_families.add("chart:pie")
+                    else:
+                        chart_families.add(f"chart:{ct_name}")
+                except Exception:
+                    chart_families.add("chart:other")
         has_tbl = any(sh.has_table for sh in slide.shapes)
-        n_txt = sum(1 for sh in slide.shapes if sh.has_text_frame and shape_text(sh))
         n_rect = sum(1 for sh in slide.shapes if sh.shape_type == 1)  # AUTO_SHAPE
-        bucket = "chart" if has_ch else ("table" if has_tbl else ("bars_or_grid" if n_rect >= 8 else "text"))
+        if len(chart_families) == 1:
+            bucket = next(iter(chart_families))
+        elif chart_families:
+            bucket = "chart:mixed"
+        elif has_tbl:
+            bucket = "table"
+        elif n_rect >= 8:
+            bucket = "bars_or_grid"
+        else:
+            bucket = "text"
         layout_sigs.append((idx_s, bucket))
     run_len = 1
     for k in range(1, len(layout_sigs)):
-        if layout_sigs[k][1] == layout_sigs[k - 1][1] and layout_sigs[k][1] in ("chart", "table"):
+        cur_b = layout_sigs[k][1]
+        if cur_b == layout_sigs[k - 1][1] and (cur_b.startswith("chart:") or cur_b == "table"):
             run_len += 1
             if run_len == 3:
                 deck_findings.append({
                     "severity": "WEAK",
                     "tell": "#23 Repetitive consecutive layout",
-                    "detail": f"Slides {layout_sigs[k - 2][0]}–{layout_sigs[k][0]} share the same '{layout_sigs[k][1]}' layout — rotate layouts for pacing.",
+                    "detail": f"Slides {layout_sigs[k - 2][0]}–{layout_sigs[k][0]} share the same '{cur_b}' layout — rotate layouts for pacing.",
                 })
         else:
             run_len = 1

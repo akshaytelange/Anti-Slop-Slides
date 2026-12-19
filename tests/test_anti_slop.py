@@ -639,6 +639,87 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
             self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
 
+    def test_round4_currency_neg_waterfall_bullet_scale_and_groups(self) -> None:
+        import render_slides
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            # 1. Euro / GBP / INR currency CSVs parse cleanly and keep symbol
+            for tag, sym in (("eur", "€"), ("gbp", "£"), ("inr", "₹")):
+                cp = tp / f"{tag}.csv"
+                cp.write_text(f'Unit,Cost\nA,"{sym}120,000"\nB,"{sym}80,000"\n', encoding="utf-8")
+                sp = csv_to_spec.build_spec_from_csv(cp, tag, "Exec", "FY26")
+                self.assertIn(f"{sym}120,000", sp["slides"][1]["title"])
+                self.assertEqual(sp["slides"][2]["number_format"], f'"{sym}"#,##0')
+
+            # 2. Different chart families (bar -> waterfall -> line) are NOT flagged as repetitive
+            showcase = REPO_ROOT / "examples" / "q2_showcase_v2_spec.json"
+            if showcase.exists():
+                sc_out = tp / "showcase.pptx"
+                build_deck.build_from_spec(showcase, sc_out, None)
+                sc_rep = audit_deck.audit_pptx(sc_out)
+                deck_tells = {f["tell"] for f in sc_rep["deck_findings"]}
+                self.assertNotIn("#23 Repetitive consecutive layout", deck_tells)
+
+            # 3. Negative-crossing waterfall & bullet actual > max_value render cleanly
+            ex_spec = {
+                "theme": "neutral_slate",
+                "default_source": "Source: Internal QA fixture, FY26",
+                "slides": [
+                    {"type": "cover", "title": "Signed Waterfall & Bullet", "subtitle": "QA"},
+                    {
+                        "type": "waterfall",
+                        "title": "Operating income fell from $5M into a $3M loss on write-downs",
+                        "chart_heading": "Bridge crossing zero ($M)",
+                        "steps": [
+                            {"label": "Start", "value": 5.0, "kind": "start"},
+                            {"label": "Write-down", "value": -10.0, "kind": "delta"},
+                            {"label": "Recovery", "value": 2.0, "kind": "delta"},
+                            {"label": "End", "value": -3.0, "kind": "total"},
+                        ],
+                    },
+                    {
+                        "type": "bullet",
+                        "title": "Enterprise Sales hit 140% of target while Support lagged",
+                        "unit": "%",
+                        "max_value": 100,
+                        "ranges": [60, 85, 100],
+                        "rows": [
+                            {"label": "Enterprise Sales", "actual": 140, "target": 100},
+                            {"label": "Support SLA", "actual": 72, "target": 90},
+                        ],
+                    },
+                ],
+            }
+            ex_j = tp / "ex.json"
+            ex_p = tp / "ex.pptx"
+            ex_j.write_text(json.dumps(ex_spec), encoding="utf-8")
+            build_deck.build_from_spec(ex_j, ex_p, None)
+            ex_rep = audit_deck.audit_pptx(ex_p)
+            self.assertEqual(ex_rep["gate_counts"]["FLOOR"], 0, ex_rep["slides"])
+            # Negative end bar "-3" must actually exist as a text box
+            prs_ex = Presentation(str(ex_p))
+            wf_texts = [sh.text_frame.text for sh in prs_ex.slides[1].shapes if sh.has_text_frame]
+            self.assertIn("-3", wf_texts)
+
+            # 4. render_wireframe creates missing out_dir automatically
+            wf_dir = tp / "new_nested" / "wf"
+            imgs = render_slides.render_wireframe(ex_p, wf_dir)
+            self.assertTrue(imgs and imgs[0].exists())
+
+            # 5. Grouped shape text is seen by audit_deck
+            gp = tp / "grp.pptx"
+            gprs = Presentation()
+            gprs.slide_width = Inches(13.333)
+            gprs.slide_height = Inches(7.5)
+            gs = gprs.slides.add_slide(gprs.slide_layouts[6])
+            grp = gs.shapes.add_group_shape()
+            grp.shapes.add_textbox(Inches(1), Inches(2), Inches(4), Inches(1)).text_frame.text = "Grouped callout TBD"
+            gprs.save(str(gp))
+            grep = audit_deck.audit_pptx(gp, first_slide_is_cover=False)
+            gtells = {f["tell"] for f in grep["slides"][0]["findings"]}
+            self.assertIn("#29 Leftover placeholder", gtells)
+
 
 if __name__ == "__main__":
     unittest.main()
