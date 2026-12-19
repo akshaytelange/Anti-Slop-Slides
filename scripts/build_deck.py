@@ -1,8 +1,9 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 11 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 12 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
-  comparison_table, timeline, decision_ask, waterfall, line_chart, matrix_2x2
+  comparison_table, timeline, decision_ask, waterfall, line_chart,
+  matrix_2x2, rag_matrix
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
@@ -927,6 +928,80 @@ def render_matrix_2x2(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, rx, my + Inches(0.45), rw, Inches(3.8), spec["side_body"], size=SZ_BODY, color=theme["ink"])
 
 
+_RAG_PALETTE = {
+    "good": (RGBColor(0xDC, 0xFC, 0xE7), RGBColor(0x14, 0x53, 0x2D)),    # muted sage
+    "warn": (RGBColor(0xFE, 0xF3, 0xC7), RGBColor(0x78, 0x35, 0x0F)),    # muted amber
+    "bad": (RGBColor(0xFE, 0xE2, 0xE2), RGBColor(0x7F, 0x1D, 0x1D)),     # muted rose
+    "neutral": (RGBColor(0xF1, 0xF5, 0xF9), RGBColor(0x33, 0x41, 0x55)), # muted slate
+}
+
+
+def _classify_rag_cell(text: str) -> str | None:
+    low = (text or "").strip().lower()
+    if any(k in low for k in ("ready", "on track", "complete", "done", "live", "approved", "met")):
+        return "good"
+    if any(k in low for k in ("follow-up", "follow up", "at risk", "watch", "in triage", "pending", "review", "partial")):
+        return "warn"
+    if any(k in low for k in ("blocked", "delayed", "off track", "overdue", "critical", "missed", "failed")):
+        return "bad"
+    return None
+
+
+def render_rag_matrix(slide, theme, spec, page_num, default_source):
+    """Flat consulting RAG / status matrix with meaningful status words inside tinted cells.
+
+    Per references/gates.md: never put color names ('Green', 'Amber', 'Red') inside cells
+    and avoid redundant color-word legends.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    cols = spec["columns"]  # [{"label": ..., "width": ..., "align": "left|center|right", "is_status": bool}]
+    rows = spec["rows"]
+    total_cw = sum(c["width"] for c in cols)
+    col_pad = Inches(0.16)
+
+    ty = Inches(1.75)
+    cx = M_LEFT
+    for idx, c in enumerate(cols):
+        cw = CONTENT_W * (c["width"] / total_cw)
+        align_s = c.get("align", "center" if c.get("is_status") else "left")
+        align = PP_ALIGN.RIGHT if align_s == "right" else (PP_ALIGN.CENTER if align_s == "center" else PP_ALIGN.LEFT)
+        px = cx + (col_pad / 2 if idx > 0 else 0)
+        pw = max(Inches(0.3), cw - (col_pad if 0 < idx < len(cols) - 1 else col_pad / 2))
+        add_text(slide, theme, px, ty, pw, Inches(0.28), c["label"], size=SZ_FOOTER, color=theme["muted"], bold=True, align=align)
+        cx += cw
+    add_rule(slide, M_LEFT, ty + Inches(0.32), CONTENT_W, theme["ink"], height_pt=1.0)
+    ty += Inches(0.44)
+
+    available_h = 3.85 if spec.get("note") else 4.45
+    step = Inches(min(0.70, available_h / max(len(rows), 1)))
+    cell_gap = Inches(0.06)
+
+    for r in rows:
+        cx = M_LEFT
+        for idx, (c, val) in enumerate(zip(cols, r)):
+            cw = CONTENT_W * (c["width"] / total_cw)
+            s_val = str(val)
+            is_status = bool(c.get("is_status", False))
+            tone = _classify_rag_cell(s_val) if is_status else None
+            align_s = c.get("align", "center" if is_status else "left")
+            align = PP_ALIGN.RIGHT if align_s == "right" else (PP_ALIGN.CENTER if align_s == "center" else PP_ALIGN.LEFT)
+            px = cx + (col_pad / 2 if idx > 0 else 0)
+            pw = max(Inches(0.3), cw - (col_pad if 0 < idx < len(cols) - 1 else col_pad / 2))
+            if tone is not None:
+                bg_col, fg_col = _RAG_PALETTE[tone]
+                add_rect(slide, px, ty + cell_gap / 2, pw, step - cell_gap - Inches(0.08), bg_col)
+                add_text(slide, theme, px, ty + cell_gap / 2, pw, step - cell_gap - Inches(0.08), s_val, size=SZ_FOOTER if len(rows) >= 7 else SZ_BODY, color=fg_col, bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+            else:
+                add_text(slide, theme, px, ty, pw, step - Inches(0.10), s_val, size=SZ_FOOTER if len(rows) >= 7 else SZ_BODY, color=theme["ink"], bold=(idx == 0), align=align, valign=MSO_ANCHOR.MIDDLE)
+            cx += cw
+        add_rule(slide, M_LEFT, ty + step - Inches(0.05), CONTENT_W, theme["rule"], height_pt=0.5)
+        ty += step
+
+    if spec.get("note"):
+        note_y = min(ty + Inches(0.16), SLIDE_H - Inches(1.00))
+        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.45), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+
+
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
@@ -939,6 +1014,7 @@ RENDERERS = {
     "waterfall": render_waterfall,
     "line_chart": render_line_chart,
     "matrix_2x2": render_matrix_2x2,
+    "rag_matrix": render_rag_matrix,
 }
 
 

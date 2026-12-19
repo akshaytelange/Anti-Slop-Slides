@@ -813,6 +813,30 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
         })
 
     deck_findings: list[dict[str, str]] = []
+    # Check for 3+ consecutive content slides sharing the exact same layout signature
+    layout_sigs: list[tuple[int, str]] = []
+    for idx_s, slide in enumerate(prs.slides, start=1):
+        if first_slide_is_cover and idx_s == 1 and total_slides > 1:
+            continue
+        has_ch = any(sh.has_chart for sh in slide.shapes)
+        has_tbl = any(sh.has_table for sh in slide.shapes)
+        n_txt = sum(1 for sh in slide.shapes if sh.has_text_frame and shape_text(sh))
+        n_rect = sum(1 for sh in slide.shapes if sh.shape_type == 1)  # AUTO_SHAPE
+        bucket = "chart" if has_ch else ("table" if has_tbl else ("bars_or_grid" if n_rect >= 8 else "text"))
+        layout_sigs.append((idx_s, bucket))
+    run_len = 1
+    for k in range(1, len(layout_sigs)):
+        if layout_sigs[k][1] == layout_sigs[k - 1][1] and layout_sigs[k][1] in ("chart", "table"):
+            run_len += 1
+            if run_len == 3:
+                deck_findings.append({
+                    "severity": "WEAK",
+                    "tell": "#23 Repetitive consecutive layout",
+                    "detail": f"Slides {layout_sigs[k - 2][0]}–{layout_sigs[k][0]} share the same '{layout_sigs[k][1]}' layout — rotate layouts for pacing.",
+                })
+        else:
+            run_len = 1
+
     bad_fonts = sorted(f for f in fonts_used if f.strip().lower() in NOVELTY_FONTS)
     if bad_fonts:
         deck_findings.append({

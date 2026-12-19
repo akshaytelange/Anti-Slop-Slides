@@ -411,6 +411,66 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertTrue((out_dir / "contact_sheet.png").exists())
 
+    def test_rag_matrix_layout_and_repetitive_layout_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            rag_spec = {
+                "theme": "neutral_slate",
+                "default_source": "Source: Q4 Program Tracker",
+                "slides": [
+                    {"type": "cover", "title": "Launch Readiness Review", "subtitle": "Steering Committee  |  Dec 2026"},
+                    {
+                        "type": "rag_matrix",
+                        "title": "Two of four launch workstreams are ready while Security is blocked",
+                        "columns": [
+                            {"label": "Workstream", "width": 2.1, "align": "left"},
+                            {"label": "Owner", "width": 1.6, "align": "left"},
+                            {"label": "Build", "width": 1.2, "is_status": True},
+                            {"label": "QA", "width": 1.2, "is_status": True},
+                            {"label": "Go-Live", "width": 1.2, "is_status": True},
+                        ],
+                        "rows": [
+                            ["Billing Migration", "Dana Patel", "Ready", "Ready", "Ready"],
+                            ["SSO Rollout", "Marcus Lee", "Ready", "Follow-up", "Follow-up"],
+                            ["Security Review", "Priya Nair", "Ready", "Blocked", "Blocked"],
+                            ["Support Enablement", "Hannah Ortiz", "Done", "Ready", "Ready"],
+                        ],
+                        "note": "Readiness reflects exit-gate status as of Dec 15, 2026.",
+                    },
+                    {
+                        "type": "decision_ask",
+                        "title": "Clear the Security Review blocker before Dec 22 freeze",
+                        "actions": [{"tag": "Action 1", "action": "Resolve pen-test finding.", "owner": "Priya Nair", "due": "Dec 20, 2026"}],
+                        "ask": "Approve conditional launch plan pending Security sign-off.",
+                    },
+                ],
+            }
+            sp = Path(tmp) / "rag.json"
+            out = Path(tmp) / "rag.pptx"
+            sp.write_text(json.dumps(rag_spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None)
+            rep = audit_deck.audit_pptx(out)
+            self.assertEqual(rep["score"], 100, rep["slides"])
+            self.assertEqual(rep["ship_status"], "READY")
+
+            # 3 consecutive chart slides should trigger #23 Repetitive consecutive layout
+            rep_p = Path(tmp) / "rep_charts.pptx"
+            prs = Presentation()
+            prs.slide_width = Inches(13.333)
+            prs.slide_height = Inches(7.5)
+            for idx in range(4):
+                sl = prs.slides.add_slide(prs.slide_layouts[6])
+                if idx == 0:
+                    sl.shapes.add_textbox(Inches(1), Inches(2), Inches(6), Inches(1)).text_frame.text = "Cover"
+                    continue
+                cd = CategoryChartData()
+                cd.categories = ["A", "B"]
+                cd.add_series("Cost", (10, 20))
+                sl.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(1), Inches(1.5), Inches(6), Inches(4), cd)
+            prs.save(str(rep_p))
+            rep_check = audit_deck.audit_pptx(rep_p)
+            deck_tells = {f["tell"] for f in rep_check["deck_findings"]}
+            self.assertIn("#23 Repetitive consecutive layout", deck_tells)
+
 
 if __name__ == "__main__":
     unittest.main()
