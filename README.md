@@ -1,33 +1,165 @@
 ﻿# anti-slop-slides
 
-Consulting-grade PowerPoint skill, automated auditor, and JSON-to-PPTX builder designed to eliminate repetitive AI slide defaults.
+A portable, consulting-grade PowerPoint skill, automated auditor, and JSON-to-PPTX build pipeline that eliminates repetitive AI slide defaults. Built for business/work reports and executive decks.
 
-## What's Inside
-- **`SKILL.md`** — Portable agent skill (works in Antigravity, Claude Code, Cursor, Codex, Gemini CLI, Windsurf, Copilot).
-- **`themes.json`** — Swappable flat palettes (`neutral_slate` default, `accenture_flat`, `executive_charcoal`, `forest_ops`).
-- **`templates/DECK.md`** — Per-project design & storyline lock so Slide 18 matches Slide 2.
-- **`references/`**
-  - `gates.md` — Tiered `FLOOR / REFLEX / FINISH` ship gates.
-  - `rules-31-tells.md` — Complete catalog of 31 AI slide tells.
-  - `design-system.md` — Explicit 16:9 grid, spacing, color, and boardroom typography scale.
-  - `storyline-and-charts.md` — SCQA, action-title formulas, and chart-selection matrix.
-  - `checklist.md` — 2-minute before-you-present QA checklist.
-  - `copilot-prompt.md` — Copy-paste prompt for M365 Copilot, ChatGPT, and Claude web.
-- **`scripts/`**
-  - `build_deck.py` — JSON-to-PPTX builder (11 flat consulting layouts + native editable bar, waterfall, and line charts + 2×2 matrix).
-  - `audit_deck.py` — 0–100 Anti-Slop Score, `READY | BLOCKED (FLOOR)` ship status, storyline printout, and title-vs-data math verifier.
-  - `fix_deck.py` — Non-destructive shadow (XML + theme `effectRef`), font, and edge-strip sanitizer.
-  - `render_slides.py` — Multi-backend PNG renderer (PowerPoint COM → LibreOffice + PyMuPDF → Pillow wireframe).
-  - `csv_to_spec.py` — One-step CSV → JSON deck spec profiler.
-  - `extract_theme.py` — Extracts font, ink, and primary accent from any reference `.pptx` into `themes.json`.
-- **`examples/` & `examples_pptx/`** — Synthetic demo datasets and rendered example decks.
+---
 
-## Quick Start
+## Core Features
+
+### 1. Tiered Quality Gates & 31 AI Slide Tells
+- **`references/rules-31-tells.md`** — Full catalog of 31 AI slide giveaways grounded in Analyst Academy's 100 AI vs. 100 real consulting slides comparison (including the top 5 diagnostic tells: eyebrows above titles, colon/em-dash title habits, production slips, bottom takeaway banners, and full-height edge strips).
+- **`references/gates.md`** — Three-tier ship gating:
+  - **`FLOOR` (hard block — never ships):** overlapping text boxes, out-of-bounds shapes, leftover placeholders (`[DATA NEEDED]`, `xxx`, `TBD`, `Click to add`), default chart labels (`Series 1`, `Chart Title`).
+  - **`REFLEX` (AI tropes):** eyebrows, colon/em-dash titles, bottom banners, edge strips, tinted cards with thick top/left stripes, banned buzzwords, inflated significance, bullet walls.
+  - **`FINISH` (craft polish):** drop shadows (including hidden Office theme `effectRef` shadows), font/size/accent sprawl, bare proportional bars, RAG status wording (no redundant color words), waterfall connectors & centered labels, direct-labeled line charts with truncated Y-axis disclosure.
+
+### 2. Explicit Design System (Boardroom Scale)
+- **`references/design-system.md`** — Formal `16:9` (`13.333 × 7.5 in`) grid, `0.65 in` margins, `0.35–0.45 in` gutters, 25–35% whitespace target, and a boardroom-readable single-sans-serif scale:
+  - Cover title: **`36 pt` Bold**
+  - Slide action title: **`24 pt` Bold**
+  - Section / exhibit heading: **`15 pt` Bold**
+  - Body / table / bar labels: **`12.5–13 pt` Regular**
+  - Footers / compact labels: **`10 pt` Regular**
+  - Hero display metric: **`48–80 pt` Bold**
+- **Pure flat discipline:** Zero drop shadows, zero rounded accent-stripe boxes, zero floating card grids, right-aligned table numbers, left-aligned body copy.
+
+### 3. Per-Project Lock & `"The Brief Wins"`
+- **`templates/DECK.md`** — Locks audience, **surface mode** (`Decide`, `Deep-Dive`, `Read`), palette, font, sources, and the ghost-deck storyline (full-sentence action titles in order) once so Slide 18 matches Slide 2.
+- **`"The brief wins"`** — Official firm brand guidelines (e.g., approved corporate colors/fonts) always override generic anti-slop warnings.
+
+### 4. JSON-to-PPTX Builder (11 Flat Layouts + Native Editable Charts)
+- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **embedded Excel data** (double-click any native chart in PowerPoint to edit numbers):
+  1. `cover` — Minimal cover (title + short metadata line)
+  2. `exec_summary` — Numbered sentence-takeaway overview
+  3. `chart_table` — Sorted horizontal bar chart (`native_chart: true` for editable PowerPoint chart) + matching-order right-aligned table
+  4. `dual_ranked` — Two independently sorted horizontal bar charts + optional target reference line
+  5. `hero_metric` — Single dominant metric + asymmetric context column
+  6. `comparison_table` — Full-width hairline-ruled table
+  7. `timeline` — Flat milestone sequence with dates and owners
+  8. `decision_ask` — Closing slide with concrete actions, owners, deadlines, and the ask
+  9. `waterfall` — Native editable waterfall/bridge chart (hidden base series, clean non-zero labels)
+  10. `line_chart` — Native editable multi-series line chart (`direct_labels: true` hides gridlines & auto-notes truncated Y-axis)
+  11. `matrix_2x2` — Flat 2×2 prioritization matrix with auto-side label placement to prevent overlaps
+
+### 5. Automated Auditor (`0–100` Score + Math Cross-Check)
+- **`scripts/audit_deck.py`** scans any `.pptx` and prints:
+  - **`0–100` Anti-Slop Score** (`Consulting-Grade` / `Needs Polish` / `AI Slop Risk`)
+  - **`Ship Status: READY | BLOCKED (FLOOR)`** (exits non-zero when any `FLOOR` issue exists)
+  - **Storyline printout** (all slide titles in order)
+  - **Top 3 priority fixes**
+  - **Title-vs-data math verifier** (flags numbers in slide titles not supported by body text, tables, or native chart series/sums)
+  - Native chart hygiene, bullet walls, slide density, saturated accent-color sprawl, font/size sprawl, drop shadows, and banned AI wording.
+
+### 6. Closed-Loop Visual QA, Sanitizer & Automation
+- **`scripts/render_slides.py`** — Multi-backend slide-to-PNG renderer (auto-detects in order):
+  1. **Microsoft PowerPoint COM** (exact native render on Windows with Office)
+  2. **LibreOffice (`soffice`) + PyMuPDF (`pymupdf`)** (cross-platform exact render)
+  3. **Pillow wireframe fallback** (layout/bounding-box QA when neither Office nor LibreOffice is installed)
+- **`scripts/fix_deck.py`** — Non-destructively strips both direct XML shadows (`outerShdw`/`innerShdw`) and hidden theme-inherited shadows (`<a:effectRef idx="0">`), normalizes fonts (`--font Calibri`), and removes full-height edge strips (`--remove-edge-strips`).
+- **`scripts/csv_to_spec.py`** — Profiles any raw CSV (ranks, totals, top-2 share) into a ready-to-build JSON spec with `[DATA NEEDED]` placeholders for missing owners/deadlines.
+- **`scripts/extract_theme.py`** — Extracts dominant font, dark ink, and primary accent color from any real corporate `.pptx` reference deck directly into `themes.json`.
+- **`themes.json`** — Includes 4 flat starter palettes: `neutral_slate` (default), `accenture_flat`, `executive_charcoal`, and `forest_ops`.
+
+---
+
+## All Entry Points
+
+| Entry Point | Where to Use It | Files Used |
+|---|---|---|
+| **1. Antigravity / AI Coding Agents** | Antigravity, Claude Code, Cursor, Codex, Gemini CLI, Windsurf, Copilot | `SKILL.md` (place folder in `~/.agents/skills/anti-slop-slides/`) |
+| **2. Web AI Tools (No Python)** | Microsoft 365 Copilot, ChatGPT, Claude web | `references/copilot-prompt.md` (+ `design-system.md` / `gates.md` optional) |
+| **3. Standalone Python CLI** | Any terminal with Python + `python-pptx` | `scripts/*.py`, `themes.json`, `examples/*.json` |
+| **4. Manual PowerPoint QA** | Locked-down corporate laptops | `references/checklist.md`, `examples_pptx/*.pptx` |
+
+### Agent Command Modes (inside `SKILL.md`)
+| Mode | Example Prompt | What Happens |
+|---|---|---|
+| `storyline` | *"Draft the storyline for a Q3 ops deck"* | Lists full-sentence action titles in order first (`DECK.md`) — no slides yet |
+| `build` | *"Build a deck from this CSV / raw notes"* | Locks `DECK.md`, builds `.pptx`, runs `audit_deck.py` + `render_slides.py` |
+| `audit` | *"Audit these slides / this `.pptx`"* | Runs `audit_deck.py` (or visual rubric for screenshots) and reports `FLOOR / REFLEX / FINISH` |
+| `distill` | *"Simplify this crowded slide"* | Cuts clutter, boxes, and word count; enforces one message per slide |
+| `clarify` | *"Rewrite these titles and copy"* | Replaces labels, buzzwords, and colon/em-dash titles with plain active sentences |
+| `polish` | *"Run final QA before sending"* | Runs `fix_deck.py`, `audit_deck.py`, and `render_slides.py` |
+| `redesign` | *"Overhaul this AI-slop deck"* | Runs staged passes: `data check → copy → layout → spacing → color → typography` |
+| `study` | *"Match this sample `.pptx` theme"* | Runs `extract_theme.py` to update `themes.json` |
+
+---
+
+## How to Use It (Step-by-Step)
+
+### Setup
 ```bash
-pip install python-pptx
-python scripts/build_deck.py examples/q2_delivery_spec.json --out demo.pptx --theme neutral_slate
-python scripts/audit_deck.py demo.pptx
-python scripts/render_slides.py demo.pptx --out previews/
+# Optional: install dependencies for Python scripts
+pip install python-pptx pymupdf pillow
+```
+To enable automatic discovery in Antigravity or other compatible agents, copy this repository folder to:
+- **Windows:** `C:\Users\<YOU>\.agents\skills\anti-slop-slides\`
+- **Mac / Linux:** `~/.agents/skills/anti-slop-slides/`
+
+### 1. Build a Deck from a JSON Spec
+```bash
+python scripts/build_deck.py examples/q2_showcase_v2_spec.json --out my_deck.pptx --theme neutral_slate
+```
+Switch palettes anytime with `--theme`:
+- `neutral_slate` (default, `#0F4C81`, Calibri)
+- `accenture_flat` (flat `#A100FF`, Arial)
+- `executive_charcoal` (`#1E40AF`, Calibri)
+- `forest_ops` (`#14532D`, Calibri)
+
+### 2. Turn a Raw CSV into a Consulting Deck
+```bash
+python scripts/csv_to_spec.py examples/q2_delivery_data.csv --out spec.json --title "Q2 Delivery Review" --audience "Ops Leadership" --period "Q2 2026"
+python scripts/build_deck.py spec.json --out q2_deck.pptx --theme neutral_slate
 ```
 
-See `SETUP.md` for full installation instructions across Antigravity, other coding agents, and locked-down corporate laptops.
+### 3. Audit & Score Any `.pptx`
+```bash
+python scripts/audit_deck.py my_deck.pptx
+python scripts/audit_deck.py my_deck.pptx --json
+```
+
+### 4. Sanitize an Existing Messy / AI-Generated `.pptx`
+```bash
+python scripts/fix_deck.py messy.pptx --out cleaned.pptx --font Calibri --remove-edge-strips
+```
+
+### 5. Render Pixel-Exact PNG Previews for Visual QA
+```bash
+python scripts/render_slides.py my_deck.pptx --out previews/
+python scripts/render_slides.py my_deck.pptx --out previews/ --wireframe  # Force Pillow preview
+```
+
+### 6. Match an Official Company Template Later
+```bash
+python scripts/extract_theme.py company_sample.pptx --name company_official
+python scripts/build_deck.py spec.json --out branded.pptx --theme company_official
+```
+
+---
+
+## Repository Structure
+```text
+Anti-Slop-Slides/
+├── SKILL.md                          # Main skill instructions & command modes
+├── SETUP.md                          # Portable laptop migration guide
+├── themes.json                       # Swappable flat palettes
+├── templates/
+│   └── DECK.md                       # Per-project design & storyline lock
+├── references/
+│   ├── gates.md                      # FLOOR / REFLEX / FINISH quality gates
+│   ├── rules-31-tells.md             # 31 AI slide tells & banned words
+│   ├── design-system.md              # 16:9 grid, spacing & boardroom font scale
+│   ├── storyline-and-charts.md       # SCQA, action titles & chart matrix
+│   ├── checklist.md                  # Before-you-present QA checklist
+│   └── copilot-prompt.md             # Copy-paste prompt for Copilot / ChatGPT / Claude
+├── scripts/
+│   ├── build_deck.py                 # 11-layout JSON -> PPTX builder (native charts)
+│   ├── audit_deck.py                 # 0-100 scorer, ship gates & math verifier
+│   ├── fix_deck.py                   # Shadow, font & edge-strip sanitizer
+│   ├── render_slides.py              # PowerPoint COM / LibreOffice / Pillow renderer
+│   ├── csv_to_spec.py                # CSV -> JSON spec profiler
+│   ├── extract_theme.py              # Reference PPTX -> themes.json extractor
+│   └── build_starter_deck.py         # Standalone starter generator
+├── examples/                         # Synthetic CSV & JSON specs
+└── examples_pptx/                    # Verified synthetic demo decks
+```
