@@ -86,7 +86,7 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | Survey / Likert sentiment (positive vs negative scale) | `diverging_bar` |
 | Initiatives scored on 2 axes (Impact vs Ease) | `matrix_2x2` |
 | Vendors/options scored qualitatively (`Full`/`High`/`Partial`/`Low`) | `harvey_matrix` |
-| Operating model / cross-team workflow across stages | `swimlane` |
+| Operating model / cross-team workflow across stages | `swimlane` (for complex cross-lane process flows, hand off to [diagram-design](https://github.com/cathrynlavery/diagram-design)) |
 | Metric decomposition (Root KPI → drivers → root causes) | `driver_tree` |
 | Final ask, owners, and due dates | `decision_ask` |
 4. **Audit and fix before delivering.**

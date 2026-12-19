@@ -96,5 +96,5 @@ Use these exact `type` keys inside a JSON deck spec:
 16. `bullet` — Compact actual-vs-target executive scorecard with muted performance bands and target marker line
 17. `diverging_bar` — Centered diverging Likert/sentiment stacked bar chart with outer totals and dashed focal-row highlight
 18. `harvey_matrix` — Flat vendor/option comparison matrix using vector Harvey balls (`0/25/50/75/100`)
-19. `swimlane` — Flat horizontal operating-model / process-flow swimlanes (3–5 functional lanes with stage headers)
+19. `swimlane` — Flat horizontal operating-model / process-flow swimlanes (3–5 functional lanes with stage headers; for complex cross-lane diagrams, prefer [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design))
 20. `driver_tree` — Flat horizontal value-driver / issue decomposition tree (`Root → L1 → L2`) with orthogonal connectors
