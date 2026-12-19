@@ -1,0 +1,172 @@
+{
+  "theme": "neutral_slate",
+  "default_source": "Source: Synthetic Q2 delivery data  |  5% late-order target  |  Excess = max(late - 5% of orders, 0)",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "Q2 Late-Order Recovery Review",
+      "subtitle": "Operations Leadership  |  Q2 2026"
+    },
+    {
+      "type": "exec_summary",
+      "title": "Cutting late orders to 5% across four sites removes 860 excess late orders",
+      "items": [
+        {
+          "headline": "North offers the largest recovery pool at 360 excess late orders.",
+          "detail": "Volume (12,000 orders) outweighs its moderate 8% late rate."
+        },
+        {
+          "headline": "South has the highest late rate at 18%, but smaller volume caps recovery at 260.",
+          "detail": "Fix South for service quality, not total volume impact."
+        },
+        {
+          "headline": "Central and East hold another 240 recoverable orders combined.",
+          "detail": "West (5%) and Coast (4%) already meet the target."
+        },
+        {
+          "headline": "Focus Q3 staffing first on North, then audit root causes at South.",
+          "detail": "Implementation timeline and decisions requested on slides 6 and 7."
+        }
+      ]
+    },
+    {
+      "type": "chart_table",
+      "title": "North offers the most recoverable late orders, despite South's higher rate",
+      "chart_heading": "Estimated late orders above 5% target",
+      "highlight": "North",
+      "max_value": 360,
+      "bars": [
+        {"label": "North", "value": 360, "value_label": "360"},
+        {"label": "South", "value": 260, "value_label": "260"},
+        {"label": "Central", "value": 160, "value_label": "160"},
+        {"label": "East", "value": 80, "value_label": "80"},
+        {"label": "West", "value": 0, "value_label": "0"},
+        {"label": "Coast", "value": 0, "value_label": "0"}
+      ],
+      "table_heading": "Site detail (sorted by excess)",
+      "table_columns": [
+        {"label": "Site", "width": 1.15, "align": "left"},
+        {"label": "Orders", "width": 1.15, "align": "right"},
+        {"label": "Late", "width": 0.95, "align": "right"},
+        {"label": "Rate", "width": 0.95, "align": "right"},
+        {"label": "Excess", "width": 1.0, "align": "right"}
+      ],
+      "table_rows": [
+        ["North", "12,000", "960", "8%", "360"],
+        ["South", "2,000", "360", "18%", "260"],
+        ["Central", "4,000", "360", "9%", "160"],
+        ["East", "8,000", "480", "6%", "80"],
+        ["West", "5,000", "250", "5%", "0"],
+        ["Coast", "3,000", "120", "4%", "0"]
+      ],
+      "note": "South has the worst late rate (18%), but its 2,000 orders limit recovery to 260 late orders. North drives 42% of total excess."
+    },
+    {
+      "type": "dual_ranked",
+      "title": "Ranking by count puts North first while ranking by rate puts South first",
+      "left": {
+        "heading": "Recoverable late orders (count)",
+        "highlight": "North",
+        "max_value": 360,
+        "bars": [
+          {"label": "North", "value": 360, "value_label": "360"},
+          {"label": "South", "value": 260, "value_label": "260"},
+          {"label": "Central", "value": 160, "value_label": "160"},
+          {"label": "East", "value": 80, "value_label": "80"},
+          {"label": "West", "value": 0, "value_label": "0"},
+          {"label": "Coast", "value": 0, "value_label": "0"}
+        ],
+        "note": "North: 12,000 orders x (8% - 5%) = 360 recoverable late orders."
+      },
+      "right": {
+        "heading": "Late-order rate (% of orders)",
+        "highlight": "South",
+        "max_value": 20,
+        "ref_line": {"value": 5, "label": "5% target"},
+        "bars": [
+          {"label": "South", "value": 18, "value_label": "18%"},
+          {"label": "Central", "value": 9, "value_label": "9%"},
+          {"label": "North", "value": 8, "value_label": "8%"},
+          {"label": "East", "value": 6, "value_label": "6%"},
+          {"label": "West", "value": 5, "value_label": "5%"},
+          {"label": "Coast", "value": 4, "value_label": "4%"}
+        ],
+        "note": "West (5%) and Coast (4%) sit at or below the 5% target."
+      }
+    },
+    {
+      "type": "hero_metric",
+      "title": "North and South together account for 72% of all recoverable late orders",
+      "metric": "72%",
+      "metric_label": "620 of 860 total recoverable late orders sit at just two of the six sites.",
+      "metric_note": "North (360) + South (260) = 620 excess orders.",
+      "blocks": [
+        {
+          "heading": "North requires a volume fix",
+          "body": "With 12,000 orders, every 1% drop saves 120 orders. Cutting North from 8% to 5% delivers the largest gain in the network."
+        },
+        {
+          "heading": "South requires a root-cause audit",
+          "body": "An 18% late rate is more than triple the 5% target. Check dispatch bottlenecks and carrier SLA misses before adding headcount."
+        }
+      ]
+    },
+    {
+      "type": "timeline",
+      "title": "A six-week Q3 plan targets North capacity before expanding network-wide",
+      "highlight_index": 0,
+      "steps": [
+        {
+          "when": "Weeks 1-2",
+          "headline": "Stabilize North",
+          "detail": "Add temporary fulfillment shift capacity during peak dispatch windows.",
+          "owner": "Site Ops Lead"
+        },
+        {
+          "when": "Weeks 2-3",
+          "headline": "Audit South",
+          "detail": "Trace late-order root causes across picking, packing, and carrier handoff.",
+          "owner": "Quality Team"
+        },
+        {
+          "when": "Week 4",
+          "headline": "Rebalance SLA",
+          "detail": "Set weekly late-rate checkpoints for Central (160 excess) and East (80).",
+          "owner": "Regional Ops"
+        },
+        {
+          "when": "Week 6",
+          "headline": "Review impact",
+          "detail": "Measure realized excess reduction against the 860-order recovery pool.",
+          "owner": "VP Operations"
+        }
+      ]
+    },
+    {
+      "type": "decision_ask",
+      "title": "Approve a Q3 recovery plan targeting North first and South in parallel",
+      "source": "Decision slide  |  Confirm final owners during meeting",
+      "actions": [
+        {
+          "tag": "Action 1",
+          "action": "Deploy temporary fulfillment capacity at North to reach a 5% late rate.",
+          "owner": "VP Operations",
+          "due": "Week 2 of Q3"
+        },
+        {
+          "tag": "Action 2",
+          "action": "Run a two-week root-cause audit on South's 18% late rate.",
+          "owner": "Quality Lead",
+          "due": "End of Week 3"
+        },
+        {
+          "tag": "Action 3",
+          "action": "Track Central (160 excess) and East (80 excess) in monthly ops reviews.",
+          "owner": "Regional Ops",
+          "due": "Monthly"
+        }
+      ],
+      "ask": "Decision requested today: Approve temporary shift budget for North and launch the South audit."
+    }
+  ]
+}

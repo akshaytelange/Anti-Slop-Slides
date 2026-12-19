@@ -1,0 +1,126 @@
+"""Safe, non-destructive PPTX sanitizer for removing common AI visual slop.
+
+What it cleans:
+- Strips drop shadows (outerShdw / innerShdw) from every shape across all slides.
+- Optional --font <name>: normalizes all text runs to one typeface.
+- Optional --remove-edge-strips: removes narrow full-height bars on slide edges.
+
+Always writes to a new output file (never overwrites the input unless identical).
+
+Usage:
+    python fix_deck.py input.pptx --out cleaned.pptx
+    python fix_deck.py input.pptx --out cleaned.pptx --font Calibri --remove-edge-strips
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.oxml.ns import qn
+from pptx.oxml.xmlchemy import OxmlElement
+
+A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+
+
+def strip_shadows_from_element(el) -> int:
+    removed = 0
+    for tag in (f"{{{A_NS}}}outerShdw", f"{{{A_NS}}}innerShdw"):
+        for node in list(el.iter(tag)):
+            parent = node.getparent()
+            if parent is not None:
+                parent.remove(node)
+                removed += 1
+    style = el.find(qn("p:style"))
+    if style is not None:
+        eff_ref = style.find(qn("a:effectRef"))
+        if eff_ref is not None and eff_ref.get("idx") not in (None, "0"):
+            eff_ref.set("idx", "0")
+            removed += 1
+    spPr = el.find(qn("p:spPr"))
+    if spPr is not None and spPr.find(qn("a:effectLst")) is None:
+        spPr.append(OxmlElement("a:effectLst"))
+    return removed
+
+
+def is_edge_strip(shape, slide_w_in: float, slide_h_in: float) -> bool:
+    try:
+        filled = shape.fill.type is not None and int(shape.fill.type) == 1
+    except Exception:
+        return False
+    if not filled:
+        return False
+    left = (shape.left or 0) / 914400.0
+    w = (shape.width or 0) / 914400.0
+    h = (shape.height or 0) / 914400.0
+    right = left + w
+    return h >= slide_h_in * 0.70 and w <= 0.45 and (left <= 0.25 or right >= slide_w_in - 0.25)
+
+
+def fix_deck(in_path: Path, out_path: Path, font_name: str | None = None, remove_edge_strips: bool = False) -> None:
+    prs = Presentation(str(in_path))
+    slide_w = (prs.slide_width or 0) / 914400.0
+    slide_h = (prs.slide_height or 0) / 914400.0
+
+    shadows_removed = 0
+    fonts_updated = 0
+    strips_removed = 0
+
+    for slide in prs.slides:
+        to_remove = []
+        for sh in slide.shapes:
+            if remove_edge_strips and is_edge_strip(sh, slide_w, slide_h):
+                to_remove.append(sh._element)
+                continue
+
+            shadows_removed += strip_shadows_from_element(sh._element)
+            try:
+                sh.shadow.inherit = False
+            except Exception:
+                pass
+
+            if font_name:
+                if sh.has_text_frame:
+                    for p in sh.text_frame.paragraphs:
+                        for r in p.runs:
+                            if r.font.name != font_name:
+                                r.font.name = font_name
+                                fonts_updated += 1
+                if sh.has_table:
+                    for row in sh.table.rows:
+                        for cell in row.cells:
+                            for p in cell.text_frame.paragraphs:
+                                for r in p.runs:
+                                    if r.font.name != font_name:
+                                        r.font.name = font_name
+                                        fonts_updated += 1
+
+        for el in to_remove:
+            parent = el.getparent()
+            if parent is not None:
+                parent.remove(el)
+                strips_removed += 1
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(str(out_path))
+    print(f"Cleaned -> {out_path}")
+    print(f"  Shadows removed: {shadows_removed}")
+    if font_name:
+        print(f"  Font runs updated to {font_name}: {fonts_updated}")
+    if remove_edge_strips:
+        print(f"  Edge strips removed: {strips_removed}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Strip shadows, normalize fonts, and remove edge strips from a .pptx.")
+    parser.add_argument("input", type=Path, help="Input .pptx file")
+    parser.add_argument("--out", type=Path, required=True, help="Output .pptx file")
+    parser.add_argument("--font", type=str, default=None, help="Normalize all text runs to this font (e.g. Calibri)")
+    parser.add_argument("--remove-edge-strips", action="store_true", help="Remove full-height edge strips")
+    args = parser.parse_args()
+    fix_deck(args.input, args.out, font_name=args.font, remove_edge_strips=args.remove_edge_strips)
+
+
+if __name__ == "__main__":
+    main()

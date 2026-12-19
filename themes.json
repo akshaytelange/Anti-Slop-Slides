@@ -1,0 +1,46 @@
+{
+  "neutral_slate": {
+    "label": "Neutral Corporate Slate (Default)",
+    "font": "Calibri",
+    "bg": "#FFFFFF",
+    "ink": "#1E293B",
+    "muted": "#64748B",
+    "rule": "#CBD5E1",
+    "track": "#E2E8F0",
+    "bar_ctx": "#334155",
+    "accent": "#0F4C81"
+  },
+  "accenture_flat": {
+    "label": "Flat Purple Consulting (Swap when you have official Accenture templates)",
+    "font": "Arial",
+    "bg": "#FFFFFF",
+    "ink": "#111111",
+    "muted": "#595959",
+    "rule": "#D9D9D9",
+    "track": "#F0F0F0",
+    "bar_ctx": "#3A3A3A",
+    "accent": "#A100FF"
+  },
+  "executive_charcoal": {
+    "label": "Executive Charcoal & Steel",
+    "font": "Calibri",
+    "bg": "#FFFFFF",
+    "ink": "#18181B",
+    "muted": "#71717A",
+    "rule": "#D4D4D8",
+    "track": "#F4F4F5",
+    "bar_ctx": "#3F3F46",
+    "accent": "#1E40AF"
+  },
+  "forest_ops": {
+    "label": "Operations Slate & Forest",
+    "font": "Calibri",
+    "bg": "#FFFFFF",
+    "ink": "#1C2526",
+    "muted": "#5F6B6D",
+    "rule": "#CFD6D7",
+    "track": "#EDF1F1",
+    "bar_ctx": "#364547",
+    "accent": "#14532D"
+  }
+}

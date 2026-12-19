@@ -1,0 +1,50 @@
+# Quality Gates (`FLOOR` / `REFLEX` / `FINISH`)
+
+Adapted from Hallmark's tiered design-gate model, tuned for consulting PowerPoint decks.
+
+---
+
+## `FLOOR` — Hard Block (Never Ships)
+If any `FLOOR` gate fails, `audit_deck.py` returns **`BLOCKED`** (exit code `1`). Fix before presenting.
+
+- Zero overlapping text boxes
+- Zero out-of-bounds shapes extending past the slide edge
+- Zero leftover placeholders (`Click to add`, `[Detail]`, `[DATA NEEDED]`, `[SOURCE NEEDED]`, `xxx`, `TBD`, `Lorem ipsum`)
+- Zero default native chart titles (`Chart Title`) or series names (`Series 1`)
+- Real data & sources only — never invent numbers, quotes, or examples
+- `"The brief wins"`: never alter client/employer factual copy or verified numbers during a visual refactor
+
+---
+
+## `REFLEX` — Diagnostic AI Tells (Fix First After `FLOOR`)
+Patterns that separate AI-generated decks from real consulting decks.
+
+- Anything above the title (ALL-CAPS eyebrow, kicker, breadcrumb, pill)
+- Colon-title stacks (`Growth: The Path Forward`) or em-dash pivots
+- Bottom `"Key takeaway"` / `"So what"` / `"Bottom line"` boxes or filled bottom banners
+- Full-height colored vertical edge strips
+- Banned AI buzzwords (`unlock`, `elevate`, `delve`, `leverage`, `seamless`, `robust`, `game-changer`, `synergy`, `transformative`, etc.)
+- Inflated significance (`pivotal`, `testament to`, `crucial role`, `broader trend`)
+- Bullet walls (6+ bullets in a single box)
+- Tidy `"Challenges and Future Prospects"` closing slide (end on a decision or ask)
+- Symmetric 3-icon grids, stock 3D blobs, emojis, decorative icons
+- Tinted cards with thick colored left or top accent stripes (use pure white + typography + thin gray hairlines instead)
+
+---
+
+## `FINISH` — Craft & Executive Polish
+Refinements that move a clean deck from good (80/100) to consulting-grade (95–100/100).
+
+- Zero drop shadows (direct XML and theme `<a:effectRef idx="0">`)
+- One typeface, Regular + Bold only, 3–4 consistent sizes across the deck
+- Restrained palette: white canvas, charcoal ink, muted gray, **one** accent (unless brand brief specifies otherwise)
+- Action titles 8–15 words; every title number supported by slide body/table/chart
+- Right-aligned numbers in tables; matching sort order across paired charts and tables
+- RAG / status matrices: put meaningful status words (`Ready`, `Follow-up`, `Blocked`) inside colored cells—never redundant color names (`Green`, `Amber`, `Red`). Skip color-word legends; use a swatch or define only non-obvious terms in one plain line.
+- Waterfall / bridge charts: center bar labels, add dashed step connectors and a baseline rule, keep units visible at top left, and show net delta once without duplicating the ending total.
+- Line / trend charts: put direct labels at the dots (not below the X-axis), drop horizontal gridlines when directly labeled, snap target/peak labels directly to their line or dot, say `pp` / `percentage points` (not ambiguous `"points"`), and note any truncated Y-axis in the footer (`Y-axis starts at 70%`). Never truncate bar charts.
+- Bare proportional bars: when showing shares of a total (`57% / 25% / 18%`), omit background tracks unless representing progress toward an explicit target—tracks imply a misleading hidden denominator.
+- Unified exhibits & exec zoom: never stack two disconnected tables the reader must mentally link; merge them or move granular detail (e.g., 10-function keyword lists) to 1:1 workshop decks or an Appendix.
+- One message per governance slide: do not stack operating model + guardrails + full roadmap onto one slide; keep typography on pure white with thin hairlines.
+- Concise slide density (target <=120 body words)
+- Clean direct labels on line charts; minimal gridlines; zero crowded pie/donut charts (>4 slices)

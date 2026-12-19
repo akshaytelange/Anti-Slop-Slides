@@ -1,0 +1,694 @@
+"""Automated Anti-Slop auditor for PowerPoint (.pptx) decks.
+
+Scores decks 0-100 against Analyst Academy's 31 AI slide tells:
+- Strong diagnostic tells: eyebrows above title, colon/em-dash titles,
+  overlaps, out-of-bounds shapes, leftover placeholders, takeaway boxes/banners,
+  and full-height edge strips.
+- Some signal: banned buzzwords, inflated significance, bullet walls.
+- Weak/consulting polish: generic titles, title word count, drop shadows,
+  vague attributions, contrast tics, native chart hygiene, saturated color sprawl,
+  font/size sprawl, missing sources, and tidy future-outlook endings.
+
+Usage:
+    python audit_deck.py path/to/deck.pptx
+    python audit_deck.py path/to/deck.pptx --json
+"""
+
+from __future__ import annotations
+
+import argparse
+import colorsys
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+from pptx import Presentation
+from pptx.enum.chart import XL_CHART_TYPE
+
+BANNED_WORDS = [
+    r"\bunlock(?:s|ed|ing)?\b",
+    r"\belevat(?:e|es|ed|ing)\b",
+    r"\bdelv(?:e|es|ed|ing)\b",
+    r"\bdive\s+in\b",
+    r"\bleverag(?:e|es|ed|ing)\b",
+    r"\bempower(?:s|ed|ing)?\b",
+    r"\bharness(?:es|ed|ing)?\b",
+    r"\bseamless(?:ly)?\b",
+    r"\brobust\b",
+    r"\bgame[-\s]?changer\b",
+    r"\bcutting[-\s]?edge\b",
+    r"\btransformative\b",
+    r"\bsynerg(?:y|ies)\b",
+    r"\bjourney\b",
+    r"\bin\s+today['’]?s\s+fast[-\s]?paced\s+world\b",
+    r"\blet['’]?s\s+explore\b",
+]
+
+INFLATED_PATTERNS = [
+    r"\bpivotal\b",
+    r"\btestament\s+to\b",
+    r"\bcrucial\s+role\b",
+    r"\bmarks\s+a\s+shift\b",
+    r"\bbroader\s+trend\b",
+]
+
+VAGUE_ATTR_PATTERNS = [
+    r"\bexperts\s+say\b",
+    r"\bstudies\s+show\b",
+    r"\bmany\s+believe\b",
+    r"\bindustry\s+reports?\s+suggest\b",
+]
+
+CONTRAST_TIC_PATTERNS = [
+    r"\bit['’]?s\s+not\s+just\b",
+    r"\bnot\s+only\b.{1,60}\bbut\b",
+]
+
+PLACEHOLDER_PATTERNS = [
+    r"click\s+to\s+add",
+    r"\[detail\]",
+    r"\[data\s+needed",
+    r"\[source\s+needed",
+    r"\bxxx+\b",
+    r"\bseries\s+1\b",
+    r"\blorem\s+ipsum\b",
+    r"\btbd\b",
+]
+
+GENERIC_TITLES = {
+    "overview",
+    "summary",
+    "executive summary",
+    "key insights",
+    "insights",
+    "next steps",
+    "introduction",
+    "agenda",
+    "market landscape",
+    "market overview",
+    "challenges and future prospects",
+    "future prospects",
+    "conclusion",
+    "thank you",
+    "thanks",
+}
+
+TAKEAWAY_PREFIX_RE = re.compile(
+    r"^\s*(key\s+takeaway|so\s+what|bottom\s+line|why\s+this\s+matters)\b\s*[:\-—]?",
+    re.IGNORECASE,
+)
+
+PIE_TYPES = {
+    XL_CHART_TYPE.PIE,
+    XL_CHART_TYPE.PIE_EXPLODED,
+    XL_CHART_TYPE.PIE_OF_PIE,
+    XL_CHART_TYPE.BAR_OF_PIE,
+    XL_CHART_TYPE.THREE_D_PIE,
+    XL_CHART_TYPE.THREE_D_PIE_EXPLODED,
+    XL_CHART_TYPE.DOUGHNUT,
+    XL_CHART_TYPE.DOUGHNUT_EXPLODED,
+}
+
+
+def emu_to_in(val: int | None) -> float:
+    return (val or 0) / 914400.0
+
+
+def shape_has_shadow(shape) -> bool:
+    xml = shape._element.xml
+    return ("outerShdw" in xml) or ("innerShdw" in xml)
+
+
+def shape_text(shape) -> str:
+    if shape.has_text_frame:
+        return " ".join(p.text.strip() for p in shape.text_frame.paragraphs if p.text.strip())
+    if shape.has_table:
+        cells = []
+        for row in shape.table.rows:
+            for cell in row.cells:
+                t = cell.text.strip()
+                if t:
+                    cells.append(t)
+        return " ".join(cells)
+    return ""
+
+
+def boxes_overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float], pad: float = 0.04) -> bool:
+    ax1, ay1, ax2, ay2 = a
+    bx1, by1, bx2, by2 = b
+    return (ax1 + pad < bx2) and (ax2 - pad > bx1) and (ay1 + pad < by2) and (ay2 - pad > by1)
+
+
+def is_filled(shape) -> bool:
+    try:
+        return shape.fill.type is not None and int(shape.fill.type) == 1  # SOLID
+    except Exception:
+        return False
+
+
+def get_saturated_rgb(shape) -> str | None:
+    if not is_filled(shape):
+        return None
+    try:
+        rgb = shape.fill.fore_color.rgb
+        if rgb is None:
+            return None
+        r, g, b = rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0
+        _, s, v = colorsys.rgb_to_hsv(r, g, b)
+        if s >= 0.35 and v >= 0.25:
+            return f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
+    except Exception:
+        return None
+    return None
+
+
+def detect_title_and_eyebrow(slide, slide_h: float, is_cover: bool = False) -> tuple[Any | None, list[Any]]:
+    """Title is the largest-font text box in the upper 22% (or anywhere on cover)."""
+    candidates = []
+    max_top = slide_h * (0.85 if is_cover else 0.22)
+    for sh in slide.shapes:
+        if not sh.has_text_frame:
+            continue
+        txt = shape_text(sh)
+        if not txt:
+            continue
+        top = emu_to_in(sh.top)
+        if top > max_top:
+            continue
+        max_pt = 0.0
+        for p in sh.text_frame.paragraphs:
+            for r in p.runs:
+                if r.font.size:
+                    max_pt = max(max_pt, r.font.size.pt)
+        candidates.append((sh, txt, top, max_pt))
+
+    if not candidates:
+        return None, []
+
+    candidates.sort(key=lambda x: (-x[3], x[2]))
+    title_entry = candidates[0]
+    _, _, title_top, title_pt = title_entry
+
+    eyebrows = []
+    for sh, txt, _, pt in candidates[1:]:
+        sh_bottom = emu_to_in(sh.top + sh.height)
+        if sh_bottom <= title_top + 0.08 and pt < title_pt and len(txt) <= 80:
+            eyebrows.append((sh, txt))
+
+    return title_entry, eyebrows
+
+
+def extract_numbers(text: str) -> list[float]:
+    vals: list[float] = []
+    # Strip quarter tags like Q2/Q3 and week tags like W1/W6 before scanning
+    cleaned = re.sub(r"\b[QqWw][1-6]\b", " ", text)
+    for m in re.finditer(r"(?<![A-Za-z0-9])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(%?)", cleaned):
+        num_s = m.group(1).replace(",", "")
+        if m.group(2):
+            num_s += "." + m.group(2)
+        try:
+            vals.append(float(num_s))
+        except ValueError:
+            continue
+    return vals
+
+
+def collect_slide_evidence_numbers(slide, title_shape) -> set[float]:
+    evidence: set[float] = set()
+    series_totals: list[float] = []
+    for sh in slide.shapes:
+        if title_shape is not None and sh == title_shape:
+            continue
+        txt = shape_text(sh)
+        if txt:
+            evidence.update(extract_numbers(txt))
+        if sh.has_chart:
+            try:
+                for ser in sh.chart.series:
+                    s_vals = [float(v) for v in ser.values if v is not None]
+                    evidence.update(s_vals)
+                    evidence.update(abs(v) for v in s_vals)
+                    if s_vals:
+                        series_totals.append(sum(s_vals))
+            except Exception:
+                pass
+    for tot in series_totals:
+        evidence.add(tot)
+        evidence.add(abs(tot))
+    return evidence
+
+
+def number_is_supported(target: float, evidence: set[float]) -> bool:
+    for e in evidence:
+        if abs(target - e) <= max(0.51, abs(target) * 0.005):
+            return True
+    return False
+
+
+FLOOR_TELLS = {
+    "#29 Out-of-bounds shape",
+    "#29 Overlapping text boxes",
+    "#29 Leftover placeholder",
+    "#29 Default chart title",
+    "#29 Default chart series name",
+}
+
+
+def gate_tier(finding: dict[str, str]) -> str:
+    if finding.get("tell") in FLOOR_TELLS:
+        return "FLOOR"
+    if finding.get("severity") in ("STRONG", "SOME"):
+        return "REFLEX"
+    return "FINISH"
+
+
+def compute_score(counts: dict[str, int]) -> tuple[int, str]:
+    score = 100 - (counts["STRONG"] * 15 + counts["SOME"] * 6 + counts["WEAK"] * 3)
+    score = max(0, min(100, score))
+    if score >= 90:
+        tier = "Consulting-Grade"
+    elif score >= 70:
+        tier = "Needs Polish"
+    else:
+        tier = "AI Slop Risk"
+    return score, tier
+
+
+def audit_pptx(path: Path) -> dict[str, Any]:
+    prs = Presentation(str(path))
+    slide_w = emu_to_in(prs.slide_width)
+    slide_h = emu_to_in(prs.slide_height)
+
+    fonts_used: set[str] = set()
+    sizes_used: set[float] = set()
+    accent_colors: Counter[str] = Counter()
+    slides_report: list[dict[str, Any]] = []
+    titles_storyline: list[str] = []
+
+    total_slides = len(prs.slides)
+
+    for idx, slide in enumerate(prs.slides, start=1):
+        findings: list[dict[str, str]] = []
+        is_cover = idx == 1
+        is_closing = idx == total_slides
+
+        text_boxes: list[tuple[tuple[float, float, float, float], str]] = []
+        all_slide_text_parts: list[str] = []
+        shadow_count = 0
+        body_word_count = 0
+
+        title_entry, eyebrows = detect_title_and_eyebrow(slide, slide_h, is_cover=is_cover)
+        title_text = title_entry[1] if title_entry else ""
+        titles_storyline.append(title_text or "(no title detected)")
+
+        # Strong Tell #19: Anything above the title
+        if not is_cover and eyebrows:
+            for _, etxt in eyebrows:
+                findings.append({
+                    "severity": "STRONG",
+                    "tell": "#19 Eyebrow above title",
+                    "detail": f'Text sits above the title: "{etxt}"',
+                })
+
+        # Title checks (#1, #12)
+        if not is_cover and title_text:
+            clean_t = title_text.strip().lower().rstrip(".!?:")
+            wc = len(title_text.split())
+            if clean_t in GENERIC_TITLES or (wc <= 4 and "overview" in clean_t):
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#1 Generic label title",
+                    "detail": f'Title looks like a label instead of a takeaway sentence: "{title_text}"',
+                })
+            elif wc <= 3:
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#1 Short/label-like title",
+                    "detail": f'Title has only {wc} words — consider a full-sentence takeaway: "{title_text}"',
+                })
+            elif wc > 18:
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#12 Long title",
+                    "detail": f"Title has {wc} words (aim for 8-15 words for instant scanning).",
+                })
+            if ":" in title_text:
+                findings.append({
+                    "severity": "STRONG",
+                    "tell": "#12 Colon title",
+                    "detail": f'Colon found in title: "{title_text}"',
+                })
+            if "—" in title_text or "–" in title_text:
+                findings.append({
+                    "severity": "STRONG",
+                    "tell": "#12 Em/en-dash pivot in title",
+                    "detail": f'Dash pivot found in title: "{title_text}"',
+                })
+
+        # Cover subtitle length check (#21)
+        if is_cover:
+            for sh in slide.shapes:
+                if not sh.has_text_frame or (title_entry and sh == title_entry[0]):
+                    continue
+                txt = shape_text(sh)
+                if txt and len(txt.split()) >= 12 and ("." in txt or txt.endswith("?")):
+                    findings.append({
+                        "severity": "WEAK",
+                        "tell": "#21 Full-sentence cover subtitle",
+                        "detail": f'Cover subtitle is too long ({len(txt.split())} words): "{txt[:80]}..."',
+                    })
+
+        # Closing slide check (#15)
+        if is_closing and title_text:
+            lt = title_text.lower()
+            if "future prospects" in lt or "challenges and future" in lt:
+                findings.append({
+                    "severity": "SOME",
+                    "tell": "#15 Tidy future-outlook ending",
+                    "detail": f'Closing slide should end on a decision or ask: "{title_text}"',
+                })
+
+        for sh in slide.shapes:
+            left = emu_to_in(sh.left)
+            top = emu_to_in(sh.top)
+            w = emu_to_in(sh.width)
+            h = emu_to_in(sh.height)
+            right = left + w
+            bottom = top + h
+
+            # Out-of-bounds (#29)
+            if left < -0.05 or top < -0.05 or right > slide_w + 0.08 or bottom > slide_h + 0.08:
+                findings.append({
+                    "severity": "STRONG",
+                    "tell": "#29 Out-of-bounds shape",
+                    "detail": f'Shape "{sh.name}" extends past slide edge ({left:.2f}, {top:.2f} -> {right:.2f}, {bottom:.2f} in)',
+                })
+
+            # Shadow check (#24)
+            if shape_has_shadow(sh):
+                shadow_count += 1
+
+            # Saturated accent tracking (#25)
+            sat = get_saturated_rgb(sh)
+            if sat:
+                accent_colors[sat] += 1
+
+            # Full-height colored edge strip (#31)
+            if is_filled(sh) and h >= slide_h * 0.70 and w <= 0.45:
+                if left <= 0.25 or right >= slide_w - 0.25:
+                    findings.append({
+                        "severity": "STRONG",
+                        "tell": "#31 Full-height edge strip",
+                        "detail": f'Narrow vertical bar near slide edge ("{sh.name}", w={w:.2f}in, h={h:.2f}in)',
+                    })
+
+            # Native chart audit (#11, #29)
+            if sh.has_chart:
+                ch = sh.chart
+                try:
+                    if ch.chart_type in PIE_TYPES:
+                        n_pts = sum(len(s.values) for s in ch.series)
+                        if n_pts > 4:
+                            findings.append({
+                                "severity": "WEAK",
+                                "tell": "#11 Crowded pie/donut chart",
+                                "detail": f"Pie/donut chart has {n_pts} slices — use a sorted horizontal bar chart instead.",
+                            })
+                    if ch.has_title and ch.chart_title.text_frame.text.strip().lower() == "chart title":
+                        findings.append({
+                            "severity": "STRONG",
+                            "tell": "#29 Default chart title",
+                            "detail": 'Native chart still says "Chart Title".',
+                        })
+                    for ser in ch.series:
+                        if re.fullmatch(r"series\s+\d+", (ser.name or "").strip(), re.IGNORECASE):
+                            findings.append({
+                                "severity": "STRONG",
+                                "tell": "#29 Default chart series name",
+                                "detail": f'Native chart contains placeholder series name "{ser.name}".',
+                            })
+                except Exception:
+                    pass
+
+            txt = shape_text(sh)
+            if txt:
+                all_slide_text_parts.append(txt)
+                is_title_sh = title_entry and sh == title_entry[0]
+                if not is_title_sh and top < slide_h - 0.55:
+                    body_word_count += len(txt.split())
+
+                if sh.has_text_frame:
+                    nonempty_paras = [p.text.strip() for p in sh.text_frame.paragraphs if p.text.strip()]
+                    if not is_cover and not is_title_sh and len(nonempty_paras) >= 6:
+                        findings.append({
+                            "severity": "SOME",
+                            "tell": "#7 Bullet wall",
+                            "detail": f"Text box has {len(nonempty_paras)} paragraphs/bullets — split or turn into a structured layout.",
+                        })
+                    for p in sh.text_frame.paragraphs:
+                        for r in p.runs:
+                            if r.font.name:
+                                fonts_used.add(r.font.name)
+                            if r.font.size:
+                                sizes_used.add(round(r.font.size.pt, 1))
+
+                    if h > 0.12 and w > 0.2:
+                        text_boxes.append(((left, top, right, bottom), txt))
+
+                # Takeaway box / bottom banner (#30)
+                if not is_cover and TAKEAWAY_PREFIX_RE.search(txt):
+                    findings.append({
+                        "severity": "STRONG",
+                        "tell": "#30 Takeaway box / label",
+                        "detail": f'Found takeaway label: "{txt[:90]}"',
+                    })
+                elif not is_cover and is_filled(sh) and top >= slide_h * 0.78 and w >= slide_w * 0.55 and len(txt) >= 15:
+                    findings.append({
+                        "severity": "STRONG",
+                        "tell": "#30 Bottom filled banner",
+                        "detail": f'Filled banner near bottom with text: "{txt[:90]}"',
+                    })
+
+        if not is_cover and body_word_count > 140:
+            findings.append({
+                "severity": "WEAK",
+                "tell": "#7 Dense slide",
+                "detail": f"Slide body has ~{body_word_count} words (consulting target: <=120 words, or split).",
+            })
+
+        if shadow_count > 0:
+            findings.append({
+                "severity": "WEAK",
+                "tell": "#24 Drop shadows",
+                "detail": f"{shadow_count} shape(s) contain outer/inner shadow XML. Run fix_deck.py --strip-shadows.",
+            })
+
+        # Overlapping text boxes (#29)
+        for i in range(len(text_boxes)):
+            for j in range(i + 1, len(text_boxes)):
+                if boxes_overlap(text_boxes[i][0], text_boxes[j][0]):
+                    a_txt = text_boxes[i][1][:40].replace("\n", " ")
+                    b_txt = text_boxes[j][1][:40].replace("\n", " ")
+                    findings.append({
+                        "severity": "STRONG",
+                        "tell": "#29 Overlapping text boxes",
+                        "detail": f'"{a_txt}" overlaps "{b_txt}"',
+                    })
+
+        joined = "\n".join(all_slide_text_parts)
+
+        for pat in PLACEHOLDER_PATTERNS:
+            for m in re.finditer(pat, joined, re.IGNORECASE):
+                findings.append({
+                    "severity": "STRONG",
+                    "tell": "#29 Leftover placeholder",
+                    "detail": f'Placeholder text matched: "{m.group(0)}"',
+                })
+
+        for pat in BANNED_WORDS:
+            for m in re.finditer(pat, joined, re.IGNORECASE):
+                findings.append({
+                    "severity": "SOME",
+                    "tell": "#4 Banned AI buzzword",
+                    "detail": f'Avoid "{m.group(0)}" — use a plain verb or specific noun.',
+                })
+
+        for pat in INFLATED_PATTERNS:
+            for m in re.finditer(pat, joined, re.IGNORECASE):
+                findings.append({
+                    "severity": "SOME",
+                    "tell": "#13 Inflated significance",
+                    "detail": f'Avoid "{m.group(0)}" — state what happened and how big it was.',
+                })
+
+        for pat in VAGUE_ATTR_PATTERNS:
+            for m in re.finditer(pat, joined, re.IGNORECASE):
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#14 Vague attribution",
+                    "detail": f'Name the source instead of "{m.group(0)}".',
+                })
+
+        for pat in CONTRAST_TIC_PATTERNS:
+            for m in re.finditer(pat, joined, re.IGNORECASE):
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#16 Contrast tic",
+                    "detail": f'Simplify "{m.group(0)}" — say the point directly.',
+                })
+
+        if not is_cover and not is_closing:
+            has_numbers = bool(re.search(r"\b\d+(?:,\d{3})*(?:\.\d+)?%?\b", joined))
+            has_source = bool(re.search(r"\b(source|synthetic|data|internal|fiscal|q[1-4]\s+20\d{2})\b", joined, re.IGNORECASE))
+            if has_numbers and not has_source:
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#8 Verify source citation",
+                    "detail": "Slide contains numbers but no clear source line in the footer.",
+                })
+
+        # Title-vs-data math cross-check (#29)
+        if not is_cover and not is_closing and title_text:
+            title_nums = [
+                n for n in extract_numbers(title_text)
+                if n > 5 and not (2020 <= n <= 2035)
+            ]
+            if title_nums:
+                evidence = collect_slide_evidence_numbers(slide, title_entry[0] if title_entry else None)
+                for tn in title_nums:
+                    if not number_is_supported(tn, evidence):
+                        label_tn = f"{int(tn):,}" if abs(tn - round(tn)) < 1e-6 else f"{tn:,.1f}"
+                        findings.append({
+                            "severity": "WEAK",
+                            "tell": "#29 Verify title number",
+                            "detail": f'Title mentions "{label_tn}" — not found directly in slide body, table, or chart data.',
+                        })
+
+        slides_report.append({
+            "slide": idx,
+            "title": title_text,
+            "body_words": body_word_count,
+            "findings": findings,
+        })
+
+    deck_findings: list[dict[str, str]] = []
+    if len(fonts_used) > 2:
+        deck_findings.append({
+            "severity": "WEAK",
+            "tell": "#23 Multiple typefaces",
+            "detail": f"Found {len(fonts_used)} font families: {', '.join(sorted(fonts_used))}. Aim for 1.",
+        })
+    if len(sizes_used) > 6:
+        deck_findings.append({
+            "severity": "WEAK",
+            "tell": "#23 Too many font sizes",
+            "detail": f"Found {len(sizes_used)} font sizes: {sorted(sizes_used)}. Aim for 3-4 consistent sizes.",
+        })
+    if len(accent_colors) > 2:
+        deck_findings.append({
+            "severity": "WEAK",
+            "tell": "#25 Accent color sprawl",
+            "detail": f"Found {len(accent_colors)} distinct saturated fill colors: {', '.join(accent_colors.keys())}. Aim for 1 accent.",
+        })
+
+    counts = {"STRONG": 0, "SOME": 0, "WEAK": 0}
+    gate_counts = {"FLOOR": 0, "REFLEX": 0, "FINISH": 0}
+    tell_counter: Counter[str] = Counter()
+    for s in slides_report:
+        for f in s["findings"]:
+            f["gate"] = gate_tier(f)
+            counts[f["severity"]] = counts.get(f["severity"], 0) + 1
+            gate_counts[f["gate"]] += 1
+            tell_counter[f["tell"]] += 1
+    for f in deck_findings:
+        f["gate"] = gate_tier(f)
+        counts[f["severity"]] = counts.get(f["severity"], 0) + 1
+        gate_counts[f["gate"]] += 1
+        tell_counter[f["tell"]] += 1
+
+    score, tier = compute_score(counts)
+    ship_status = "BLOCKED (FLOOR)" if gate_counts["FLOOR"] > 0 else "READY"
+
+    return {
+        "file": str(path),
+        "score": score,
+        "tier": tier,
+        "ship_status": ship_status,
+        "gate_counts": gate_counts,
+        "slides_count": total_slides,
+        "dimensions_in": [round(slide_w, 2), round(slide_h, 2)],
+        "fonts_used": sorted(fonts_used),
+        "sizes_used": sorted(sizes_used),
+        "accent_colors": dict(accent_colors),
+        "storyline": titles_storyline,
+        "summary_counts": counts,
+        "top_issues": [{"tell": k, "count": v} for k, v in tell_counter.most_common(3)],
+        "deck_findings": deck_findings,
+        "slides": slides_report,
+    }
+
+
+def print_report(report: dict[str, Any]) -> None:
+    print(f"=== ANTI-SLOP DECK AUDIT: {Path(report['file']).name} ===")
+    print(f"Score: {report['score']}/100 ({report['tier']}) | Ship Status: {report['ship_status']}")
+    g = report["gate_counts"]
+    print(
+        f"Gates: {g['FLOOR']} FLOOR | {g['REFLEX']} REFLEX | {g['FINISH']} FINISH"
+    )
+    print(
+        f"Slides: {report['slides_count']} | Size: {report['dimensions_in'][0]}x{report['dimensions_in'][1]} in | "
+        f"Fonts: {', '.join(report['fonts_used']) or 'default'} | Sizes: {report['sizes_used']}"
+    )
+    c = report["summary_counts"]
+    print(f"Findings: {c['STRONG']} STRONG | {c['SOME']} SOME | {c['WEAK']} WEAK\n")
+
+    print("--- STORYLINE (read titles in order) ---")
+    for i, t in enumerate(report["storyline"], start=1):
+        print(f"  {i}. {t}")
+    print()
+
+    if report["top_issues"]:
+        print("--- TOP PRIORITY FIXES ---")
+        for item in report["top_issues"]:
+            print(f"  - {item['tell']} ({item['count']}x)")
+        print()
+
+    if report["deck_findings"]:
+        print("--- DECK-LEVEL ---")
+        for f in report["deck_findings"]:
+            print(f"  [{f['gate']}/{f['severity']}] {f['tell']}: {f['detail']}")
+        print()
+
+    for s in report["slides"]:
+        if not s["findings"]:
+            print(f"Slide {s['slide']}: PASS (0 findings)")
+            continue
+        print(f"Slide {s['slide']}: {len(s['findings'])} finding(s)")
+        for f in s["findings"]:
+            print(f"  [{f['gate']}/{f['severity']}] {f['tell']}: {f['detail']}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Audit and score a .pptx file for AI slide slop tells.")
+    parser.add_argument("pptx", type=Path, help="Path to the .pptx file to audit")
+    parser.add_argument("--json", action="store_true", help="Output JSON instead of text report")
+    args = parser.parse_args()
+
+    if not args.pptx.exists():
+        print(f"Error: file not found: {args.pptx}", file=sys.stderr)
+        return 2
+
+    report = audit_pptx(args.pptx)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print_report(report)
+
+    return 1 if report["gate_counts"]["FLOOR"] > 0 else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

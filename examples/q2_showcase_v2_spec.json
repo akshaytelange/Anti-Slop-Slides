@@ -1,0 +1,117 @@
+{
+  "theme": "neutral_slate",
+  "default_source": "Source: Synthetic Q2 delivery data  |  5% late-order target  |  Excess = max(late - 5% of orders, 0)",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "Q2 Late-Order Recovery Review",
+      "subtitle": "Operations Leadership  |  Q2 2026"
+    },
+    {
+      "type": "chart_table",
+      "native_chart": true,
+      "title": "North offers the most recoverable late orders, despite South's higher rate",
+      "chart_heading": "Estimated late orders above 5% target (editable chart)",
+      "highlight": "North",
+      "max_value": 360,
+      "bars": [
+        {"label": "North", "value": 360},
+        {"label": "South", "value": 260},
+        {"label": "Central", "value": 160},
+        {"label": "East", "value": 80},
+        {"label": "West", "value": 0},
+        {"label": "Coast", "value": 0}
+      ],
+      "table_heading": "Site detail (sorted by excess)",
+      "table_columns": [
+        {"label": "Site", "width": 1.15, "align": "left"},
+        {"label": "Orders", "width": 1.15, "align": "right"},
+        {"label": "Late", "width": 0.95, "align": "right"},
+        {"label": "Rate", "width": 0.95, "align": "right"},
+        {"label": "Excess", "width": 1.0, "align": "right"}
+      ],
+      "table_rows": [
+        ["North", "12,000", "960", "8%", "360"],
+        ["South", "2,000", "360", "18%", "260"],
+        ["Central", "4,000", "360", "9%", "160"],
+        ["East", "8,000", "480", "6%", "80"],
+        ["West", "5,000", "250", "5%", "0"],
+        ["Coast", "3,000", "120", "4%", "0"]
+      ],
+      "note": "Double-click the left bar chart in PowerPoint to edit embedded Excel values directly."
+    },
+    {
+      "type": "waterfall",
+      "title": "Bringing four sites to 5% cuts late orders from 2,530 down to 1,670",
+      "chart_heading": "Late-order bridge from Q2 actuals to 5% target (editable chart)",
+      "steps": [
+        {"label": "Q2 Late", "value": 2530, "kind": "start"},
+        {"label": "North", "value": -360, "kind": "delta"},
+        {"label": "South", "value": -260, "kind": "delta"},
+        {"label": "Central", "value": -160, "kind": "delta"},
+        {"label": "East", "value": -80, "kind": "delta"},
+        {"label": "At Target", "value": 1670, "kind": "total"}
+      ],
+      "note": "Total recovery pool equals 860 late orders (-34% reduction). West and Coast already meet the 5% target."
+    },
+    {
+      "type": "line_chart",
+      "title": "Illustrative weekly trend shows North recovery drives most network gains",
+      "chart_heading": "Illustrative late-order rate (%) for Q3 tracking",
+      "source": "Source: Illustrative target trajectory for Q3 tracking (replace with weekly actuals)",
+      "categories": ["W1", "W2", "W3", "W4", "W5", "W6"],
+      "min_value": 0,
+      "max_value": 20,
+      "unit": "%",
+      "series": [
+        {"name": "South", "values": [18, 17, 15, 13, 10, 8], "highlight": false},
+        {"name": "North", "values": [8, 7.2, 6.5, 5.9, 5.3, 5], "highlight": true},
+        {"name": "Target", "values": [5, 5, 5, 5, 5, 5], "highlight": false}
+      ],
+      "note": "North hits the 5% target by Week 6. South improves sharply but requires follow-on carrier SLA work."
+    },
+    {
+      "type": "matrix_2x2",
+      "title": "Prioritize North and South first while keeping Central and East on watch",
+      "x_label": "Operational recovery volume (low to high)",
+      "y_label": "Severity of late rate",
+      "highlight_quadrant": "top_right",
+      "quadrant_labels": {
+        "top_left": "Targeted audit",
+        "top_right": "Act first",
+        "bottom_left": "Maintain",
+        "bottom_right": "Scale fix"
+      },
+      "points": [
+        {"label": "North (360)", "x": 82, "y": 58, "highlight": true},
+        {"label": "South (260)", "x": 40, "y": 86, "highlight": true},
+        {"label": "Central (160)", "x": 38, "y": 42, "highlight": false},
+        {"label": "East (80)", "x": 58, "y": 24, "highlight": false},
+        {"label": "West (0)", "x": 30, "y": 16, "highlight": false},
+        {"label": "Coast (0)", "x": 18, "y": 10, "highlight": false}
+      ],
+      "side_heading": "How to sequence Q3",
+      "side_body": "Start with North capacity in Week 1 to capture the largest volume gain (360 orders).\n\nRun a parallel root-cause audit at South to fix its 18% late rate.\n\nKeep Central and East in the monthly ops review until North stabilizes."
+    },
+    {
+      "type": "decision_ask",
+      "title": "Approve a Q3 recovery plan targeting North first and South in parallel",
+      "source": "Decision slide  |  Confirm final owners during meeting",
+      "actions": [
+        {
+          "tag": "Action 1",
+          "action": "Deploy temporary fulfillment capacity at North to reach a 5% late rate.",
+          "owner": "VP Operations",
+          "due": "Week 2 of Q3"
+        },
+        {
+          "tag": "Action 2",
+          "action": "Run a two-week root-cause audit on South's 18% late rate.",
+          "owner": "Quality Lead",
+          "due": "End of Week 3"
+        }
+      ],
+      "ask": "Decision requested today: Approve temporary shift budget for North and launch the South audit."
+    }
+  ]
+}

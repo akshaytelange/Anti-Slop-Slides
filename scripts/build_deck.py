@@ -1,0 +1,753 @@
+"""General-purpose, JSON-driven Anti-Slop consulting deck builder.
+
+Supports 8 flat, zero-shadow layouts and swappable themes from ../themes.json:
+  cover, exec_summary, chart_table, dual_ranked, hero_metric,
+  comparison_table, timeline, decision_ask
+
+Usage:
+    python build_deck.py spec.json --out deck.pptx --theme neutral_slate
+    python build_deck.py spec.json --out deck.pptx --theme accenture_flat
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from pptx import Presentation
+from pptx.chart.data import CategoryChartData
+from pptx.dml.color import RGBColor
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_MARK
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.oxml.xmlchemy import OxmlElement
+from pptx.util import Inches, Pt
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+THEMES_PATH = SCRIPT_DIR.parent / "themes.json"
+
+SLIDE_W = Inches(13.333)
+SLIDE_H = Inches(7.5)
+M_LEFT = Inches(0.65)
+M_RIGHT = Inches(0.65)
+CONTENT_W = SLIDE_W - M_LEFT - M_RIGHT
+
+SZ_COVER = Pt(36)
+SZ_TITLE = Pt(24)
+SZ_HEADER = Pt(15)
+SZ_BODY = Pt(12.5)
+SZ_FOOTER = Pt(10)
+SZ_HERO = Pt(80)
+
+
+def hex_to_rgb(h: str) -> RGBColor:
+    h = h.lstrip("#")
+    return RGBColor(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def load_theme(name: str) -> dict[str, Any]:
+    themes = json.loads(THEMES_PATH.read_text(encoding="utf-8"))
+    if name not in themes:
+        raise ValueError(f"Unknown theme '{name}'. Available: {', '.join(themes.keys())}")
+    raw = themes[name]
+    return {
+        "font": raw["font"],
+        "bg": hex_to_rgb(raw["bg"]),
+        "ink": hex_to_rgb(raw["ink"]),
+        "muted": hex_to_rgb(raw["muted"]),
+        "rule": hex_to_rgb(raw["rule"]),
+        "track": hex_to_rgb(raw["track"]),
+        "bar_ctx": hex_to_rgb(raw["bar_ctx"]),
+        "accent": hex_to_rgb(raw["accent"]),
+    }
+
+
+def disable_shadow(shape) -> None:
+    shape.shadow.inherit = False
+    el = shape._element
+    # Kill Office/LibreOffice theme-inherited shadow reference (<p:style><a:effectRef idx="2">)
+    style = el.find(qn("p:style"))
+    if style is not None:
+        eff_ref = style.find(qn("a:effectRef"))
+        if eff_ref is not None:
+            eff_ref.set("idx", "0")
+    spPr = el.find(qn("p:spPr"))
+    if spPr is None:
+        return
+    effectLst = spPr.find(qn("a:effectLst"))
+    if effectLst is not None:
+        spPr.remove(effectLst)
+    spPr.append(OxmlElement("a:effectLst"))
+
+
+def set_bg(slide, color: RGBColor) -> None:
+    fill = slide.background.fill
+    fill.solid()
+    fill.fore_color.rgb = color
+
+
+def add_rect(slide, x, y, w, h, fill_color: RGBColor):
+    sh = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, x, y, w, h)
+    sh.fill.solid()
+    sh.fill.fore_color.rgb = fill_color
+    sh.line.fill.background()
+    disable_shadow(sh)
+    return sh
+
+
+def add_rule(slide, x, y, w, color: RGBColor, height_pt: float = 0.75):
+    return add_rect(slide, x, y, w, Pt(height_pt), fill_color=color)
+
+
+def add_text(
+    slide,
+    theme: dict[str, Any],
+    x,
+    y,
+    w,
+    h,
+    text: str,
+    size=SZ_BODY,
+    color: RGBColor | None = None,
+    bold: bool = False,
+    align=PP_ALIGN.LEFT,
+    valign=MSO_ANCHOR.TOP,
+    line_spacing: float = 1.18,
+):
+    tb = slide.shapes.add_textbox(x, y, w, h)
+    disable_shadow(tb)
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = valign
+    tf.margin_left = Inches(0)
+    tf.margin_right = Inches(0)
+    tf.margin_top = Inches(0)
+    tf.margin_bottom = Inches(0)
+    p = tf.paragraphs[0]
+    p.alignment = align
+    p.line_spacing = line_spacing
+    r = p.add_run()
+    r.text = text
+    r.font.name = theme["font"]
+    r.font.size = size
+    r.font.bold = bold
+    r.font.color.rgb = color if color is not None else theme["ink"]
+    return tb
+
+
+def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
+    set_bg(slide, theme["bg"])
+    add_text(slide, theme, M_LEFT, Inches(0.42), CONTENT_W, Inches(0.68), title, size=SZ_TITLE, bold=True, line_spacing=1.08)
+    add_rule(slide, M_LEFT, Inches(1.16), CONTENT_W, theme["ink"], height_pt=1.25)
+    add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.42), CONTENT_W - Inches(0.8), Inches(0.25), footer, size=SZ_FOOTER, color=theme["muted"])
+    add_text(slide, theme, SLIDE_W - M_RIGHT - Inches(0.6), SLIDE_H - Inches(0.42), Inches(0.6), Inches(0.25), str(page_num), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
+
+
+def add_bars(
+    slide,
+    theme: dict[str, Any],
+    x,
+    y,
+    w,
+    rows: list[tuple[str, float, str]],
+    max_val: float,
+    highlight: str | None = None,
+    row_h=Inches(0.66),
+    label_w=Inches(1.2),
+    value_w=Inches(0.75),
+    ref_line: dict[str, Any] | None = None,
+) -> None:
+    track_x = x + label_w
+    track_w = w - label_w - value_w - Inches(0.15)
+    bar_h = Inches(0.26)
+    safe_max = max(max_val, 1e-9)
+
+    for i, (label, val, val_str) in enumerate(rows):
+        ry = y + i * row_h
+        is_hi = highlight is not None and label == highlight
+        add_text(slide, theme, x, ry, label_w - Inches(0.12), bar_h, label, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        add_rect(slide, track_x, ry, track_w, bar_h, theme["track"])
+        if val > 0:
+            fill_w = max(Inches(0.03), track_w * min(val / safe_max, 1.0))
+            add_rect(slide, track_x, ry, fill_w, bar_h, theme["accent"] if is_hi else theme["bar_ctx"])
+        add_text(slide, theme, track_x + track_w + Inches(0.15), ry, value_w, bar_h, val_str, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+
+    if ref_line:
+        rval = float(ref_line["value"])
+        rlabel = str(ref_line["label"])
+        rx = track_x + track_w * (rval / safe_max)
+        total_h = (len(rows) - 1) * row_h + bar_h + Inches(0.14)
+        add_rect(slide, rx, y - Inches(0.08), Pt(1.25), total_h, theme["muted"])
+        add_text(slide, theme, rx - Inches(0.45), y - Inches(0.32), Inches(0.9), Inches(0.2), rlabel, size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.CENTER)
+
+
+def render_cover(slide, theme, spec):
+    set_bg(slide, theme["bg"])
+    add_text(slide, theme, M_LEFT, Inches(2.75), Inches(10.5), Inches(1.1), spec["title"], size=SZ_COVER, bold=True)
+    add_rule(slide, M_LEFT, Inches(3.72), Inches(1.4), theme["accent"], height_pt=2.5)
+    if spec.get("subtitle"):
+        add_text(slide, theme, M_LEFT, Inches(3.98), Inches(8.5), Inches(0.45), spec["subtitle"], size=SZ_HEADER, color=theme["muted"])
+
+
+def render_exec_summary(slide, theme, spec, page_num, default_source):
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    items = spec["items"]
+    step = Inches(min(1.22, 4.9 / max(len(items), 1)))
+    py = Inches(1.78)
+    for i, item in enumerate(items, start=1):
+        add_text(slide, theme, M_LEFT, py, Inches(0.55), Inches(0.45), str(i), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True)
+        add_text(slide, theme, M_LEFT + Inches(0.65), py, CONTENT_W - Inches(0.65), Inches(0.34), item["headline"], size=SZ_HEADER, bold=True)
+        if item.get("detail"):
+            add_text(slide, theme, M_LEFT + Inches(0.65), py + Inches(0.35), CONTENT_W - Inches(0.65), Inches(0.35), item["detail"], color=theme["muted"])
+        if i < len(items):
+            add_rule(slide, M_LEFT + Inches(0.65), py + step - Inches(0.28), CONTENT_W - Inches(0.65), theme["track"], height_pt=0.75)
+        py += step
+
+
+def render_chart_table(slide, theme, spec, page_num, default_source):
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    add_text(slide, theme, M_LEFT, Inches(1.62), Inches(6.0), Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
+    rows = [(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in spec["bars"]]
+    max_val = float(spec.get("max_value", max((r[1] for r in rows), default=1)))
+    if spec.get("native_chart", False):
+        add_native_bar_chart(slide, theme, M_LEFT, Inches(2.05), Inches(6.25), Inches(4.3), rows, max_val, spec.get("highlight"))
+    else:
+        row_h = Inches(min(0.68, 4.2 / max(len(rows), 1)))
+        add_bars(slide, theme, M_LEFT, Inches(2.15), Inches(6.2), rows, max_val, spec.get("highlight"), row_h=row_h, ref_line=spec.get("ref_line"))
+
+    tx = Inches(7.35)
+    tw = SLIDE_W - M_RIGHT - tx
+    add_text(slide, theme, tx, Inches(1.62), tw, Inches(0.3), spec["table_heading"], size=SZ_HEADER, bold=True)
+    cols = spec["table_columns"]
+    total_cw = sum(c["width"] for c in cols)
+    ty = Inches(2.12)
+    cx = tx
+    for c in cols:
+        cw = tw * (c["width"] / total_cw)
+        align = PP_ALIGN.RIGHT if c.get("align") == "right" else PP_ALIGN.LEFT
+        add_text(slide, theme, cx, ty, cw, Inches(0.25), c["label"], size=SZ_FOOTER, color=theme["muted"], bold=True, align=align)
+        cx += cw
+    add_rule(slide, tx, ty + Inches(0.29), tw, theme["ink"], height_pt=1.0)
+    ty += Inches(0.42)
+
+    t_rows = spec["table_rows"]
+    t_step = Inches(min(0.60, 3.65 / max(len(t_rows), 1)))
+    hi_label = spec.get("highlight")
+    for r in t_rows:
+        is_hi = hi_label is not None and str(r[0]) == str(hi_label)
+        cx = tx
+        for idx, (c, val) in enumerate(zip(cols, r)):
+            cw = tw * (c["width"] / total_cw)
+            align = PP_ALIGN.RIGHT if c.get("align") == "right" else PP_ALIGN.LEFT
+            color = theme["accent"] if (is_hi and idx == len(cols) - 1) else theme["ink"]
+            add_text(slide, theme, cx, ty, cw, Inches(0.32), str(val), color=color, bold=is_hi, align=align, valign=MSO_ANCHOR.MIDDLE)
+            cx += cw
+        add_rule(slide, tx, ty + t_step - Inches(0.14), tw, theme["track"], height_pt=0.75)
+        ty += t_step
+
+    if spec.get("note"):
+        add_text(slide, theme, tx, ty + Inches(0.16), tw, Inches(0.75), spec["note"], color=theme["muted"])
+
+
+def render_dual_ranked(slide, theme, spec, page_num, default_source):
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    for side_idx, (key, sx) in enumerate([("left", M_LEFT), ("right", Inches(7.03))]):
+        cfg = spec[key]
+        add_text(slide, theme, sx, Inches(1.62), Inches(5.6), Inches(0.3), cfg["heading"], size=SZ_HEADER, bold=True)
+        rows = [(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in cfg["bars"]]
+        max_val = float(cfg.get("max_value", max((r[1] for r in rows), default=1)))
+        row_h = Inches(min(0.66, 3.8 / max(len(rows), 1)))
+        add_bars(slide, theme, sx, Inches(2.22), Inches(5.65), rows, max_val, cfg.get("highlight"), row_h=row_h, ref_line=cfg.get("ref_line"))
+        if cfg.get("note"):
+            add_text(slide, theme, sx, Inches(6.22), Inches(5.65), Inches(0.5), cfg["note"], color=theme["muted"])
+        if side_idx == 0:
+            add_rect(slide, Inches(6.66), Inches(1.62), Pt(0.75), Inches(4.95), theme["rule"])
+
+
+def render_hero_metric(slide, theme, spec, page_num, default_source):
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    add_text(slide, theme, M_LEFT, Inches(2.22), Inches(4.6), Inches(1.5), str(spec["metric"]), size=SZ_HERO, color=theme["accent"], bold=True)
+    add_text(slide, theme, M_LEFT, Inches(3.85), Inches(4.5), Inches(0.8), spec["metric_label"], size=SZ_HEADER, bold=True)
+    if spec.get("metric_note"):
+        add_text(slide, theme, M_LEFT, Inches(4.68), Inches(4.5), Inches(0.5), spec["metric_note"], color=theme["muted"])
+    add_rect(slide, Inches(5.65), Inches(1.85), Pt(0.75), Inches(4.45), theme["rule"])
+
+    cx = Inches(6.25)
+    cw = SLIDE_W - M_RIGHT - cx
+    blocks = spec["blocks"]
+    step = Inches(min(1.9, 4.3 / max(len(blocks), 1)))
+    by = Inches(2.22)
+    for i, b in enumerate(blocks):
+        add_text(slide, theme, cx, by, cw, Inches(0.32), b["heading"], size=SZ_HEADER, bold=True)
+        add_text(slide, theme, cx, by + Inches(0.38), cw, Inches(1.0), b["body"])
+        if i < len(blocks) - 1:
+            add_rule(slide, cx, by + step - Inches(0.32), cw, theme["track"], height_pt=0.75)
+        by += step
+
+
+def render_comparison_table(slide, theme, spec, page_num, default_source):
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    cols = spec["columns"]
+    total_cw = sum(c["width"] for c in cols)
+    ty = Inches(1.75)
+    cx = M_LEFT
+    for c in cols:
+        cw = CONTENT_W * (c["width"] / total_cw)
+        align = PP_ALIGN.RIGHT if c.get("align") == "right" else PP_ALIGN.LEFT
+        add_text(slide, theme, cx, ty, cw, Inches(0.28), c["label"], size=SZ_FOOTER, color=theme["muted"], bold=True, align=align)
+        cx += cw
+    add_rule(slide, M_LEFT, ty + Inches(0.32), CONTENT_W, theme["ink"], height_pt=1.0)
+    ty += Inches(0.46)
+
+    rows = spec["rows"]
+    step = Inches(min(0.78, 4.2 / max(len(rows), 1)))
+    hi_row = spec.get("highlight_row")
+    for r_idx, r in enumerate(rows):
+        is_hi = hi_row is not None and r_idx == hi_row
+        cx = M_LEFT
+        for c, val in zip(cols, r):
+            cw = CONTENT_W * (c["width"] / total_cw)
+            align = PP_ALIGN.RIGHT if c.get("align") == "right" else PP_ALIGN.LEFT
+            add_text(slide, theme, cx, ty, cw, step - Inches(0.18), str(val), color=theme["ink"], bold=is_hi, align=align, valign=MSO_ANCHOR.MIDDLE)
+            cx += cw
+        add_rule(slide, M_LEFT, ty + step - Inches(0.12), CONTENT_W, theme["track"], height_pt=0.75)
+        ty += step
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, ty + Inches(0.2), CONTENT_W, Inches(0.5), spec["note"], color=theme["muted"])
+
+
+def render_timeline(slide, theme, spec, page_num, default_source):
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    steps = spec["steps"]
+    n = len(steps)
+    line_y = Inches(3.05)
+    add_rule(slide, M_LEFT, line_y, CONTENT_W, theme["rule"], height_pt=1.5)
+    gap = CONTENT_W / max(n, 1)
+    for i, st in enumerate(steps):
+        sx = M_LEFT + i * gap
+        cw = gap - Inches(0.3)
+        is_hi = i == spec.get("highlight_index", 0)
+        # Flat square milestone marker
+        add_rect(slide, sx, line_y - Inches(0.09), Inches(0.18), Inches(0.18), theme["accent"] if is_hi else theme["bar_ctx"])
+        add_text(slide, theme, sx, line_y - Inches(0.52), cw, Inches(0.3), st["when"], size=SZ_HEADER, color=theme["accent"] if is_hi else theme["muted"], bold=True)
+        add_text(slide, theme, sx, line_y + Inches(0.28), cw, Inches(0.45), st["headline"], size=SZ_HEADER, bold=True)
+        if st.get("detail"):
+            add_text(slide, theme, sx, line_y + Inches(0.82), cw, Inches(1.1), st["detail"])
+        if st.get("owner"):
+            add_text(slide, theme, sx, line_y + Inches(2.05), cw, Inches(0.3), f"Owner: {st['owner']}", size=SZ_FOOTER, color=theme["muted"])
+
+
+def render_decision_ask(slide, theme, spec, page_num, default_source):
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    actions = spec["actions"]
+    step = Inches(min(1.32, 3.95 / max(len(actions), 1)))
+    dy = Inches(1.92)
+    for i, act in enumerate(actions, start=1):
+        add_text(slide, theme, M_LEFT, dy, Inches(1.35), Inches(0.35), act.get("tag", f"Action {i}"), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True)
+        add_text(slide, theme, M_LEFT + Inches(1.45), dy, CONTENT_W - Inches(1.45), Inches(0.42), act["action"], size=SZ_HEADER, bold=True)
+        meta = f"Owner: {act.get('owner', '[DATA NEEDED]')}   |   Due: {act.get('due', '[DATA NEEDED]')}"
+        add_text(slide, theme, M_LEFT + Inches(1.45), dy + Inches(0.42), CONTENT_W - Inches(1.45), Inches(0.3), meta, color=theme["muted"])
+        add_rule(slide, M_LEFT, dy + step - Inches(0.32), CONTENT_W, theme["track"], height_pt=0.75)
+        dy += step
+    if spec.get("ask"):
+        add_text(slide, theme, M_LEFT, Inches(6.05), CONTENT_W, Inches(0.45), spec["ask"], bold=True)
+
+
+def _clean_chart_chrome(chart, theme: dict[str, Any]) -> None:
+    """Remove borders, legends, gridlines, and drop shadows from a native chart."""
+    chart.has_title = False
+    chart.has_legend = False
+    try:
+        chart.plots[0].gap_width = 70
+    except Exception:
+        pass
+    try:
+        chart_space = chart._chartSpace
+        spPr = chart_space.find(qn("c:spPr"))
+        if spPr is None:
+            spPr = OxmlElement("c:spPr")
+            chart_space.append(spPr)
+        for child in list(spPr):
+            spPr.remove(child)
+        spPr.append(OxmlElement("a:noFill"))
+        ln = OxmlElement("a:ln")
+        ln.append(OxmlElement("a:noFill"))
+        spPr.append(ln)
+    except Exception:
+        pass
+    try:
+        val_axis = chart.value_axis
+        val_axis.has_major_gridlines = False
+        val_axis.has_minor_gridlines = False
+        val_axis.major_tick_mark = XL_TICK_MARK.NONE
+        val_axis.format.line.fill.background()
+    except Exception:
+        pass
+    try:
+        cat_axis = chart.category_axis
+        cat_axis.has_major_gridlines = False
+        cat_axis.major_tick_mark = XL_TICK_MARK.NONE
+        cat_axis.tick_labels.font.name = theme["font"]
+        cat_axis.tick_labels.font.size = SZ_BODY
+        cat_axis.tick_labels.font.color.rgb = theme["ink"]
+        cat_axis.format.line.color.rgb = theme["rule"]
+        cat_axis.format.line.width = Pt(0.75)
+    except Exception:
+        pass
+
+
+def add_native_bar_chart(slide, theme, x, y, w, h, rows: list[tuple[str, float, str]], max_val: float, highlight: str | None = None):
+    """Native editable horizontal bar chart (embedded Excel data)."""
+    rev_rows = list(reversed(rows))  # PowerPoint plots index 0 at bottom
+    data = CategoryChartData()
+    data.categories = [r[0] for r in rev_rows]
+    data.add_series("Value", [r[1] for r in rev_rows])
+    gframe = slide.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, x, y, w, h, data)
+    chart = gframe.chart
+    _clean_chart_chrome(chart, theme)
+    chart.value_axis.visible = False
+    chart.value_axis.maximum_scale = max(max_val * 1.15, 1.0)
+    chart.value_axis.minimum_scale = 0
+
+    plot = chart.plots[0]
+    plot.has_data_labels = True
+    dl = plot.data_labels
+    dl.position = XL_LABEL_POSITION.OUTSIDE_END
+    dl.font.name = theme["font"]
+    dl.font.size = SZ_BODY
+    dl.font.bold = False
+    dl.font.color.rgb = theme["ink"]
+
+    series = chart.series[0]
+    for idx, (label, _, _) in enumerate(rev_rows):
+        pt = series.points[idx]
+        pt.format.fill.solid()
+        is_hi = highlight is not None and label == highlight
+        pt.format.fill.fore_color.rgb = theme["accent"] if is_hi else theme["bar_ctx"]
+        pt.format.line.fill.background()
+    return gframe
+
+
+def render_waterfall(slide, theme, spec, page_num, default_source):
+    """Native editable Waterfall / Bridge chart (stacked column with transparent base)."""
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    if spec.get("chart_heading"):
+        add_text(slide, theme, M_LEFT, Inches(1.56), CONTENT_W, Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
+
+    steps = spec["steps"]  # [{"label": ..., "value": ..., "kind": "start|delta|total"}]
+    cats, base_vals, total_vals, pos_vals, neg_vals = [], [], [], [], []
+    running = 0.0
+    max_y = 0.0
+    for st in steps:
+        cats.append(st["label"])
+        val = float(st["value"])
+        kind = st.get("kind", "delta")
+        if kind == "total" or kind == "start":
+            base_vals.append(0.0)
+            total_vals.append(val)
+            pos_vals.append(0.0)
+            neg_vals.append(0.0)
+            running = val
+            max_y = max(max_y, val)
+        else:
+            if val >= 0:
+                base_vals.append(running)
+                pos_vals.append(val)
+                neg_vals.append(0.0)
+                running += val
+                max_y = max(max_y, running)
+            else:
+                new_run = running + val
+                base_vals.append(max(0.0, new_run))
+                pos_vals.append(0.0)
+                neg_vals.append(abs(val))
+                max_y = max(max_y, running)
+                running = new_run
+            total_vals.append(0.0)
+
+    data = CategoryChartData()
+    data.categories = cats
+    data.add_series("Base", base_vals)
+    data.add_series("Total", total_vals)
+    data.add_series("Increase", pos_vals)
+    data.add_series("Decrease", neg_vals)
+
+    chart_h = Inches(4.25) if spec.get("note") else Inches(4.75)
+    gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, M_LEFT, Inches(1.98), CONTENT_W, chart_h, data)
+    chart = gframe.chart
+    _clean_chart_chrome(chart, theme)
+    chart.plots[0].gap_width = 55
+    chart.value_axis.visible = False
+    chart.value_axis.minimum_scale = 0
+    chart.value_axis.maximum_scale = max(max_y * 1.18, 1.0)
+
+    # Series 0: Base (invisible)
+    s_base = chart.series[0]
+    s_base.format.fill.background()
+    s_base.format.line.fill.background()
+
+    # Series styling: Total=charcoal, Increase=muted gray, Decrease=accent
+    styles = [
+        (1, theme["bar_ctx"]),
+        (2, theme["muted"]),
+        (3, theme["accent"]),
+    ]
+    for s_idx, col in styles:
+        ser = chart.series[s_idx]
+        ser.format.fill.solid()
+        ser.format.fill.fore_color.rgb = col
+        ser.format.line.fill.background()
+        # Disable series-level data labels; add ONLY explicit non-zero point labels
+        ser.has_data_labels = False
+        vals = list(ser.values)
+        for p_idx, v in enumerate(vals):
+            pt = ser.points[p_idx]
+            if v == 0:
+                continue
+            dl = pt.data_label
+            dl.position = XL_LABEL_POSITION.CENTER
+            lbl_num = int(round(v)) if abs(v - round(v)) < 1e-6 else round(v, 1)
+            prefix = "-" if s_idx == 3 else ("+" if s_idx == 2 else "")
+            tf = dl.text_frame
+            tf.text = f"{prefix}{lbl_num:,}" if isinstance(lbl_num, int) else f"{prefix}{lbl_num:,.1f}"
+            p = tf.paragraphs[0]
+            if p.runs:
+                r = p.runs[0]
+                r.font.name = theme["font"]
+                r.font.size = SZ_BODY
+                r.font.bold = (s_idx in (1, 3))
+                r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, Inches(6.32), CONTENT_W, Inches(0.45), spec["note"], color=theme["muted"])
+
+
+def render_line_chart(slide, theme, spec, page_num, default_source):
+    """Native editable multi-series line chart with direct end-labels and no legend."""
+    footer = spec.get("source", default_source)
+    min_val_cfg = spec.get("min_value")
+    if min_val_cfg is not None and float(min_val_cfg) > 0 and "axis" not in footer.lower():
+        unit = spec.get("unit", "")
+        footer = f"{footer}  |  Y-axis starts at {min_val_cfg}{unit}"
+    add_chrome(slide, theme, spec["title"], footer, page_num)
+    if spec.get("chart_heading"):
+        add_text(slide, theme, M_LEFT, Inches(1.56), Inches(10.0), Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
+
+    categories = spec["categories"]
+    series_list = spec["series"]  # [{"name": ..., "values": [...], "highlight": bool}]
+    data = CategoryChartData()
+    data.categories = categories
+    for s in series_list:
+        data.add_series(s["name"], [float(v) for v in s["values"]])
+
+    chart_w = Inches(10.15)
+    chart_h = Inches(4.3) if spec.get("note") else Inches(4.75)
+    gframe = slide.shapes.add_chart(XL_CHART_TYPE.LINE, M_LEFT, Inches(2.0), chart_w, chart_h, data)
+    chart = gframe.chart
+    _clean_chart_chrome(chart, theme)
+    direct_labels = bool(spec.get("direct_labels", False))
+    if direct_labels:
+        chart.value_axis.visible = False
+        chart.value_axis.has_major_gridlines = False
+    else:
+        chart.value_axis.tick_labels.font.name = theme["font"]
+        chart.value_axis.tick_labels.font.size = SZ_FOOTER
+        chart.value_axis.tick_labels.font.color.rgb = theme["muted"]
+        chart.value_axis.has_major_gridlines = True
+        chart.value_axis.major_gridlines.format.line.color.rgb = theme["track"]
+        chart.value_axis.major_gridlines.format.line.width = Pt(0.5)
+    if "min_value" in spec:
+        chart.value_axis.minimum_scale = float(spec["min_value"])
+    if "max_value" in spec:
+        chart.value_axis.maximum_scale = float(spec["max_value"])
+
+    for idx, s_cfg in enumerate(series_list):
+        ser = chart.series[idx]
+        is_hi = bool(s_cfg.get("highlight", False))
+        ser.format.line.color.rgb = theme["accent"] if is_hi else theme["rule"]
+        ser.format.line.width = Pt(2.75 if is_hi else 1.75)
+        ser.smooth = False
+        if direct_labels:
+            ser.has_data_labels = True
+            dl = ser.data_labels
+            dl.position = XL_LABEL_POSITION.ABOVE
+            dl.font.name = theme["font"]
+            dl.font.size = SZ_FOOTER
+            dl.font.color.rgb = theme["accent"] if is_hi else theme["muted"]
+
+    # Right-side clean direct labels positioned vertically near actual final values
+    lx = M_LEFT + chart_w + Inches(0.18)
+    lw = SLIDE_W - M_RIGHT - lx
+    y_min = float(spec.get("min_value", 0))
+    y_max = float(spec.get("max_value", max(float(v) for s in series_list for v in s["values"])))
+    y_span = max(y_max - y_min, 1e-9)
+    plot_top = Inches(2.15)
+    plot_bot = Inches(2.0) + chart_h - Inches(0.45)
+    ranked = sorted(series_list, key=lambda s: -float(s["values"][-1]))
+    used_y: list[float] = []
+    min_gap = Inches(0.36)
+    for s_cfg in ranked:
+        is_hi = bool(s_cfg.get("highlight", False))
+        end_v = float(s_cfg["values"][-1])
+        end_str = int(round(end_v)) if abs(end_v - round(end_v)) < 1e-6 else end_v
+        unit = spec.get("unit", "")
+        frac = (end_v - y_min) / y_span
+        ly = plot_bot - (plot_bot - plot_top) * frac - Inches(0.14)
+        if used_y and ly < used_y[-1] + min_gap:
+            ly = used_y[-1] + min_gap
+        used_y.append(ly)
+        add_text(
+            slide,
+            theme,
+            lx,
+            ly,
+            lw,
+            Inches(0.32),
+            f"{s_cfg['name']} ({end_str}{unit})",
+            size=SZ_BODY,
+            color=theme["accent"] if is_hi else theme["muted"],
+            bold=is_hi,
+        )
+
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, Inches(6.38), CONTENT_W, Inches(0.4), spec["note"], color=theme["muted"])
+
+
+def render_matrix_2x2(slide, theme, spec, page_num, default_source):
+    """Flat 2x2 strategic prioritization matrix (no rounded cards, no shadows)."""
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+
+    mx = Inches(1.45)
+    my = Inches(1.85)
+    mw = Inches(8.1)
+    mh = Inches(4.55)
+    mid_x = mx + mw / 2
+    mid_y = my + mh / 2
+
+    # Subtle highlight fill on focus quadrant (default top-right)
+    hi_q = spec.get("highlight_quadrant", "top_right")
+    q_coords = {
+        "top_left": (mx, my),
+        "top_right": (mid_x, my),
+        "bottom_left": (mx, mid_y),
+        "bottom_right": (mid_x, mid_y),
+    }
+    if hi_q in q_coords:
+        qx, qy = q_coords[hi_q]
+        add_rect(slide, qx, qy, mw / 2, mh / 2, theme["track"])
+
+    # Outer frame & center hairlines
+    add_rule(slide, mx, my, mw, theme["rule"], height_pt=0.75)
+    add_rule(slide, mx, my + mh, mw, theme["ink"], height_pt=1.0)
+    add_rect(slide, mx, my, Pt(1.0), mh, theme["ink"])
+    add_rect(slide, mx + mw, my, Pt(0.75), mh, theme["rule"])
+    add_rule(slide, mx, mid_y, mw, theme["rule"], height_pt=0.75)
+    add_rect(slide, mid_x, my, Pt(0.75), mh, theme["rule"])
+
+    # Quadrant labels (tight widths so boxes never collide with dot labels)
+    ql = spec.get("quadrant_labels", {})
+    add_text(slide, theme, mx + Inches(0.16), my + Inches(0.12), Inches(1.2), Inches(0.24), ql.get("top_left", ""), size=SZ_FOOTER, color=theme["muted"], bold=True)
+    add_text(slide, theme, mid_x + Inches(0.16), my + Inches(0.12), Inches(1.2), Inches(0.24), ql.get("top_right", ""), size=SZ_FOOTER, color=theme["accent"], bold=True)
+    add_text(slide, theme, mx + Inches(0.16), mid_y + Inches(0.12), Inches(1.2), Inches(0.24), ql.get("bottom_left", ""), size=SZ_FOOTER, color=theme["muted"], bold=True)
+    add_text(slide, theme, mid_x + Inches(0.16), mid_y + Inches(0.12), Inches(1.2), Inches(0.24), ql.get("bottom_right", ""), size=SZ_FOOTER, color=theme["muted"], bold=True)
+
+    # Axis labels
+    add_text(slide, theme, mx, my + mh + Inches(0.16), mw, Inches(0.28), spec.get("x_label", ""), size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
+    add_text(slide, theme, Inches(0.55), my + Inches(1.85), Inches(0.85), Inches(0.85), spec.get("y_label", ""), size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+
+    # Plot flat dots + smart non-overlapping labels (x, y in 0..100)
+    dot_r = Inches(0.20)
+    label_w = Inches(1.35)
+    for pt in spec.get("points", []):
+        xv = float(pt["x"])
+        yv = float(pt["y"])
+        px = mx + mw * (xv / 100.0) - dot_r / 2
+        py = my + mh * (1.0 - yv / 100.0) - dot_r / 2
+        is_hi = bool(pt.get("highlight", False))
+        dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, px, py, dot_r, dot_r)
+        dot.fill.solid()
+        dot.fill.fore_color.rgb = theme["accent"] if is_hi else theme["bar_ctx"]
+        dot.line.fill.background()
+        disable_shadow(dot)
+        # Put label left of dot if near center hairline or right border
+        put_left = (32.0 <= xv <= 50.0) or (xv >= 78.0)
+        if put_left:
+            lx = px - label_w - Inches(0.08)
+            lalign = PP_ALIGN.RIGHT
+        else:
+            lx = px + dot_r + Inches(0.08)
+            lalign = PP_ALIGN.LEFT
+        add_text(
+            slide,
+            theme,
+            lx,
+            py - Inches(0.03),
+            label_w,
+            Inches(0.28),
+            pt["label"],
+            size=SZ_BODY,
+            color=theme["ink"],
+            bold=is_hi,
+            align=lalign,
+        )
+
+    # Right-side takeaway column
+    rx = mx + mw + Inches(0.45)
+    rw = SLIDE_W - M_RIGHT - rx
+    if spec.get("side_heading"):
+        add_text(slide, theme, rx, my, rw, Inches(0.35), spec["side_heading"], size=SZ_HEADER, bold=True)
+    if spec.get("side_body"):
+        add_text(slide, theme, rx, my + Inches(0.45), rw, Inches(3.8), spec["side_body"], size=SZ_BODY, color=theme["ink"])
+
+
+RENDERERS = {
+    "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
+    "exec_summary": render_exec_summary,
+    "chart_table": render_chart_table,
+    "dual_ranked": render_dual_ranked,
+    "hero_metric": render_hero_metric,
+    "comparison_table": render_comparison_table,
+    "timeline": render_timeline,
+    "decision_ask": render_decision_ask,
+    "waterfall": render_waterfall,
+    "line_chart": render_line_chart,
+    "matrix_2x2": render_matrix_2x2,
+}
+
+
+def build_from_spec(spec_path: Path, out_path: Path, theme_name: str) -> None:
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    theme = load_theme(theme_name or spec.get("theme", "neutral_slate"))
+    default_source = spec.get("default_source", "")
+
+    prs = Presentation()
+    prs.slide_width = SLIDE_W
+    prs.slide_height = SLIDE_H
+    blank = prs.slide_layouts[6]
+
+    for idx, slide_spec in enumerate(spec["slides"], start=1):
+        stype = slide_spec["type"]
+        if stype not in RENDERERS:
+            raise ValueError(f"Unsupported slide type '{stype}' on slide {idx}. Valid: {', '.join(RENDERERS.keys())}")
+        slide = prs.slides.add_slide(blank)
+        RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(str(out_path))
+    print(f"Built {len(spec['slides'])} slide(s) [{theme_name}] -> {out_path}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build a consulting-grade .pptx from a JSON spec.")
+    parser.add_argument("spec", type=Path, help="Path to JSON deck specification")
+    parser.add_argument("--out", type=Path, required=True, help="Output .pptx file path")
+    parser.add_argument("--theme", type=str, default="neutral_slate", help="Theme name from themes.json")
+    args = parser.parse_args()
+    build_from_spec(args.spec, args.out, args.theme)
+
+
+if __name__ == "__main__":
+    main()

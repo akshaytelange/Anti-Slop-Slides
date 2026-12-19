@@ -1,0 +1,7 @@
+Site,Orders,Late,Rate,Excess
+North,12000,960,8%,360
+South,2000,360,18%,260
+Central,4000,360,9%,160
+East,8000,480,6%,80
+West,5000,250,5%,0
+Coast,3000,120,4%,0
