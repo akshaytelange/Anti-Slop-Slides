@@ -15,10 +15,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from zipfile import BadZipFile
+
+from lxml.etree import XMLSyntaxError
+from pptx.exc import PackageNotFoundError
 import sys
 from pathlib import Path
 
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement
 
@@ -46,6 +51,11 @@ def strip_shadows_from_element(el) -> int:
 
 
 def is_edge_strip(shape, slide_w_in: float, slide_h_in: float) -> bool:
+    # Geometry alone also matches labels, pictures, arrows and navigation controls.
+    if (shape.shape_type != MSO_SHAPE_TYPE.AUTO_SHAPE
+            or shape.auto_shape_type != MSO_SHAPE.RECTANGLE
+            or shape.text.strip() or shape._element.xpath(".//a:hlinkClick | .//a:hlinkHover")):
+        return False
     # Count theme-styled fills too: inserted autoshapes have no explicit fill
     # but still paint the theme accent via p:style/a:fillRef.
     try:
@@ -69,7 +79,11 @@ def is_edge_strip(shape, slide_w_in: float, slide_h_in: float) -> bool:
 
 
 def fix_deck(in_path: Path, out_path: Path, font_name: str | None = None, remove_edge_strips: bool = False) -> None:
-    prs = Presentation(str(in_path))
+    _fix_presentation(Presentation(str(in_path)), out_path, font_name, remove_edge_strips)
+
+
+def _fix_presentation(prs, out_path, font_name, remove_edge_strips):
+    """Apply edits and save outside the input error handler."""
     slide_w = (prs.slide_width or 0) / 914400.0
     slide_h = (prs.slide_height or 0) / 914400.0
 
@@ -138,7 +152,11 @@ def main() -> None:
     parser.add_argument("--remove-edge-strips", action="store_true", help="Remove full-height edge strips")
     parser.add_argument("--strip-shadows", action="store_true", default=True, help="Strip drop/inner shadows (enabled by default)")
     args = parser.parse_args()
-    fix_deck(args.input, args.out, font_name=args.font, remove_edge_strips=args.remove_edge_strips)
+    try:
+        prs = Presentation(str(args.input))
+    except (PackageNotFoundError, BadZipFile, XMLSyntaxError, OSError, KeyError, ValueError) as exc:
+        parser.error(f"Cannot read presentation. Use a valid, unencrypted .pptx file ({exc})")
+    _fix_presentation(prs, args.out, args.font, args.remove_edge_strips)
 
 
 if __name__ == "__main__":

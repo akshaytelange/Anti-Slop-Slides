@@ -202,7 +202,12 @@ def add_bar_chart(
         if val > 0:  # no sliver for a zero value
             fill_w = max(Inches(0.03), int(bar_w_max * (val / max_val)))
             add_rect(slide, bar_x, ry, fill_w, bar_h, fill_color=PALETTE["accent"] if is_hi else PALETTE["bar_ctx"])
-        add_textbox(slide, bar_x + fill_w + Inches(0.08), ry, value_w, bar_h, val_str, size=SZ_BODY,
+        label_x = bar_x + fill_w + Inches(0.08)
+        if ref_line is not None:
+            target_x = bar_x + int(bar_w_max * ref_line[0] / max_val)
+            if label_x - Inches(0.06) < target_x < label_x + value_w:
+                label_x = target_x + Inches(0.08)
+        add_textbox(slide, label_x, ry, value_w, bar_h, val_str, size=SZ_BODY,
                     color=PALETTE["accent"] if is_hi else PALETTE["ink"], bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
 
     total_h = (len(rows) - 1) * row_h + bar_h + Inches(0.08)

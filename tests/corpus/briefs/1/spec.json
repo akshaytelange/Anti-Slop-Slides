@@ -1,0 +1,115 @@
+{
+  "default_source": "Source: June depot register (synthetic)",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "Shift weekend dispatch to West within the current budget",
+      "subtitle": "Monthly steering review  |  Steering committee, June"
+    },
+    {
+      "type": "chart_table",
+      "title": "West leads with 36 of 80 delayed orders",
+      "chart_heading": "Delayed orders",
+      "highlight": "West",
+      "bars": [
+        {
+          "label": "South",
+          "value": 5
+        },
+        {
+          "label": "North",
+          "value": 15
+        },
+        {
+          "label": "East",
+          "value": 24
+        },
+        {
+          "label": "West",
+          "value": 36
+        }
+      ],
+      "note": "West accounts for 45% of the total."
+    },
+    {
+      "type": "comparison_table",
+      "title": "The two largest areas account for 60 of 80 delayed orders",
+      "columns": [
+        {
+          "label": "Depot",
+          "width": 4,
+          "align": "left"
+        },
+        {
+          "label": "Delayed orders",
+          "width": 4,
+          "align": "right"
+        },
+        {
+          "label": "Running total",
+          "width": 4,
+          "align": "right"
+        }
+      ],
+      "rows": [
+        [
+          "West",
+          "36",
+          "36"
+        ],
+        [
+          "East",
+          "24",
+          "60"
+        ],
+        [
+          "North",
+          "15",
+          "75"
+        ],
+        [
+          "South",
+          "5",
+          "80"
+        ]
+      ],
+      "highlight_row": 1
+    },
+    {
+      "type": "decision_ask",
+      "title": "Approve the plan so Operations can start by 7 July",
+      "ask": "Shift weekend dispatch to West within the current staffing budget.",
+      "actions": [
+        {
+          "action": "Move one existing crew",
+          "owner": "Operations",
+          "due": "7 July"
+        },
+        {
+          "action": "Review the late order log",
+          "owner": "Operations",
+          "due": "31 July"
+        }
+      ],
+      "facts": [
+        {
+          "label": "West",
+          "value": "36"
+        },
+        {
+          "label": "East",
+          "value": "24"
+        },
+        {
+          "label": "North",
+          "value": "15"
+        },
+        {
+          "label": "South",
+          "value": "5"
+        }
+      ]
+    }
+  ],
+  "theme": "neutral_slate"
+}

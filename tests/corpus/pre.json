@@ -1,0 +1,1309 @@
+{
+  "broken.pptx": [
+    {
+      "error": "pptx.exc.PackageNotFoundError",
+      "trace": true
+    },
+    {
+      "failed": true,
+      "trace": true
+    }
+  ],
+  "clean_agenda.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_appendix.pptx": [
+    97,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_ask.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_benchmark.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_bridge.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_columns.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_dashboard.pptx": [
+    97,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_divider.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_gantt.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_harvey.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_hypothesis.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_illustrative.pptx": [
+    85,
+    "REVIEW (1 REFLEX)",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_line.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_MECE.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_mix.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_mixarea.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_NPV.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_org.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_process.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_quote.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_raci.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_RAG.pptx": [
+    97,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    [
+      "#25 Accent color sprawl"
+    ]
+  ],
+  "clean_rank.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_risk.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_savings.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_scatter.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_SCQA.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_sizing.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_sticker.pptx": [
+    85,
+    "REVIEW (1 REFLEX)",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_synthesis.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_tornado.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_tracker.pptx": [
+    85,
+    "REVIEW (1 REFLEX)",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_value.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "clean_vendor.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "edge_dark.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "edge_diagram.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "edge_layout.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "edge_master.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "edge_timing.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "edge_\u0394 review.pptx": [
+    52,
+    "REVIEW (2 REFLEX)",
+    {
+      "text": false,
+      "charts": true,
+      "removed": [
+        [
+          8,
+          3
+        ],
+        [
+          8,
+          4
+        ]
+      ],
+      "stable": true
+    },
+    []
+  ],
+  "locked.pptx": [
+    {
+      "error": "pptx.exc.PackageNotFoundError",
+      "trace": true
+    },
+    {
+      "failed": true,
+      "trace": true
+    }
+  ],
+  "sample.potx": [
+    {
+      "error": "ValueError",
+      "trace": true
+    },
+    {
+      "failed": true,
+      "trace": true
+    }
+  ],
+  "slop_0.pptx": [
+    0,
+    "BLOCKED (FLOOR)",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "slop_1.pptx": [
+    0,
+    "BLOCKED (FLOOR)",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "slop_2.pptx": [
+    0,
+    "BLOCKED (FLOOR)",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
+  "office missing": [],
+  "private": [
+    6,
+    82.0,
+    4,
+    6,
+    0
+  ],
+  "clean_consulting": [
+    34,
+    5,
+    29,
+    [
+      85,
+      100.0,
+      100
+    ],
+    {
+      "7": [
+        0,
+        1,
+        0,
+        0.0,
+        null
+      ],
+      "19": [
+        0,
+        3,
+        0,
+        0.0,
+        null
+      ],
+      "28": [
+        0,
+        1,
+        0,
+        0.0,
+        null
+      ]
+    }
+  ],
+  "ai_slop": [
+    9,
+    4,
+    0,
+    [
+      0,
+      0,
+      0
+    ],
+    {
+      "1": [
+        0,
+        3,
+        0,
+        0.0,
+        null
+      ],
+      "2": [
+        0,
+        0,
+        6,
+        null,
+        0.0
+      ],
+      "3": [
+        0,
+        0,
+        3,
+        null,
+        0.0
+      ],
+      "4": [
+        4,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "5": [
+        0,
+        0,
+        1,
+        null,
+        0.0
+      ],
+      "7": [
+        3,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "8": [
+        6,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "9": [
+        0,
+        0,
+        3,
+        null,
+        0.0
+      ],
+      "11": [
+        3,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "12": [
+        6,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "13": [
+        2,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "15": [
+        3,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "17": [
+        0,
+        0,
+        1,
+        null,
+        0.0
+      ],
+      "19": [
+        3,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "24": [
+        3,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "28": [
+        2,
+        1,
+        0,
+        0.667,
+        1.0
+      ],
+      "29": [
+        6,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "30": [
+        3,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "31": [
+        3,
+        0,
+        0,
+        1.0,
+        1.0
+      ]
+    }
+  ],
+  "edge_case": [
+    94,
+    2,
+    90,
+    [
+      52,
+      100.0,
+      100
+    ],
+    {
+      "2": [
+        0,
+        0,
+        1,
+        null,
+        0.0
+      ],
+      "4": [
+        0,
+        0,
+        1,
+        null,
+        0.0
+      ],
+      "8": [
+        2,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "9": [
+        0,
+        0,
+        1,
+        null,
+        0.0
+      ],
+      "12": [
+        1,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "15": [
+        0,
+        1,
+        0,
+        0.0,
+        null
+      ],
+      "19": [
+        0,
+        0,
+        1,
+        null,
+        0.0
+      ],
+      "24": [
+        1,
+        0,
+        0,
+        1.0,
+        1.0
+      ],
+      "28": [
+        0,
+        0,
+        2,
+        null,
+        0.0
+      ],
+      "29": [
+        1,
+        0,
+        1,
+        1.0,
+        0.5
+      ],
+      "30": [
+        0,
+        0,
+        1,
+        null,
+        0.0
+      ],
+      "31": [
+        0,
+        1,
+        1,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "differences": [
+    {
+      "deck": "clean_tracker.pptx",
+      "slide": 1,
+      "label": "clean_consulting",
+      "expected_tells": [],
+      "should_ship": true,
+      "notes": "tracker",
+      "seen": [
+        19
+      ],
+      "details": [
+        "#19 Eyebrow above title"
+      ]
+    },
+    {
+      "deck": "clean_sticker.pptx",
+      "slide": 1,
+      "label": "clean_consulting",
+      "expected_tells": [],
+      "should_ship": true,
+      "notes": "sticker",
+      "seen": [
+        19
+      ],
+      "details": [
+        "#19 Eyebrow above title"
+      ]
+    },
+    {
+      "deck": "clean_illustrative.pptx",
+      "slide": 1,
+      "label": "clean_consulting",
+      "expected_tells": [],
+      "should_ship": true,
+      "notes": "illustrative",
+      "seen": [
+        19
+      ],
+      "details": [
+        "#19 Eyebrow above title"
+      ]
+    },
+    {
+      "deck": "clean_dashboard.pptx",
+      "slide": 1,
+      "label": "clean_consulting",
+      "expected_tells": [],
+      "should_ship": true,
+      "notes": "dashboard",
+      "seen": [
+        28
+      ],
+      "details": [
+        "#28 Dashboard stat tiles"
+      ]
+    },
+    {
+      "deck": "clean_appendix.pptx",
+      "slide": 1,
+      "label": "clean_consulting",
+      "expected_tells": [],
+      "should_ship": true,
+      "notes": "appendix",
+      "seen": [
+        7
+      ],
+      "details": [
+        "#7 Dense slide"
+      ]
+    },
+    {
+      "deck": "slop_0.pptx",
+      "slide": 1,
+      "label": "ai_slop",
+      "expected_tells": [
+        19,
+        12,
+        31,
+        30,
+        24,
+        8,
+        2,
+        9,
+        3,
+        4,
+        5,
+        17
+      ],
+      "should_ship": false,
+      "notes": "cards",
+      "seen": [
+        4,
+        8,
+        12,
+        19,
+        24,
+        28,
+        30,
+        31
+      ],
+      "details": [
+        "#19 Eyebrow above title",
+        "#12 Colon title",
+        "#31 Full-height edge strip",
+        "#30 Takeaway box / label",
+        "#24 Drop shadows",
+        "#28 Dashboard stat tiles",
+        "#4 Banned AI buzzword",
+        "#8 Verify source citation"
+      ]
+    },
+    {
+      "deck": "slop_0.pptx",
+      "slide": 2,
+      "label": "ai_slop",
+      "expected_tells": [
+        12,
+        29,
+        8,
+        7,
+        2,
+        4
+      ],
+      "should_ship": false,
+      "notes": "wall",
+      "seen": [
+        4,
+        7,
+        8,
+        12,
+        29
+      ],
+      "details": [
+        "#12 Colon title",
+        "#7 Bullet wall",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#8 Verify source citation",
+        "#29 Verify title number"
+      ]
+    },
+    {
+      "deck": "slop_0.pptx",
+      "slide": 3,
+      "label": "ai_slop",
+      "expected_tells": [
+        11,
+        15,
+        29
+      ],
+      "should_ship": false,
+      "notes": "pie",
+      "seen": [
+        1,
+        11,
+        15,
+        29
+      ],
+      "details": [
+        "#1 Generic label title",
+        "#15 Tidy future-outlook ending",
+        "#11 Crowded pie/donut chart",
+        "#29 Default chart title",
+        "#29 Default chart series name"
+      ]
+    },
+    {
+      "deck": "slop_1.pptx",
+      "slide": 1,
+      "label": "ai_slop",
+      "expected_tells": [
+        19,
+        12,
+        31,
+        30,
+        24,
+        8,
+        2,
+        9,
+        3,
+        13,
+        28
+      ],
+      "should_ship": false,
+      "notes": "cards",
+      "seen": [
+        8,
+        12,
+        13,
+        19,
+        24,
+        28,
+        30,
+        31
+      ],
+      "details": [
+        "#19 Eyebrow above title",
+        "#12 Em/en-dash pivot in title",
+        "#31 Full-height edge strip",
+        "#30 Takeaway box / label",
+        "#24 Drop shadows",
+        "#28 Dashboard stat tiles",
+        "#13 Inflated significance",
+        "#8 Verify source citation"
+      ]
+    },
+    {
+      "deck": "slop_1.pptx",
+      "slide": 2,
+      "label": "ai_slop",
+      "expected_tells": [
+        12,
+        29,
+        8,
+        7,
+        2,
+        4
+      ],
+      "should_ship": false,
+      "notes": "wall",
+      "seen": [
+        4,
+        7,
+        8,
+        12,
+        29
+      ],
+      "details": [
+        "#12 Colon title",
+        "#7 Bullet wall",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#8 Verify source citation",
+        "#29 Verify title number"
+      ]
+    },
+    {
+      "deck": "slop_1.pptx",
+      "slide": 3,
+      "label": "ai_slop",
+      "expected_tells": [
+        11,
+        15,
+        29
+      ],
+      "should_ship": false,
+      "notes": "pie",
+      "seen": [
+        1,
+        11,
+        15,
+        29
+      ],
+      "details": [
+        "#1 Generic label title",
+        "#15 Tidy future-outlook ending",
+        "#11 Crowded pie/donut chart",
+        "#29 Default chart title",
+        "#29 Default chart series name"
+      ]
+    },
+    {
+      "deck": "slop_2.pptx",
+      "slide": 1,
+      "label": "ai_slop",
+      "expected_tells": [
+        19,
+        12,
+        31,
+        30,
+        24,
+        8,
+        2,
+        9,
+        3,
+        13,
+        28
+      ],
+      "should_ship": false,
+      "notes": "cards",
+      "seen": [
+        8,
+        12,
+        13,
+        19,
+        24,
+        28,
+        30,
+        31
+      ],
+      "details": [
+        "#19 Eyebrow above title",
+        "#12 Em/en-dash pivot in title",
+        "#31 Full-height edge strip",
+        "#30 Takeaway box / label",
+        "#24 Drop shadows",
+        "#28 Dashboard stat tiles",
+        "#13 Inflated significance",
+        "#8 Verify source citation"
+      ]
+    },
+    {
+      "deck": "slop_2.pptx",
+      "slide": 2,
+      "label": "ai_slop",
+      "expected_tells": [
+        12,
+        29,
+        8,
+        7,
+        2,
+        4
+      ],
+      "should_ship": false,
+      "notes": "wall",
+      "seen": [
+        4,
+        7,
+        8,
+        12,
+        29
+      ],
+      "details": [
+        "#12 Colon title",
+        "#7 Bullet wall",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#4 Banned AI buzzword",
+        "#8 Verify source citation",
+        "#29 Verify title number"
+      ]
+    },
+    {
+      "deck": "slop_2.pptx",
+      "slide": 3,
+      "label": "ai_slop",
+      "expected_tells": [
+        11,
+        15,
+        29
+      ],
+      "should_ship": false,
+      "notes": "pie",
+      "seen": [
+        1,
+        11,
+        15,
+        29
+      ],
+      "details": [
+        "#1 Generic label title",
+        "#15 Tidy future-outlook ending",
+        "#11 Crowded pie/donut chart",
+        "#29 Default chart title",
+        "#29 Default chart series name"
+      ]
+    },
+    {
+      "deck": "edge_\u0394 review.pptx",
+      "slide": 1,
+      "label": "edge_case",
+      "expected_tells": [
+        28,
+        24,
+        2,
+        9,
+        8
+      ],
+      "should_ship": false,
+      "notes": "group",
+      "seen": [
+        8,
+        24
+      ],
+      "details": [
+        "#24 Drop shadows",
+        "#8 Verify source citation"
+      ]
+    },
+    {
+      "deck": "edge_\u0394 review.pptx",
+      "slide": 2,
+      "label": "edge_case",
+      "expected_tells": [
+        30
+      ],
+      "should_ship": false,
+      "notes": "image",
+      "seen": [],
+      "details": []
+    },
+    {
+      "deck": "edge_\u0394 review.pptx",
+      "slide": 3,
+      "label": "edge_case",
+      "expected_tells": [
+        28,
+        8
+      ],
+      "should_ship": false,
+      "notes": "table tiles",
+      "seen": [
+        8
+      ],
+      "details": [
+        "#8 Verify source citation"
+      ]
+    },
+    {
+      "deck": "edge_\u0394 review.pptx",
+      "slide": 6,
+      "label": "edge_case",
+      "expected_tells": [
+        29
+      ],
+      "should_ship": false,
+      "notes": "ghost",
+      "seen": [],
+      "details": []
+    },
+    {
+      "deck": "edge_\u0394 review.pptx",
+      "slide": 8,
+      "label": "edge_case",
+      "expected_tells": [],
+      "should_ship": true,
+      "notes": "content rail",
+      "seen": [
+        31
+      ],
+      "details": [
+        "#31 Full-height edge strip",
+        "#31 Full-height edge strip"
+      ]
+    },
+    {
+      "deck": "edge_\u0394 review.pptx",
+      "slide": 10,
+      "label": "edge_case",
+      "expected_tells": [
+        12,
+        29
+      ],
+      "should_ship": false,
+      "notes": "long",
+      "seen": [
+        12,
+        15,
+        29
+      ],
+      "details": [
+        "#12 Long title",
+        "#29 Potential text overflow",
+        "#15 Closing lacks decision/owner"
+      ]
+    },
+    {
+      "deck": "edge_master.pptx",
+      "slide": 1,
+      "label": "edge_case",
+      "expected_tells": [
+        31
+      ],
+      "should_ship": false,
+      "notes": "master",
+      "seen": [],
+      "details": []
+    },
+    {
+      "deck": "edge_layout.pptx",
+      "slide": 1,
+      "label": "edge_case",
+      "expected_tells": [
+        19
+      ],
+      "should_ship": false,
+      "notes": "layout",
+      "seen": [],
+      "details": []
+    },
+    {
+      "deck": "edge_diagram.pptx",
+      "slide": 1,
+      "label": "edge_case",
+      "expected_tells": [
+        4
+      ],
+      "should_ship": false,
+      "notes": "SmartArt data part",
+      "seen": [],
+      "details": []
+    }
+  ],
+  "performance": [
+    0,
+    0.481,
+    41.53
+  ],
+  "fallback": 1
+}

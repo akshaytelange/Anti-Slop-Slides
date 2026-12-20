@@ -10,3 +10,7 @@ previews*/
 
 # Private AI-generated baseline decks (never commit)
 tests/corpus/private/
+tests/corpus/out/
+tests/blind_test/images/
+tests/blind_test/trial.js
+tests/blind_test/key.json

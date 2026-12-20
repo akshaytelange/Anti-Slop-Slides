@@ -22,7 +22,7 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 ### 1. Tiered Quality Gates & 31 AI Slide Tells
 - **`references/rules-31-tells.md`** — Full catalog of 31 AI slide giveaways grounded in Analyst Academy's 100 AI vs. 100 real consulting slides comparison (including the top 5 diagnostic tells: eyebrows above titles, colon/em-dash title habits, production slips, bottom takeaway banners, and full-height edge strips).
 - **`references/gates.md`** — Three-tier ship gating:
-  - **`FLOOR` (hard block — never ships):** overlapping text boxes, out-of-bounds shapes, leftover placeholders (`xxx`, `Click to add`, `Lorem ipsum`), default chart labels (`Series 1`, `Chart Title`). Honest gap markers (`[DATA NEEDED]`, `[SOURCE NEEDED]`, `TBD`) are open items in a draft and block only with `--final`.
+  - **`FLOOR` (hard block — never ships):** overlapping text boxes, out-of-bounds shapes, leftover placeholders (`xxx`, `Click to add`, `Lorem ipsum`), default chart labels (`Series 1`, `Chart Title`). Honest gap markers (`[DATA NEEDED]`, `[SOURCE NEEDED]`, `[XX]`, `TBD`) are open items in a draft and block only with `--final`.
   - **`REFLEX` (AI tropes):** eyebrows, colon/em-dash titles, bottom banners, edge strips, tinted cards with thick top/left stripes, banned buzzwords, inflated significance, bullet walls.
   - **`FINISH` (craft polish):** drop shadows (including hidden Office theme `effectRef` shadows), font/size/accent sprawl, bare proportional bars, RAG status wording (no redundant color words), waterfall connectors & centered labels, direct-labeled line charts with truncated Y-axis disclosure.
 
@@ -77,9 +77,9 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
   - **`0–100` Anti-Slop Score** (`Consulting-Grade` / `Needs Polish` / `AI Slop Risk`)
   - **`Ship Status: READY | DRAFT (N open items) | REVIEW (N REFLEX) | BLOCKED (FLOOR)`**
     - `BLOCKED`: a production slip (overlap, off-slide shape, leftover `xxx` or `Click to add`). Exits non-zero.
-    - `DRAFT`: the deck is clean, but `[DATA NEEDED]` / `[SOURCE NEEDED]` / `TBD` gaps remain for the user to fill. They are listed as open items and cost no score. Add `--final` before presenting to treat them as blocking.
+    - `DRAFT`: the deck is clean, but `[DATA NEEDED]` / `[SOURCE NEEDED]` / `[XX]` / `TBD` gaps remain for the user to fill. They are listed as open items and cost no score. Add `--final` before presenting to treat them as blocking.
     - `REVIEW`: strong or some-signal AI tells remain (eyebrow, colon title, edge strip, banner, buzzwords). Add `--strict` to exit non-zero here too.
-    - `READY`: only minor polish items, or none.
+    - `READY`: only minor polish items, or none. The audit checks text against other text and painted shapes, including title rules. Geometry is approximate. Render and look at every slide before sending.
   - Use `--no-cover` when slide 1 is a content slide (a one-slide deck is always audited as content).
   - **Storyline printout** (all slide titles in order)
   - **Top 3 priority fixes**
@@ -151,6 +151,7 @@ python scripts/build_deck.py spec.json --out q2_deck.pptx --theme neutral_slate
 ```bash
 python scripts/audit_deck.py my_deck.pptx
 python scripts/audit_deck.py my_deck.pptx --json
+python scripts/audit_deck.py my_deck.pptx --allow tracker --allow appendix  # optional, see references/gates.md
 python scripts/audit_deck.py my_deck.pptx --final   # open items ([DATA NEEDED]) now block
 python scripts/critic_storyline.py spec.json         # storyline critic on the spec, before building
 ```

@@ -2,14 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main, "improve/**"]
+    branches: [main, "improve/**", "test/stress-*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 jobs:
   test:
-    # Lightweight on purpose: python-pptx + Pillow + unittest, no LibreOffice.
+    # Lightweight on purpose: python-pptx + Pillow + pytest, no LibreOffice.
     strategy:
       fail-fast: false
       matrix:
@@ -21,9 +21,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install python-pptx Pillow
+        run: pip install python-pptx Pillow pytest
       - name: Run regression tests
-        run: python -m unittest discover -s tests -v
+        run: python -m pytest tests -v
       - name: Build, audit and critique the six briefs and the examples
         shell: bash
         run: |

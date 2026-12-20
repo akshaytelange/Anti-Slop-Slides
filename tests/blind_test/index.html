@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-second slide study</title>
+<style>
+body{margin:0;display:grid;place-items:center;height:100dvh;font:18px system-ui;color:#19283d;background:#edf1f6;text-align:center}
+button{font:inherit;padding:.7em 1.4em;color:white;background:#164975;border:0;border-radius:5px;margin:.4em;cursor:pointer}
+img{display:block;max-width:100vw;max-height:100dvh}
+[hidden]{display:none}
+</style>
+<main><section id="panel"></section><img hidden alt="" id="slide"></main>
+<script>
+const panel=document.querySelector('#panel'), slide=document.querySelector('#slide')
+const key='slide-study-v1'
+let state=JSON.parse(localStorage.getItem(key)), timer, phase
+function save(){localStorage.setItem(key,JSON.stringify(state))}
+function screen(title,options){
+  panel.replaceChildren()
+  const h=document.createElement('h2')
+  h.textContent=title
+  panel.append(h)
+  for(const [label,action] of options){
+    const b=document.createElement('button')
+    b.textContent=label
+    b.onclick=action
+    panel.append(b)
+  }
+}
+function start(){
+  const order=Array.from({length:30},(_,i)=>i)
+  for(let i=29;i;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    ;[order[i],order[j]]=[order[j],order[i]]
+  }
+  state={id:crypto.randomUUID(),order,answers:[]}
+  save()
+  ready()
+}
+function ready(){
+  phase='ready'
+  const n=state.answers.length
+  if(n===30)screen('Study complete',[['Export answers',download],['New participant',()=>{if(confirm('Have you exported the previous answers?'))start()}]])
+  else screen('Slide '+(n+1)+' of 30',[['Show for two seconds',show]])
+}
+async function show(){
+  phase='loading'
+  panel.replaceChildren()
+  slide.src='images/'+state.order[state.answers.length]+'.png'
+  try{await slide.decode()}catch{screen('Slide unavailable. Check the images folder.',[['Retry',show]]);return}
+  if(document.hidden)return ready()
+  phase='view'
+  slide.hidden=false
+  requestAnimationFrame(()=>{if(phase==='view')timer=setTimeout(()=>{
+    slide.hidden=true
+    phase='answer'
+    screen('AI-made or human-made?',['AI-made','Human-made'].map(answer=>[answer,()=>{
+      state.answers.push({slide:state.order[state.answers.length],answer})
+      save()
+      ready()
+    }]))
+  },2000)})
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && phase==='view'){clearTimeout(timer);slide.hidden=true;ready()}
+})
+function download(){
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}))
+  link.download='answers-'+state.id+'.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+if(state)ready()
+else screen('You’ll see 30 slides for two seconds each.',[['Start',start]])
+</script></html>

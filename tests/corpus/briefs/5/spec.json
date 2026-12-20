@@ -1,0 +1,95 @@
+{
+  "default_source": "Source: June system register (synthetic)",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "Pilot the payroll transfer within the current budget",
+      "subtitle": "Merger integration  |  Steering committee, June"
+    },
+    {
+      "type": "chart_table",
+      "title": "Payroll leads with 28 of 60 open migrations",
+      "chart_heading": "Open migrations",
+      "highlight": "Payroll",
+      "bars": [
+        {
+          "label": "Ledger",
+          "value": 4
+        },
+        {
+          "label": "Orders",
+          "value": 12
+        },
+        {
+          "label": "Billing",
+          "value": 16
+        },
+        {
+          "label": "Payroll",
+          "value": 28
+        }
+      ],
+      "note": "Payroll accounts for 47% of the total."
+    },
+    {
+      "type": "timeline",
+      "title": "Payroll moves first and reconciliation follows in July",
+      "steps": [
+        {
+          "headline": "Rehearse the payroll transfer",
+          "owner": "Integration",
+          "start": 1,
+          "end": 1,
+          "detail": "20 July"
+        },
+        {
+          "headline": "Reconcile the two payroll files",
+          "owner": "Integration",
+          "start": 2,
+          "end": 2,
+          "detail": "31 July"
+        }
+      ],
+      "axis_labels": [
+        "20 July",
+        "31 July"
+      ]
+    },
+    {
+      "type": "decision_ask",
+      "title": "Approve the plan so Integration can start by 20 July",
+      "ask": "Pilot the payroll transfer within the current staffing budget.",
+      "actions": [
+        {
+          "action": "Rehearse the payroll transfer",
+          "owner": "Integration",
+          "due": "20 July"
+        },
+        {
+          "action": "Reconcile the two payroll files",
+          "owner": "Integration",
+          "due": "31 July"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Payroll",
+          "value": "28"
+        },
+        {
+          "label": "Billing",
+          "value": "16"
+        },
+        {
+          "label": "Orders",
+          "value": "12"
+        },
+        {
+          "label": "Ledger",
+          "value": "4"
+        }
+      ]
+    }
+  ],
+  "theme": "neutral_slate"
+}

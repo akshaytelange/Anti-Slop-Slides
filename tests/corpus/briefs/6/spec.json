@@ -1,0 +1,91 @@
+{
+  "default_source": "Source: June queue register (synthetic)",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "Assign returns to service within the current budget",
+      "subtitle": "Operating model  |  Steering committee, June"
+    },
+    {
+      "type": "chart_table",
+      "title": "Returns leads with 25 of 50 unassigned cases",
+      "chart_heading": "Unassigned cases",
+      "highlight": "Returns",
+      "bars": [
+        {
+          "label": "Delivery",
+          "value": 2
+        },
+        {
+          "label": "Billing",
+          "value": 8
+        },
+        {
+          "label": "Repairs",
+          "value": 15
+        },
+        {
+          "label": "Returns",
+          "value": 25
+        }
+      ],
+      "note": "Returns accounts for 50% of the total."
+    },
+    {
+      "type": "raci",
+      "title": "Service takes responsibility for returns and Operations checks routing",
+      "roles": [
+        "Service",
+        "Operations"
+      ],
+      "rows": [
+        [
+          "Route returns to service",
+          "A/R",
+          "I"
+        ],
+        [
+          "Check queue ownership",
+          "A",
+          "R"
+        ]
+      ]
+    },
+    {
+      "type": "decision_ask",
+      "title": "Approve the plan so Service can start by 24 July",
+      "ask": "Assign returns to service within the current staffing budget.",
+      "actions": [
+        {
+          "action": "Route returns to service",
+          "owner": "Service",
+          "due": "24 July"
+        },
+        {
+          "action": "Check queue ownership",
+          "owner": "Service",
+          "due": "31 July"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Returns",
+          "value": "25"
+        },
+        {
+          "label": "Repairs",
+          "value": "15"
+        },
+        {
+          "label": "Billing",
+          "value": "8"
+        },
+        {
+          "label": "Delivery",
+          "value": "2"
+        }
+      ]
+    }
+  ],
+  "theme": "neutral_slate"
+}
