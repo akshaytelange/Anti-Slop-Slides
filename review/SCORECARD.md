@@ -13,7 +13,9 @@ Measured on the six fixed briefs. v0 = decks built by following SKILL.md as writ
 | Invented statistics in brief 5 | 0 | **0** | **0** | **0** | **0** (and the shipped showcase example no longer charts an invented trend) | **0** | **0** | **0** |
 | Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | **6 full + 3 partial** (Gantt; tracker partial) | 6 full + 3 partial (no change in count; hero, decision and undated timeline layouts fuller) | **8 full + 2 partial** (RACI, agenda) | 8 full + 2 partial (no change) | **8 full + 2 partial**, from 5 full + 2 partial |
 | Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | unchanged | unchanged | unchanged | unchanged | 8-step loop; DRAFT in 2 build rounds |
-| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | **21 / 21 pass** (2.8 s, Linux only) | **24 / 24 pass** (3.4 s locally; CI on Ubuntu, Windows, macOS: see Batch 4 notes) | **25 / 25 pass** (CI on Ubuntu, Windows, macOS) | **25 / 25 pass** on Ubuntu, Windows, macOS (CI; includes the starter-deck storyline test), from 14 / 14 on Ubuntu |
+| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | **21 / 21 pass** (2.8 s, Linux only) | **24 / 24 pass** (3.4 s locally; CI on Ubuntu, Windows, macOS: see Batch 4 notes) | **25 / 25 pass** (CI on Ubuntu, Windows, macOS) | **64 / 64 pass** on Ubuntu, Windows, macOS (CI, pytest; includes the stress suite from the stress-test round), from 14 / 14 on Ubuntu |
+
+A separate stress test (synthetic labelled corpus, hostile data, fixer safety, invalid files, timing) is in [`tests/STRESS_TEST_REPORT.md`](../tests/STRESS_TEST_REPORT.md); its summary is at the end of this file.
 
 ## 1. Partner red-pen comments per slide (v0)
 
@@ -228,3 +230,23 @@ Notes:
 - The "weak hero exhibit" comment is cleared: the $1.1M now sits on a chart of team size by phase (4, 4, 8, all from the brief) and a cost-by-phase table whose three phase cells are `[DATA NEEDED]`.
 - Open items go from 6 to 8, because the unknown split is now three explicit cells instead of one sentence. No number was invented.
 - The exhibit is light (three bars, two equal). A partner would still want the cost split filled before the SteerCo.
+
+## Stress test round (merged in PR #7)
+
+A second reviewer ran a stress test on a synthetic labelled corpus. Full method, bars and limits: [`tests/STRESS_TEST_REPORT.md`](../tests/STRESS_TEST_REPORT.md). The six-brief results above are unchanged by that round: every brief deck, the starter and the example decks re-audit to the same score and status.
+
+| Measure | Bar | Result (latest run) |
+|---|---|---|
+| Clean consulting slides, median score | >= 85 | 100 (85 to 100) |
+| Clean slides flagged, default | <= 10% | **14.7% (5 / 34): not met**; 0 / 34 with all five opt-in exceptions (repeat `--allow` for tracker, sticker, appendix, rag and dashboard) |
+| AI slop slides, median score / missed | <= 50 / 0 | 0 / 0 of 9 (synthetic slop built by the same reviewer) |
+| First build READY, briefs plus hostile data | >= 90% | 91.1% (41 / 45) |
+| Title math errors | 0 | 0 |
+| Fixer content loss | 0 | 0 across 43 synthetic and 6 private decks |
+| Invalid or locked files handled without a traceback | 6 / 6 | 6 / 6 |
+| Audit time, 80-slide deck | < 10 s | about 0.5 s |
+| Skill vs plain agent, audit score | positive | +12 (88 to 100), judged by the skill's own auditor |
+| Human 2-second blind test | AI votes down >= 20 points | pending (participant pack ready, no results yet) |
+
+What the round added to the code: `[XX]` is an open item (DRAFT; blocks with `--final`); opt-in consulting exceptions matched by content and position; a geometric check that flags text crossing a painted shape as FLOOR (pale hairline gridlines excepted); safer edge-strip removal; graceful errors for unreadable files.
+
