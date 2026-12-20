@@ -2,18 +2,18 @@
 
 Measured on the six fixed briefs. v0 = decks built by following SKILL.md as written, with the code on `main` at commit `e12b664`. Specs: `review/v0/specs/`. Raw audit and critic output: `review/v0/audit/`. Renders: LibreOffice 7 headless (Calibri is substituted by the metric-compatible Carlito font).
 
-| Metric | Target | v0 | Batch 1 | Batch 2 | Final |
-|---|---|---|---|---|---|
-| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | **1.06** (34 / 32) | |
-| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | **6 / 6** (titles unchanged) | |
-| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | |
-| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | **100 / 100** | |
-| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | **0** (the 2x2 accent colour bug is also fixed) | |
-| Math errors in titles | 0 | **0** | **0** | **0** | |
-| Invented statistics in brief 5 | 0 | **0** | **0** | **0** | |
-| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | **6 full + 3 partial** (Gantt; tracker partial) | |
-| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | unchanged | |
-| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | |
+| Metric | Target | v0 | Batch 1 | Batch 2 | Batch 3 | Final |
+|---|---|---|---|---|---|---|
+| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | **1.06** (34 / 32) | **0.91** (29 / 32) | |
+| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | **6 / 6** (titles unchanged) | **6 / 6** (brief titles unchanged) | |
+| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | |
+| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | |
+| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | **0** (the 2x2 accent colour bug is also fixed) | **0** | |
+| Math errors in titles | 0 | **0** | **0** | **0** | **0** | |
+| Invented statistics in brief 5 | 0 | **0** | **0** | **0** | **0** (and the shipped showcase example no longer charts an invented trend) | |
+| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | **6 full + 3 partial** (Gantt; tracker partial) | 6 full + 3 partial (no change in count; hero, decision and undated timeline layouts fuller) | |
+| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | unchanged | unchanged | |
+| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | **21 / 21 pass** (2.8 s, Linux only) | |
 
 ## 1. Partner red-pen comments per slide (v0)
 
@@ -176,3 +176,23 @@ Notes:
 - The Batch 1 auditor scores the v2 decks 0 to 55 REVIEW, every finding being the tracker or sticker read as an eyebrow. The furniture exemption, which overlaps item B4, gives 100.
 - Same specs, Batch 1 code vs Batch 2 code: identical audits, except v0 brief 4 goes from 97 to 100 (the due date no longer overflows). The ChatGPT decks score the same as before.
 - Red-pen counts are the reviewer's judgement. Batch 1's comments were not saved as a list, so the v2 recount works from the Batch 1 "what is left" column.
+
+## Batch 3 (D1 follow-up, B5, Q5)
+
+Batch 3 decks (v3) are the v2 specs plus the new optional fields (exec `ask`, hero `metric_bar`, timeline `trigger`, decision `facts`). Brief titles are unchanged; the example titles changed (see BATCH3.md). Specs: `review/batch3/specs/`. Full evidence: `review/batch3/BATCH3.md`.
+
+| Deck | Audit (v3) | Critic (new critic) | Red-pen v2 to v3 | Title test |
+|---|---|---|---|---|
+| Brief 1 | 100 DRAFT (8 open items) | 85 | 8 to 6 | PASS |
+| Brief 2 | 100 DRAFT (5) | 100 | 7 to 6 | PASS |
+| Brief 3 | 100 DRAFT (7) | 70 | 4 to 4 | PASS |
+| Brief 4 | 100 DRAFT (7) | 100 | 6 to 5 | PASS |
+| Brief 5 | 100 DRAFT (4) | 70 | 4 to 4 | PASS |
+| Brief 6 | 100 DRAFT (6) | 85 | 5 to 4 | PASS |
+
+Notes:
+- The remaining critic issues on v3 are missing owners and deadlines only; the briefs do not give them.
+- The new critic lowers v0 briefs 1, 3 and 4 (repeated exhibit, unsupported recommendation, overall status) and the old q2_delivery example (100 to 76). It does not catch the repetition in v0 brief 6, which sits on exec and decision slides that the check skips.
+- Three scores rise because "Unquantified title" no longer double-counts slides that carry [DATA NEEDED].
+- Same specs, Batch 2 code vs Batch 3 code: identical audits; v0, v1 and v2 specs render pixel-identical. The ChatGPT decks score the same under the auditor and the critic.
+- Red-pen counts are the reviewer's judgement. Brief 5's empty decision lower half is newly counted in v3.

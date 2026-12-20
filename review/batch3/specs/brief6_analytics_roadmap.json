@@ -1,0 +1,140 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Synthetic analytics team plan, year one",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Central Analytics Team Roadmap",
+   "subtitle": "Year-one plan"
+  },
+  {
+   "type": "exec_summary",
+   "title": "$1.1M in year one builds the platform, three use cases and a team of 8",
+   "items": [
+    {
+     "headline": "Months 1-3: hire 4 people and build the data platform.",
+     "detail": "No use case can start before the platform is live."
+    },
+    {
+     "headline": "Months 4-8: deliver demand forecasting, pricing and churn.",
+     "detail": "Assumes the team stays at 4 during this phase."
+    },
+    {
+     "headline": "Months 9-12: grow the team to 8 and scale the use cases that work.",
+     "detail": "Headcount doubles in the final four months."
+    }
+   ],
+   "ask": "Approve the $1.1M budget and open the first 4 roles in month 1."
+  },
+  {
+   "type": "timeline",
+   "section": "Roadmap",
+   "title": "The platform comes first; three use cases follow in months 4 to 8",
+   "lead": "Hiring and the platform run in parallel; no use case starts until the platform is live.",
+   "unit_label": "M",
+   "highlight_index": 1,
+   "steps": [
+    {
+     "headline": "Hire the first 4",
+     "detail": "Foundation team.",
+     "owner": "[DATA NEEDED]",
+     "start": 1,
+     "end": 3
+    },
+    {
+     "headline": "Build the data platform",
+     "detail": "Base for every use case.",
+     "owner": "[DATA NEEDED]",
+     "start": 1,
+     "end": 3
+    },
+    {
+     "headline": "Forecasting, pricing and churn",
+     "detail": "Three use cases; team stays at 4 (assumption).",
+     "start": 4,
+     "end": 8
+    },
+    {
+     "headline": "Grow the team to 8",
+     "detail": "Headcount doubles.",
+     "start": 9,
+     "end": 12
+    },
+    {
+     "headline": "Scale what works",
+     "detail": "Roll out proven use cases.",
+     "start": 9,
+     "end": 12
+    }
+   ],
+   "milestones": [
+    {
+     "at": 3,
+     "label": "Platform live"
+    },
+    {
+     "at": 8,
+     "label": "Three use cases delivered"
+    }
+   ]
+  },
+  {
+   "type": "hero_metric",
+   "title": "$1.1M funds 8 people and the platform; the split by phase is still open",
+   "metric": "$1.1M",
+   "metric_label": "Year-one cost",
+   "metric_note": "Team grows from 4 to 8 people.",
+   "blocks": [
+    {
+     "heading": "What it buys",
+     "body": "A data platform, three use cases and a team of 8 by month 12."
+    },
+    {
+     "heading": "What is not yet known",
+     "body": "Cost by phase and the platform versus people split: [DATA NEEDED]."
+    }
+   ],
+   "section": "Budget",
+   "lead": "The total is set; how it splits between people and platform is not."
+  },
+  {
+   "type": "decision_ask",
+   "title": "Approve the $1.1M year-one budget and open the first 4 roles in month 1",
+   "actions": [
+    {
+     "tag": "Decision",
+     "action": "Approve the $1.1M year-one budget",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    },
+    {
+     "tag": "Next",
+     "action": "Open 4 roles for the foundation phase",
+     "owner": "[DATA NEEDED]",
+     "due": "Month 1"
+    }
+   ],
+   "ask": "Decision requested today: approve the budget and the first 4 hires.",
+   "section": "Decision",
+   "facts": [
+    {
+     "value": "$1.1M",
+     "label": "year-one cost"
+    },
+    {
+     "value": "8",
+     "label": "people by month 12, up from 4"
+    },
+    {
+     "value": "3",
+     "label": "use cases delivered by month 8"
+    }
+   ]
+  }
+ ],
+ "sections": [
+  "Roadmap",
+  "Budget",
+  "Decision"
+ ]
+}
