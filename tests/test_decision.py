@@ -30,10 +30,41 @@ def spec():
     }
 
 
-def checks(spec, tmp_path):
+def critique(spec, tmp_path):
     path = tmp_path / "deck.json"
     path.write_text(json.dumps(spec), encoding="utf-8")
-    return [i["check"] for i in critique_storyline(path)["issues"]]
+    return critique_storyline(path)
+
+
+def checks(spec, tmp_path):
+    return [i["check"] for i in critique(spec, tmp_path)["issues"]]
+
+
+def test_action_penalty_caps_preserve_every_finding(spec, tmp_path):
+    del spec["decision"]
+    actions = spec["slides"][-1]["actions"]
+    initial = critique(spec, tmp_path)["partner_score"]
+    for action in actions:
+        action["owner"] = ""
+    report = critique(spec, tmp_path)
+    assert report["partner_score"] == initial - 15
+    assert checks(spec, tmp_path).count("Missing owner") == 2
+    for action in actions:
+        action["due"] = "[DATA NEEDED]"
+    assert critique(spec, tmp_path)["partner_score"] == initial - 30
+    assert checks(spec, tmp_path).count("Missing deadline") == 2
+
+
+def test_action_cap_across_slides_does_not_discount_other_checks(spec, tmp_path):
+    spec["slides"][2]["title"] = "A paid trial limits spending to 100"
+    initial = critique(spec, tmp_path)["partner_score"]
+    spec["slides"][2]["actions"] = [dict(action="Verify", owner="", due="3 May")]
+    spec["slides"][-1]["actions"][0]["owner"] = ""
+    assert critique(spec, tmp_path)["partner_score"] == initial - 30
+    spec["slides"][-1]["actions"][1]["due"] = ""
+    assert critique(spec, tmp_path)["partner_score"] == initial - 30
+    spec["decision"]["metric"]["value"] = 16.12
+    assert critique(spec, tmp_path)["partner_score"] == initial - 45
 
 
 @pytest.mark.parametrize("fault,expected", [

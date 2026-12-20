@@ -34,4 +34,16 @@ Run `python -m pytest tests/test_decision.py` for compact synthetic controls and
 
 ## Comparison with main
 
-The intended change for existing JSON specs is per-action feedback on open owners and dates. Batch 4 briefs 1–6 move from 85, 100, 70, 100, 70, 85 to 25, 70, 40, 40, 40, 55. Batch 5 brief 6 moves from 85 to 55. The agenda probe and both examples are unchanged. The critic deducts 15 points for each missing field. This affects the storyline score only. All 15 PowerPoints retain their draft and final visual audits and PowerPoint critiques, including the four committed examples and a freshly built starter.
+The critic still lists every missing owner and deadline. It deducts 15 points once per missing field type per slide, up to 30 points across the deck. Each of these seven briefs has both kinds of gaps and no other deductions.
+
+| JSON brief | Main (21342de) | Uncapped (f5b67a5) | Capped |
+|---|---:|---:|---:|
+| Batch 4 · 1 Late orders | 85 | 25 | 70 |
+| Batch 4 · 2 Cost reduction | 100 | 70 | 70 |
+| Batch 4 · 3 Market entry | 70 | 40 | 70 |
+| Batch 4 · 4 Steering committee | 100 | 40 | 70 |
+| Batch 4 · 5 Generative AI | 70 | 40 | 70 |
+| Batch 4 · 6 Analytics roadmap | 85 | 55 | 70 |
+| Batch 5 · 6 Analytics roadmap | 85 | 55 | 70 |
+
+The agenda probe and both example specs are unchanged. All 15 PowerPoints retain their draft and final visual audits and PowerPoint critiques, including the four committed examples and a freshly built starter. Slide XML, charts and media matched main across all 11 rebuilds.

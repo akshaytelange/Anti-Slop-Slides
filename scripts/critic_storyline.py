@@ -359,7 +359,17 @@ def critique_storyline(path: Path) -> dict[str, Any]:
                 issues.append({"slide": idx, "severity": "HIGH", "check": "Missing deadline", "message": "Closing slide is missing confirmed due date(s)."})
 
     penalties = {"HIGH": 15, "MEDIUM": 8, "LOW": 4}
-    score = max(0, 100 - sum(penalties.get(i["severity"], 4) for i in issues))
+    # Keep every action finding visible, but charge once per field type on
+    # each slide and at most 30 points across the deck for these two checks.
+    action_gaps = set()
+    deductions = 0
+    for finding in issues:
+        if finding["check"] in {"Missing owner", "Missing deadline"}:
+            action_gaps.add((finding["slide"], finding["check"]))
+        else:
+            deductions += penalties.get(finding["severity"], 4)
+    deductions += min(30, penalties["HIGH"] * len(action_gaps))
+    score = max(0, 100 - deductions)
     verdict = "Partner-Ready" if score >= 90 else ("Tighten Storyline" if score >= 70 else "Rewrite Argument First")
 
     return {

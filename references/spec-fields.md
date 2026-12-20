@@ -26,7 +26,7 @@ Add this object under the deck key `decision`. The agent reads the supplied file
 - Use the exact name followed by the amount, e.g. “Base NPV of -6.12” or “Active 80%”. The critic compares direct claims in titles, summary items and the ask. For a fact or table row, use the exact label and a single amount in the value field or second cell. Values round to displayed precision.
 - Clearly qualify other scenarios, e.g. “Build only” or “Under stress”. Use separate clauses or rows for each case. The critic recognizes common English qualifiers and skips scenario comparisons, general body text, bars and hero values. Keep the alternative and breakpoint as short phrases used verbatim on slides. List applicable exceptions in `conditions`.
 - Record confirmed owners and timing in `owners` and `dates` here or in deck-level `inputs`. The critic checks structured owner, date and due fields, owner columns, explicit “Owner:” labels and common calendar dates in text. It cannot infer arbitrary names or relative dates from prose. Use `[DATA NEEDED]` for missing inputs and resolve them before relying on a test.
-- Even without a decision block, the JSON critic checks each action for an owner and due date and compares slide content for repetition. Raw PowerPoints retain the existing title and closing checks.
+- Even without a decision block, the JSON critic checks each action for an owner and due date and compares slide content for repetition. Every gap is listed. Missing owners cost 15 points per affected slide and missing deadlines cost another 15, with a combined maximum of 30 points across the deck. Raw PowerPoints retain the existing title and closing checks.
 
 ## Long decks (12 or more slides)
 
