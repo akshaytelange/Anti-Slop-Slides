@@ -15,6 +15,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from pptx import Presentation
@@ -121,7 +122,15 @@ def fix_deck(in_path: Path, out_path: Path, font_name: str | None = None, remove
         print(f"  Edge strips removed: {strips_removed}")
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> None:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Strip shadows, normalize fonts, and remove edge strips from a .pptx.")
     parser.add_argument("input", type=Path, help="Input .pptx file")
     parser.add_argument("--out", type=Path, required=True, help="Output .pptx file")

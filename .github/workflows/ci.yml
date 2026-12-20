@@ -2,13 +2,19 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "improve/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Lightweight on purpose: python-pptx + Pillow + unittest, no LibreOffice.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,3 +24,15 @@ jobs:
         run: pip install python-pptx Pillow
       - name: Run regression tests
         run: python -m unittest discover -s tests -v
+      - name: Build, audit and critique the six briefs and the examples
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-out
+          for spec in review/batch4/specs/brief*.json examples/*.json; do
+            name=$(basename "$spec" .json)
+            python scripts/build_deck.py "$spec" --out "ci-out/$name.pptx"
+            python scripts/audit_deck.py "ci-out/$name.pptx" > "ci-out/$name.audit.txt"
+            python scripts/critic_storyline.py "$spec" > "ci-out/$name.critic.txt"
+          done
+          ls ci-out

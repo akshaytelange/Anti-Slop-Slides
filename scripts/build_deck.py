@@ -2477,8 +2477,15 @@ def build_from_spec(
     print(f"Built {len(spec['slides'])} slide(s) [{resolved_theme}{tpl_note}] -> {out_path}")
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
 
 def main() -> None:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Build a consulting-grade .pptx from a JSON spec.")
     parser.add_argument("spec", type=Path, help="Path to JSON deck specification")
     parser.add_argument("--out", type=Path, required=True, help="Output .pptx file path")

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import sys
 from pathlib import Path
 
 from pptx import Presentation
@@ -562,7 +563,15 @@ def build_deck(out_path: Path) -> None:
     print(f"Saved: {out_path}")
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> None:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Build the Neutral Corporate Slate starter .pptx deck.")
     parser.add_argument("--out", type=Path, default=Path("neutral_slate_starter.pptx"), help="Output .pptx path")
     args = parser.parse_args()

@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -425,7 +426,15 @@ def build_spec_from_csv(
     }
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> None:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Profile a CSV into a consulting JSON deck spec.")
     parser.add_argument("csv", type=Path, help="Input CSV file path")
     parser.add_argument("--out", type=Path, required=True, help="Output JSON spec path")

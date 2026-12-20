@@ -379,8 +379,15 @@ def print_report(rep: dict[str, Any]) -> None:
         print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. Ready to build/present.")
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
 
 def main() -> int:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Pressure-test a deck's storyline like a consulting partner.")
     parser.add_argument("input", type=Path, help="JSON deck spec or .pptx file")
     parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")

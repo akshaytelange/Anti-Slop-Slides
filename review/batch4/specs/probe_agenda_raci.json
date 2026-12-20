@@ -1,0 +1,35 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Synthetic programme governance example",
+ "sections": ["Status", "Ownership", "Decision"],
+ "slides": [
+  {"type": "cover", "title": "Programme Governance Review", "subtitle": "Synthetic example for the agenda and RACI layouts"},
+  {"type": "agenda", "title": "This review answers three questions, ending with one decision for the SteerCo",
+   "items": [
+    {"heading": "Status", "text": "Where the programme stands against plan and budget", "pages": "Not in this example"},
+    {"heading": "Ownership", "text": "Who is accountable for each go-live task", "pages": "Page 4"},
+    {"heading": "Decision", "text": "What we ask the SteerCo to approve today", "pages": "Page 5"}
+   ]},
+  {"type": "agenda", "title": "Ownership comes next, after the status review", "current": 2},
+  {"type": "raci", "title": "One person is accountable for each go-live task; the vendor is never accountable",
+   "section": "Ownership",
+   "roles": ["Programme lead", "IT lead", "Finance lead", "Vendor", "SteerCo"],
+   "rows": [
+    ["Fix the failing interfaces", "A", "R", "", "R", "I"],
+    ["Confirm the go-live date", "R", "C", "I", "C", "A"],
+    ["Approve extra developers", "R", "C", "C", "", "A"],
+    ["Track budget against spend", "C", "I", "A/R", "", "I"],
+    ["Run cut-over rehearsal", "A", "R", "", "R", "I"],
+    ["Sign off user acceptance", "A/R", "C", "", "C", "I"]
+   ],
+   "highlight_row": 1,
+   "note": "The SteerCo owns only the two decisions that change scope or date."},
+  {"type": "decision_ask", "title": "Approve the RACI today so each go-live task has one accountable owner",
+   "section": "Decision",
+   "actions": [
+    {"tag": "Decision", "action": "Approve the RACI as the go-live ownership record", "owner": "SteerCo", "due": "This meeting"},
+    {"tag": "Next", "action": "Brief every named owner on their tasks", "owner": "Programme lead", "due": "Within one week"}
+   ],
+   "ask": "Decision requested today: approve the RACI."}
+ ]
+}

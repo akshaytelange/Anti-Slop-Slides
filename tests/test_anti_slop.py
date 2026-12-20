@@ -1381,6 +1381,25 @@ class TestAntiSlopSlides(unittest.TestCase):
             short = {i["check"] for i in crit([agenda, exec_s, raci, close])}
             self.assertIn("Agenda in a short deck", short)
 
+    def test_batch4_clis_survive_a_cp1252_console(self) -> None:
+        """Windows consoles often use cp1252; text output with characters outside it must not crash."""
+        import os
+        spec = {"default_source": "Source: Synthetic", "slides": [
+            {"type": "cover", "title": "Revenue → ₹ plan"},
+            {"type": "exec_summary", "title": "Revenue rises 12% → ahead of plan (₹)", "items": [{"headline": "x ≥ y"}]},
+            {"type": "decision_ask", "title": "Approve → today", "actions": [{"action": "Go", "owner": "CFO", "due": "Q1"}]}]}
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        with tempfile.TemporaryDirectory() as tmp:
+            sp, out = Path(tmp) / "u.json", Path(tmp) / "u.pptx"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            for args in ([str(SCRIPTS_DIR / "build_deck.py"), str(sp), "--out", str(out)],
+                         [str(SCRIPTS_DIR / "audit_deck.py"), str(out)],
+                         [str(SCRIPTS_DIR / "critic_storyline.py"), str(sp)],
+                         [str(SCRIPTS_DIR / "critic_storyline.py"), str(out)]):
+                r = subprocess.run([sys.executable, *args], capture_output=True, env=env)
+                self.assertNotIn(b"UnicodeEncodeError", r.stderr, args)
+                self.assertIn(r.returncode, (0, 1), (args, r.stderr[-300:]))
+
 
 if __name__ == "__main__":
     unittest.main()

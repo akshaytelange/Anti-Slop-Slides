@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import colorsys
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -81,7 +82,15 @@ def extract_theme(pptx_path: Path) -> dict[str, str]:
     }
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> None:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Extract font & colors from a reference .pptx into themes.json.")
     parser.add_argument("pptx", type=Path, help="Reference .pptx file")
     parser.add_argument("--name", type=str, required=True, help="Theme key to save in themes.json")
