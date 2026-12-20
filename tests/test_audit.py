@@ -171,3 +171,30 @@ def test_rules_crossing_a_title(tmp_path, color, thickness, blocked, connector):
     path = tmp_path / "rule.pptx"
     p.save(path)
     assert bool(audit_pptx(path)["gate_counts"]["FLOOR"]) == blocked
+
+
+@pytest.mark.parametrize("error", [KeyError, ValueError])
+@pytest.mark.parametrize("script,hook", [
+    ("audit_deck", "detect_title_and_eyebrow"),
+    ("fix_deck", "strip_shadows_from_element"),
+])
+def test_processing_errors_are_not_reported_as_corrupt_input(tmp_path, monkeypatch, script, hook, error):
+    import importlib
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    module = importlib.import_module(script)
+    src = tmp_path / "valid.pptx"
+    p = Presentation()
+    slide = p.slides.add_slide(p.slide_layouts[6])
+    slide.shapes.add_textbox(0, 0, Inches(8), Inches(1)).text = "Check the release date"
+    p.save(src)
+    args = ["--out", str(tmp_path / "fixed.pptx")] if script == "fix_deck" else []
+
+    def fail(*args, **kwargs):
+        raise error("processing bug")
+
+    monkeypatch.setattr(module, hook, fail)
+    monkeypatch.setattr(sys, "argv", [script, str(src), *args])
+    with pytest.raises(error, match="processing bug"):
+        module.main()

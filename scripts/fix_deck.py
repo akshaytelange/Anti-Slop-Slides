@@ -79,7 +79,11 @@ def is_edge_strip(shape, slide_w_in: float, slide_h_in: float) -> bool:
 
 
 def fix_deck(in_path: Path, out_path: Path, font_name: str | None = None, remove_edge_strips: bool = False) -> None:
-    prs = Presentation(str(in_path))
+    _fix_presentation(Presentation(str(in_path)), out_path, font_name, remove_edge_strips)
+
+
+def _fix_presentation(prs, out_path, font_name, remove_edge_strips):
+    """Apply edits and save outside the input error handler."""
     slide_w = (prs.slide_width or 0) / 914400.0
     slide_h = (prs.slide_height or 0) / 914400.0
 
@@ -149,9 +153,10 @@ def main() -> None:
     parser.add_argument("--strip-shadows", action="store_true", default=True, help="Strip drop/inner shadows (enabled by default)")
     args = parser.parse_args()
     try:
-        fix_deck(args.input, args.out, font_name=args.font, remove_edge_strips=args.remove_edge_strips)
-    except (PackageNotFoundError, BadZipFile, XMLSyntaxError, KeyError, ValueError) as exc:
-        parser.error(f"Cannot process presentation. Use a valid, unencrypted .pptx file ({exc})")
+        prs = Presentation(str(args.input))
+    except (PackageNotFoundError, BadZipFile, XMLSyntaxError, OSError, KeyError, ValueError) as exc:
+        parser.error(f"Cannot read presentation. Use a valid, unencrypted .pptx file ({exc})")
+    _fix_presentation(prs, args.out, args.font, args.remove_edge_strips)
 
 
 if __name__ == "__main__":

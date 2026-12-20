@@ -595,7 +595,11 @@ def _rag_markers(slide):
 
 def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = False,
                *, allow: tuple[str, ...] = ()) -> dict[str, Any]:
-    prs = Presentation(str(path))
+    return _audit_presentation(Presentation(str(path)), path, first_slide_is_cover, final, allow)
+
+
+def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
+    """Audit an already opened package so analysis errors reach the caller."""
     slide_w = emu_to_in(prs.slide_width)
     slide_h = emu_to_in(prs.slide_height)
 
@@ -1204,10 +1208,10 @@ def main() -> int:
         return 2
 
     try:
-        report = audit_pptx(args.pptx, first_slide_is_cover=not args.no_cover, final=args.final,
-                            allow=tuple(args.allow))
-    except (PackageNotFoundError, BadZipFile, XMLSyntaxError, KeyError, ValueError) as exc:
-        parser.error(f"Cannot process presentation. Use a valid, unencrypted .pptx file ({exc})")
+        prs = Presentation(str(args.pptx))
+    except (PackageNotFoundError, BadZipFile, XMLSyntaxError, OSError, KeyError, ValueError) as exc:
+        parser.error(f"Cannot read presentation. Use a valid, unencrypted .pptx file ({exc})")
+    report = _audit_presentation(prs, args.pptx, not args.no_cover, args.final, tuple(args.allow))
     if args.json:
         print(json.dumps(report, indent=2))
     else:
