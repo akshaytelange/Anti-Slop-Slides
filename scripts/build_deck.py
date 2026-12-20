@@ -23,7 +23,7 @@ from typing import Any
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
-from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_MARK
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_MARKER_STYLE, XL_TICK_MARK
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
@@ -1294,6 +1294,12 @@ def render_line_chart(slide, theme, spec, page_num, default_source):
             ser.format.line.color.rgb = line_col
             ser.format.line.width = line_w
             ser.smooth = False
+            if len(categories) == 1:
+                # There is no line segment to show a single observation.
+                ser.marker.style = XL_MARKER_STYLE.CIRCLE
+                ser.marker.size = 9
+                ser.marker.format.fill.solid()
+                ser.marker.format.fill.fore_color.rgb = theme["accent"] if is_hi else theme["bar_total"]
             if is_dash:
                 ln = ser.format.line._get_or_add_ln()
                 for old_d in list(ln.findall(qn("a:prstDash"))):

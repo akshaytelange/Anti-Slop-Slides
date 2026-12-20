@@ -46,3 +46,10 @@ def test_negative_bars_extend_left_of_zero():
 def test_missing_value_identifies_category(value):
     with pytest.raises(ValueError, match="numeric bar value for 'West'"):
         build("chart_table", bars=[dict(label="West", value=value)], chart_heading="Sales")
+
+
+def test_one_observation_is_visible():
+    shapes = build("line_chart", categories=["June"], series=[dict(name="Net", values=[4])])
+    series = next(s.chart for s in shapes if s.has_chart).series[0]
+    assert series.marker.style == b.XL_MARKER_STYLE.CIRCLE
+    assert series.values == (4.0,)
