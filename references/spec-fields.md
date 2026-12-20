@@ -2,6 +2,31 @@
 
 `scripts/build_deck.py` reads a JSON spec: deck-level keys plus a `slides` list, where each slide has a `type`. This page lists the **optional** fields that page furniture, exhibit craft and the new layouts use. Every field can be left out, and a spec without them builds as before. Worked examples: `examples/*.json` and `review/batch4/specs/*.json`.
 
+## Optional decision review
+
+Add this object under the deck key `decision`. The agent reads the supplied files and enters the inputs. The JSON critic recomputes the metric from these values. It cannot verify transcription or decide which definition is correct. No fields here draw slides or change the visual audit.
+
+```json
+{
+  "recommendation": "Defer automation",
+  "metric": {
+    "name": "Base NPV", "op": "npv", "value": -6.12,
+    "inputs": {"rate": 0.10, "cash_flows": [-690, 275, 275, 275]}
+  },
+  "test": {"op": ">", "value": 0},
+  "alternative": "Approve now",
+  "breakpoint": "Gross savings above 352.46",
+  "conditions": ["unless migration costs fall"],
+  "owners": ["Finance"],
+  "dates": ["3 May"]
+}
+```
+
+- Use signed cash flows beginning at time zero and a per-period decimal discount rate. For `sum`, use `{"values":[350,-75]}`. For `ratio`, use `{"numerator":80,"denominator":100}` with value `0.8`. Use the same units throughout. The test compares the unrounded result with a numeric value using `>`, `>=`, `<`, `<=` or `==`. Test failure precludes an unconditional “approve”.
+- Use the exact name followed by the amount, e.g. “Base NPV of -6.12” or “Active 80%”. Use distinct names for other scenarios. A matching label and value in facts, bars, a hero metric or the first two table cells also work. Values round to displayed precision. Keep the alternative and breakpoint as short phrases used verbatim on slides. List applicable exceptions in `conditions`.
+- Record confirmed owners and timing in `owners` and `dates` here or in deck-level `inputs`. The critic checks structured owner, date and due fields, owner columns, explicit “Owner:” labels and common calendar dates in text. It cannot infer arbitrary names or relative dates from prose. Use `[DATA NEEDED]` for missing inputs and resolve them before relying on a test.
+- Even without a decision block, the JSON critic checks each action for an owner and due date and compares slide content for repetition. Raw PowerPoints retain the existing title and closing checks.
+
 ## Page furniture (any slide type except `cover`)
 
 | Field | Where | What it does |

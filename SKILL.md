@@ -69,6 +69,10 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
    If the brief gives no data, say in the title or lead slide that the deck is a hypothesis, put no precise numbers on slides, and list the data that would test each claim.
 
+   **Challenge the recommendation before building a decision deck.** Name the strongest feasible alternative and explain why it loses. Recompute the decisive number from the supplied Excel files, including required costs and the correct denominator. Reconcile conflicting definitions at the same cutoff (signed, paid and still active can give different counts). If the conflict cannot be settled, show both outcomes and leave the decision conditional.
+
+   State the test and the breakpoint where the answer changes. If priorities are missing, give the choice under each priority and ask which governs. Never invent thresholds, dates or owners. Mark gaps with `[DATA NEEDED]`. Record the result in the optional `decision` block described in `references/spec-fields.md`. Repeat the named metric and value in the executive summary and the ask. Show the alternative and breakpoint in the body. Compare the actual wording with the calculation before sign-off. This review is separate from the visual audit and does not change READY.
+
 3. **Write the storyline before the slides.** Write the governing thought (one sentence: the answer and the ask), then every slide title in order. Rules:
    - Reading only the titles gives the whole argument.
    - One new idea per slide. No slide restates another slide.
