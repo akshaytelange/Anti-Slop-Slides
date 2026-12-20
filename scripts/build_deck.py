@@ -76,8 +76,37 @@ def load_theme(name: str) -> dict[str, Any]:
         "rule": hex_to_rgb(raw["rule"]),
         "track": hex_to_rgb(raw["track"]),
         "bar_ctx": hex_to_rgb(raw["bar_ctx"]),
+        # Dark fill for totals and boxes that carry white text; light bar_ctx is for context bars.
+        "bar_total": hex_to_rgb(raw.get("bar_total", raw["ink"])),
         "accent": hex_to_rgb(raw["accent"]),
     }
+
+
+def sort_bar_rows(rows: list[tuple[str, float, str]], spec: dict[str, Any]) -> list[tuple[str, float, str]]:
+    """Largest first, unless the spec says "sort": false (e.g. time periods).
+
+    Rows whose label starts with "Other" stay at the bottom, as is conventional.
+    """
+    if spec.get("sort", True) is False:
+        return rows
+    main = [r for r in rows if not str(r[0]).strip().lower().startswith("other")]
+    rest = [r for r in rows if str(r[0]).strip().lower().startswith("other")]
+    return sorted(main, key=lambda r: -r[1]) + rest
+
+
+def format_value(val: float, spec: dict[str, Any], decimals: int, signed: bool = False) -> str:
+    """Format a chart label with the spec's optional prefix/suffix, e.g. -$3.0M."""
+    prefix = str(spec.get("prefix", ""))
+    suffix = str(spec.get("suffix", ""))
+    sign = "-" if val < 0 else ("+" if signed and val > 0 else "")
+    return f"{sign}{prefix}{abs(val):,.{decimals}f}{suffix}"
+
+
+def label_decimals(values: list[float], spec: dict[str, Any]) -> int:
+    """One decimal count for every label on a chart: the spec's, else the most any value needs (max 1)."""
+    if "decimals" in spec:
+        return int(spec["decimals"])
+    return 1 if any(abs(v - round(v)) > 1e-6 for v in values) else 0
 
 
 def disable_shadow(shape) -> None:
@@ -241,16 +270,25 @@ def add_bars(
     bar_h = Inches(0.26)
     safe_max = max(max_val, 1e-9)
 
+    ref_x = None
+    if ref_line:
+        ref_x = track_x + track_w * (float(ref_line["value"]) / safe_max)
     for i, (label, val, val_str) in enumerate(rows):
         ry = y + i * row_h
         is_hi = highlight is not None and label == highlight
         add_text(slide, theme, x, ry, label_w - Inches(0.12), bar_h, label, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
         if show_tracks:
             add_rect(slide, track_x, ry, track_w, bar_h, theme["track"])
+        fill_w = 0
         if val > 0:
             fill_w = max(Inches(0.03), track_w * min(val / safe_max, 1.0))
             add_rect(slide, track_x, ry, fill_w, bar_h, theme["accent"] if is_hi else theme["bar_ctx"])
-        add_text(slide, theme, track_x + track_w + Inches(0.15), ry, value_w, bar_h, val_str, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        # Label sits at the end of its own bar (or at the track end with background tracks)
+        lx = track_x + (track_w if show_tracks else fill_w) + Inches(0.08)
+        est_w = Inches(0.09 * len(str(val_str)) + 0.05)
+        if ref_x is not None and lx - Inches(0.06) < ref_x < lx + est_w:
+            lx = ref_x + Inches(0.08)  # never print a label across the reference line
+        add_text(slide, theme, lx, ry, value_w, bar_h, val_str, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
 
     # Subtle left baseline axis grounds bars cleanly when background tracks are omitted
     if not show_tracks and rows:
@@ -292,7 +330,7 @@ def render_exec_summary(slide, theme, spec, page_num, default_source):
 def render_chart_table(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     has_table = bool(spec.get("table_columns")) and bool(spec.get("table_rows"))
-    rows = [(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in spec["bars"]]
+    rows = sort_bar_rows([(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in spec["bars"]], spec)
     max_val = float(spec.get("max_value", max((r[1] for r in rows), default=1)))
     show_tracks = bool(spec.get("show_tracks", False))
     num_fmt = spec.get("number_format")
@@ -306,8 +344,10 @@ def render_chart_table(slide, theme, spec, page_num, default_source):
         )
     else:
         row_h = Inches(min(0.68, 4.2 / max(len(rows), 1)))
+        # A reference-line label sits 0.32in above the first bar; leave room under the heading
+        bars_y = Inches(2.40) if spec.get("ref_line") else Inches(2.15)
         add_bars(
-            slide, theme, M_LEFT, Inches(2.15), chart_w, rows, max_val,
+            slide, theme, M_LEFT, bars_y, chart_w, rows, max_val,
             spec.get("highlight"), row_h=row_h, ref_line=spec.get("ref_line"),
             show_tracks=show_tracks,
         )
@@ -375,7 +415,7 @@ def render_dual_ranked(slide, theme, spec, page_num, default_source):
     for side_idx, (key, sx) in enumerate([("left", M_LEFT), ("right", Inches(7.03))]):
         cfg = spec[key]
         add_text(slide, theme, sx, Inches(1.62), Inches(5.6), Inches(0.3), cfg["heading"], size=SZ_HEADER, bold=True)
-        rows = [(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in cfg["bars"]]
+        rows = sort_bar_rows([(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in cfg["bars"]], cfg)
         max_val = float(cfg.get("max_value", max((r[1] for r in rows), default=1)))
         row_h = Inches(min(0.66, 3.8 / max(len(rows), 1)))
         add_bars(
@@ -583,6 +623,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(1.56), CONTENT_W, Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
 
     steps = spec["steps"]  # [{"label": ..., "value": ..., "kind": "start|delta|total"}]
+    wf_dec = label_decimals([float(st["value"]) for st in steps], spec)
     # Detect if the bridge crosses below zero (native stacked column hides negative segments)
     running = 0.0
     min_y = 0.0
@@ -625,11 +666,9 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
             by_top = y_of(hi)
             by_bot = y_of(lo)
             bh = max(Inches(0.04), by_bot - by_top)
-            bcol = theme["bar_ctx"] if kind in ("start", "total") else (theme["muted"] if val >= 0 else theme["accent"])
+            bcol = theme["bar_total"] if kind in ("start", "total") else (theme["muted"] if val >= 0 else theme["accent"])
             add_rect(slide, int(round(bx)), int(round(by_top)), int(round(bar_w)), int(round(bh)), bcol)
-            lbl_num = int(round(val)) if abs(val - round(val)) < 1e-6 else round(val, 1)
-            prefix = "+" if (kind == "delta" and val > 0) else ""
-            val_txt = f"{prefix}{lbl_num:,}" if isinstance(lbl_num, int) else f"{prefix}{lbl_num:,.1f}"
+            val_txt = format_value(val, spec, wf_dec, signed=(kind == "delta"))
             if bh >= Inches(0.36):
                 add_text(slide, theme, int(round(bx)), int(round(by_top)), int(round(bar_w)), int(round(bh)), val_txt, size=SZ_BODY, color=RGBColor(0xFF, 0xFF, 0xFF), bold=(kind in ("start", "total") or val < 0), align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
             else:
@@ -710,7 +749,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
 
     # Series styling: Total=charcoal, Increase=muted gray, Decrease=accent
     styles = [
-        (1, theme["bar_ctx"]),
+        (1, theme["bar_total"]),
         (2, theme["muted"]),
         (3, theme["accent"]),
     ]
@@ -725,7 +764,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         for p_idx, v in enumerate(vals):
             if v == 0 or p_idx in thin_idx:
                 continue
-            _waterfall_label(ser.points[p_idx], v, s_idx, theme, RGBColor(0xFF, 0xFF, 0xFF))
+            _waterfall_label(ser.points[p_idx], v, s_idx, theme, RGBColor(0xFF, 0xFF, 0xFF), spec, wf_dec)
 
     if thin_idx:
         s_pad = chart.series[4]
@@ -735,7 +774,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         for p_idx in sorted(thin_idx):
             for s_idx, arr in ((1, total_vals), (2, pos_vals), (3, neg_vals)):
                 if arr[p_idx]:
-                    _waterfall_label(s_pad.points[p_idx], arr[p_idx], s_idx, theme, theme["ink"])
+                    _waterfall_label(s_pad.points[p_idx], arr[p_idx], s_idx, theme, theme["ink"], spec, wf_dec)
 
     # Dashed step connectors between consecutive bars (per gates.md waterfall rule)
     n_steps = len(steps)
@@ -769,14 +808,16 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(6.32), CONTENT_W, Inches(0.45), spec["note"], color=theme["muted"])
 
 
-def _waterfall_label(pt, v, s_idx, theme, color):
+def _waterfall_label(pt, v, s_idx, theme, color, spec=None, decimals=None):
     """Write one explicit waterfall point label (Total plain, Increase +, Decrease -)."""
+    spec = spec or {}
     dl = pt.data_label
     dl.position = XL_LABEL_POSITION.CENTER
-    lbl_num = int(round(v)) if abs(v - round(v)) < 1e-6 else round(v, 1)
-    prefix = "-" if s_idx == 3 else ("+" if s_idx == 2 else "")
+    if decimals is None:
+        decimals = label_decimals([v], spec)
+    signed_v = -abs(v) if s_idx == 3 else abs(v)
     tf = dl.text_frame
-    tf.text = f"{prefix}{lbl_num:,}" if isinstance(lbl_num, int) else f"{prefix}{lbl_num:,.1f}"
+    tf.text = format_value(signed_v, spec, decimals, signed=(s_idx == 2))
     p = tf.paragraphs[0]
     if p.runs:
         r = p.runs[0]
@@ -1850,7 +1891,7 @@ def render_driver_tree(slide, theme, spec, page_num, default_source):
     # Root box
     rb = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, int(round(root_x)), int(round(root_y)), int(round(col_w)), Inches(0.90))
     rb.fill.solid()
-    rb.fill.fore_color.rgb = theme["bar_ctx"]
+    rb.fill.fore_color.rgb = theme["bar_total"]
     rb.line.fill.background()
     disable_shadow(rb)
     root_txt = f"{root['label']}\n{root['value']}" if root.get("value") else str(root["label"])

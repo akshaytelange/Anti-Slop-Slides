@@ -75,7 +75,8 @@ def extract_theme(pptx_path: Path) -> dict[str, str]:
         "muted": "#595959",
         "rule": "#D4D4D8",
         "track": "#EDEDED",
-        "bar_ctx": "#3F3F46",
+        "bar_ctx": "#8E8E96",
+        "bar_total": "#3F3F46",
         "accent": accent,
     }
 
