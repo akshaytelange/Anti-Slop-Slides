@@ -1333,6 +1333,54 @@ class TestAntiSlopSlides(unittest.TestCase):
             rep = audit_deck.audit_pptx(self._last_out)
             self.assertEqual(rep["score"], 100, rep["top_issues"])
 
+    def test_batch4_agenda_and_raci_layouts(self) -> None:
+        """Agenda rows (explicit or from deck sections, with a 'current' divider) and a RACI chart
+        that refuses rows without exactly one accountable person."""
+        import critic_storyline
+        agenda = {"type": "agenda", "title": "This review answers three questions, ending with one decision",
+                  "items": [{"heading": "Status", "text": "Against plan", "pages": "Page 3"},
+                            {"heading": "Ownership"}, {"heading": "Decision"}]}
+        divider = {"type": "agenda", "title": "Ownership comes next, after the status review of the programme", "current": 2}
+        raci = {"type": "raci", "title": "One person is accountable for each go-live task",
+                "roles": ["Lead", "IT", "Vendor"],
+                "rows": [["Fix interfaces", "A", "R", "R"], ["Confirm date", "A/R", "C", "I"]]}
+        with tempfile.TemporaryDirectory() as tmp:
+            close = {"type": "decision_ask", "title": "Approve the RACI today so each task has one accountable owner",
+                     "actions": [{"action": "Approve the RACI", "owner": "SteerCo", "due": "Today"}]}
+            prs = self._build_probe(tmp, [agenda, divider, raci, close], sections=["Status", "Ownership", "Decision"])
+            t2 = [sh.text_frame.text for sh in self._texts(prs.slides[1])]
+            for want in ("1", "2", "3", "Status", "Against plan", "Page 3"):
+                self.assertIn(want, t2)
+            theme = build_deck.load_theme("neutral_slate")
+            s3 = prs.slides[2]
+            self.assertEqual(self._find(s3, "Ownership").text_frame.paragraphs[0].runs[0].font.color.rgb, theme["ink"])
+            self.assertEqual(self._find(s3, "Decision").text_frame.paragraphs[0].runs[0].font.color.rgb, theme["muted"])
+            t4 = [sh.text_frame.text for sh in self._texts(prs.slides[3])]
+            self.assertIn("A/R", t4)
+            self.assertTrue(any(x.startswith("R  does the work") for x in t4))
+            self.assertEqual(audit_deck.audit_pptx(self._last_out)["score"], 100)
+            for bad in (["Fix", "R", "R", "I"], ["Fix", "A", "A", "I"], ["Fix", "A", "X", "I"], ["Fix", "A", "R"]):
+                with self.assertRaises(ValueError):
+                    self._build_probe(tmp, [dict(raci, rows=[bad])])
+            with self.assertRaises(ValueError):
+                self._build_probe(tmp, [dict(agenda, items=[{"heading": str(i)} for i in range(8)])])
+
+            # Critic: agenda and RACI titles are not asked for numbers; an agenda before the exec
+            # summary still counts as answer-first; an agenda in a short deck is flagged.
+            exec_s = {"type": "exec_summary", "title": "Go-live holds if two interfaces are fixed by 1 March",
+                      "items": [{"headline": "Two interfaces fail."}]}
+            def crit(slides):
+                sp = Path(tmp) / "c.json"
+                sp.write_text(json.dumps({"slides": [{"type": "cover", "title": "X"}] + slides}), encoding="utf-8")
+                return critic_storyline.critique_storyline(sp)["issues"]
+            long_deck = [agenda, exec_s, raci, dict(raci, title="Vendor tasks stay with the IT lead"),
+                         dict(raci, title="Finance signs off every budget change"), divider, close]
+            issues = crit(long_deck)
+            self.assertFalse([i for i in issues if i["check"] in ("Pyramid opening", "Agenda in a short deck")
+                              or (i["check"] == "Unquantified title" and i["slide"] in (2, 4, 5, 6, 7))], issues)
+            short = {i["check"] for i in crit([agenda, exec_s, raci, close])}
+            self.assertIn("Agenda in a short deck", short)
+
 
 if __name__ == "__main__":
     unittest.main()

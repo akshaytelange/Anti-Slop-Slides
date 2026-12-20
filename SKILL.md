@@ -116,6 +116,7 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | What the raw text contains | Best `build_deck.py` `type` |
 |---|---|
 | Deck title, audience, date | `cover` |
+| A long deck (8+ slides) or a workshop with 3–7 named parts; repeat with `current` as a section divider | `agenda` (items come from deck `sections` if omitted; a sentence title, never "Agenda") |
 | 3–4 top-level takeaways / agenda-free summary | `exec_summary` |
 | Ranked single metric (`%` or count); omit table if it only repeats share | `chart_table` (table-free or paired) |
 | Count + rate where top rank flips | `dual_ranked` |
@@ -134,7 +135,8 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | Vendors/options scored qualitatively (`Full`/`High`/`Partial`/`Low`) | `harvey_matrix` |
 | Operating model / cross-team workflow across stages | `swimlane` (for complex cross-lane process flows, hand off to [diagram-design](https://github.com/cathrynlavery/diagram-design)) |
 | Metric decomposition (Root KPI → drivers → root causes) | `driver_tree` |
-| Final ask, owners, and due dates | `decision_ask` |
+| Who does, signs off, is consulted on or informed about each task (governance, hand-offs, "who owns this?") | `raci` (2–6 roles, up to 8 tasks, exactly one `A` per row; use only roles the notes name, never invent owners) |
+| Final ask, owners, and due dates | `decision_ask` (add `facts` for the numbers it rests on, or `criteria` for what a no-data next step must show) |
 
 ## Top 5 Diagnostic AI Tells (Fix First)
 
