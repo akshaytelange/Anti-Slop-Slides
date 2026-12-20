@@ -19,6 +19,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from zipfile import BadZipFile
+
+from lxml.etree import XMLSyntaxError
+from pptx.exc import PackageNotFoundError
 import colorsys
 import json
 import re
@@ -1047,7 +1051,10 @@ def main() -> int:
         print(f"Error: file not found: {args.pptx}", file=sys.stderr)
         return 2
 
-    report = audit_pptx(args.pptx, first_slide_is_cover=not args.no_cover, final=args.final)
+    try:
+        report = audit_pptx(args.pptx, first_slide_is_cover=not args.no_cover, final=args.final)
+    except (PackageNotFoundError, BadZipFile, XMLSyntaxError, KeyError, ValueError) as exc:
+        parser.error(f"Cannot process presentation. Use a valid, unencrypted .pptx file ({exc})")
     if args.json:
         print(json.dumps(report, indent=2))
     else:

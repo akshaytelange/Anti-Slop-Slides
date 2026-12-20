@@ -15,6 +15,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from zipfile import BadZipFile
+
+from lxml.etree import XMLSyntaxError
+from pptx.exc import PackageNotFoundError
 import sys
 from pathlib import Path
 
@@ -144,7 +148,10 @@ def main() -> None:
     parser.add_argument("--remove-edge-strips", action="store_true", help="Remove full-height edge strips")
     parser.add_argument("--strip-shadows", action="store_true", default=True, help="Strip drop/inner shadows (enabled by default)")
     args = parser.parse_args()
-    fix_deck(args.input, args.out, font_name=args.font, remove_edge_strips=args.remove_edge_strips)
+    try:
+        fix_deck(args.input, args.out, font_name=args.font, remove_edge_strips=args.remove_edge_strips)
+    except (PackageNotFoundError, BadZipFile, XMLSyntaxError, KeyError, ValueError) as exc:
+        parser.error(f"Cannot process presentation. Use a valid, unencrypted .pptx file ({exc})")
 
 
 if __name__ == "__main__":
