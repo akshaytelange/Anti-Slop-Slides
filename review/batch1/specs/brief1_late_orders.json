@@ -1,0 +1,279 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Synthetic Q2 2026 order data by site  |  5% late-order target  |  Excess = max(late - 5% of orders, 0)",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Q2 Late Orders by Site",
+   "subtitle": "Operations Leadership  |  Q3 planning"
+  },
+  {
+   "type": "exec_summary",
+   "title": "Fixing the four late sites takes the network from 7.4% to 4.9%, starting with North",
+   "items": [
+    {
+     "headline": "The network late rate was 7.4% in Q2 (2,530 of 34,000 orders), against a 5% target.",
+     "detail": "Four of six sites are above target; West (5%) and Coast (4%) meet it."
+    },
+    {
+     "headline": "North drives the most excess late orders (360) because of its 12,000-order volume.",
+     "detail": "Its rate is only 3 points above target, but each point at North is 120 orders."
+    },
+    {
+     "headline": "North and South together bring the network to 5.6%; reaching 5% also needs Central and East.",
+     "detail": "All four sites at 5% would put the network at 4.9%."
+    },
+    {
+     "headline": "Approve North capacity and a South root-cause review now; Central and East follow in September.",
+     "detail": "Owners, dates and the cost of North capacity are open items."
+    }
+   ]
+  },
+  {
+   "type": "chart_table",
+   "title": "North drives 360 excess late orders, the most of any site",
+   "chart_heading": "Excess late orders above the 5% target, Q2",
+   "highlight": "North",
+   "max_value": 360,
+   "bars": [
+    {
+     "label": "North",
+     "value": 360,
+     "value_label": "360"
+    },
+    {
+     "label": "South",
+     "value": 260,
+     "value_label": "260"
+    },
+    {
+     "label": "Central",
+     "value": 160,
+     "value_label": "160"
+    },
+    {
+     "label": "East",
+     "value": 80,
+     "value_label": "80"
+    },
+    {
+     "label": "West",
+     "value": 0,
+     "value_label": "0"
+    },
+    {
+     "label": "Coast",
+     "value": 0,
+     "value_label": "0"
+    }
+   ],
+   "table_heading": "Why: volume times the gap to target",
+   "table_columns": [
+    {
+     "label": "Site",
+     "width": 1.15,
+     "align": "left"
+    },
+    {
+     "label": "Orders",
+     "width": 1.1,
+     "align": "right"
+    },
+    {
+     "label": "Late rate",
+     "width": 1.0,
+     "align": "right"
+    },
+    {
+     "label": "Points above 5%",
+     "width": 1.35,
+     "align": "right"
+    }
+   ],
+   "table_rows": [
+    [
+     "North",
+     "12,000",
+     "8%",
+     "3"
+    ],
+    [
+     "South",
+     "2,000",
+     "18%",
+     "13"
+    ],
+    [
+     "Central",
+     "4,000",
+     "9%",
+     "4"
+    ],
+    [
+     "East",
+     "8,000",
+     "6%",
+     "1"
+    ],
+    [
+     "West",
+     "5,000",
+     "5%",
+     "0"
+    ],
+    [
+     "Coast",
+     "3,000",
+     "4%",
+     "0"
+    ]
+   ],
+   "note": "South has the worst rate (18%), but its 2,000 orders cap the gain at 260."
+  },
+  {
+   "type": "chart_table",
+   "title": "Reaching the 5% target needs all four late sites, not only North and South",
+   "chart_heading": "Network late rate after fixing each site to 5%, cumulative",
+   "highlight": "+ East",
+   "max_value": 8,
+   "sort": false,
+   "ref_line": {
+    "value": 5,
+    "label": "5% target"
+   },
+   "bars": [
+    {
+     "label": "Today",
+     "value": 7.44,
+     "value_label": "7.4%"
+    },
+    {
+     "label": "+ North",
+     "value": 6.38,
+     "value_label": "6.4%"
+    },
+    {
+     "label": "+ South",
+     "value": 5.62,
+     "value_label": "5.6%"
+    },
+    {
+     "label": "+ Central",
+     "value": 5.15,
+     "value_label": "5.1%"
+    },
+    {
+     "label": "+ East",
+     "value": 4.91,
+     "value_label": "4.9%"
+    }
+   ],
+   "table_heading": "Late orders after each fix",
+   "table_columns": [
+    {
+     "label": "Step",
+     "width": 1.2,
+     "align": "left"
+    },
+    {
+     "label": "Removed",
+     "width": 1.0,
+     "align": "right"
+    },
+    {
+     "label": "Late orders",
+     "width": 1.1,
+     "align": "right"
+    },
+    {
+     "label": "Rate",
+     "width": 0.9,
+     "align": "right"
+    }
+   ],
+   "table_rows": [
+    [
+     "Today",
+     "0",
+     "2,530",
+     "7.4%"
+    ],
+    [
+     "+ North",
+     "360",
+     "2,170",
+     "6.4%"
+    ],
+    [
+     "+ South",
+     "260",
+     "1,910",
+     "5.6%"
+    ],
+    [
+     "+ Central",
+     "160",
+     "1,750",
+     "5.1%"
+    ],
+    [
+     "+ East",
+     "80",
+     "1,670",
+     "4.9%"
+    ]
+   ],
+   "note": "5% of 34,000 orders is 1,700 late orders; the first three sites leave the network 50 orders short."
+  },
+  {
+   "type": "timeline",
+   "title": "A Q3 plan fixes North in July, South in August, then Central and East",
+   "highlight_index": 0,
+   "steps": [
+    {
+     "when": "July",
+     "headline": "Add capacity at North",
+     "detail": "Removes 360 late orders; network to 6.4%.",
+     "owner": "[DATA NEEDED]"
+    },
+    {
+     "when": "August",
+     "headline": "Root-cause review at South",
+     "detail": "Removes 260; network to 5.6%.",
+     "owner": "[DATA NEEDED]"
+    },
+    {
+     "when": "September",
+     "headline": "Fix Central and East",
+     "detail": "Removes 240; network to 4.9%.",
+     "owner": "[DATA NEEDED]"
+    }
+   ]
+  },
+  {
+   "type": "decision_ask",
+   "title": "Approve North capacity and a South review now to reach 5% by Q3 end",
+   "actions": [
+    {
+     "tag": "Decision 1",
+     "action": "Approve added capacity at North (cost to be confirmed) to remove 360 late orders",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    },
+    {
+     "tag": "Decision 2",
+     "action": "Launch a root-cause review at South (18% late rate)",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    },
+    {
+     "tag": "Next",
+     "action": "Name owners for the Central and East fixes in September",
+     "owner": "[DATA NEEDED]",
+     "due": "September"
+    }
+   ],
+   "ask": "Decision requested today: approve both actions for Q3."
+  }
+ ]
+}

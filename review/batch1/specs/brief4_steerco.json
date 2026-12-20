@@ -1,0 +1,106 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Synthetic ERP programme status report",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "ERP Programme Steering Committee",
+   "subtitle": "SteerCo update  |  [DATA NEEDED: meeting date]"
+  },
+  {
+   "type": "rag_matrix",
+   "title": "The programme is amber because Integration has 3 of 11 interfaces failing",
+   "columns": [
+    {
+     "label": "Workstream",
+     "width": 1.6,
+     "align": "left"
+    },
+    {
+     "label": "Status",
+     "width": 1.2,
+     "is_status": true
+    },
+    {
+     "label": "Issue",
+     "width": 3.4,
+     "align": "left"
+    },
+    {
+     "label": "Impact on 1 March go-live",
+     "width": 2.4,
+     "align": "left"
+    }
+   ],
+   "rows": [
+    [
+     "Integration",
+     "Blocked",
+     "3 of 11 interfaces failing",
+     "Go-live at risk"
+    ],
+    [
+     "Procurement",
+     "At risk",
+     "Data migration 2 weeks late",
+     "[DATA NEEDED]"
+    ],
+    [
+     "Finance",
+     "On track",
+     "None reported",
+     "None"
+    ],
+    [
+     "HR",
+     "On track",
+     "None reported",
+     "None"
+    ]
+   ],
+   "note": "Overall programme status: amber. Rows sorted by severity."
+  },
+  {
+   "type": "hero_metric",
+   "title": "Only $0.3M of budget is left, and the cost of 3 developers is unknown",
+   "metric": "$0.3M",
+   "metric_label": "Budget left of $3.2M (91% spent)",
+   "metric_note": "$2.9M spent to date.",
+   "blocks": [
+    {
+     "heading": "The ask needs a price",
+     "body": "3 developers for 6 weeks is 18 developer-weeks. Cost: [DATA NEEDED]."
+    },
+    {
+     "heading": "Spend is ahead of progress checks",
+     "body": "Share of work complete is not reported, so 91% spent cannot be judged yet."
+    }
+   ]
+  },
+  {
+   "type": "decision_ask",
+   "title": "Approve 3 integration developers for 6 weeks to protect the 1 March go-live",
+   "actions": [
+    {
+     "tag": "Decision",
+     "action": "Approve 3 extra integration developers for 6 weeks",
+     "owner": "SteerCo",
+     "due": "This meeting"
+    },
+    {
+     "tag": "Next",
+     "action": "Fix the 3 failing interfaces and confirm 1 March",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    },
+    {
+     "tag": "Next",
+     "action": "Price the 18 developer-weeks against the $0.3M left",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    }
+   ],
+   "ask": "Decision requested today: approve 18 developer-weeks of integration capacity."
+  }
+ ]
+}

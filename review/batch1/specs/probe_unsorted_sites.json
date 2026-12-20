@@ -1,0 +1,50 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Synthetic Q2 2026 order data by site  |  5% late-order target  |  Excess = max(late - 5% of orders, 0)",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Probe: bars given in file order"
+  },
+  {
+   "type": "chart_table",
+   "title": "North holds 360 excess late orders, the most of any site",
+   "chart_heading": "Excess late orders above 5% target, Q2",
+   "highlight": "North",
+   "max_value": 360,
+   "bars": [
+    {
+     "label": "Central",
+     "value": 160,
+     "value_label": "160"
+    },
+    {
+     "label": "Coast",
+     "value": 0,
+     "value_label": "0"
+    },
+    {
+     "label": "East",
+     "value": 80,
+     "value_label": "80"
+    },
+    {
+     "label": "North",
+     "value": 360,
+     "value_label": "360"
+    },
+    {
+     "label": "South",
+     "value": 260,
+     "value_label": "260"
+    },
+    {
+     "label": "West",
+     "value": 0,
+     "value_label": "0"
+    }
+   ],
+   "note": "Sites listed in the order of the source file (alphabetical)."
+  }
+ ]
+}

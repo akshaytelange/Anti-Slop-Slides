@@ -4,16 +4,16 @@ Measured on the six fixed briefs. v0 = decks built by following SKILL.md as writ
 
 | Metric | Target | v0 | Batch 1 | Final |
 |---|---|---|---|---|
-| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | | |
-| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | | |
-| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | | |
-| Mean audit score of skill-built decks | higher | **4.5 / 100** | | |
-| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | | |
-| Math errors in titles | 0 | **0** | | |
-| Invented statistics in brief 5 | 0 | **0** | | |
-| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | | |
-| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | | |
-| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | | |
+| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | |
+| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | |
+| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | |
+| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | |
+| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | |
+| Math errors in titles | 0 | **0** | **0** | |
+| Invented statistics in brief 5 | 0 | **0** | **0** | |
+| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | |
+| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | |
+| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | |
 
 ## 1. Partner red-pen comments per slide (v0)
 
@@ -136,3 +136,23 @@ SKILL.md describes 4 steps, which become 6 actions: write DECK.md, write the JSO
 ## 9. Tests
 
 14 tests, all pass (`python -m pytest tests -q`, 2.0 s). CI runs `unittest` on Ubuntu with Python 3.12 only. No Windows or macOS job, no render test, no test of the six briefs.
+
+## Batch 1 (Q1, Q2, B1, Q3)
+
+Batch 1 decks (v1) were written by following the new Deck Loop in SKILL.md and built with the new code. Specs: `review/batch1/specs/`. Full evidence, audit output, the v0 vs v1 title lists and regression results: `review/batch1/BATCH1.md`.
+
+| Deck | Audit (v1) | Critic v0 to v1 | Red-pen v0 to v1 | Title test |
+|---|---|---|---|---|
+| Brief 1 | 100 DRAFT (8 open items) | 70 to 85 | 16 to 9 | PASS, and slides 3 and 4 no longer repeat |
+| Brief 2 | 100 DRAFT (5) | 96 to 100 | 17 to 8 | PASS: the ask says phase 1 needs approval in Q1 with scope and one-off cost confirmed first |
+| Brief 3 | 100 DRAFT (7) | 70 to 66 | 12 to 5 | PASS: a slide names the three criteria Thailand-first rests on |
+| Brief 4 | 100 DRAFT (7) | 100 to 100 | 10 to 6 | PASS: overall amber is in the first title |
+| Brief 5 | 100 DRAFT (4) | 58 to 58 | 13 to 5 | PASS as a hypothesis deck; every claim lists the data that would test it |
+| Brief 6 | 100 DRAFT (7) | 77 to 85 | 11 to 6 | PASS |
+
+Notes:
+- The critic's remaining HIGH items are all missing owners or dates. Brief 3 drops 4 points because its new evidence slide has no number in its title, and brief 5 keeps three "unquantified title" flags on a no-data deck. Fixing that is item B5.
+- Red-pen counts are the reviewer's judgement, applied the same way to v0 and v1. Data gaps still count as comments.
+- Render defects: the audit finds no overlap or overflow in v1. The 2x2 quadrant-label accent bug (Q4) is still visible on brief 5 slide 4. It is a colour bug, not an overlap, so it is not counted here.
+- Still failing the step 6 visual checklist: several layouts leave the bottom third empty (exec summary, timeline, hero metric, decision). That needs new layouts (D1).
+- Old auditor vs new auditor on the same v0 decks: 0, 10, 10, 7, 0, 0 BLOCKED become 97, 100, 100, 97, 70, 100. Brief 5 stays BLOCKED for its two real overlaps. The ChatGPT decks score the same as before.
