@@ -1126,6 +1126,7 @@ def _delta_pill_colors(pct: float, max_abs: float) -> tuple[RGBColor, RGBColor]:
 def render_grouped_column(slide, theme, spec, page_num, default_source):
     """Flat Before-vs-After grouped vertical column chart with optional magnitude-shaded % change row.
 
+    Supports optional native_chart: true for PowerPoint-editable Excel data.
     Replaces spaghetti stacked horizontal bars with connector lines:
     gray context bar ('before') vs single accent bar ('after'), direct labels above every bar,
     aligned category descriptors underneath, and an optional '% change' callout strip.
@@ -1137,6 +1138,47 @@ def render_grouped_column(slide, theme, spec, page_num, default_source):
     before_lbl = str(spec.get("before_label", "Before"))
     after_lbl = str(spec.get("after_label", "After"))
     accent_override = hex_to_rgb(spec["accent_color"]) if spec.get("accent_color") else theme["accent"]
+    cats = spec["categories"]
+
+    if spec.get("native_chart", False):
+        data = CategoryChartData()
+        data.categories = [str(c["label"]).replace("\n", " ") for c in cats]
+        data.add_series(before_lbl, [float(c["before"]) for c in cats])
+        data.add_series(after_lbl, [float(c["after"]) for c in cats])
+        chart_h = Inches(4.25) if spec.get("note") else Inches(4.65)
+        gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, M_LEFT, Inches(1.98), CONTENT_W, chart_h, data)
+        chart = gframe.chart
+        _clean_chart_chrome(chart, theme)
+        chart.plots[0].gap_width = 90
+        chart.value_axis.visible = False
+        max_v = float(spec.get("max_value", max((max(float(c["before"]), float(c["after"])) for c in cats), default=1.0) * 1.18))
+        chart.value_axis.minimum_scale = 0
+        chart.value_axis.maximum_scale = max(max_v, 1.0)
+        for s_idx, col in ((0, theme["rule"]), (1, accent_override)):
+            ser = chart.series[s_idx]
+            ser.format.fill.solid()
+            ser.format.fill.fore_color.rgb = col
+            ser.format.line.fill.background()
+            ser.has_data_labels = True
+            dl = ser.data_labels
+            dl.show_value = True
+            dl.show_category_name = False
+            dl.show_series_name = False
+            dl.position = XL_LABEL_POSITION.OUTSIDE_END
+            dl.font.name = theme["font"]
+            dl.font.size = SZ_FOOTER
+            dl.font.bold = (s_idx == 1)
+            dl.font.color.rgb = theme["ink"] if s_idx == 1 else theme["muted"]
+        # Compact inline 2-item legend at top right
+        leg_y = Inches(1.58)
+        leg_x = SLIDE_W - M_RIGHT - Inches(2.65)
+        add_rect(slide, leg_x, leg_y + Inches(0.05), Inches(0.16), Inches(0.16), theme["rule"])
+        add_text(slide, theme, leg_x + Inches(0.22), leg_y, Inches(1.05), Inches(0.26), before_lbl, size=SZ_FOOTER, color=theme["muted"])
+        add_rect(slide, leg_x + Inches(1.30), leg_y + Inches(0.05), Inches(0.16), Inches(0.16), accent_override)
+        add_text(slide, theme, leg_x + Inches(1.52), leg_y, Inches(1.10), Inches(0.26), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True)
+        if spec.get("note"):
+            add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        return
 
     # Minimal 2-item inline legend at top right (before gray vs after accent)
     leg_y = Inches(1.58)
@@ -1221,12 +1263,13 @@ def render_grouped_column(slide, theme, spec, page_num, default_source):
 def render_stacked_column(slide, theme, spec, page_num, default_source):
     """Flat 2-series stacked column chart with totals above bars and optional right-side CAGR callout.
 
+    Supports optional native_chart: true for PowerPoint-editable Excel data.
     Designed for composition + trend stories (e.g., Domestic gray + Overseas accent) without cramming
     multiple tiny small-multiples charts onto one slide.
     """
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     if spec.get("chart_heading"):
-        add_text(slide, theme, M_LEFT, Inches(1.56), Inches(10.0), Inches(0.30), spec["chart_heading"], size=SZ_HEADER, bold=True)
+        add_text(slide, theme, M_LEFT, Inches(1.56), Inches(8.6), Inches(0.30), spec["chart_heading"], size=SZ_HEADER, bold=True)
     if spec.get("chart_subheading"):
         add_text(slide, theme, M_LEFT, Inches(1.88), Inches(10.0), Inches(0.24), spec["chart_subheading"], size=SZ_FOOTER, color=theme["muted"])
 
@@ -1245,6 +1288,55 @@ def render_stacked_column(slide, theme, spec, page_num, default_source):
     has_cagr = bool(cagr)
     chart_left = M_LEFT
     chart_w = Inches(10.15) if has_cagr else CONTENT_W
+
+    if spec.get("native_chart", False):
+        data = CategoryChartData()
+        data.categories = [str(c) for c in cats]
+        data.add_series(base_lbl, base_vals)
+        data.add_series(top_lbl, top_vals)
+        chart_h = Inches(3.85) if spec.get("note") else Inches(4.25)
+        gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, chart_left, Inches(2.14), chart_w, chart_h, data)
+        chart = gframe.chart
+        _clean_chart_chrome(chart, theme)
+        chart.plots[0].gap_width = 70
+        chart.value_axis.visible = False
+        chart.value_axis.minimum_scale = 0
+        chart.value_axis.maximum_scale = safe_max
+        for s_idx, col, txt_col in ((0, theme["rule"], theme["ink"]), (1, accent_override, RGBColor(0xFF, 0xFF, 0xFF))):
+            ser = chart.series[s_idx]
+            ser.format.fill.solid()
+            ser.format.fill.fore_color.rgb = col
+            ser.format.line.fill.background()
+            ser.has_data_labels = True
+            dl = ser.data_labels
+            dl.show_value = True
+            dl.show_category_name = False
+            dl.show_series_name = False
+            dl.position = XL_LABEL_POSITION.CENTER
+            dl.font.name = theme["font"]
+            dl.font.size = SZ_FOOTER
+            dl.font.bold = (s_idx == 1)
+            dl.font.color.rgb = txt_col
+        leg_y = Inches(1.58)
+        leg_x = SLIDE_W - M_RIGHT - Inches(2.90)
+        add_rect(slide, leg_x, leg_y + Inches(0.04), Inches(0.16), Inches(0.16), accent_override)
+        add_text(slide, theme, leg_x + Inches(0.22), leg_y, Inches(1.20), Inches(0.24), top_lbl, size=SZ_FOOTER, color=theme["ink"])
+        add_rect(slide, leg_x + Inches(1.48), leg_y + Inches(0.04), Inches(0.16), Inches(0.16), theme["rule"])
+        add_text(slide, theme, leg_x + Inches(1.70), leg_y, Inches(1.20), Inches(0.24), base_lbl, size=SZ_FOOTER, color=theme["muted"])
+        if has_cagr:
+            rx = chart_left + chart_w + Inches(0.32)
+            rw = SLIDE_W - M_RIGHT - rx
+            add_text(slide, theme, rx, Inches(2.26), rw, Inches(0.45), str(cagr.get("label", "CAGR")), size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
+            if cagr.get("total"):
+                add_text(slide, theme, rx, Inches(2.80), rw, Inches(0.34), str(cagr["total"]), size=SZ_HEADER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
+            if cagr.get("top"):
+                add_text(slide, theme, rx, Inches(3.45), rw, Inches(0.32), f"{top_lbl}: {cagr['top']}", size=SZ_FOOTER, color=accent_override, bold=True, align=PP_ALIGN.CENTER)
+            if cagr.get("base"):
+                add_text(slide, theme, rx, Inches(3.85), rw, Inches(0.32), f"{base_lbl}: {cagr['base']}", size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
+        if spec.get("note"):
+            add_text(slide, theme, M_LEFT, Inches(6.28), CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        return
+
     base_y = Inches(5.32)
     plot_h = Inches(2.85)
     n = max(len(cats), 1)

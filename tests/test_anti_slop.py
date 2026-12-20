@@ -880,6 +880,71 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertIn("Orphan exec summary figure", checks)
             self.assertIn("Mixed currencies across deck", checks)
 
+    def test_native_grouped_stacked_and_corporate_template(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tp = Path(tmp)
+            # Realistic messy corporate template with 2 pre-existing sample slides + Slide Master
+            tpl = tp / "corp_master.pptx"
+            tprs = Presentation()
+            tprs.slide_width = Inches(13.333)
+            tprs.slide_height = Inches(7.5)
+            tprs.core_properties.author = "Corporate Brand Team"
+            tprs.slides.add_slide(tprs.slide_layouts[6]).shapes.add_textbox(Inches(1), Inches(2), Inches(5), Inches(1)).text_frame.text = "Sample 1"
+            tprs.slides.add_slide(tprs.slide_layouts[6]).shapes.add_textbox(Inches(1), Inches(2), Inches(5), Inches(1)).text_frame.text = "Sample 2"
+            tprs.save(str(tpl))
+
+            spec = {
+                "theme": "neutral_slate",
+                "default_source": "Source: Internal Finance, FY26",
+                "slides": [
+                    {"type": "cover", "title": "Native Editable Charts Demo", "subtitle": "Board Finance  |  FY26"},
+                    {
+                        "type": "grouped_column",
+                        "native_chart": True,
+                        "title": "Digital rose to 4.4 hrs while outdoor fell to 0.7 hrs",
+                        "chart_heading": "Hours per day (editable Excel chart)",
+                        "before_label": "Pre",
+                        "after_label": "Now",
+                        "categories": [
+                            {"label": "Outdoor", "before": 1.6, "after": 0.7},
+                            {"label": "Work", "before": 6.7, "after": 5.0},
+                            {"label": "Daily", "before": 8.0, "after": 9.0},
+                            {"label": "Digital", "before": 3.0, "after": 4.4},
+                        ],
+                    },
+                    {
+                        "type": "stacked_column",
+                        "native_chart": True,
+                        "title": "Overseas growth offset domestic decline to hold 160 in FY21",
+                        "chart_heading": "Revenue ($B, editable Excel chart)",
+                        "base_label": "Domestic",
+                        "top_label": "Overseas",
+                        "categories": ["2018", "2019", "2020", "2021"],
+                        "base_values": [123, 120, 114, 107],
+                        "top_values": [47, 48, 49, 53],
+                        "cagr": {"label": "CAGR", "total": "-1%", "top": "6%", "base": "-4%"},
+                    },
+                    {
+                        "type": "decision_ask",
+                        "title": "Approve FY27 budget allocation today",
+                        "actions": [{"tag": "Action 1", "action": "Lock overseas investment.", "owner": "Dana Patel", "due": "Jan 15, 2027"}],
+                        "ask": "Approve budget.",
+                    },
+                ],
+            }
+            sp = tp / "native.json"
+            out = tp / "native.pptx"
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None, template_path=tpl, clear_template_slides=True)
+
+            prs = Presentation(str(out))
+            self.assertEqual(len(prs.slides), 4)
+            self.assertTrue(any(sh.has_chart for sh in prs.slides[1].shapes))
+            self.assertTrue(any(sh.has_chart for sh in prs.slides[2].shapes))
+            rep = audit_deck.audit_pptx(out)
+            self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
+            self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
+
 
 if __name__ == "__main__":
     unittest.main()

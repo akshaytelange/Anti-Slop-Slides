@@ -154,6 +154,24 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             "message": f"Deck mixes currency symbols ({', '.join(currencies_found)}) without an FX conversion note.",
         })
 
+    # Action coverage check: exec_summary mentioning N >= 3 actions vs closing decision_ask count
+    if n >= 4 and slides[1]["type"] == "exec_summary" and slides[-1]["type"] == "decision_ask":
+        m_act = re.search(r"\b([3-6]|three|four|five|six)\s+(?:actions?|decisions?|priorities|steps|fixes)\b", slides[1]["title"], re.IGNORECASE)
+        if m_act:
+            word_map = {"three": 3, "four": 4, "five": 5, "six": 6}
+            raw_n = m_act.group(1).lower()
+            promised = int(raw_n) if raw_n.isdigit() else word_map.get(raw_n, 0)
+            # Count distinct action tags or owner occurrences on closing slide JSON
+            closing_raw = slides[-1]["raw_text"]
+            actual_actions = len(re.findall(r'"action"\s*:', closing_raw))
+            if promised >= 3 and 0 < actual_actions < promised:
+                issues.append({
+                    "slide": slides[-1]["slide"],
+                    "severity": "MEDIUM",
+                    "check": "Action coverage gap",
+                    "message": f'Exec summary references {promised} actions, but closing slide only lists {actual_actions}.',
+                })
+
     for s in slides:
         idx = s["slide"]
         stype = s["type"]
