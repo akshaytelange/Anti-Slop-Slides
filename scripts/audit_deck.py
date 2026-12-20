@@ -69,14 +69,21 @@ CONTRAST_TIC_PATTERNS = [
     r"\bnot\s+only\b.{1,60}\bbut\b",
 ]
 
+# Production slips: template or tool leftovers that never belong on a slide.
 PLACEHOLDER_PATTERNS = [
     r"click\s+to\s+add",
     r"\[detail\]",
-    r"\[data\s+needed",
-    r"\[source\s+needed",
     r"\bxxx+\b",
     r"\bseries\s+1\b",
     r"\blorem\s+ipsum\b",
+]
+
+# Honest gap markers that SKILL.md asks for when data is missing. In a draft
+# they are open items (listed, no score cost, ship status DRAFT); with
+# --final they are FLOOR findings like any other placeholder.
+OPEN_ITEM_PATTERNS = [
+    r"\[data\s+needed[^\]]*\]?",
+    r"\[source\s+needed[^\]]*\]?",
     r"\btbd\b",
 ]
 
@@ -458,7 +465,7 @@ def compute_score(counts: dict[str, int]) -> tuple[int, str]:
     return score, tier
 
 
-def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
+def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = False) -> dict[str, Any]:
     prs = Presentation(str(path))
     slide_w = emu_to_in(prs.slide_width)
     slide_h = emu_to_in(prs.slide_height)
@@ -468,6 +475,7 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
     accent_colors: Counter[str] = Counter()
     slides_report: list[dict[str, Any]] = []
     titles_storyline: list[str] = []
+    open_items: list[dict[str, Any]] = []
 
     total_slides = len(prs.slides)
 
@@ -750,6 +758,17 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
                     "detail": f'Placeholder text matched: "{m.group(0)}"',
                 })
 
+        for pat in OPEN_ITEM_PATTERNS:
+            for m in re.finditer(pat, joined, re.IGNORECASE):
+                if final:
+                    findings.append({
+                        "severity": "STRONG",
+                        "tell": "#29 Leftover placeholder",
+                        "detail": f'Open item in a --final audit: "{m.group(0)}"',
+                    })
+                else:
+                    open_items.append({"slide": idx, "text": m.group(0)})
+
         for pat in BANNED_WORDS:
             for m in re.finditer(pat, joined, re.IGNORECASE):
                 findings.append({
@@ -921,6 +940,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
         ship_status = "BLOCKED (FLOOR)"
     elif gate_counts["REFLEX"] > 0:
         ship_status = f"REVIEW ({gate_counts['REFLEX']} REFLEX)"
+    elif open_items:
+        ship_status = f"DRAFT ({len(open_items)} open items)"
     else:
         ship_status = "READY"
 
@@ -930,6 +951,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True) -> dict[str, Any]:
         "tier": tier,
         "ship_status": ship_status,
         "gate_counts": gate_counts,
+        "final": final,
+        "open_items": open_items,
         "slides_count": total_slides,
         "dimensions_in": [round(slide_w, 2), round(slide_h, 2)],
         "fonts_used": sorted(fonts_used),
@@ -956,6 +979,12 @@ def print_report(report: dict[str, Any]) -> None:
     )
     c = report["summary_counts"]
     print(f"Findings: {c['STRONG']} STRONG | {c['SOME']} SOME | {c['WEAK']} WEAK\n")
+
+    if report.get("open_items"):
+        print(f"--- OPEN ITEMS ({len(report['open_items'])}): fill before a --final audit ---")
+        for item in report["open_items"]:
+            print(f"  Slide {item['slide']}: {item['text']}")
+        print()
 
     print("--- STORYLINE (read titles in order) ---")
     for i, t in enumerate(report["storyline"], start=1):
@@ -989,13 +1018,14 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Output JSON instead of text report")
     parser.add_argument("--no-cover", action="store_true", help="Treat slide 1 as a content slide (no cover exemptions)")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero on REFLEX findings as well as FLOOR")
+    parser.add_argument("--final", action="store_true", help="Treat open items ([DATA NEEDED], [SOURCE NEEDED], TBD) as FLOOR placeholders")
     args = parser.parse_args()
 
     if not args.pptx.exists():
         print(f"Error: file not found: {args.pptx}", file=sys.stderr)
         return 2
 
-    report = audit_pptx(args.pptx, first_slide_is_cover=not args.no_cover)
+    report = audit_pptx(args.pptx, first_slide_is_cover=not args.no_cover, final=args.final)
     if args.json:
         print(json.dumps(report, indent=2))
     else:

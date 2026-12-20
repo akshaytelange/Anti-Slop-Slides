@@ -717,8 +717,14 @@ class TestAntiSlopSlides(unittest.TestCase):
             grp.shapes.add_textbox(Inches(1), Inches(2), Inches(4), Inches(1)).text_frame.text = "Grouped callout TBD"
             gprs.save(str(gp))
             grep = audit_deck.audit_pptx(gp, first_slide_is_cover=False)
-            gtells = {f["tell"] for f in grep["slides"][0]["findings"]}
+            # Draft audit: TBD is an open item, not a FLOOR finding
+            self.assertEqual([o["text"] for o in grep["open_items"]], ["TBD"])
+            self.assertTrue(grep["ship_status"].startswith("DRAFT"))
+            # Final audit: the same text blocks shipping
+            grep_final = audit_deck.audit_pptx(gp, first_slide_is_cover=False, final=True)
+            gtells = {f["tell"] for f in grep_final["slides"][0]["findings"]}
             self.assertIn("#29 Leftover placeholder", gtells)
+            self.assertTrue(grep_final["ship_status"].startswith("BLOCKED"))
 
     def test_critic_template_and_consulting_diagrams(self) -> None:
         import critic_storyline
