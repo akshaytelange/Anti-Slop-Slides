@@ -83,3 +83,22 @@ def test_brief_numbers_and_rank_survive_build(tmp_path, case):
     shapes = Presentation(output).slides[1].shapes
     items = sorted((s.top, s.text) for s in shapes if s.has_text_frame and s.text in dict(values))
     assert [name for _, name in items] == [name for name, _ in values]
+
+
+def test_committed_starter_matches_generated_slides(tmp_path):
+    from pathlib import Path
+    from audit_deck import audit_pptx
+    from build_starter_deck import build_deck
+    from pptx import Presentation
+
+    starter = Path(__file__).resolve().parents[1] / "examples_pptx" / "neutral_slate_starter.pptx"
+    generated = tmp_path / "starter.pptx"
+    build_deck(generated)
+
+    def layout(path):
+        return [[(sh.name, sh.left, sh.top, sh.width, sh.height, getattr(sh, "text", None))
+                 for sh in slide.shapes] for slide in Presentation(path).slides]
+
+    assert layout(starter) == layout(generated)
+    report = audit_pptx(starter)
+    assert (report["score"], report["ship_status"]) == (100, "DRAFT (3 open items)")
