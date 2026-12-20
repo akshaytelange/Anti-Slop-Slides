@@ -29,8 +29,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ci-out
-          for spec in review/batch4/specs/brief*.json examples/*.json; do
-            name=$(basename "$spec" .json)
+          for spec in review/batch4/specs/brief*.json review/batch5/specs/brief*.json examples/*.json; do
+            name=$(echo "${spec%.json}" | tr "/" "_")
             python scripts/build_deck.py "$spec" --out "ci-out/$name.pptx"
             python scripts/audit_deck.py "ci-out/$name.pptx" > "ci-out/$name.audit.txt"
             python scripts/critic_storyline.py "$spec" > "ci-out/$name.critic.txt"
