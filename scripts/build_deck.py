@@ -663,7 +663,8 @@ def render_hero_metric(slide, theme, spec, page_num, default_source):
     by = Inches(2.22) + max(0, (Inches(4.3) - step * len(blocks)) // 2)
     for i, b in enumerate(blocks):
         add_text(slide, theme, cx, by, cw, Inches(0.32), b["heading"], size=SZ_HEADER, bold=True)
-        add_text(slide, theme, cx, by + Inches(0.38), cw, Inches(1.0), b["body"])
+        body_h = min(Inches(1.0), max(Inches(0.3), step - Inches(0.74)))
+        add_text(slide, theme, cx, by + Inches(0.38), cw, body_h, b["body"])
         if i < len(blocks) - 1:
             add_rule(slide, cx, by + step - Inches(0.32), cw, theme["track"], height_pt=0.75)
         by += step
@@ -1076,7 +1077,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
     if thin_idx:
         data.add_series("Label spacer (hidden)", pad_vals)
 
-    chart_h = Inches(4.25) if spec.get("note") else Inches(4.75)
+    chart_h = Inches(4.25) if spec.get("note") or axis_from else Inches(4.75)
     bracket = spec.get("bracket")
     chart_w = CONTENT_W - (Inches(1.9) if bracket else 0)
     gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, M_LEFT, Inches(1.98), chart_w, chart_h, data)

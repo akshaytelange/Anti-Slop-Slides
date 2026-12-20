@@ -77,9 +77,9 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
   - **`0–100` Anti-Slop Score** (`Consulting-Grade` / `Needs Polish` / `AI Slop Risk`)
   - **`Ship Status: READY | DRAFT (N open items) | REVIEW (N REFLEX) | BLOCKED (FLOOR)`**
     - `BLOCKED`: a production slip (overlap, off-slide shape, leftover `xxx` or `Click to add`). Exits non-zero.
-    - `DRAFT`: the deck is clean, but `[DATA NEEDED]` / `[SOURCE NEEDED]` / `TBD` gaps remain for the user to fill. They are listed as open items and cost no score. Add `--final` before presenting to treat them as blocking.
+    - `DRAFT`: the deck is clean, but `[DATA NEEDED]` / `[SOURCE NEEDED]` / `[XX]` / `TBD` gaps remain for the user to fill. They are listed as open items and cost no score. Add `--final` before presenting to treat them as blocking.
     - `REVIEW`: strong or some-signal AI tells remain (eyebrow, colon title, edge strip, banner, buzzwords). Add `--strict` to exit non-zero here too.
-    - `READY`: only minor polish items, or none.
+    - `READY`: only minor polish items, or none. The audit checks text against other text and painted shapes, including title rules. Geometry is approximate. Render and look at every slide before sending.
   - Use `--no-cover` when slide 1 is a content slide (a one-slide deck is always audited as content).
   - **Storyline printout** (all slide titles in order)
   - **Top 3 priority fixes**

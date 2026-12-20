@@ -84,7 +84,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Page furniture: deck `sections` + slide `section` for the tracker, and `sticker: "Preliminary"` (or `"Hypothesis"`) until the numbers are final.
    - Fill empty lower areas with content you have, never with invented content: exec summary `ask`, hero `metric_bar` (only when the parts are known), decision `facts` or `criteria`, timeline `trigger`. All optional fields: `references/spec-fields.md`.
 
-5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented.
+5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented. Use `[XX]` for an unfilled value only in a draft. For conventions required by the brief, record the reason in `DECK.md` and repeat the corresponding `--allow` flags from `references/gates.md` on every audit. Check every geometric overlap against the render.
 
 6. **Render and look at every slide.** Run `scripts/render_slides.py deck.pptx --sheet` and open each PNG. Check:
    1. The title is the takeaway, and the accented element is the one the title names.

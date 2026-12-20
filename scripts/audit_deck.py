@@ -33,6 +33,7 @@ from typing import Any
 
 from pptx import Presentation
 from pptx.enum.chart import XL_CHART_TYPE
+from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 BANNED_WORDS = [
     r"\bunlock(?:s|ed|ing)?\b",
@@ -222,6 +223,49 @@ def boxes_overlap(a: tuple[float, float, float, float], b: tuple[float, float, f
     ax1, ay1, ax2, ay2 = a
     bx1, by1, bx2, by2 = b
     return (ax1 + pad < bx2) and (ax2 - pad > bx1) and (ay1 + pad < by2) and (ay2 - pad > by1)
+
+
+def _shape_collisions(shapes):
+    """Compare sibling boxes only, since each group has its own coordinate system."""
+    texts, obstacles = [], []
+    for z, sh in enumerate(shapes):
+        if hasattr(sh, "shapes"):
+            yield from _shape_collisions(sh.shapes)
+            continue
+        left, top, w, h = map(emu_to_in, (sh.left, sh.top, sh.width, sh.height))
+        bounds = (left, top, left + w, top + h)
+        if sh.has_text_frame and sh.text.strip():
+            # Allow for unused space in large boxes with a single short run.
+            paras = sh.text_frame.paragraphs
+            if len(paras) == 1 and len(paras[0].runs) == 1:
+                run = paras[0].runs[0]
+                if run.font.size:
+                    em = run.font.size.pt / 72
+                    width = min(w, (len(run.text) * 0.65 + 1) * em)
+                    if paras[0].alignment in (None, 1):
+                        bounds = (left, top, left + width, top + h)
+                    if width < w and sh.text_frame.vertical_anchor in (None, 1):
+                        bounds = (*bounds[:3], top + min(h, em * 1.55))
+            texts.append((z, bounds, sh.text.strip()))
+        elif (has_visible_fill(sh) or sh.has_table or sh.has_chart
+              or sh.shape_type == MSO_SHAPE_TYPE.PICTURE
+              or (sh.shape_type == MSO_SHAPE_TYPE.LINE and min(w, h) == 0)):
+            if sh.has_chart:
+                # Native charts reserve a gutter for their axes and annotations.
+                dx, dy = min(.18, w * .1), min(.08, h * .1)
+                bounds = (left + dx, top + dy, left + w - dx, top + h - dy)
+            obstacles.append((z, bounds, sh.name))
+    for text_z, box, text in texts:
+        for shape_z, other, name in reversed(obstacles):
+            if not boxes_overlap(box, other, pad=0.08):
+                continue
+            x, y, right, bottom = box
+            a, b, end, base = other
+            # Labels deliberately placed on a background are common in matrices.
+            if shape_z < text_z and a <= x + .04 and b <= y + .04 and end >= right - .04 and base >= bottom - .04:
+                break
+            yield {"severity": "STRONG", "tell": "#29 Text overlaps shape",
+                   "detail": f'"{text[:40]}" intersects "{name}"'}
 
 
 def is_filled(shape) -> bool:
@@ -466,6 +510,7 @@ def find_stat_tile_rows(slide) -> list[int]:
 FLOOR_TELLS = {
     "#29 Out-of-bounds shape",
     "#29 Overlapping text boxes",
+    "#29 Text overlaps shape",
     "#29 Leftover placeholder",
     "#29 Default chart title",
     "#29 Default chart series name",
@@ -810,6 +855,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
                     "detail": f"Row of {n_tiles} equal filled boxes holding numbers. Show the one proving number large or in a chart; move the rest to a table.",
                 })
 
+        findings.extend(_shape_collisions(slide.shapes))
+
         # Overlapping text boxes & zero-gap column jams (#29)
         for i in range(len(text_boxes)):
             for j in range(i + 1, len(text_boxes)):
@@ -1108,6 +1155,8 @@ def print_report(report: dict[str, Any]) -> None:
         print(f"Slide {s['slide']}: {len(s['findings'])} finding(s)")
         for f in s["findings"]:
             print(f"  [{f['gate']}/{f['severity']}] {f['tell']}: {f['detail']}")
+
+    print("Render and look at every slide before sending.")
 
 
 def _safe_console() -> None:

@@ -108,3 +108,30 @@ def test_convention_requires_content_and_position(tmp_path, kind, tell):
         result = audit_pptx(path, allow=(kind,))
         assert flagged(result) != valid
         assert bool(result["exceptions"]) == valid
+
+
+@pytest.mark.parametrize("collision", ["rule", "text", "background"])
+def test_cover_collision_and_reminder(tmp_path, collision, capsys):
+    from audit_deck import audit_pptx, print_report
+    from pptx import Presentation
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Inches, Pt
+
+    p = Presentation()
+    slide = p.slides.add_slide(p.slide_layouts[6])
+    p.slides.add_slide(p.slide_layouts[6])
+    if collision == "background":
+        slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, p.slide_width, p.slide_height)
+    title = slide.shapes.add_textbox(Inches(.65), Inches(2.75), Inches(9), Inches(1.1))
+    title.text = "Shift weekend dispatch to West within the current budget"
+    title.text_frame.paragraphs[0].runs[0].font.size = Pt(36)
+    if collision == "rule":
+        slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(.65), Inches(3.72), Inches(1.4), Pt(2.5))
+    elif collision == "text":
+        slide.shapes.add_textbox(Inches(.65), Inches(3.55), Inches(4), Inches(.5)).text = "Review"
+    path = tmp_path / "case.pptx"
+    p.save(path)
+    report = audit_pptx(path)
+    assert report["ship_status"] == ("READY" if collision == "background" else "BLOCKED (FLOOR)")
+    print_report(report)
+    assert capsys.readouterr().out.rstrip().endswith("Render and look at every slide before sending.")
