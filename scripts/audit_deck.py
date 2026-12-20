@@ -261,7 +261,21 @@ def get_saturated_rgb(shape) -> str | None:
     return None
 
 
-def detect_title_and_eyebrow(slide, slide_h: float, is_cover: bool = False) -> tuple[Any | None, list[Any]]:
+def is_margin_furniture(sh, slide_w: float | None) -> bool:
+    """A tracker or status sticker in the top margin, in the right half of the slide.
+
+    These are page furniture, not eyebrows: an eyebrow is a kicker over the title text.
+    Only text that starts in the right half of the slide and sits entirely in the
+    top 0.5 in (above any title text) qualifies.
+    """
+    if slide_w is None:
+        return False
+    left = emu_to_in(sh.left)
+    bottom = emu_to_in(sh.top + sh.height)
+    return left >= slide_w * 0.5 and bottom <= 0.5
+
+
+def detect_title_and_eyebrow(slide, slide_h: float, is_cover: bool = False, slide_w: float | None = None) -> tuple[Any | None, list[Any]]:
     """Title is the largest-font text box in the upper 22% (or anywhere on cover)."""
     candidates = []
     max_top = slide_h * (0.85 if is_cover else 0.22)
@@ -291,7 +305,7 @@ def detect_title_and_eyebrow(slide, slide_h: float, is_cover: bool = False) -> t
     eyebrows = []
     for sh, txt, _, pt in candidates[1:]:
         sh_bottom = emu_to_in(sh.top + sh.height)
-        if sh_bottom <= title_top + 0.08 and pt < title_pt and len(txt) <= 80:
+        if sh_bottom <= title_top + 0.08 and pt < title_pt and len(txt) <= 80 and not is_margin_furniture(sh, slide_w):
             eyebrows.append((sh, txt))
 
     return title_entry, eyebrows
@@ -491,7 +505,7 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
         shadow_count = 0
         body_word_count = 0
 
-        title_entry, eyebrows = detect_title_and_eyebrow(slide, slide_h, is_cover=is_cover)
+        title_entry, eyebrows = detect_title_and_eyebrow(slide, slide_h, is_cover=is_cover, slide_w=slide_w)
         title_text = title_entry[1] if title_entry else ""
         titles_storyline.append(title_text or "(no title detected)")
 

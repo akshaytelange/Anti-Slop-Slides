@@ -1031,6 +1031,58 @@ class TestAntiSlopSlides(unittest.TestCase):
         self.assertEqual(str(theme["bar_ctx"]), "8A96A6")
         self.assertEqual(str(theme["bar_total"]), "334155")
 
+    def _build_probe(self, tmp: str, slides: list, **deck) -> Presentation:
+        spec = {"default_source": "Source: Synthetic probe data", **deck,
+                "slides": [{"type": "cover", "title": "Probe deck"}] + slides}
+        sp = Path(tmp) / "s.json"
+        out = Path(tmp) / "s.pptx"
+        sp.write_text(json.dumps(spec), encoding="utf-8")
+        build_deck.build_from_spec(sp, out, None)
+        self._last_out = out
+        return Presentation(str(out))
+
+    @staticmethod
+    def _texts(slide):
+        return [sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text.strip()]
+
+    def _find(self, slide, text):
+        return next(sh for sh in self._texts(slide) if sh.text_frame.text == text)
+
+    def test_batch2_d1_page_furniture(self) -> None:
+        """Tracker and sticker sit in the top margin (not above the title text), a footnote sits
+        above the source, covers carry none, the ask sits under the actions, and the auditor
+        does not read the furniture as an eyebrow."""
+        slides = [
+            {"type": "chart_table", "title": "B leads the three sites with 9 units", "chart_heading": "Units by site",
+             "section": "Diagnosis", "footnote": "Units are synthetic.", "highlight": "B",
+             "bars": [{"label": "A", "value": 1, "value_label": "1"}, {"label": "B", "value": 9, "value_label": "9"},
+                      {"label": "C", "value": 4, "value_label": "4"}]},
+            {"type": "decision_ask", "title": "Approve the plan for all three sites this quarter with named owners",
+             "section": "Decision",
+             "actions": [{"tag": "Decision", "action": "Approve the plan", "owner": "Ops lead", "due": "Week 2"}],
+             "ask": "Approve the plan today."},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, slides, sections=["Diagnosis", "Plan", "Decision"], sticker="Preliminary")
+            self.assertFalse(any("Preliminary" in sh.text_frame.text for sh in self._texts(prs.slides[0])))
+            s2 = prs.slides[1]
+            tracker = next(sh for sh in self._texts(s2) if "Diagnosis" in sh.text_frame.text)
+            self.assertIn("Decision", tracker.text_frame.text)
+            self.assertLessEqual(tracker.top + tracker.height, Inches(0.5))
+            bold = [r.text for p in tracker.text_frame.paragraphs for r in p.runs if r.font.bold]
+            self.assertEqual(bold, ["Diagnosis"])
+            sticker = self._find(s2, "Preliminary")
+            self.assertLess(sticker.left + sticker.width, tracker.left + 1)
+            self.assertGreater(self._find(s2, "Units are synthetic.").top, Inches(6.5))
+            # Decision: the ask sits directly under the last action
+            s3 = prs.slides[2]
+            ask = self._find(s3, "Approve the plan today.")
+            owner = self._find(s3, "Owner: Ops lead")
+            self.assertLess(ask.top - (owner.top + owner.height), Inches(0.9))
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+            self.assertEqual(rep["ship_status"], "READY")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -231,6 +231,13 @@ def _estimate_lines(text: str, box_w_in: float, font_pt: float, em: float = 0.54
 
 
 TITLE_RULE_Y = Inches(1.16)
+CONTENT_BOTTOM = Inches(6.98)  # everything between the title rule and this line is the exhibit area
+
+# Per-slide page furniture, set by build_from_spec before each renderer runs.
+# furniture: True when a tracker or sticker sits in the top margin row, so the
+# title box starts just below that row (titles keep the full width).
+_PAGE: dict[str, Any] = {"furniture": False}
+FURNITURE_Y = Inches(0.10)
 
 
 def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
@@ -238,16 +245,108 @@ def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: 
 
     The title is bottom-anchored just above the rule, so a two-line title grows
     upward instead of pushing the rule (and the page grid) down. Only a title
-    that would need three lines at 24 pt drops to 20 pt.
+    that would need three lines at 24 pt drops to 20 pt. When the slide carries
+    a tracker or sticker in the top margin, the title box starts below that row.
     """
     set_bg(slide, theme["bg"])
-    content_w_in = CONTENT_W / 914400.0
-    size = SZ_TITLE if _estimate_lines(title, content_w_in, 24.0, em=0.50) <= 2 else Pt(20)
-    add_text(slide, theme, M_LEFT, Inches(0.18), CONTENT_W, TITLE_RULE_Y - Inches(0.06) - Inches(0.18), title,
+    title_top = Inches(0.36) if _PAGE.get("furniture") else Inches(0.18)
+    size = SZ_TITLE if _estimate_lines(title, CONTENT_W / 914400.0, 24.0, em=0.50) <= 2 else Pt(18 if _PAGE.get("furniture") else 20)
+    add_text(slide, theme, M_LEFT, title_top, CONTENT_W, TITLE_RULE_Y - Inches(0.06) - title_top, title,
              size=size, bold=True, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.04)
     add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
     add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.42), CONTENT_W - Inches(0.8), Inches(0.25), footer, size=SZ_FOOTER, color=theme["muted"])
     add_text(slide, theme, SLIDE_W - M_RIGHT - Inches(0.6), SLIDE_H - Inches(0.42), Inches(0.6), Inches(0.25), str(page_num), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
+
+
+# ---------------------------------------------------------------------------
+# Page furniture: tracker, sticker, footnote (all optional)
+# ---------------------------------------------------------------------------
+
+def _text_width_in(text: str, font_pt: float, em: float = 0.52) -> float:
+    return len(text) * font_pt * em / 72.0
+
+
+def _has_furniture(slide_spec: dict[str, Any], deck: dict[str, Any]) -> bool:
+    return bool((deck.get("sections") and slide_spec.get("section")) or slide_spec.get("sticker", deck.get("sticker")))
+
+
+def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom: int) -> None:
+    """Map the exhibit area [old_top, old_bottom] linearly onto [new_top, new_bottom].
+
+    Used to make room for a footnote without editing every layout.
+    Shapes outside the area (title band, footer) do not move.
+    """
+    span_old = max(old_bottom - old_top, 1)
+    span_new = new_bottom - new_top
+
+    def m(y: int) -> int:
+        return int(round(new_top + (y - old_top) * span_new / span_old))
+
+    for sh in slide.shapes:
+        top = sh.top
+        if top is None or top < old_top or top >= old_bottom:
+            continue
+        bottom = top + sh.height
+        nt = m(top)
+        sh.top = nt
+        if sh.has_text_frame and not getattr(sh, "has_chart", False):
+            continue  # text keeps its box height so nothing new overflows
+        nb = m(min(bottom, old_bottom)) + max(0, bottom - old_bottom)
+        sh.height = max(1, nb - nt)
+
+
+def apply_page_furniture(slide, theme: dict[str, Any], slide_spec: dict[str, Any], deck: dict[str, Any]) -> None:
+    if slide_spec.get("type") == "cover":
+        return
+    right = SLIDE_W - M_RIGHT
+
+    # Top margin row, right-aligned: [sticker]  [tracker]. Nothing is placed left, above the title text.
+    sections = deck.get("sections") or []
+    current = slide_spec.get("section")
+    slot_y = FURNITURE_Y
+    if sections and current:
+        tr_w = Inches(_text_width_in("   |   ".join(sections), 10.0) + 0.1)
+        tb = slide.shapes.add_textbox(right - tr_w, slot_y + Inches(0.02), tr_w, Inches(0.22))
+        disable_shadow(tb)
+        tf = tb.text_frame
+        tf.word_wrap = False
+        for side in ("left", "right", "top", "bottom"):
+            setattr(tf, f"margin_{side}", 0)
+        para = tf.paragraphs[0]
+        para.alignment = PP_ALIGN.RIGHT
+        for i, sec in enumerate(sections):
+            if i:
+                r = para.add_run()
+                r.text = "   |   "
+                r.font.name, r.font.size, r.font.color.rgb = theme["font"], SZ_FOOTER, theme["rule"]
+            r = para.add_run()
+            r.text = sec
+            r.font.name, r.font.size = theme["font"], SZ_FOOTER
+            r.font.bold = sec == current
+            r.font.color.rgb = theme["ink"] if sec == current else theme["muted"]
+        right = right - tr_w - Inches(0.25)
+
+    # Sticker: status of the page (e.g. Preliminary), outlined, never filled
+    sticker = slide_spec.get("sticker", deck.get("sticker"))
+    if sticker:
+        sw = Inches(_text_width_in(str(sticker), 10.0, em=0.58) + 0.36)
+        box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, right - sw, slot_y, sw, Inches(0.24))
+        box.fill.background()
+        box.line.color.rgb = theme["muted"]
+        box.line.width = Pt(0.75)
+        disable_shadow(box)
+        add_text(slide, theme, right - sw, slot_y, sw, Inches(0.24), str(sticker), size=SZ_FOOTER,
+                 color=theme["muted"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+
+    footnote = slide_spec.get("footnote")
+    if not footnote:
+        return
+
+    area_top = TITLE_RULE_Y + Inches(0.08)
+    tops = [sh.top for sh in slide.shapes if sh.top is not None and area_top <= sh.top < CONTENT_BOTTOM]
+    content_top = min(tops) if tops else Inches(1.6)
+    _move_content(slide, content_top, content_top, CONTENT_BOTTOM, CONTENT_BOTTOM - Inches(0.30))
+    add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.72), CONTENT_W, Inches(0.25), footnote, size=SZ_FOOTER, color=theme["muted"])
 
 
 def add_bars(
@@ -273,7 +372,8 @@ def add_bars(
         label_w = Inches(min(2.3, max(1.2, longest_lbl * 0.095 + 0.15)))
     track_x = x + label_w
     track_w = w - label_w - value_w - Inches(0.15)
-    bar_h = Inches(0.26)
+    # Bars thicken with the row so a short list still fills its exhibit area
+    bar_h = int(max(Inches(0.26), min(Inches(0.40), row_h * 0.42)))
     safe_max = max(max_val, 1e-9)
 
     ref_x = None
@@ -349,9 +449,10 @@ def render_chart_table(slide, theme, spec, page_num, default_source):
             rows, max_val, spec.get("highlight"), number_format=num_fmt,
         )
     else:
-        row_h = Inches(min(0.68, 4.2 / max(len(rows), 1)))
         # A reference-line label sits 0.32in above the first bar; leave room under the heading
         bars_y = Inches(2.40) if spec.get("ref_line") else Inches(2.15)
+        avail = (6.20 if spec.get("note") and not has_table else 6.55) - bars_y / 914400.0
+        row_h = Inches(min(0.95, avail / max(len(rows), 1)))
         add_bars(
             slide, theme, M_LEFT, bars_y, chart_w, rows, max_val,
             spec.get("highlight"), row_h=row_h, ref_line=spec.get("ref_line"),
@@ -423,7 +524,7 @@ def render_dual_ranked(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, sx, Inches(1.62), Inches(5.6), Inches(0.3), cfg["heading"], size=SZ_HEADER, bold=True)
         rows = sort_bar_rows([(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in cfg["bars"]], cfg)
         max_val = float(cfg.get("max_value", max((r[1] for r in rows), default=1)))
-        row_h = Inches(min(0.66, 3.8 / max(len(rows), 1)))
+        row_h = Inches(min(0.80, 3.8 / max(len(rows), 1)))
         add_bars(
             slide, theme, sx, Inches(2.22), Inches(5.65), rows, max_val,
             cfg.get("highlight"), row_h=row_h, ref_line=cfg.get("ref_line"),
@@ -474,7 +575,7 @@ def render_comparison_table(slide, theme, spec, page_num, default_source):
     ty += Inches(0.46)
 
     rows = spec["rows"]
-    step = Inches(min(0.78, 4.2 / max(len(rows), 1)))
+    step = Inches(min(0.95, (3.9 if spec.get("note") else 4.3) / max(len(rows), 1)))
     hi_row = spec.get("highlight_row")
     for r_idx, r in enumerate(rows):
         is_hi = hi_row is not None and r_idx == hi_row
@@ -527,7 +628,7 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
     add_text(slide, theme, due_x, hdr_y, due_w, Inches(0.24), "Due date", size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.RIGHT)
     add_rule(slide, M_LEFT, hdr_y + Inches(0.28), CONTENT_W, theme["ink"], height_pt=1.0)
 
-    step = Inches(min(1.24, 3.75 / max(len(actions), 1)))
+    step = Inches(min(1.10, 3.75 / max(len(actions), 1)))
     dy = hdr_y + Inches(0.46)
     for i, act in enumerate(actions, start=1):
         add_text(slide, theme, M_LEFT, dy, Inches(1.35), Inches(0.35), act.get("tag", f"Action {i}"), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True)
@@ -538,7 +639,10 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
         add_rule(slide, M_LEFT, dy + step - Inches(0.26), CONTENT_W, theme["rule"], height_pt=0.5)
         dy += step
     if spec.get("ask"):
-        add_text(slide, theme, M_LEFT, Inches(6.05), CONTENT_W, Inches(0.45), spec["ask"], bold=True)
+        # The ask sits directly under the actions it summarises, not adrift at the slide foot
+        ask_y = dy - Inches(0.10)
+        add_text(slide, theme, M_LEFT, ask_y, Inches(1.35), Inches(0.35), "Ask", size=SZ_HEADER, color=theme["accent"], bold=True)
+        add_text(slide, theme, act_x, ask_y, CONTENT_W - Inches(1.45), Inches(0.45), spec["ask"], size=SZ_HEADER, bold=True)
 
 
 def _clean_chart_chrome(chart, theme: dict[str, Any]) -> None:
@@ -1125,7 +1229,7 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
     ty += Inches(0.44)
 
     available_h = 3.85 if spec.get("note") else 4.45
-    step = Inches(min(0.70, available_h / max(len(rows), 1)))
+    step = Inches(min(0.90, available_h / max(len(rows), 1)))
     cell_gap = Inches(0.06)
 
     for r in rows:
@@ -2024,7 +2128,10 @@ def build_from_spec(
         if stype not in RENDERERS:
             raise ValueError(f"Unsupported slide type '{stype}' on slide {idx}. Valid: {', '.join(RENDERERS.keys())}")
         slide = prs.slides.add_slide(blank)
+        _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, spec)
         RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
+        apply_page_furniture(slide, theme, slide_spec, spec)
+        _PAGE["furniture"] = False
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))
