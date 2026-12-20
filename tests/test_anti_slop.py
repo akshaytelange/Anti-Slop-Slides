@@ -1161,5 +1161,55 @@ class TestAntiSlopSlides(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self._build_probe(tmp, [dict(wf, axis_from=45)])
 
+    def test_batch3_d1_followup_ask_band_metric_bar_facts_and_triggers(self) -> None:
+        """Exec summary ask band, hero composition bar, decision facts strip and timeline triggers
+        draw only what the spec gives, stay inside the page, and audit clean."""
+        slides = [
+            {"type": "exec_summary", "title": "Three levers cut cost by $6.5M a year, 13.5% of the $48M base",
+             "items": [{"headline": "Freight is $22M of the $48M base.", "detail": "Largest category."},
+                       {"headline": "Three levers save $6.5M a year.", "detail": "Freight $3.0M first."}],
+             "ask": "Approve phase 1 in Q1."},
+            {"type": "hero_metric", "title": "Only $0.3M of the $3.2M budget is left after $2.9M spent",
+             "metric": "$0.3M", "metric_label": "Budget left of $3.2M",
+             "blocks": [{"heading": "The ask needs a price", "body": "Cost not yet known."}],
+             "metric_bar": {"heading": "Budget, $M", "highlight": "Left",
+                            "parts": [{"label": "Spent", "value": 2.9, "value_label": "$2.9M"},
+                                      {"label": "Left", "value": 0.3, "value_label": "$0.3M"}]}},
+            {"type": "timeline", "title": "Change arrives in three waves, each starting when the last one proves out",
+             "steps": [{"when": "Year 1", "headline": "Drafting tools", "detail": "Drafts move to AI.", "trigger": "Pilots report."},
+                       {"when": "Year 2", "headline": "Delivery model", "detail": "Smaller teams.", "trigger": "Pilot data holds."}]},
+            {"type": "decision_ask", "title": "Approve a Q1 start for phase 1 of the $6.5M programme",
+             "actions": [{"tag": "Decision", "action": "Approve phase 1", "owner": "CFO", "due": "Q1"}],
+             "ask": "Approve a Q1 start today.",
+             "facts": [{"value": "$48M", "label": "annual logistics cost"}, {"value": "$6.5M", "label": "savings a year"}]},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, slides)
+            accent = build_deck.load_theme("neutral_slate")["accent"]
+            s2 = prs.slides[1]
+            ask = self._find(s2, "Approve phase 1 in Q1.")
+            last_item = self._find(s2, "Freight $3.0M first.")
+            self.assertGreater(ask.top, last_item.top + last_item.height)
+            self.assertIn("Decision needed", [sh.text_frame.text for sh in self._texts(s2)])
+            s3 = prs.slides[2]
+            # The hero number and the bar label share text; the bar label is the lower one.
+            labels = [sh for sh in self._texts(s3) if sh.text_frame.text == "$0.3M"]
+            self.assertEqual(len(labels), 2)
+            bar_lbl = max(labels, key=lambda sh: sh.top)
+            self.assertEqual(bar_lbl.text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            self.assertLess(bar_lbl.top + bar_lbl.height, build_deck.CONTENT_BOTTOM)
+            s4 = prs.slides[3]
+            trig = [sh for sh in self._texts(s4) if sh.text_frame.text == "Starts when"]
+            self.assertEqual(len(trig), 2)
+            self.assertGreater(self._find(s4, "Pilots report.").top, self._find(s4, "Drafts move to AI.").top)
+            s5 = prs.slides[4]
+            fact = self._find(s5, "$48M")
+            self.assertGreater(fact.top, self._find(s5, "Approve a Q1 start today.").top)
+            self.assertLess(fact.top, build_deck.CONTENT_BOTTOM)
+            self.assertIn("What the decision rests on", [sh.text_frame.text for sh in self._texts(s5)])
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+
+
 if __name__ == "__main__":
     unittest.main()

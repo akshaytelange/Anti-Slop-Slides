@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -450,7 +451,11 @@ def render_cover(slide, theme, spec):
 def render_exec_summary(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     items = spec["items"]
-    step = Inches(min(1.22, 4.9 / max(len(items), 1)))
+    ask = spec.get("ask")
+    # With an ask band at the foot, the items share the space above it
+    ask_top = CONTENT_BOTTOM - Inches(0.95)
+    avail = (ask_top - Inches(0.25) - Inches(1.78)) / 914400.0 if ask else 4.9
+    step = Inches(min(1.22, avail / max(len(items), 1)))
     py = Inches(1.78)
     for i, item in enumerate(items, start=1):
         add_text(slide, theme, M_LEFT, py, Inches(0.55), Inches(0.45), str(i), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True)
@@ -460,6 +465,12 @@ def render_exec_summary(slide, theme, spec, page_num, default_source):
         if i < len(items):
             add_rule(slide, M_LEFT + Inches(0.65), py + step - Inches(0.28), CONTENT_W - Inches(0.65), theme["rule"], height_pt=0.75)
         py += step
+    if ask:
+        # The answer the reader must act on, closing the page: ink rule, label, one bold line
+        add_rule(slide, M_LEFT, ask_top, CONTENT_W, theme["ink"], height_pt=1.0)
+        add_text(slide, theme, M_LEFT, ask_top + Inches(0.18), Inches(2.4), Inches(0.30), str(spec.get("ask_label", "Decision needed")),
+                 size=SZ_FOOTER, color=theme["accent"], bold=True)
+        add_text(slide, theme, M_LEFT, ask_top + Inches(0.44), CONTENT_W, Inches(0.42), str(ask), size=SZ_HEADER, bold=True)
 
 
 def render_chart_table(slide, theme, spec, page_num, default_source):
@@ -565,6 +576,47 @@ def render_dual_ranked(slide, theme, spec, page_num, default_source):
             add_rect(slide, Inches(6.66), Inches(1.62), Pt(0.75), Inches(4.95), theme["rule"])
 
 
+def _hero_metric_bar(slide, theme, cfg: dict[str, Any], x, y, w) -> None:
+    """One 100% bar that splits the hero number into its parts (e.g. spent vs left).
+
+    cfg: {"heading": str, "parts": [{"label", "value", "value_label"}], "highlight": label or [labels]}.
+    Parts are drawn in spec order; only the highlighted part takes the accent.
+    """
+    parts = [p for p in cfg.get("parts", []) if float(p.get("value", 0)) > 0]
+    if not parts:
+        return
+    total = sum(float(p["value"]) for p in parts)
+    if cfg.get("heading"):
+        add_text(slide, theme, x, y, w, Inches(0.26), str(cfg["heading"]), size=SZ_FOOTER, color=theme["muted"], bold=True)
+    bar_y = y + Inches(0.34)
+    bar_h = Inches(0.36)
+    px = x
+    min_w = Inches(0.9)  # room for the label under a thin segment
+    widths = [w * float(p["value"]) / total for p in parts]
+    hi = cfg.get("highlight")
+    his = hi if isinstance(hi, list) else [hi]
+    lab_ws = [min(max(pw, min_w), Inches(1.6)) for pw in widths]
+    # Labels go under their segments when each fits on one line; otherwise as a short list below
+    under = all(Inches(_text_width_in(str(p["label"]), 10.0) + 0.05) <= lw and Inches(_text_width_in(str(p.get("value_label", p["value"])), 12.5) + 0.05) <= lw
+                for p, lw in zip(parts, lab_ws))
+    for i, (p, pw, lab_w) in enumerate(zip(parts, widths, lab_ws)):
+        is_hi = p["label"] in his
+        add_rect(slide, int(px), bar_y, int(max(pw - Inches(0.03), Inches(0.03))), bar_h, theme["accent"] if is_hi else theme["bar_ctx"])
+        val = str(p.get("value_label", p["value"]))
+        if under:
+            lab_x = px if i < len(parts) - 1 or pw >= min_w else x + w - lab_w
+            align = PP_ALIGN.LEFT if lab_x == px else PP_ALIGN.RIGHT
+            add_text(slide, theme, int(lab_x), bar_y + bar_h + Inches(0.06), int(lab_w), Inches(0.26), val,
+                     size=SZ_BODY, bold=True, color=theme["accent"] if is_hi else theme["ink"], align=align)
+            add_text(slide, theme, int(lab_x), bar_y + bar_h + Inches(0.32), int(lab_w), Inches(0.26), str(p["label"]),
+                     size=SZ_FOOTER, color=theme["muted"], align=align)
+        else:
+            ly = bar_y + bar_h + Inches(0.08) + i * Inches(0.27)
+            add_text(slide, theme, x, ly, Inches(1.2), Inches(0.26), val, size=SZ_BODY, bold=True,
+                     color=theme["accent"] if is_hi else theme["ink"])
+            add_text(slide, theme, x + Inches(1.25), ly, w - Inches(1.25), Inches(0.26), str(p["label"]), size=SZ_BODY, color=theme["muted"])
+        px += pw
+
 def render_hero_metric(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     add_text(slide, theme, M_LEFT, Inches(2.22), Inches(4.6), Inches(1.5), str(spec["metric"]), size=SZ_HERO, color=theme["accent"], bold=True)
@@ -572,6 +624,8 @@ def render_hero_metric(slide, theme, spec, page_num, default_source):
     if spec.get("metric_note"):
         add_text(slide, theme, M_LEFT, Inches(4.68), Inches(4.5), Inches(0.5), spec["metric_note"], color=theme["muted"])
     add_rect(slide, Inches(5.65), Inches(1.85), Pt(0.75), Inches(4.45), theme["rule"])
+    if spec.get("metric_bar"):
+        _hero_metric_bar(slide, theme, spec["metric_bar"], M_LEFT, Inches(5.30), Inches(4.6))
 
     cx = Inches(6.25)
     cw = SLIDE_W - M_RIGHT - cx
@@ -683,21 +737,38 @@ def render_timeline(slide, theme, spec, page_num, default_source):
         render_gantt(slide, theme, spec)
         return
     n = len(steps)
-    line_y = Inches(3.05)
-    add_rule(slide, M_LEFT, line_y, CONTENT_W, theme["rule"], height_pt=1.5)
     gap = CONTENT_W / max(n, 1)
+    cw = gap - Inches(0.3)
+    cw_in = cw / 914400.0
+    det_lines = max([_estimate_lines(str(st.get("detail", "")), cw_in, 12.5) for st in steps if st.get("detail")] or [0])
+    trig_lines = max([_estimate_lines(str(st.get("trigger", "")), cw_in, 12.5) for st in steps if st.get("trigger")] or [0])
+    det_h = 0.26 * det_lines + 0.20 if det_lines else 0.0
+    trig_dy = 0.82 + max(det_h, 0.30) + 0.18
+    trig_h = 0.30 + 0.26 * trig_lines if trig_lines else 0.0
+    owner_dy = trig_dy + trig_h + 0.12 if trig_lines else 2.05
+    has_owner = any(st.get("owner") for st in steps)
+    block_h = 0.52 + (owner_dy + 0.30 if has_owner else (trig_dy + trig_h if trig_lines else 0.82 + det_h))
+    # Without triggers the original fixed position stays; with them the block is centred vertically
+    area_top, area_h = 1.62, (CONTENT_BOTTOM / 914400.0) - 1.62
+    line_y = Inches(area_top + 0.52 + max(0.0, (area_h - block_h) / 2)) if trig_lines else Inches(3.05)
+    add_rule(slide, M_LEFT, line_y, CONTENT_W, theme["rule"], height_pt=1.5)
     for i, st in enumerate(steps):
         sx = M_LEFT + i * gap
-        cw = gap - Inches(0.3)
         is_hi = i == spec.get("highlight_index", 0)
         # Flat square milestone marker
         add_rect(slide, sx, line_y - Inches(0.09), Inches(0.18), Inches(0.18), theme["accent"] if is_hi else theme["bar_ctx"])
         add_text(slide, theme, sx, line_y - Inches(0.52), cw, Inches(0.3), st["when"], size=SZ_HEADER, color=theme["accent"] if is_hi else theme["muted"], bold=True)
         add_text(slide, theme, sx, line_y + Inches(0.28), cw, Inches(0.45), st["headline"], size=SZ_HEADER, bold=True)
         if st.get("detail"):
-            add_text(slide, theme, sx, line_y + Inches(0.82), cw, Inches(1.1), st["detail"])
+            add_text(slide, theme, sx, line_y + Inches(0.82), cw, Inches(max(det_h, 1.1) if not trig_lines else det_h), st["detail"])
+        if st.get("trigger"):
+            # What has to be true before this step starts: the condition, not a date
+            add_rule(slide, sx, line_y + Inches(trig_dy), cw, theme["track"], height_pt=0.75)
+            add_text(slide, theme, sx, line_y + Inches(trig_dy + 0.08), cw, Inches(0.24), str(spec.get("trigger_label", "Starts when")),
+                     size=SZ_FOOTER, color=theme["muted"], bold=True)
+            add_text(slide, theme, sx, line_y + Inches(trig_dy + 0.32), cw, Inches(0.26 * trig_lines + 0.1), str(st["trigger"]))
         if st.get("owner"):
-            add_text(slide, theme, sx, line_y + Inches(2.05), cw, Inches(0.3), f"Owner: {st['owner']}", size=SZ_FOOTER, color=theme["muted"])
+            add_text(slide, theme, sx, line_y + Inches(owner_dy), cw, Inches(0.3), f"Owner: {st['owner']}", size=SZ_FOOTER, color=theme["muted"])
 
 
 def render_decision_ask(slide, theme, spec, page_num, default_source):
@@ -715,7 +786,16 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
     add_text(slide, theme, due_x, hdr_y, due_w, Inches(0.24), "Due date", size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.RIGHT)
     add_rule(slide, M_LEFT, hdr_y + Inches(0.28), CONTENT_W, theme["ink"], height_pt=1.0)
 
-    step = Inches(min(1.10, 3.75 / max(len(actions), 1)))
+    facts = list(spec.get("facts") or [])[:4]
+    facts_top = CONTENT_BOTTOM - Inches(1.38)
+    rows_avail = 3.75
+    if facts:
+        # Actions (and the ask row) must end above the facts strip
+        rows_avail = (facts_top - Inches(0.40) - (Inches(0.45) if spec.get("ask") else 0) - (hdr_y + Inches(0.46))) / 914400.0 + 0.26
+        if rows_avail / max(len(actions), 1) < 0.80:
+            print(f"warning: slide {page_num}: no room for 'facts' under {len(actions)} actions; facts not drawn", file=sys.stderr)
+            facts, rows_avail = [], 3.75
+    step = Inches(min(1.10, rows_avail / max(len(actions), 1)))
     dy = hdr_y + Inches(0.46)
     for i, act in enumerate(actions, start=1):
         add_text(slide, theme, M_LEFT, dy, Inches(1.35), Inches(0.35), act.get("tag", f"Action {i}"), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True)
@@ -730,6 +810,18 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
         ask_y = dy - Inches(0.10)
         add_text(slide, theme, M_LEFT, ask_y, Inches(1.35), Inches(0.35), "Ask", size=SZ_HEADER, color=theme["accent"], bold=True)
         add_text(slide, theme, act_x, ask_y, CONTENT_W - Inches(1.45), Inches(0.45), spec["ask"], size=SZ_HEADER, bold=True)
+    if facts:
+        # The numbers the decision rests on, restated from earlier slides: no boxes, no fills
+        add_text(slide, theme, M_LEFT, facts_top, CONTENT_W, Inches(0.26), str(spec.get("facts_heading", "What the decision rests on")),
+                 size=SZ_FOOTER, color=theme["muted"], bold=True)
+        add_rule(slide, M_LEFT, facts_top + Inches(0.30), CONTENT_W, theme["rule"], height_pt=0.75)
+        col_w = CONTENT_W / len(facts)
+        for k, f in enumerate(facts):
+            fx = int(M_LEFT + k * col_w)
+            add_text(slide, theme, fx, facts_top + Inches(0.42), int(col_w - Inches(0.3)), Inches(0.50), str(f["value"]),
+                     size=SZ_TITLE, bold=True, color=theme["ink"])
+            add_text(slide, theme, fx, facts_top + Inches(0.92), int(col_w - Inches(0.3)), Inches(0.42), str(f["label"]),
+                     color=theme["muted"], line_spacing=1.08)
 
 
 def _clean_chart_chrome(chart, theme: dict[str, Any]) -> None:
@@ -1737,7 +1829,10 @@ def render_dumbbell(slide, theme, spec, page_num, default_source):
         b_txt = f"{int(round(bv))}{unit}" if abs(bv - round(bv)) < 1e-6 else f"{bv:.1f}{unit}"
         a_txt = f"{int(round(av))}{unit}" if abs(av - round(av)) < 1e-6 else f"{av:.1f}{unit}"
         val_w = Inches(0.56)
-        if av >= bv:
+        if b_txt == a_txt:
+            # No change: one dot, one label
+            add_text(slide, theme, ax + dot_d / 2 + Inches(0.05), cy - Inches(0.14), val_w, Inches(0.28), a_txt, size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE)
+        elif av >= bv:
             add_text(slide, theme, bx - dot_d / 2 - val_w - Inches(0.05), cy - Inches(0.14), val_w, Inches(0.28), b_txt, size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)
             add_text(slide, theme, ax + dot_d / 2 + Inches(0.05), cy - Inches(0.14), val_w, Inches(0.28), a_txt, size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.MIDDLE)
         else:
