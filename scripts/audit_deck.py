@@ -33,7 +33,8 @@ from typing import Any
 
 from pptx import Presentation
 from pptx.enum.chart import XL_CHART_TYPE
-from pptx.enum.shapes import MSO_SHAPE_TYPE
+from pptx.enum.dml import MSO_COLOR_TYPE, MSO_FILL_TYPE
+from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
 
 BANNED_WORDS = [
     r"\bunlock(?:s|ed|ing)?\b",
@@ -225,6 +226,24 @@ def boxes_overlap(a: tuple[float, float, float, float], b: tuple[float, float, f
     return (ax1 + pad < bx2) and (ax2 - pad > bx1) and (ay1 + pad < by2) and (ay2 - pad > by1)
 
 
+def _light_hairline(sh, w, h):
+    """Exempt pale grid rules only when both thickness and color are known."""
+    if min(w, h) >= 0.03:
+        return False
+    if sh.shape_type == MSO_SHAPE_TYPE.LINE:
+        if not sh.line.width or emu_to_in(sh.line.width) >= 0.03:
+            return False
+        fill = sh.line.fill
+    elif sh.shape_type == MSO_SHAPE_TYPE.AUTO_SHAPE and sh.auto_shape_type == MSO_SHAPE.RECTANGLE:
+        fill = sh.fill
+    else:
+        return False
+    if fill.type != MSO_FILL_TYPE.SOLID or fill.fore_color.type != MSO_COLOR_TYPE.RGB:
+        return False
+    r, g, b = fill.fore_color.rgb
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 210
+
+
 def _shape_collisions(shapes):
     """Compare sibling boxes only, since each group has its own coordinate system."""
     texts, obstacles = [], []
@@ -250,6 +269,8 @@ def _shape_collisions(shapes):
         elif (has_visible_fill(sh) or sh.has_table or sh.has_chart
               or sh.shape_type == MSO_SHAPE_TYPE.PICTURE
               or (sh.shape_type == MSO_SHAPE_TYPE.LINE and min(w, h) == 0)):
+            if _light_hairline(sh, w, h):
+                continue
             if sh.has_chart:
                 # Native charts reserve a gutter for their axes and annotations.
                 dx, dy = min(.18, w * .1), min(.08, h * .1)

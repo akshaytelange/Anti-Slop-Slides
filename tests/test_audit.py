@@ -135,3 +135,39 @@ def test_cover_collision_and_reminder(tmp_path, collision, capsys):
     assert report["ship_status"] == ("READY" if collision == "background" else "BLOCKED (FLOOR)")
     print_report(report)
     assert capsys.readouterr().out.rstrip().endswith("Render and look at every slide before sending.")
+
+
+def test_launch_gridline_does_not_block_dates():
+    from audit_deck import audit_pptx
+
+    path = Path(__file__).resolve().parents[1] / "examples_pptx" / "launch_dependencies_redesign.pptx"
+    report = audit_pptx(path)
+    assert (report["score"], report["ship_status"]) == (94, "READY")
+
+
+@pytest.mark.parametrize("color,thickness,blocked", [
+    ("E2E8F0", .007, False), ("0F4C81", .007, True), ("E2E8F0", .03, True)
+])
+@pytest.mark.parametrize("connector", [False, True])
+def test_rules_crossing_a_title(tmp_path, color, thickness, blocked, connector):
+    from audit_deck import audit_pptx
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+    from pptx.util import Inches
+
+    p = Presentation()
+    s = p.slides.add_slide(p.slide_layouts[6])
+    s.shapes.add_textbox(0, 0, Inches(8), Inches(1)).text = "A wrapped title crosses the rule"
+    if connector:
+        line = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, 0, Inches(.5), Inches(5), Inches(.5))
+        line.line.width = Inches(thickness)
+        line.line.color.rgb = RGBColor.from_string(color)
+    else:
+        rect = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, Inches(.5), Inches(5), Inches(thickness))
+        rect.fill.solid()
+        rect.fill.fore_color.rgb = RGBColor.from_string(color)
+        rect.line.fill.background()
+    path = tmp_path / "rule.pptx"
+    p.save(path)
+    assert bool(audit_pptx(path)["gate_counts"]["FLOOR"]) == blocked
