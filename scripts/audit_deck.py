@@ -86,6 +86,7 @@ PLACEHOLDER_PATTERNS = [
 # they are open items (listed, no score cost, ship status DRAFT); with
 # --final they are FLOOR findings like any other placeholder.
 OPEN_ITEM_PATTERNS = [
+    r"\[xx\]",
     r"\[data\s+needed[^\]]*\]?",
     r"\[source\s+needed[^\]]*\]?",
     r"\btbd\b",
@@ -1048,7 +1049,7 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Output JSON instead of text report")
     parser.add_argument("--no-cover", action="store_true", help="Treat slide 1 as a content slide (no cover exemptions)")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero on REFLEX findings as well as FLOOR")
-    parser.add_argument("--final", action="store_true", help="Treat open items ([DATA NEEDED], [SOURCE NEEDED], TBD) as FLOOR placeholders")
+    parser.add_argument("--final", action="store_true", help="Treat open items ([DATA NEEDED], [SOURCE NEEDED], [XX], TBD) as FLOOR placeholders")
     args = parser.parse_args()
 
     if not args.pptx.exists():

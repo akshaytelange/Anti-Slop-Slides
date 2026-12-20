@@ -10,7 +10,7 @@ If any `FLOOR` gate fails, `audit_deck.py` returns **`BLOCKED`** (exit code `1`)
 - Zero overlapping text boxes
 - Zero out-of-bounds shapes extending past the slide edge
 - Zero leftover placeholders (`Click to add`, `[Detail]`, `xxx`, `Series 1`, `Lorem ipsum`)
-- Open items (`[DATA NEEDED]`, `[SOURCE NEEDED]`, `TBD`) are honest gaps, not slips. A draft audit lists them and returns **`DRAFT (N open items)`** with no score cost and exit code `0`. `audit_deck.py --final` treats them as `FLOOR` placeholders, so a deck cannot be presented until they are filled.
+- Open items (`[DATA NEEDED]`, `[SOURCE NEEDED]`, `[XX]`, `TBD`) are honest gaps, not slips. A draft audit lists them and returns **`DRAFT (N open items)`** with no score cost and exit code `0`. `audit_deck.py --final` treats them as `FLOOR` placeholders, so a deck cannot be presented until they are filled.
 - Zero default native chart titles (`Chart Title`) or series names (`Series 1`)
 - Real data & sources only — never invent numbers, quotes, or examples
 - `"The brief wins"`: never alter client/employer factual copy or verified numbers during a visual refactor

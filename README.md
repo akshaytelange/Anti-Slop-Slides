@@ -22,7 +22,7 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 ### 1. Tiered Quality Gates & 31 AI Slide Tells
 - **`references/rules-31-tells.md`** — Full catalog of 31 AI slide giveaways grounded in Analyst Academy's 100 AI vs. 100 real consulting slides comparison (including the top 5 diagnostic tells: eyebrows above titles, colon/em-dash title habits, production slips, bottom takeaway banners, and full-height edge strips).
 - **`references/gates.md`** — Three-tier ship gating:
-  - **`FLOOR` (hard block — never ships):** overlapping text boxes, out-of-bounds shapes, leftover placeholders (`xxx`, `Click to add`, `Lorem ipsum`), default chart labels (`Series 1`, `Chart Title`). Honest gap markers (`[DATA NEEDED]`, `[SOURCE NEEDED]`, `TBD`) are open items in a draft and block only with `--final`.
+  - **`FLOOR` (hard block — never ships):** overlapping text boxes, out-of-bounds shapes, leftover placeholders (`xxx`, `Click to add`, `Lorem ipsum`), default chart labels (`Series 1`, `Chart Title`). Honest gap markers (`[DATA NEEDED]`, `[SOURCE NEEDED]`, `[XX]`, `TBD`) are open items in a draft and block only with `--final`.
   - **`REFLEX` (AI tropes):** eyebrows, colon/em-dash titles, bottom banners, edge strips, tinted cards with thick top/left stripes, banned buzzwords, inflated significance, bullet walls.
   - **`FINISH` (craft polish):** drop shadows (including hidden Office theme `effectRef` shadows), font/size/accent sprawl, bare proportional bars, RAG status wording (no redundant color words), waterfall connectors & centered labels, direct-labeled line charts with truncated Y-axis disclosure.
 

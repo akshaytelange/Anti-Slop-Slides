@@ -32,3 +32,21 @@ def test_grouping_does_not_hide_a_row_of_tiles():
         sh.text = f"{i}%"
     s.shapes.add_group_shape(list(s.shapes))
     assert find_stat_tile_rows(s) == [4]
+
+
+def test_bracketed_xx_is_a_draft_gap_only(tmp_path):
+    from pptx import Presentation
+    from pptx.util import Inches
+    from audit_deck import audit_pptx
+
+    p = Presentation()
+    slide = p.slides.add_slide(p.slide_layouts[6])
+    slide.shapes.add_textbox(0, 0, Inches(9), Inches(1)).text = "Plan for region XX needs [XX] orders"
+    path = tmp_path / "ghost.pptx"
+    p.save(path)
+    draft = audit_pptx(path)
+    assert draft["open_items"] == [{"slide": 1, "text": "[XX]"}]
+    assert draft["ship_status"].startswith("DRAFT") and draft["score"] == 100
+    final = audit_pptx(path, final=True)
+    assert final["ship_status"] == "BLOCKED (FLOOR)"
+    assert final["gate_counts"]["FLOOR"] == 1
