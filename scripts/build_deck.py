@@ -619,10 +619,12 @@ def _hero_metric_bar(slide, theme, cfg: dict[str, Any], x, y, w) -> None:
 
 def render_hero_metric(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
-    add_text(slide, theme, M_LEFT, Inches(2.22), Inches(4.6), Inches(1.5), str(spec["metric"]), size=SZ_HERO, color=theme["accent"], bold=True)
-    add_text(slide, theme, M_LEFT, Inches(3.85), Inches(4.5), Inches(0.8), spec["metric_label"], size=SZ_HEADER, bold=True)
+    # Without a composition bar the left block (number, label, note) is centred in the exhibit area
+    dy = 0 if spec.get("metric_bar") else Inches(0.55)
+    add_text(slide, theme, M_LEFT, Inches(2.22) + dy, Inches(4.6), Inches(1.5), str(spec["metric"]), size=SZ_HERO, color=theme["accent"], bold=True)
+    add_text(slide, theme, M_LEFT, Inches(3.85) + dy, Inches(4.5), Inches(0.8), spec["metric_label"], size=SZ_HEADER, bold=True)
     if spec.get("metric_note"):
-        add_text(slide, theme, M_LEFT, Inches(4.68), Inches(4.5), Inches(0.5), spec["metric_note"], color=theme["muted"])
+        add_text(slide, theme, M_LEFT, Inches(4.68) + dy, Inches(4.5), Inches(0.5), spec["metric_note"], color=theme["muted"])
     add_rect(slide, Inches(5.65), Inches(1.85), Pt(0.75), Inches(4.45), theme["rule"])
     if spec.get("metric_bar"):
         _hero_metric_bar(slide, theme, spec["metric_bar"], M_LEFT, Inches(5.30), Inches(4.6))
@@ -631,7 +633,8 @@ def render_hero_metric(slide, theme, spec, page_num, default_source):
     cw = SLIDE_W - M_RIGHT - cx
     blocks = spec["blocks"]
     step = Inches(min(1.9, 4.3 / max(len(blocks), 1)))
-    by = Inches(2.22)
+    # Centre the block stack in the exhibit area when it does not fill it
+    by = Inches(2.22) + max(0, (Inches(4.3) - step * len(blocks)) // 2)
     for i, b in enumerate(blocks):
         add_text(slide, theme, cx, by, cw, Inches(0.32), b["heading"], size=SZ_HEADER, bold=True)
         add_text(slide, theme, cx, by + Inches(0.38), cw, Inches(1.0), b["body"])
@@ -787,13 +790,17 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
     add_rule(slide, M_LEFT, hdr_y + Inches(0.28), CONTENT_W, theme["ink"], height_pt=1.0)
 
     facts = list(spec.get("facts") or [])[:4]
+    criteria = [] if facts else list(spec.get("criteria") or [])[:3]
+    strip_kind = "facts" if facts else ("criteria" if criteria else None)
+    if criteria:
+        facts = criteria
     facts_top = CONTENT_BOTTOM - Inches(1.38)
     rows_avail = 3.75
     if facts:
         # Actions (and the ask row) must end above the facts strip
         rows_avail = (facts_top - Inches(0.40) - (Inches(0.45) if spec.get("ask") else 0) - (hdr_y + Inches(0.46))) / 914400.0 + 0.26
         if rows_avail / max(len(actions), 1) < 0.80:
-            print(f"warning: slide {page_num}: no room for 'facts' under {len(actions)} actions; facts not drawn", file=sys.stderr)
+            print(f"warning: slide {page_num}: no room for '{strip_kind}' under {len(actions)} actions; not drawn", file=sys.stderr)
             facts, rows_avail = [], 3.75
     step = Inches(min(1.10, rows_avail / max(len(actions), 1)))
     dy = hdr_y + Inches(0.46)
@@ -810,7 +817,19 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
         ask_y = dy - Inches(0.10)
         add_text(slide, theme, M_LEFT, ask_y, Inches(1.35), Inches(0.35), "Ask", size=SZ_HEADER, color=theme["accent"], bold=True)
         add_text(slide, theme, act_x, ask_y, CONTENT_W - Inches(1.45), Inches(0.45), spec["ask"], size=SZ_HEADER, bold=True)
-    if facts:
+    if facts and strip_kind == "criteria":
+        # What the next step must show (no-data decks): short text columns, no boxes, no fills
+        add_text(slide, theme, M_LEFT, facts_top, CONTENT_W, Inches(0.26), str(spec.get("criteria_heading", "What the next step must show")),
+                 size=SZ_FOOTER, color=theme["muted"], bold=True)
+        add_rule(slide, M_LEFT, facts_top + Inches(0.30), CONTENT_W, theme["rule"], height_pt=0.75)
+        col_w = CONTENT_W / len(facts)
+        for k, c in enumerate(facts):
+            fx = int(M_LEFT + k * col_w)
+            add_text(slide, theme, fx, facts_top + Inches(0.44), int(col_w - Inches(0.3)), Inches(0.32), str(c["heading"]),
+                     size=SZ_HEADER, bold=True, color=theme["ink"])
+            add_text(slide, theme, fx, facts_top + Inches(0.80), int(col_w - Inches(0.3)), Inches(0.50), str(c.get("text", "")),
+                     color=theme["muted"], line_spacing=1.08)
+    elif facts:
         # The numbers the decision rests on, restated from earlier slides: no boxes, no fills
         add_text(slide, theme, M_LEFT, facts_top, CONTENT_W, Inches(0.26), str(spec.get("facts_heading", "What the decision rests on")),
                  size=SZ_FOOTER, color=theme["muted"], bold=True)
@@ -1040,7 +1059,10 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
     chart.plots[0].gap_width = 55
     chart.value_axis.visible = False
     y_min_scale = axis_from
-    y_max_scale = axis_from + max(span_y * 1.18, 1.0 if not axis_from else span_y * 1.18)
+    # Headroom only for labels that sit above thin bars; otherwise the tallest bar meets the heading
+    label_tops = [base_vals[i] + max(total_vals[i], pos_vals[i], neg_vals[i]) + pad_h * 1.7 for i in thin_idx]
+    top_needed = max([max_y] + label_tops)
+    y_max_scale = axis_from + max((top_needed - axis_from) * 1.04, 1.0 if not axis_from else 0.0)
     chart.value_axis.minimum_scale = y_min_scale
     chart.value_axis.maximum_scale = y_max_scale
 
@@ -2276,6 +2298,7 @@ def render_driver_tree(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
+
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
@@ -2349,6 +2372,7 @@ def build_from_spec(
     prs.save(str(out_path))
     tpl_note = f" + template={resolved_tpl.name}" if resolved_tpl else ""
     print(f"Built {len(spec['slides'])} slide(s) [{resolved_theme}{tpl_note}] -> {out_path}")
+
 
 
 def main() -> None:

@@ -1302,6 +1302,37 @@ class TestAntiSlopSlides(unittest.TestCase):
         for name in ("q2_showcase_v2_spec.json", "q2_delivery_spec.json"):
             self.assertNotIn("llustrative", (REPO_ROOT / "examples" / name).read_text(encoding="utf-8"))
 
+    def test_batch4_d1_finish_waterfall_headroom_criteria_and_hero_balance(self) -> None:
+        """Waterfall headroom fits the labels, decision 'criteria' fill a no-data closing page,
+        and a hero without a bar is centred in the exhibit area."""
+        wf = {"type": "waterfall", "title": "Three levers take cost from $48M to $41.5M", "chart_heading": "Cost bridge",
+              "prefix": "$", "suffix": "M", "decimals": 1,
+              "steps": [{"label": "Now", "value": 48, "kind": "start"}, {"label": "Freight", "value": -3},
+                        {"label": "Sites", "value": -2.2}, {"label": "Routes", "value": -1.3},
+                        {"label": "Target", "value": 41.5, "kind": "total"}], "axis_from": 30}
+        dec = {"type": "decision_ask", "title": "Approve two pilots to test the hypotheses",
+               "actions": [{"action": "Pick two pilot areas", "owner": "COO", "due": "Q1"}],
+               "ask": "Approve the two pilots.", "criteria_heading": "What the pilots must measure",
+               "criteria": [{"heading": "Analyst hours", "text": "By task, before and after."},
+                            {"heading": "Duration", "text": "Weeks per project."}]}
+        both = dict(dec, facts=[{"value": "$1.1M", "label": "cost"}])
+        hero = {"type": "hero_metric", "title": "$1.1M funds the first year of the analytics team", "metric": "$1.1M", "metric_label": "Year-one cost",
+                "blocks": [{"heading": "What it buys", "body": "A platform."}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, [wf, hero, both, dec])
+            chart = next(sh.chart for sh in prs.slides[1].shapes if sh.has_chart)
+            self.assertLessEqual(chart.value_axis.maximum_scale, 30 + 18 * 1.05)  # no label near the top: ~4% headroom, not 18%
+            heads = [sh.text_frame.text for sh in self._texts(prs.slides[4])]
+            self.assertIn("What the pilots must measure", heads)
+            self.assertIn("Analyst hours", heads)
+            heads3 = [sh.text_frame.text for sh in self._texts(prs.slides[3])]
+            self.assertIn("What the decision rests on", heads3)  # facts win over criteria
+            self.assertNotIn("Analyst hours", heads3)
+            metric = self._find(prs.slides[2], "$1.1M")
+            self.assertEqual(metric.top, Inches(2.22) + Inches(0.55))
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+
 
 if __name__ == "__main__":
     unittest.main()
