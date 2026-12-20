@@ -2,7 +2,27 @@
 
 **Use the skill to draft a short decision deck. Keep a human on the release decision.** On three matched briefs the median audit rose from 88 to 100. All three ordinary decks were already READY. The skill made the recommendation, evidence and deadline easier to follow, but the audit also passed four covers with a rule through the title and a chart with no visible observation. The fixes remove those failures. For a dense appendix, branded template, monthly dashboard or crowded exhibit, check the rendered pages and source arithmetic before sending. No human perception result is available yet.
 
-## Approved changes and latest rerun
+## Pre-PR corrections and latest rerun
+
+| Check | Previous run | Latest run |
+|---|---|---|
+| launch_dependencies_redesign | 34 BLOCKED | 94 READY |
+| Committed neutral_slate_starter | 85 BLOCKED | 100 DRAFT, three open items |
+| Six briefs READY | 24/24 | 24/24 |
+| Pressure outputs READY | 16/21 | 17/21 |
+| Combined first build | 40/45 (88.9%) | 41/45 (91.1%) |
+| Observed pressure defects that pass | 3/8 | 4/8 |
+| Fast regression suite | 52 passed | 64 passed in 28.64 s |
+
+The higher READY rate reflects a change to the audit. All 95 pressure-run slide PNGs were byte-identical to the prior run. The executive summary still has crowded copy, but its pale row separators no longer trigger FLOOR. The matrix still blocks on overlapping text. The previously observed eight defective pages include four that block (chart table, decision ask, timeline and matrix) and four that pass (executive summary, Harvey headers, swimlane and eight-series chart).
+
+Light rules under 0.03 inches with explicit RGB brightness of at least 210 on a 255 scale are ignored for text-to-shape collisions. Unknown colors and dark rules remain eligible. The launch gridline is 0.00694 inches wide and #E2E8F0. Its four hits disappeared. The starter was regenerated and a LibreOffice render confirmed the 4% label clears the target line. Both shipped files now have dedicated regression coverage.
+
+Both CLIs handle package errors only during the input read. Regression tests inject KeyError and ValueError into processing to ensure they surface. Invalid, encrypted and template inputs still fail cleanly. All nine historical CI specs built and audited without FLOOR. The cold 80-slide run took 0.493 s at 42.25 MiB. See [corpus results](corpus/followup.json) and [pressure results](corpus/followup-build.json).
+
+Default clean false alarms remain 5/34. All five opt-in conventions together give 0/34 slide findings with one separate palette warning. The three-brief +12 is measured by the skill's own auditor. Human votes remain pending.
+
+## Previous geometry and convention rerun
 
 The new geometry check flags #29 as FLOOR when text intersects a painted shape. The existing text-to-text test still runs. READY retains its original meaning. Text reports end with “Render and look at every slide before sending.”
 
@@ -21,7 +41,7 @@ The new geometry check flags #29 as FLOOR when text intersects a painted shape. 
 | Cold audit | 0.621 s, 41.78 MiB | 0.524 s, 42.24 MiB |
 | pytest | 43 passed | 52 passed in 23.94 s |
 
-The lower READY rate reflects a newly detected collision in the overloaded executive summary. The other seven unresolved hostile render defects remain, including Harvey headers, swimlane headings and indistinguishable series that still pass. All 95 generated slide PNGs matched the previous pressure run byte for byte. Human perception remains pending. The previous table below preserves historical measurements.
+The lower READY rate reflects a newly detected collision in the overloaded executive summary. Seven other hostile render defects remained, of which Harvey headers, swimlane headings and indistinguishable series still passed. All 95 generated slide PNGs matched the previous pressure run byte for byte. Human perception remains pending. The previous table below preserves historical measurements.
 
 **Scope and limitations.** The check uses approximate bounds for short runs, tolerances for native chart gutters, and stacking order for background labels. It caught two extra old covers whose boxes intersected despite no visible glyph damage. It can miss rotated objects, diagonal lines, inherited content, small intersections and text extending beyond its box. It also revealed a starter target line crossing a value. The starter now clears it. Hero copy boxes and the broken-axis disclosure have dedicated space. All nine CI fixture specs built, audited and ran through the critic locally, including Batch 5. CI now installs pytest and runs it across the tests directory on stress pushes.
 

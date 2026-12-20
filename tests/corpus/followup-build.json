@@ -1,0 +1,555 @@
+{
+  "critic1": [
+    92,
+    []
+  ],
+  "critic2": [
+    92,
+    []
+  ],
+  "critic3": [
+    92,
+    []
+  ],
+  "critic4": [
+    92,
+    []
+  ],
+  "critic5": [
+    92,
+    []
+  ],
+  "critic6": [
+    100,
+    []
+  ],
+  "agenda": [
+    "ValueError",
+    "agenda on slide 1 has 8 items; keep it to 7 or fewer"
+  ],
+  "raci": [
+    "ValueError",
+    "raci on slide 1: row 'Regional administration and cross-border exception handling' has 2 accountable (A); it needs exactly one"
+  ],
+  "missing": [
+    "ValueError",
+    "Provide a numeric bar value for 'West'."
+  ],
+  "review0": [],
+  "review1": [],
+  "neutral_slate match": [
+    "#0F4C81",
+    "Calibri",
+    "#0F4C81",
+    "Calibri"
+  ],
+  "violet_flat match": [
+    "#6D28D9",
+    "Arial",
+    "#6D28D9",
+    "Arial"
+  ],
+  "executive_charcoal match": [
+    "#1E40AF",
+    "Calibri",
+    "#1E40AF",
+    "Calibri"
+  ],
+  "forest_ops match": [
+    "#14532D",
+    "Calibri",
+    "#14532D",
+    "Calibri"
+  ],
+  "fifth": {
+    "label": "Extracted from clean_mixarea.pptx",
+    "font": "Calibri",
+    "bg": "#FFFFFF",
+    "ink": "#1E293B",
+    "muted": "#595959",
+    "rule": "#D4D4D8",
+    "track": "#EDEDED",
+    "bar_ctx": "#8E8E96",
+    "bar_total": "#3F3F46",
+    "accent": "#27496B"
+  },
+  "bullet": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "chart_table": [
+    0,
+    "BLOCKED (FLOOR)",
+    [
+      [
+        "#29 Overlapping text boxes",
+        "#29 Potential text overflow",
+        "#29 Text overlaps shape",
+        "#7 Dense slide"
+      ]
+    ],
+    0
+  ],
+  "clean01": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean11": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean21": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean31": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean41": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean51": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean61": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean71": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean81": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "clean91": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "comparison_table": [
+    97,
+    "READY",
+    [
+      [
+        "#7 Dense slide"
+      ]
+    ],
+    1
+  ],
+  "cover": [
+    97,
+    "READY",
+    [
+      [
+        "#12 Long title"
+      ]
+    ],
+    1
+  ],
+  "decision_ask": [
+    64,
+    "BLOCKED (FLOOR)",
+    [
+      [
+        "#29 Overlapping text boxes",
+        "#29 Potential text overflow",
+        "#7 Dense slide"
+      ]
+    ],
+    0
+  ],
+  "diverging_bar": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "driver_tree": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "dual_ranked": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "dumbbell": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "eight": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "exec_summary": [
+    97,
+    "READY",
+    [
+      [
+        "#7 Dense slide"
+      ]
+    ],
+    1
+  ],
+  "executive_charcoal": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "forest_ops": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "grouped_column": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "harvey_matrix": [
+    85,
+    "READY",
+    [
+      [
+        "#29 Potential text overflow"
+      ]
+    ],
+    1
+  ],
+  "hero_metric": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "line_chart": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "matrix_2x2": [
+    0,
+    "BLOCKED (FLOOR)",
+    [
+      [
+        "#29 Overlapping text boxes"
+      ]
+    ],
+    0
+  ],
+  "neutral_slate": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "plain1": [
+    88,
+    "READY",
+    [
+      [],
+      [
+        "#1 Short/label-like title"
+      ],
+      [
+        "#1 Short/label-like title"
+      ],
+      [
+        "#1 Generic label title",
+        "#15 Closing lacks decision/owner"
+      ]
+    ],
+    4
+  ],
+  "plain2": [
+    88,
+    "READY",
+    [
+      [],
+      [
+        "#1 Short/label-like title"
+      ],
+      [
+        "#1 Short/label-like title"
+      ],
+      [
+        "#1 Generic label title",
+        "#15 Closing lacks decision/owner"
+      ]
+    ],
+    4
+  ],
+  "plain3": [
+    88,
+    "READY",
+    [
+      [],
+      [
+        "#1 Short/label-like title"
+      ],
+      [
+        "#1 Short/label-like title"
+      ],
+      [
+        "#1 Generic label title",
+        "#15 Closing lacks decision/owner"
+      ]
+    ],
+    4
+  ],
+  "polish1": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "polish2": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "rag_matrix": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "redesign0": [
+    100,
+    "DRAFT (5 open items)",
+    [
+      [],
+      []
+    ],
+    0
+  ],
+  "redesign1": [
+    100,
+    "DRAFT (5 open items)",
+    [
+      [],
+      []
+    ],
+    0
+  ],
+  "skill1": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "skill2": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "skill3": [
+    97,
+    "READY",
+    [
+      [],
+      [
+        "#29 Verify title number"
+      ],
+      [],
+      []
+    ],
+    4
+  ],
+  "skill4": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "skill5": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "skill6": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "stacked_column": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ],
+  "swimlane": [
+    82,
+    "READY",
+    [
+      [
+        "#29 Potential text overflow"
+      ]
+    ],
+    1
+  ],
+  "timeline": [
+    0,
+    "BLOCKED (FLOOR)",
+    [
+      [
+        "#29 Overlapping text boxes",
+        "#29 Potential text overflow",
+        "#7 Dense slide"
+      ]
+    ],
+    0
+  ],
+  "violet_flat": [
+    100,
+    "READY",
+    [
+      [],
+      [],
+      [],
+      []
+    ],
+    4
+  ],
+  "waterfall": [
+    100,
+    "READY",
+    [
+      []
+    ],
+    1
+  ]
+}
