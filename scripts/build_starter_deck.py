@@ -29,16 +29,17 @@ PALETTE = {
     "ink": RGBColor(0x1E, 0x29, 0x3B),        # Dark slate charcoal text
     "muted": RGBColor(0x64, 0x74, 0x8B),      # Muted slate gray (captions/notes)
     "rule": RGBColor(0xCB, 0xD5, 0xE1),       # Thin divider rule
-    "track": RGBColor(0xE2, 0xE8, 0xF0),      # Subtle bar track background
-    "bar_ctx": RGBColor(0x33, 0x41, 0x55),    # Context bars (dark charcoal)
+    "track": RGBColor(0xE2, 0xE8, 0xF0),      # Light separator rule between rows
+    "bar_ctx": RGBColor(0x8A, 0x96, 0xA6),    # Context bars (light slate grey, so the accent bar stands out)
+    "bar_total": RGBColor(0x33, 0x41, 0x55),  # Start and end totals in a waterfall
     "accent": RGBColor(0x0F, 0x4C, 0x81),     # Neutral corporate slate blue
 }
 
 FONT = "Calibri"
-SZ_TITLE = Pt(22)
-SZ_HEADER = Pt(13)
-SZ_BODY = Pt(11)
-SZ_FOOTER = Pt(8.5)
+SZ_TITLE = Pt(24)   # Same type scale as scripts/build_deck.py
+SZ_HEADER = Pt(15)
+SZ_BODY = Pt(12.5)
+SZ_FOOTER = Pt(10)
 
 SLIDE_W = Inches(13.333)
 SLIDE_H = Inches(7.5)
@@ -181,71 +182,81 @@ def add_bar_chart(
     rows: list[tuple[str, float, str]],
     max_val: float,
     highlight_label: str,
-    row_h=Inches(0.66),
+    row_h=Inches(0.62),
     label_w=Inches(1.15),
-    value_w=Inches(0.75),
+    value_w=Inches(0.85),
     ref_line: tuple[float, str] | None = None,
 ) -> None:
-    """Flat horizontal bar chart with optional vertical target reference line."""
-    track_x = x + label_w
-    track_w = w - label_w - value_w - Inches(0.15)
-    bar_h = Inches(0.26)
+    """Flat horizontal bar chart: no background tracks, value label at the end of each bar,
+    a hairline baseline on the left, and an optional vertical target line."""
+    bar_x = x + label_w
+    bar_w_max = w - label_w - value_w
+    bar_h = Inches(0.28)
 
     for i, (label, val, val_str) in enumerate(rows):
         ry = y + i * row_h
         is_hi = label == highlight_label
+        add_textbox(slide, x, ry, label_w - Inches(0.12), bar_h, label, size=SZ_BODY,
+                    color=PALETTE["ink"], bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        fill_w = 0
+        if val > 0:  # no sliver for a zero value
+            fill_w = max(Inches(0.03), int(bar_w_max * (val / max_val)))
+            add_rect(slide, bar_x, ry, fill_w, bar_h, fill_color=PALETTE["accent"] if is_hi else PALETTE["bar_ctx"])
+        add_textbox(slide, bar_x + fill_w + Inches(0.08), ry, value_w, bar_h, val_str, size=SZ_BODY,
+                    color=PALETTE["accent"] if is_hi else PALETTE["ink"], bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
 
-        add_textbox(
-            slide,
-            x,
-            ry,
-            label_w - Inches(0.12),
-            bar_h,
-            label,
-            size=SZ_BODY,
-            color=PALETTE["ink"],
-            bold=is_hi,
-            valign=MSO_ANCHOR.MIDDLE,
-        )
-
-        # Background track
-        add_rect(slide, track_x, ry, track_w, bar_h, fill_color=PALETTE["track"])
-
-        # Value bar (skip drawing if zero to avoid sliver artifact)
-        if val > 0:
-            fill_w = max(Inches(0.03), track_w * (val / max_val))
-            bar_color = PALETTE["accent"] if is_hi else PALETTE["bar_ctx"]
-            add_rect(slide, track_x, ry, fill_w, bar_h, fill_color=bar_color)
-
-        add_textbox(
-            slide,
-            track_x + track_w + Inches(0.15),
-            ry,
-            value_w,
-            bar_h,
-            val_str,
-            size=SZ_BODY,
-            color=PALETTE["ink"],
-            bold=is_hi,
-            valign=MSO_ANCHOR.MIDDLE,
-        )
+    total_h = (len(rows) - 1) * row_h + bar_h + Inches(0.08)
+    add_rect(slide, bar_x, y - Inches(0.04), Pt(0.75), total_h, fill_color=PALETTE["rule"])
 
     if ref_line is not None:
         rval, rlabel = ref_line
-        rx = track_x + track_w * (rval / max_val)
-        total_h = (len(rows) - 1) * row_h + bar_h + Inches(0.14)
-        add_rect(slide, rx, y - Inches(0.08), Pt(1.25), total_h, fill_color=PALETTE["muted"])
-        add_textbox(
-            slide,
-            rx - Inches(0.45),
-            y - Inches(0.32),
-            Inches(0.9),
-            Inches(0.2),
-            rlabel,
-            size=SZ_FOOTER,
-            color=PALETTE["muted"],
-            align=PP_ALIGN.CENTER,
-        )
+        rx = bar_x + int(bar_w_max * (rval / max_val))
+        add_rect(slide, rx, y - Inches(0.08), Pt(1.25), total_h + Inches(0.04), fill_color=PALETTE["muted"])
+        add_textbox(slide, rx - Inches(0.5), y - Inches(0.34), Inches(1.0), Inches(0.22), rlabel,
+                    size=SZ_FOOTER, color=PALETTE["muted"], align=PP_ALIGN.CENTER)
+
+
+def add_waterfall(slide, x, y, w, h, steps: list[tuple[str, float, str]], highlight_label: str) -> None:
+    """Flat vertical waterfall from shapes. kind is "start", "delta" (negative = fall) or "total".
+    The axis starts at zero so bar heights stay honest."""
+    top_val = max(abs(v) for _, v, k in steps if k != "delta")
+    label_h = Inches(0.55)        # category labels under the baseline
+    value_h = Inches(0.30)        # value labels above each bar
+    plot_top = y + value_h
+    plot_h = h - value_h - label_h
+    base_y = plot_top + plot_h
+    col_w = w / len(steps)
+    bar_w = int(col_w * 0.56)
+
+    def ypos(v: float) -> int:
+        return int(base_y - plot_h * (v / top_val))
+
+    running = 0.0
+    prev_level_y = None
+    for i, (label, val, kind) in enumerate(steps):
+        cx = int(x + col_w * i)
+        bx = int(cx + (col_w - bar_w) / 2)
+        if kind == "delta":
+            lo, hi_v = running + min(val, 0), running + max(val, 0)
+            running += val
+            color = PALETTE["accent"] if label == highlight_label else PALETTE["bar_ctx"]
+            val_txt = f"\u2212{abs(val):,.0f}" if val < 0 else f"+{val:,.0f}"
+        else:
+            lo, hi_v = 0.0, val
+            running = val
+            color = PALETTE["bar_total"]
+            val_txt = f"{val:,.0f}"
+        top, bottom = ypos(hi_v), ypos(lo)
+        add_rect(slide, bx, top, bar_w, max(bottom - top, Inches(0.03)), fill_color=color)
+        add_textbox(slide, cx, top - value_h, int(col_w), Inches(0.26), val_txt, size=SZ_BODY, bold=True,
+                    color=PALETTE["accent"] if label == highlight_label else PALETTE["ink"], align=PP_ALIGN.CENTER)
+        add_textbox(slide, cx, base_y + Inches(0.12), int(col_w), Inches(0.4), label, size=SZ_BODY,
+                    color=PALETTE["ink"], align=PP_ALIGN.CENTER)
+        # Hairline connector from the previous bar's level to this bar
+        if prev_level_y is not None:
+            add_rect(slide, int(bx - (col_w - bar_w)), prev_level_y, int(col_w - bar_w), Pt(0.75), fill_color=PALETTE["muted"])
+        prev_level_y = ypos(running)
+    add_rule(slide, x, base_y, w, color=PALETTE["ink"], height_pt=1.0)
 
 
 def build_deck(out_path: Path) -> None:
@@ -254,7 +265,7 @@ def build_deck(out_path: Path) -> None:
     prs.slide_height = SLIDE_H
     blank = prs.slide_layouts[6]
 
-    # Sample synthetic Q2 dataset (verified math)
+    # Sample synthetic Q2 dataset (verified math). Excess = max(late - 5% of orders, 0).
     sites = [
         {"site": "North", "orders": 12000, "late": 960, "rate": 8, "excess": 360},
         {"site": "South", "orders": 2000, "late": 360, "rate": 18, "excess": 260},
@@ -263,7 +274,15 @@ def build_deck(out_path: Path) -> None:
         {"site": "West", "orders": 5000, "late": 250, "rate": 5, "excess": 0},
         {"site": "Coast", "orders": 3000, "late": 120, "rate": 4, "excess": 0},
     ]
+    total_orders = sum(d["orders"] for d in sites)        # 34,000
+    total_late = sum(d["late"] for d in sites)            # 2,530
+    total_excess = sum(d["excess"] for d in sites)        # 860
+    assert (total_orders, total_late, total_excess) == (34000, 2530, 860)
+    for d in sites:
+        assert d["excess"] == max(d["late"] - d["orders"] * 5 // 100, 0)
+        assert d["rate"] == round(100 * d["late"] / d["orders"])
     by_excess = sorted(sites, key=lambda d: (-d["excess"], -d["late"]))
+    by_orders = sorted(sites, key=lambda d: -d["orders"])
     by_rate = sorted(sites, key=lambda d: (-d["rate"], -d["excess"]))
     source_footer = "Source: Synthetic Q2 delivery data  |  5% late-order target  |  Excess = max(late - 5% of orders, 0)"
 
@@ -272,290 +291,171 @@ def build_deck(out_path: Path) -> None:
     # ------------------------------------------------------------------
     s1 = prs.slides.add_slide(blank)
     set_slide_bg(s1, PALETTE["bg"])
-    add_textbox(
-        s1,
-        M_LEFT,
-        Inches(2.75),
-        Inches(10.5),
-        Inches(1.1),
-        "Q2 Late-Order Recovery Review",
-        size=Pt(34),
-        color=PALETTE["ink"],
-        bold=True,
-    )
+    add_textbox(s1, M_LEFT, Inches(2.75), Inches(10.5), Inches(1.1), "Q2 Late-Order Recovery Review",
+                size=Pt(34), color=PALETTE["ink"], bold=True)
     add_rule(s1, M_LEFT, Inches(3.72), Inches(1.4), color=PALETTE["accent"], height_pt=2.5)
-    add_textbox(
-        s1,
-        M_LEFT,
-        Inches(3.98),
-        Inches(8.5),
-        Inches(0.45),
-        "Operations Leadership  |  Q2 2026",
-        size=Pt(13),
-        color=PALETTE["muted"],
-    )
+    add_textbox(s1, M_LEFT, Inches(3.98), Inches(8.5), Inches(0.45), "Operations Leadership  |  Q2 2026",
+                size=Pt(13), color=PALETTE["muted"])
 
     # ------------------------------------------------------------------
-    # Slide 2: Executive Summary (plain numbered sentence takeaways)
+    # Slide 2: Executive Summary (three findings, then the decision in its own band)
     # ------------------------------------------------------------------
     s2 = prs.slides.add_slide(blank)
-    add_header_and_footer(
-        s2,
-        "Cutting late orders to 5% across four sites removes 860 excess late orders",
-        source_footer,
-        2,
-    )
-
+    add_header_and_footer(s2, "Cutting late orders to 5% across four sites removes 860 excess late orders", source_footer, 2)
     points = [
-        ("1", "North offers the largest recovery pool at 360 excess late orders.", "Volume (12,000 orders) outweighs its moderate 8% late rate."),
-        ("2", "South has the highest late rate at 18%, but smaller volume caps recovery at 260.", "Fix South for service quality, not total volume impact."),
-        ("3", "Central and East hold another 240 recoverable orders combined.", "West (5%) and Coast (4%) already meet the target."),
-        ("4", "Focus Q3 staffing first on North, then audit root causes at South.", "Decision requested on slide 6."),
+        ("1", "North offers the largest recovery pool at 360 excess late orders.",
+         "Volume (12,000 orders, 35% of the network) outweighs its moderate 8% late rate."),
+        ("2", "South has the highest late rate at 18%, but smaller volume caps recovery at 260.",
+         "Fix South for service quality, not total volume impact."),
+        ("3", "Central and East hold another 240 recoverable orders combined.",
+         "West (5%) and Coast (4%) already meet the target; the plan and owners follow on slides 6 and 7."),
     ]
     py = Inches(1.78)
     for num, head, sub in points:
-        add_textbox(
-            s2,
-            M_LEFT,
-            py,
-            Inches(0.55),
-            Inches(0.5),
-            num,
-            size=SZ_HEADER,
-            color=PALETTE["accent"] if num == "1" else PALETTE["muted"],
-            bold=True,
-        )
-        add_textbox(
-            s2,
-            M_LEFT + Inches(0.65),
-            py,
-            CONTENT_W - Inches(0.65),
-            Inches(0.32),
-            head,
-            size=SZ_HEADER,
-            color=PALETTE["ink"],
-            bold=True,
-        )
-        add_textbox(
-            s2,
-            M_LEFT + Inches(0.65),
-            py + Inches(0.34),
-            CONTENT_W - Inches(0.65),
-            Inches(0.30),
-            sub,
-            size=SZ_BODY,
-            color=PALETTE["muted"],
-        )
-        add_rule(s2, M_LEFT + Inches(0.65), py + Inches(0.84), CONTENT_W - Inches(0.65), color=PALETTE["track"], height_pt=0.75)
-        py += Inches(1.18)
+        add_textbox(s2, M_LEFT, py, Inches(0.55), Inches(0.5), num, size=SZ_HEADER,
+                    color=PALETTE["accent"] if num == "1" else PALETTE["muted"], bold=True)
+        add_textbox(s2, M_LEFT + Inches(0.65), py, CONTENT_W - Inches(0.65), Inches(0.34), head, size=SZ_HEADER, bold=True)
+        add_textbox(s2, M_LEFT + Inches(0.65), py + Inches(0.40), CONTENT_W - Inches(0.65), Inches(0.32), sub,
+                    size=SZ_BODY, color=PALETTE["muted"])
+        add_rule(s2, M_LEFT + Inches(0.65), py + Inches(0.92), CONTENT_W - Inches(0.65), color=PALETTE["track"])
+        py += Inches(1.22)
+    ask_top = Inches(5.98)
+    add_rule(s2, M_LEFT, ask_top, CONTENT_W, color=PALETTE["ink"], height_pt=1.0)
+    add_textbox(s2, M_LEFT, ask_top + Inches(0.18), Inches(2.4), Inches(0.28), "Decision needed",
+                size=SZ_FOOTER, color=PALETTE["accent"], bold=True)
+    add_textbox(s2, M_LEFT, ask_top + Inches(0.44), CONTENT_W, Inches(0.4),
+                "Approve temporary shift budget for North and launch the South root-cause audit.", size=SZ_HEADER, bold=True)
 
     # ------------------------------------------------------------------
-    # Slide 3: Chart + Data Table (same sort order, right-aligned nums)
+    # Slide 3: Chart + Data Table (same sort order, right-aligned numbers)
     # ------------------------------------------------------------------
     s3 = prs.slides.add_slide(blank)
-    add_header_and_footer(
-        s3,
-        "North offers the most recoverable late orders, despite South's higher rate",
-        source_footer,
-        3,
-    )
-
+    add_header_and_footer(s3, "North offers 360 recoverable late orders, the most, despite South's higher 18% rate", source_footer, 3)
     add_textbox(s3, M_LEFT, Inches(1.62), Inches(6.0), Inches(0.3), "Estimated late orders above 5% target", size=SZ_HEADER, bold=True)
-    add_bar_chart(
-        s3,
-        M_LEFT,
-        Inches(2.15),
-        Inches(6.25),
-        [(d["site"], d["excess"], str(d["excess"])) for d in by_excess],
-        max_val=360,
-        highlight_label="North",
-    )
+    add_bar_chart(s3, M_LEFT, Inches(2.22), Inches(6.25),
+                  [(d["site"], d["excess"], str(d["excess"])) for d in by_excess], max_val=360, highlight_label="North")
 
-    # Companion table in matching sort order
     tx = Inches(7.35)
     tw = SLIDE_W - M_RIGHT - tx
     add_textbox(s3, tx, Inches(1.62), tw, Inches(0.3), "Site detail (sorted by excess)", size=SZ_HEADER, bold=True)
-
-    cols = [("Site", 1.15, PP_ALIGN.LEFT), ("Orders", 1.15, PP_ALIGN.RIGHT), ("Late", 0.95, PP_ALIGN.RIGHT), ("Rate", 0.95, PP_ALIGN.RIGHT), ("Excess", 1.0, PP_ALIGN.RIGHT)]
+    cols = [("Site", 1.15, PP_ALIGN.LEFT), ("Orders", 1.15, PP_ALIGN.RIGHT), ("Late", 0.95, PP_ALIGN.RIGHT),
+            ("Rate", 0.95, PP_ALIGN.RIGHT), ("Excess", 1.0, PP_ALIGN.RIGHT)]
     ty = Inches(2.12)
     cx = tx
     for label, cw, align in cols:
         add_textbox(s3, cx, ty, Inches(cw), Inches(0.25), label, size=SZ_FOOTER, color=PALETTE["muted"], bold=True, align=align)
         cx += Inches(cw)
-    add_rule(s3, tx, ty + Inches(0.29), tw, color=PALETTE["ink"], height_pt=1.0)
-
+    add_rule(s3, tx, ty + Inches(0.30), tw, color=PALETTE["ink"], height_pt=1.0)
     ty += Inches(0.42)
     for d in by_excess:
         is_hi = d["site"] == "North"
         row_vals = [d["site"], f"{d['orders']:,}", f"{d['late']:,}", f"{d['rate']}%", str(d["excess"])]
         cx = tx
         for (label, cw, align), val in zip(cols, row_vals):
-            add_textbox(
-                s3,
-                cx,
-                ty,
-                Inches(cw),
-                Inches(0.32),
-                val,
-                size=SZ_BODY,
-                color=PALETTE["accent"] if (is_hi and label == "Excess") else PALETTE["ink"],
-                bold=is_hi,
-                align=align,
-                valign=MSO_ANCHOR.MIDDLE,
-            )
+            add_textbox(s3, cx, ty, Inches(cw), Inches(0.32), val, size=SZ_BODY,
+                        color=PALETTE["accent"] if (is_hi and label == "Excess") else PALETTE["ink"],
+                        bold=is_hi, align=align, valign=MSO_ANCHOR.MIDDLE)
             cx += Inches(cw)
-        add_rule(s3, tx, ty + Inches(0.46), tw, color=PALETTE["track"], height_pt=0.75)
-        ty += Inches(0.60)
-
-    add_textbox(
-        s3,
-        tx,
-        ty + Inches(0.16),
-        tw,
-        Inches(0.65),
-        "South has the worst late rate (18%), but its 2,000 orders limit recovery to 260 late orders. North's 12,000 orders drive 42% of total excess.",
-        size=SZ_BODY,
-        color=PALETTE["muted"],
-    )
+        add_rule(s3, tx, ty + Inches(0.44), tw, color=PALETTE["track"])
+        ty += Inches(0.56)
+    add_textbox(s3, tx, ty + Inches(0.14), tw, Inches(0.7),
+                "South has the worst late rate (18%), but its 2,000 orders limit recovery to 260 late orders. "
+                "North drives 42% of the 860 total excess.", size=SZ_BODY, color=PALETTE["muted"])
 
     # ------------------------------------------------------------------
-    # Slide 4: Dual Ranked Comparison (with 5% target reference line)
+    # Slide 4: Dual Ranked Comparison (volume vs rate, with 5% target line)
     # ------------------------------------------------------------------
     s4 = prs.slides.add_slide(blank)
-    add_header_and_footer(
-        s4,
-        "Ranking by count puts North first while ranking by rate puts South first",
-        source_footer,
-        4,
-    )
-
-    add_textbox(s4, M_LEFT, Inches(1.62), Inches(5.6), Inches(0.3), "Recoverable late orders (count)", size=SZ_HEADER, bold=True)
-    add_bar_chart(
-        s4,
-        M_LEFT,
-        Inches(2.22),
-        Inches(5.65),
-        [(d["site"], d["excess"], str(d["excess"])) for d in by_excess],
-        max_val=360,
-        highlight_label="North",
-    )
-    add_textbox(
-        s4,
-        M_LEFT,
-        Inches(6.22),
-        Inches(5.65),
-        Inches(0.45),
-        "North: 12,000 orders x (8% - 5%) = 360 recoverable late orders.",
-        size=SZ_BODY,
-        color=PALETTE["muted"],
-    )
-
-    # Vertical hairline divider (flat, no shadow)
+    add_header_and_footer(s4, "North has the most orders (12,000) while South has the highest late rate (18%)", source_footer, 4)
+    add_textbox(s4, M_LEFT, Inches(1.62), Inches(5.6), Inches(0.3), "Orders in Q2", size=SZ_HEADER, bold=True)
+    add_bar_chart(s4, M_LEFT, Inches(2.32), Inches(5.65),
+                  [(d["site"], d["orders"], f"{d['orders']:,}") for d in by_orders], max_val=12000, highlight_label="North")
+    add_textbox(s4, M_LEFT, Inches(6.22), Inches(5.65), Inches(0.45),
+                f"North has 12,000 orders, 35% of the {total_orders:,} total.", size=SZ_BODY, color=PALETTE["muted"])
     add_rect(s4, Inches(6.66), Inches(1.62), Pt(0.75), Inches(4.95), fill_color=PALETTE["rule"])
-
     rx = Inches(7.03)
     add_textbox(s4, rx, Inches(1.62), Inches(5.6), Inches(0.3), "Late-order rate (% of orders)", size=SZ_HEADER, bold=True)
-    add_bar_chart(
-        s4,
-        rx,
-        Inches(2.22),
-        Inches(5.65),
-        [(d["site"], d["rate"], f"{d['rate']}%") for d in by_rate],
-        max_val=20,
-        highlight_label="South",
-        ref_line=(5, "5% target"),
-    )
-    add_textbox(
-        s4,
-        rx,
-        Inches(6.22),
-        Inches(5.65),
-        Inches(0.45),
-        "West (5%) and Coast (4%) sit at or below the 5% target, leaving zero excess.",
-        size=SZ_BODY,
-        color=PALETTE["muted"],
-    )
+    add_bar_chart(s4, rx, Inches(2.32), Inches(5.65),
+                  [(d["site"], d["rate"], f"{d['rate']}%") for d in by_rate], max_val=20, highlight_label="South",
+                  ref_line=(5, "5% target"))
+    add_textbox(s4, rx, Inches(6.22), Inches(5.65), Inches(0.45),
+                "West (5%) and Coast (4%) sit at or below the 5% target.", size=SZ_BODY, color=PALETTE["muted"])
 
     # ------------------------------------------------------------------
-    # Slide 5: Asymmetric Two-Column (single dominant metric + context)
+    # Slide 5: Waterfall bridge (Q2 actual late orders to all sites at 5%)
     # ------------------------------------------------------------------
     s5 = prs.slides.add_slide(blank)
-    add_header_and_footer(
-        s5,
-        "North and South together account for 72% of all recoverable late orders",
-        source_footer,
-        5,
-    )
-
-    # Dominant left number (one single hero metric, no stat-tile row)
-    add_textbox(s5, M_LEFT, Inches(2.25), Inches(4.6), Inches(1.55), "72%", size=Pt(78), color=PALETTE["accent"], bold=True)
-    add_textbox(s5, M_LEFT, Inches(3.85), Inches(4.5), Inches(0.75), "620 of 860 total recoverable late orders sit at just two of the six sites.", size=SZ_HEADER, color=PALETTE["ink"])
-    add_textbox(s5, M_LEFT, Inches(4.65), Inches(4.5), Inches(0.45), "North (360) + South (260) = 620 excess orders.", size=SZ_BODY, color=PALETTE["muted"])
-
-    add_rect(s5, Inches(5.65), Inches(1.85), Pt(0.75), Inches(4.45), fill_color=PALETTE["rule"])
-
-    # Right context column (2 plain blocks, not 3 identical boxes)
-    cx = Inches(6.25)
-    cw = SLIDE_W - M_RIGHT - cx
-    add_textbox(s5, cx, Inches(2.25), cw, Inches(0.32), "North requires a volume fix", size=SZ_HEADER, bold=True)
-    add_textbox(
-        s5,
-        cx,
-        Inches(2.62),
-        cw,
-        Inches(0.95),
-        "With 12,000 orders, every 1% drop in North's late rate saves 120 orders. Cutting North from 8% to 5% delivers the largest single gain in the network.",
-        size=SZ_BODY,
-        color=PALETTE["ink"],
-    )
-    add_rule(s5, cx, Inches(3.85), cw, color=PALETTE["track"], height_pt=0.75)
-    add_textbox(s5, cx, Inches(4.15), cw, Inches(0.32), "South requires a root-cause audit", size=SZ_HEADER, bold=True)
-    add_textbox(
-        s5,
-        cx,
-        Inches(4.52),
-        cw,
-        Inches(0.95),
-        "An 18% late rate is more than triple the 5% target. Investigate dispatch bottlenecks and carrier SLA misses before adding headcount.",
-        size=SZ_BODY,
-        color=PALETTE["ink"],
-    )
+    add_header_and_footer(s5, "Bringing four late sites to 5% removes 860 late orders, 34% of the Q2 total", source_footer, 5)
+    add_textbox(s5, M_LEFT, Inches(1.62), CONTENT_W, Inches(0.3), "Late orders, Q2 actual to all sites at 5%", size=SZ_HEADER, bold=True)
+    wf = [("Q2 late orders", total_late, "start")]
+    wf += [(d["site"], -d["excess"], "delta") for d in by_excess if d["excess"] > 0]
+    wf += [("At 5% target", total_late - total_excess, "total")]
+    add_waterfall(s5, M_LEFT, Inches(2.18), CONTENT_W, Inches(3.95), wf, highlight_label="North")
+    add_textbox(s5, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.5),
+                "860 of 2,530 late orders is 34%. The network rate falls from 7.4% to 4.9% (1,670 of 34,000 orders); "
+                "West and Coast already meet the target.", size=SZ_BODY, color=PALETTE["muted"])
 
     # ------------------------------------------------------------------
-    # Slide 6: Decision / Ask Closing Slide
+    # Slide 6: Timeline (dated steps, first step highlighted)
     # ------------------------------------------------------------------
     s6 = prs.slides.add_slide(blank)
-    add_header_and_footer(
-        s6,
-        "Approve a Q3 recovery plan targeting North first and South in parallel",
-        "Decision slide  |  Owner & deadline placeholders marked",
-        6,
-    )
-
-    decisions = [
-        ("Action 1", "Deploy temporary fulfillment capacity at North to reduce late rate from 8% to 5%.", "Owner: [DATA NEEDED]   |   Due: Week 2 of Q3"),
-        ("Action 2", "Run a two-week root-cause audit on South's 18% late rate.", "Owner: [DATA NEEDED]   |   Due: End of Week 3"),
-        ("Action 3", "Monitor Central (160 excess) and East (80 excess) in monthly ops review.", "Owner: [DATA NEEDED]   |   Cadence: Monthly"),
+    add_header_and_footer(s6, "A six-week Q3 plan targets North capacity before expanding network-wide", source_footer, 6)
+    steps = [
+        ("Weeks 1-2", "Stabilize North", "Add temporary fulfillment shift capacity during peak dispatch windows."),
+        ("Weeks 2-3", "Audit South", "Trace late-order root causes across picking, packing, and carrier handoff."),
+        ("Week 4", "Rebalance SLA", "Set weekly late-rate checkpoints for Central (160 excess) and East (80)."),
+        ("Week 6", "Review impact", "Measure realized excess reduction against the 860-order recovery pool."),
     ]
-    dy = Inches(1.95)
-    for tag, action, meta in decisions:
-        add_textbox(s6, M_LEFT, dy, Inches(1.35), Inches(0.35), tag, size=SZ_HEADER, color=PALETTE["accent"] if tag == "Action 1" else PALETTE["muted"], bold=True)
-        add_textbox(s6, M_LEFT + Inches(1.45), dy, CONTENT_W - Inches(1.45), Inches(0.4), action, size=SZ_HEADER, color=PALETTE["ink"], bold=True)
-        add_textbox(s6, M_LEFT + Inches(1.45), dy + Inches(0.42), CONTENT_W - Inches(1.45), Inches(0.3), meta, size=SZ_BODY, color=PALETTE["muted"])
-        add_rule(s6, M_LEFT, dy + Inches(0.98), CONTENT_W, color=PALETTE["track"], height_pt=0.75)
-        dy += Inches(1.32)
+    col_w = CONTENT_W / len(steps)
+    top_y = Inches(2.75)  # the block is centred in the content area, not hung under the title
+    line_y = top_y + Inches(0.70)
+    add_rule(s6, M_LEFT, line_y, CONTENT_W, color=PALETTE["rule"], height_pt=1.5)
+    for i, (when, head, detail) in enumerate(steps):
+        sx = int(M_LEFT + col_w * i)
+        cw = int(col_w - Inches(0.35))
+        is_hi = i == 0
+        add_textbox(s6, sx, top_y, cw, Inches(0.3), when, size=SZ_BODY,
+                    color=PALETTE["accent"] if is_hi else PALETTE["muted"], bold=True)
+        add_rect(s6, sx, line_y - Inches(0.08), Inches(0.18), Inches(0.18),
+                 fill_color=PALETTE["accent"] if is_hi else PALETTE["bar_ctx"])
+        add_textbox(s6, sx, line_y + Inches(0.38), cw, Inches(0.36), head, size=SZ_HEADER, bold=True)
+        add_textbox(s6, sx, line_y + Inches(0.84), cw, Inches(1.2), detail, size=SZ_BODY)
 
-    add_textbox(
-        s6,
-        M_LEFT,
-        Inches(6.05),
-        CONTENT_W,
-        Inches(0.4),
-        "Decision requested today: Confirm owners and budget envelope for Actions 1 and 2.",
-        size=SZ_BODY,
-        color=PALETTE["ink"],
-        bold=True,
-    )
+    # ------------------------------------------------------------------
+    # Slide 7: Decision / Ask (actions with owner and due, ask right under them)
+    # ------------------------------------------------------------------
+    s7 = prs.slides.add_slide(blank)
+    add_header_and_footer(s7, "Approve a Q3 recovery plan targeting North first and South in parallel",
+                          "Decision slide  |  Confirm owners before sharing", 7)
+    decisions = [
+        ("Action 1", "Deploy temporary fulfillment capacity at North to reach a 5% late rate.", "[DATA NEEDED]", "Week 2 of Q3"),
+        ("Action 2", "Run a two-week root-cause audit on South's 18% late rate.", "[DATA NEEDED]", "End of Week 3"),
+        ("Action 3", "Track Central (160 excess) and East (80 excess) in monthly ops reviews.", "[DATA NEEDED]", "Monthly"),
+    ]
+    act_x, own_x, due_x = M_LEFT + Inches(1.45), Inches(8.9), Inches(10.95)
+    act_w, own_w, due_w = own_x - act_x - Inches(0.3), due_x - own_x - Inches(0.2), SLIDE_W - M_RIGHT - due_x
+    hy = Inches(1.7)
+    for lx, lw, lab in ((act_x, act_w, "Action"), (own_x, own_w, "Owner"), (due_x, due_w, "Due")):
+        add_textbox(s7, lx, hy, lw, Inches(0.25), lab, size=SZ_FOOTER, color=PALETTE["muted"], bold=True)
+    add_rule(s7, M_LEFT, hy + Inches(0.32), CONTENT_W, color=PALETTE["ink"], height_pt=1.0)
+    dy = Inches(2.2)
+    for i, (tag, action, owner, due) in enumerate(decisions):
+        is_hi = tag == "Action 1"
+        add_textbox(s7, M_LEFT, dy, Inches(1.35), Inches(0.35), tag, size=SZ_HEADER,
+                    color=PALETTE["accent"] if is_hi else PALETTE["muted"], bold=True)
+        add_textbox(s7, act_x, dy, act_w, Inches(0.7), action, size=SZ_HEADER, bold=True)
+        add_textbox(s7, own_x, dy, own_w, Inches(0.35), owner, size=SZ_BODY, color=PALETTE["muted"])
+        add_textbox(s7, due_x, dy, due_w, Inches(0.35), due, size=SZ_BODY)
+        if i < len(decisions) - 1:  # the ask band's own rule closes the last row
+            add_rule(s7, M_LEFT, dy + Inches(0.86), CONTENT_W, color=PALETTE["track"])
+        dy += Inches(1.02)
+    ask_top = dy - Inches(0.16)
+    add_rule(s7, M_LEFT, ask_top, CONTENT_W, color=PALETTE["ink"], height_pt=1.0)
+    add_textbox(s7, M_LEFT, ask_top + Inches(0.18), Inches(2.4), Inches(0.28), "Decision requested today",
+                size=SZ_FOOTER, color=PALETTE["accent"], bold=True)
+    add_textbox(s7, M_LEFT, ask_top + Inches(0.44), CONTENT_W, Inches(0.4),
+                "Approve temporary shift budget for North and launch the South audit; confirm owners for Actions 1-3.",
+                size=SZ_HEADER, bold=True)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title="Anti-Slop Starter Deck", author="")
