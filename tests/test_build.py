@@ -27,3 +27,16 @@ def test_hero_currency_keeps_minor_units():
     number = next(s for s in shapes if s.has_text_frame and s.text == value)
     assert not number.text_frame.word_wrap
     assert 24 <= number.text_frame.paragraphs[0].runs[0].font.size.pt < 40
+
+
+def test_negative_bars_extend_left_of_zero():
+    args = dict(chart_heading="Change", bars=[dict(label="Loss", value=-3),
+                                             dict(label="Gain", value=6)])
+    shapes = build("chart_table", **args)
+    bars = [s for s in shapes if s.shape_type == 1 and s.height > Inches(.25)
+            and s.width > Inches(.1)]
+    gain, loss = bars
+    assert abs(loss.left + loss.width - gain.left) < 3
+    assert abs(gain.width - 2 * loss.width) < 3
+    native = build("chart_table", native_chart=True, **args)
+    assert next(s.chart for s in native if s.has_chart).value_axis.minimum_scale <= -3

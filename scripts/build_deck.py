@@ -392,23 +392,26 @@ def add_bars(
     track_w = w - label_w - value_w - Inches(0.15) - callout_w
     # Bars thicken with the row so a short list still fills its exhibit area
     bar_h = int(max(Inches(0.26), min(Inches(0.40), row_h * 0.42)))
-    safe_max = max(max_val, 1e-9)
+    floor = min(0.0, min((r[1] for r in rows), default=0.0))
+    span = max(max_val, 0.0) - floor
+    scale = track_w / max(span, 1e-9)
+    zero_x = track_x - floor * scale
 
     ref_x = None
     if ref_line:
-        ref_x = track_x + track_w * (float(ref_line["value"]) / safe_max)
+        ref_x = zero_x + float(ref_line["value"]) * scale
     for i, (label, val, val_str) in enumerate(rows):
         ry = y + i * row_h
         is_hi = highlight is not None and label == highlight
         add_text(slide, theme, x, ry, label_w - Inches(0.12), bar_h, label, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
         if show_tracks:
             add_rect(slide, track_x, ry, track_w, bar_h, theme["track"])
-        fill_w = 0
-        if val > 0:
-            fill_w = max(Inches(0.03), track_w * min(val / safe_max, 1.0))
-            add_rect(slide, track_x, ry, fill_w, bar_h, theme["accent"] if is_hi else theme["bar_ctx"])
-        # Label sits at the end of its own bar (or at the track end with background tracks)
-        lx = track_x + (track_w if show_tracks else fill_w) + Inches(0.08)
+        end_x = min(track_x + track_w, zero_x + val * scale)
+        if val:
+            add_rect(slide, min(zero_x, end_x), ry, max(1, abs(end_x - zero_x)), bar_h,
+                     theme["accent"] if is_hi else theme["bar_ctx"])
+        # Negative bars end on the left. Keep the text clear on the right of zero.
+        lx = (track_x + track_w if show_tracks else max(zero_x, end_x)) + Inches(0.08)
         est_w = Inches(0.09 * len(str(val_str)) + 0.05)
         if ref_x is not None and lx - Inches(0.06) < ref_x < lx + est_w:
             lx = ref_x + Inches(0.08)  # never print a label across the reference line
@@ -429,12 +432,12 @@ def add_bars(
     # Subtle left baseline axis grounds bars cleanly when background tracks are omitted
     if not show_tracks and rows:
         total_h = (len(rows) - 1) * row_h + bar_h + Inches(0.08)
-        add_rect(slide, track_x, y - Inches(0.04), Pt(0.75), total_h, theme["rule"])
+        add_rect(slide, zero_x, y - Inches(0.04), Pt(0.75), total_h, theme["rule"])
 
     if ref_line:
         rval = float(ref_line["value"])
         rlabel = str(ref_line["label"])
-        rx = track_x + track_w * (rval / safe_max)
+        rx = zero_x + rval * scale
         total_h = (len(rows) - 1) * row_h + bar_h + Inches(0.14)
         add_rect(slide, rx, y - Inches(0.08), Pt(1.25), total_h, theme["muted"])
         add_text(slide, theme, rx - Inches(0.55), y - Inches(0.32), Inches(1.1), Inches(0.22), rlabel, size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.CENTER)
@@ -909,7 +912,7 @@ def add_native_bar_chart(slide, theme, x, y, w, h, rows: list[tuple[str, float, 
     _clean_chart_chrome(chart, theme)
     chart.value_axis.visible = False
     chart.value_axis.maximum_scale = max(max_val * 1.18, 1.0)
-    chart.value_axis.minimum_scale = 0
+    chart.value_axis.minimum_scale = min(0.0, min((r[1] for r in rows), default=0.0) * 1.18)
 
     plot = chart.plots[0]
     plot.has_data_labels = True
