@@ -81,6 +81,8 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Bars are sorted largest first by default. Set `"sort": false` only for a natural order such as time.
    - Accent only the bar, point or row that the title talks about. Everything else stays gray.
    - One number format per chart: use the same unit and decimals as the title (`prefix`, `suffix`, `decimals` on `waterfall`).
+   - Page furniture: deck `sections` + slide `section` for the tracker, and `sticker: "Preliminary"` (or `"Hypothesis"`) until the numbers are final.
+   - Fill empty lower areas with content you have, never with invented content: exec summary `ask`, hero `metric_bar` (only when the parts are known), decision `facts` or `criteria`, timeline `trigger`. All optional fields: `references/spec-fields.md`.
 
 5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented.
 
@@ -116,6 +118,7 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | What the raw text contains | Best `build_deck.py` `type` |
 |---|---|
 | Deck title, audience, date | `cover` |
+| A long deck (8+ slides) or a workshop with 3–7 named parts; repeat with `current` as a section divider | `agenda` (items come from deck `sections` if omitted; a sentence title, never "Agenda") |
 | 3–4 top-level takeaways / agenda-free summary | `exec_summary` |
 | Ranked single metric (`%` or count); omit table if it only repeats share | `chart_table` (table-free or paired) |
 | Count + rate where top rank flips | `dual_ranked` |
@@ -134,7 +137,8 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | Vendors/options scored qualitatively (`Full`/`High`/`Partial`/`Low`) | `harvey_matrix` |
 | Operating model / cross-team workflow across stages | `swimlane` (for complex cross-lane process flows, hand off to [diagram-design](https://github.com/cathrynlavery/diagram-design)) |
 | Metric decomposition (Root KPI → drivers → root causes) | `driver_tree` |
-| Final ask, owners, and due dates | `decision_ask` |
+| Who does, signs off, is consulted on or informed about each task (governance, hand-offs, "who owns this?") | `raci` (2–6 roles, up to 8 tasks, exactly one `A` per row; use only roles the notes name, never invent owners) |
+| Final ask, owners, and due dates | `decision_ask` (add `facts` for the numbers it rests on, or `criteria` for what a no-data next step must show) |
 
 ## Top 5 Diagnostic AI Tells (Fix First)
 
@@ -161,15 +165,16 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `references/gates.md` — Tiered `FLOOR / REFLEX / FINISH` quality gates (`FLOOR` blocks shipping).
 - `references/rules-31-tells.md` — Full catalog of all 31 tells, signal ratings, fixes, and brand-swap notes.
 - `references/storyline-and-charts.md` — SCQA, horizontal/vertical logic, action-title formulas, chart-selection matrix, and layout catalog.
+- `references/spec-fields.md` — Every optional JSON spec field (tracker, sticker, lead, callouts, Gantt timelines, waterfall bracket and broken axis, hero bar, decision facts and criteria) and the `agenda` / `raci` layouts.
 - `references/checklist.md` — Before-you-present QA checklist ordered by signal strength.
 - `references/copilot-prompt.md` — Copy-paste prompt for Microsoft 365 Copilot, ChatGPT, and Claude.
-- `scripts/csv_to_spec.py` — One-step CSV → JSON deck spec profiler (auto-computes ranks, totals, top-2 share, picks layouts, marks `[DATA NEEDED]` for missing owners).
+- `scripts/csv_to_spec.py` — One-step CSV → JSON deck spec profiler (auto-computes ranks, totals, top-2 share, volume-weighted rates, picks layouts, `--target` for a target line, marks `[DATA NEEDED]` for missing owners).
 - `scripts/extract_theme.py` — Extracts real font, ink, and primary accent color from any reference `.pptx` (e.g., your firm's sample deck) straight into `themes.json`.
-- `scripts/critic_storyline.py` — Partner-level storyline critic for JSON specs or `.pptx` files (scores argument strength `0–100`, flags hedged/unquantified/label/compound titles, layout pacing, and missing closing owners/deadlines).
-- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**20 flat consulting layouts**: `cover`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart` with `forecast_from`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, **`harvey_matrix`**, **`swimlane`**, and **`driver_tree`**) + `--theme` switcher + **`--template firm.pptx`** Slide Master support.
+- `scripts/critic_storyline.py` — Partner-level storyline critic for JSON specs or `.pptx` files (scores argument strength `0–100`, flags hedged/unquantified/label/compound titles, layout pacing, repeated exhibits or messages, unsupported recommendations, a missing overall status, and missing closing owners/deadlines; never asks for numbers on `[DATA NEEDED]` slides or hypothesis decks).
+- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**22 flat consulting layouts**: `cover`, `agenda`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart` with `forecast_from`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, `harvey_matrix`, `swimlane`, `driver_tree` and `raci`) + `--theme` switcher + **`--template firm.pptx`** Slide Master support. Optional fields are listed in `references/spec-fields.md`.
 - `scripts/render_slides.py` — Multi-backend slide-to-PNG renderer (PowerPoint COM → LibreOffice → Pillow wireframe QA fallback) with `--sheet` contact sheet export for fast visual inspection.
 - `scripts/audit_deck.py` — Automated `.pptx` auditor returning a **0–100 Anti-Slop Score**, top 3 priority fixes, storyline printout, **title-vs-data math cross-check**, and chart/density/color/shadow checks.
 - `scripts/fix_deck.py` — Safe non-destructive `.pptx` sanitizer (strips drop shadows, normalizes fonts, removes full-height edge strips).
 - `examples/q2_delivery_spec.json` — Worked 7-slide JSON spec.
-- `examples/q2_showcase_v2_spec.json` — Worked 6-slide showcase with native editable bar, waterfall, line chart, and 2×2 matrix.
+- `examples/q2_showcase_v2_spec.json` — Worked 6-slide showcase with native editable bar, waterfall, dumbbell against a target, and a data-scaled 2×2 matrix.
 - `scripts/build_starter_deck.py` — Legacy standalone starter generator.

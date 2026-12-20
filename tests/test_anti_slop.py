@@ -1302,6 +1302,104 @@ class TestAntiSlopSlides(unittest.TestCase):
         for name in ("q2_showcase_v2_spec.json", "q2_delivery_spec.json"):
             self.assertNotIn("llustrative", (REPO_ROOT / "examples" / name).read_text(encoding="utf-8"))
 
+    def test_batch4_d1_finish_waterfall_headroom_criteria_and_hero_balance(self) -> None:
+        """Waterfall headroom fits the labels, decision 'criteria' fill a no-data closing page,
+        and a hero without a bar is centred in the exhibit area."""
+        wf = {"type": "waterfall", "title": "Three levers take cost from $48M to $41.5M", "chart_heading": "Cost bridge",
+              "prefix": "$", "suffix": "M", "decimals": 1,
+              "steps": [{"label": "Now", "value": 48, "kind": "start"}, {"label": "Freight", "value": -3},
+                        {"label": "Sites", "value": -2.2}, {"label": "Routes", "value": -1.3},
+                        {"label": "Target", "value": 41.5, "kind": "total"}], "axis_from": 30}
+        dec = {"type": "decision_ask", "title": "Approve two pilots to test the hypotheses",
+               "actions": [{"action": "Pick two pilot areas", "owner": "COO", "due": "Q1"}],
+               "ask": "Approve the two pilots.", "criteria_heading": "What the pilots must measure",
+               "criteria": [{"heading": "Analyst hours", "text": "By task, before and after."},
+                            {"heading": "Duration", "text": "Weeks per project."}]}
+        both = dict(dec, facts=[{"value": "$1.1M", "label": "cost"}])
+        hero = {"type": "hero_metric", "title": "$1.1M funds the first year of the analytics team", "metric": "$1.1M", "metric_label": "Year-one cost",
+                "blocks": [{"heading": "What it buys", "body": "A platform."}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, [wf, hero, both, dec])
+            chart = next(sh.chart for sh in prs.slides[1].shapes if sh.has_chart)
+            self.assertLessEqual(chart.value_axis.maximum_scale, 30 + 18 * 1.05)  # no label near the top: ~4% headroom, not 18%
+            heads = [sh.text_frame.text for sh in self._texts(prs.slides[4])]
+            self.assertIn("What the pilots must measure", heads)
+            self.assertIn("Analyst hours", heads)
+            heads3 = [sh.text_frame.text for sh in self._texts(prs.slides[3])]
+            self.assertIn("What the decision rests on", heads3)  # facts win over criteria
+            self.assertNotIn("Analyst hours", heads3)
+            metric = self._find(prs.slides[2], "$1.1M")
+            self.assertEqual(metric.top, Inches(2.22) + Inches(0.55))
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+
+    def test_batch4_agenda_and_raci_layouts(self) -> None:
+        """Agenda rows (explicit or from deck sections, with a 'current' divider) and a RACI chart
+        that refuses rows without exactly one accountable person."""
+        import critic_storyline
+        agenda = {"type": "agenda", "title": "This review answers three questions, ending with one decision",
+                  "items": [{"heading": "Status", "text": "Against plan", "pages": "Page 3"},
+                            {"heading": "Ownership"}, {"heading": "Decision"}]}
+        divider = {"type": "agenda", "title": "Ownership comes next, after the status review of the programme", "current": 2}
+        raci = {"type": "raci", "title": "One person is accountable for each go-live task",
+                "roles": ["Lead", "IT", "Vendor"],
+                "rows": [["Fix interfaces", "A", "R", "R"], ["Confirm date", "A/R", "C", "I"]]}
+        with tempfile.TemporaryDirectory() as tmp:
+            close = {"type": "decision_ask", "title": "Approve the RACI today so each task has one accountable owner",
+                     "actions": [{"action": "Approve the RACI", "owner": "SteerCo", "due": "Today"}]}
+            prs = self._build_probe(tmp, [agenda, divider, raci, close], sections=["Status", "Ownership", "Decision"])
+            t2 = [sh.text_frame.text for sh in self._texts(prs.slides[1])]
+            for want in ("1", "2", "3", "Status", "Against plan", "Page 3"):
+                self.assertIn(want, t2)
+            theme = build_deck.load_theme("neutral_slate")
+            s3 = prs.slides[2]
+            self.assertEqual(self._find(s3, "Ownership").text_frame.paragraphs[0].runs[0].font.color.rgb, theme["ink"])
+            self.assertEqual(self._find(s3, "Decision").text_frame.paragraphs[0].runs[0].font.color.rgb, theme["muted"])
+            t4 = [sh.text_frame.text for sh in self._texts(prs.slides[3])]
+            self.assertIn("A/R", t4)
+            self.assertTrue(any(x.startswith("R  does the work") for x in t4))
+            self.assertEqual(audit_deck.audit_pptx(self._last_out)["score"], 100)
+            for bad in (["Fix", "R", "R", "I"], ["Fix", "A", "A", "I"], ["Fix", "A", "X", "I"], ["Fix", "A", "R"]):
+                with self.assertRaises(ValueError):
+                    self._build_probe(tmp, [dict(raci, rows=[bad])])
+            with self.assertRaises(ValueError):
+                self._build_probe(tmp, [dict(agenda, items=[{"heading": str(i)} for i in range(8)])])
+
+            # Critic: agenda and RACI titles are not asked for numbers; an agenda before the exec
+            # summary still counts as answer-first; an agenda in a short deck is flagged.
+            exec_s = {"type": "exec_summary", "title": "Go-live holds if two interfaces are fixed by 1 March",
+                      "items": [{"headline": "Two interfaces fail."}]}
+            def crit(slides):
+                sp = Path(tmp) / "c.json"
+                sp.write_text(json.dumps({"slides": [{"type": "cover", "title": "X"}] + slides}), encoding="utf-8")
+                return critic_storyline.critique_storyline(sp)["issues"]
+            long_deck = [agenda, exec_s, raci, dict(raci, title="Vendor tasks stay with the IT lead"),
+                         dict(raci, title="Finance signs off every budget change"), divider, close]
+            issues = crit(long_deck)
+            self.assertFalse([i for i in issues if i["check"] in ("Pyramid opening", "Agenda in a short deck")
+                              or (i["check"] == "Unquantified title" and i["slide"] in (2, 4, 5, 6, 7))], issues)
+            short = {i["check"] for i in crit([agenda, exec_s, raci, close])}
+            self.assertIn("Agenda in a short deck", short)
+
+    def test_batch4_clis_survive_a_cp1252_console(self) -> None:
+        """Windows consoles often use cp1252; text output with characters outside it must not crash."""
+        import os
+        spec = {"default_source": "Source: Synthetic", "slides": [
+            {"type": "cover", "title": "Revenue → ₹ plan"},
+            {"type": "exec_summary", "title": "Revenue rises 12% → ahead of plan (₹)", "items": [{"headline": "x ≥ y"}]},
+            {"type": "decision_ask", "title": "Approve → today", "actions": [{"action": "Go", "owner": "CFO", "due": "Q1"}]}]}
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        with tempfile.TemporaryDirectory() as tmp:
+            sp, out = Path(tmp) / "u.json", Path(tmp) / "u.pptx"
+            sp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            for args in ([str(SCRIPTS_DIR / "build_deck.py"), str(sp), "--out", str(out)],
+                         [str(SCRIPTS_DIR / "audit_deck.py"), str(out)],
+                         [str(SCRIPTS_DIR / "critic_storyline.py"), str(sp)],
+                         [str(SCRIPTS_DIR / "critic_storyline.py"), str(out)]):
+                r = subprocess.run([sys.executable, *args], capture_output=True, env=env)
+                self.assertNotIn(b"UnicodeEncodeError", r.stderr, args)
+                self.assertIn(r.returncode, (0, 1), (args, r.stderr[-300:]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -31,4 +31,4 @@ python scripts/fix_deck.py messy.pptx --out cleaned.pptx --font Calibri --remove
 You can still use the three zero-install files immediately:
 1. `references/copilot-prompt.md` — Paste into Microsoft 365 Copilot, Claude, or ChatGPT before building any deck.
 2. `references/checklist.md` — Run a 2-minute QA pass before sending slides to a manager or client.
-3. `examples_pptx/neutral_slate_starter.pptx` — Copy-paste clean flat layouts directly in PowerPoint. Replace every `[DATA NEEDED: ...]` placeholder before you share it (the auditor blocks the deck until you do).
+3. `examples_pptx/neutral_slate_starter.pptx` — Copy-paste clean flat layouts directly in PowerPoint. Replace every `[DATA NEEDED: ...]` placeholder before you share it (the auditor reports the deck as `DRAFT` with open items, and `--final` blocks it, until you do).

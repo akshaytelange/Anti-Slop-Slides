@@ -98,3 +98,7 @@ Use these exact `type` keys inside a JSON deck spec:
 18. `harvey_matrix` — Flat vendor/option comparison matrix using vector Harvey balls (`0/25/50/75/100`)
 19. `swimlane` — Flat horizontal operating-model / process-flow swimlanes (3–5 functional lanes with stage headers; for complex cross-lane diagrams, prefer [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design))
 20. `driver_tree` — Flat horizontal value-driver / issue decomposition tree (`Root → L1 → L2`) with orthogonal connectors
+21. `agenda` — Numbered agenda (decks of 8+ slides); with `current` it becomes a section divider
+22. `raci` — Activities × roles with R/A/C/I letters, exactly one `A` per row
+
+Optional fields (tracker, sticker, lead, callouts, Gantt timelines, waterfall bracket and broken axis, hero composition bar, decision facts and criteria) are listed in `references/spec-fields.md`.

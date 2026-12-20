@@ -619,10 +619,12 @@ def _hero_metric_bar(slide, theme, cfg: dict[str, Any], x, y, w) -> None:
 
 def render_hero_metric(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
-    add_text(slide, theme, M_LEFT, Inches(2.22), Inches(4.6), Inches(1.5), str(spec["metric"]), size=SZ_HERO, color=theme["accent"], bold=True)
-    add_text(slide, theme, M_LEFT, Inches(3.85), Inches(4.5), Inches(0.8), spec["metric_label"], size=SZ_HEADER, bold=True)
+    # Without a composition bar the left block (number, label, note) is centred in the exhibit area
+    dy = 0 if spec.get("metric_bar") else Inches(0.55)
+    add_text(slide, theme, M_LEFT, Inches(2.22) + dy, Inches(4.6), Inches(1.5), str(spec["metric"]), size=SZ_HERO, color=theme["accent"], bold=True)
+    add_text(slide, theme, M_LEFT, Inches(3.85) + dy, Inches(4.5), Inches(0.8), spec["metric_label"], size=SZ_HEADER, bold=True)
     if spec.get("metric_note"):
-        add_text(slide, theme, M_LEFT, Inches(4.68), Inches(4.5), Inches(0.5), spec["metric_note"], color=theme["muted"])
+        add_text(slide, theme, M_LEFT, Inches(4.68) + dy, Inches(4.5), Inches(0.5), spec["metric_note"], color=theme["muted"])
     add_rect(slide, Inches(5.65), Inches(1.85), Pt(0.75), Inches(4.45), theme["rule"])
     if spec.get("metric_bar"):
         _hero_metric_bar(slide, theme, spec["metric_bar"], M_LEFT, Inches(5.30), Inches(4.6))
@@ -631,7 +633,8 @@ def render_hero_metric(slide, theme, spec, page_num, default_source):
     cw = SLIDE_W - M_RIGHT - cx
     blocks = spec["blocks"]
     step = Inches(min(1.9, 4.3 / max(len(blocks), 1)))
-    by = Inches(2.22)
+    # Centre the block stack in the exhibit area when it does not fill it
+    by = Inches(2.22) + max(0, (Inches(4.3) - step * len(blocks)) // 2)
     for i, b in enumerate(blocks):
         add_text(slide, theme, cx, by, cw, Inches(0.32), b["heading"], size=SZ_HEADER, bold=True)
         add_text(slide, theme, cx, by + Inches(0.38), cw, Inches(1.0), b["body"])
@@ -787,13 +790,17 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
     add_rule(slide, M_LEFT, hdr_y + Inches(0.28), CONTENT_W, theme["ink"], height_pt=1.0)
 
     facts = list(spec.get("facts") or [])[:4]
+    criteria = [] if facts else list(spec.get("criteria") or [])[:3]
+    strip_kind = "facts" if facts else ("criteria" if criteria else None)
+    if criteria:
+        facts = criteria
     facts_top = CONTENT_BOTTOM - Inches(1.38)
     rows_avail = 3.75
     if facts:
         # Actions (and the ask row) must end above the facts strip
         rows_avail = (facts_top - Inches(0.40) - (Inches(0.45) if spec.get("ask") else 0) - (hdr_y + Inches(0.46))) / 914400.0 + 0.26
         if rows_avail / max(len(actions), 1) < 0.80:
-            print(f"warning: slide {page_num}: no room for 'facts' under {len(actions)} actions; facts not drawn", file=sys.stderr)
+            print(f"warning: slide {page_num}: no room for '{strip_kind}' under {len(actions)} actions; not drawn", file=sys.stderr)
             facts, rows_avail = [], 3.75
     step = Inches(min(1.10, rows_avail / max(len(actions), 1)))
     dy = hdr_y + Inches(0.46)
@@ -810,7 +817,19 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
         ask_y = dy - Inches(0.10)
         add_text(slide, theme, M_LEFT, ask_y, Inches(1.35), Inches(0.35), "Ask", size=SZ_HEADER, color=theme["accent"], bold=True)
         add_text(slide, theme, act_x, ask_y, CONTENT_W - Inches(1.45), Inches(0.45), spec["ask"], size=SZ_HEADER, bold=True)
-    if facts:
+    if facts and strip_kind == "criteria":
+        # What the next step must show (no-data decks): short text columns, no boxes, no fills
+        add_text(slide, theme, M_LEFT, facts_top, CONTENT_W, Inches(0.26), str(spec.get("criteria_heading", "What the next step must show")),
+                 size=SZ_FOOTER, color=theme["muted"], bold=True)
+        add_rule(slide, M_LEFT, facts_top + Inches(0.30), CONTENT_W, theme["rule"], height_pt=0.75)
+        col_w = CONTENT_W / len(facts)
+        for k, c in enumerate(facts):
+            fx = int(M_LEFT + k * col_w)
+            add_text(slide, theme, fx, facts_top + Inches(0.44), int(col_w - Inches(0.3)), Inches(0.32), str(c["heading"]),
+                     size=SZ_HEADER, bold=True, color=theme["ink"])
+            add_text(slide, theme, fx, facts_top + Inches(0.80), int(col_w - Inches(0.3)), Inches(0.50), str(c.get("text", "")),
+                     color=theme["muted"], line_spacing=1.08)
+    elif facts:
         # The numbers the decision rests on, restated from earlier slides: no boxes, no fills
         add_text(slide, theme, M_LEFT, facts_top, CONTENT_W, Inches(0.26), str(spec.get("facts_heading", "What the decision rests on")),
                  size=SZ_FOOTER, color=theme["muted"], bold=True)
@@ -1040,7 +1059,10 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
     chart.plots[0].gap_width = 55
     chart.value_axis.visible = False
     y_min_scale = axis_from
-    y_max_scale = axis_from + max(span_y * 1.18, 1.0 if not axis_from else span_y * 1.18)
+    # Headroom only for labels that sit above thin bars; otherwise the tallest bar meets the heading
+    label_tops = [base_vals[i] + max(total_vals[i], pos_vals[i], neg_vals[i]) + pad_h * 1.7 for i in thin_idx]
+    top_needed = max([max_y] + label_tops)
+    y_max_scale = axis_from + max((top_needed - axis_from) * 1.04, 1.0 if not axis_from else 0.0)
     chart.value_axis.minimum_scale = y_min_scale
     chart.value_axis.maximum_scale = y_max_scale
 
@@ -2276,6 +2298,107 @@ def render_driver_tree(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
+def render_agenda(slide, theme, spec, page_num, default_source):
+    """Numbered agenda: one row per section, optional question and page reference.
+
+    items: [{"heading", "text" (optional), "pages" (optional)}]; if omitted, the deck's
+    "sections" are used. "current" (1-based) marks the section about to start, for an agenda
+    repeated as a divider: that row stays ink, the others turn muted.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    items = spec.get("items") or [{"heading": sec} for sec in (_PAGE.get("deck") or {}).get("sections", [])]
+    if not items:
+        raise ValueError(f"agenda on slide {page_num} needs 'items' or deck 'sections'")
+    if len(items) > 7:
+        raise ValueError(f"agenda on slide {page_num} has {len(items)} items; keep it to 7 or fewer")
+    current = spec.get("current")
+    has_pages = any(it.get("pages") for it in items)
+    num_w = Inches(0.75)
+    pages_w = Inches(1.4) if has_pages else 0
+    text_x = M_LEFT + num_w
+    text_w = CONTENT_W - num_w - pages_w
+    top = Inches(1.85)
+    step = Inches(min(1.45, 4.75 / len(items)))  # rows share the page; no rule doubling the title rule
+    for i, it in enumerate(items, start=1):
+        y = top + step * (i - 1)
+        dim = current is not None and i != current
+        num_col = theme["muted"] if dim else theme["accent"]
+        ink = theme["muted"] if dim else theme["ink"]
+        add_text(slide, theme, M_LEFT, y, num_w, Inches(0.36), str(i), size=SZ_HEADER, bold=True, color=num_col)
+        add_text(slide, theme, text_x, y, text_w, Inches(0.36), str(it["heading"]), size=SZ_HEADER, bold=True, color=ink)
+        if it.get("text") and step >= Inches(0.62):
+            add_text(slide, theme, text_x, y + Inches(0.36), text_w, Inches(0.32), str(it["text"]), color=theme["muted"])
+        if it.get("pages"):
+            add_text(slide, theme, SLIDE_W - M_RIGHT - pages_w, y, pages_w, Inches(0.36), str(it["pages"]),
+                     color=theme["muted"], align=PP_ALIGN.RIGHT)
+        if i < len(items):
+            add_rule(slide, text_x, y + step - Inches(0.16), CONTENT_W - num_w, theme["rule"], height_pt=0.5)
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, CONTENT_BOTTOM - Inches(0.40), CONTENT_W, Inches(0.32), spec["note"], color=theme["muted"])
+
+
+RACI_CODES = {"R", "A", "C", "I", "A/R", "R/A", ""}
+
+
+def render_raci(slide, theme, spec, page_num, default_source):
+    """RACI chart: activities down the side, roles across the top, one letter per cell.
+
+    roles: [str] (2-6); rows: [[activity, code per role...]] with codes R, A, C, I, A/R or "".
+    Every row needs exactly one A (one accountable person); the builder refuses anything else.
+    A legend line explains the letters. Letters are plain text: no coloured cells or dots.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    roles = [str(r) for r in spec["roles"]]
+    rows = spec["rows"]
+    if not 2 <= len(roles) <= 6:
+        raise ValueError(f"raci on slide {page_num}: use 2 to 6 roles, not {len(roles)}")
+    if not 1 <= len(rows) <= 8:
+        raise ValueError(f"raci on slide {page_num}: use 1 to 8 activities, not {len(rows)}")
+    for r in rows:
+        if len(r) != len(roles) + 1:
+            raise ValueError(f"raci on slide {page_num}: row '{r[0]}' needs one code per role ({len(roles)})")
+        codes = [str(c).strip().upper() for c in r[1:]]
+        bad = [c for c in codes if c not in RACI_CODES]
+        if bad:
+            raise ValueError(f"raci on slide {page_num}: row '{r[0]}' has unknown code(s) {bad}; use R, A, C, I or A/R")
+        n_a = sum("A" in c for c in codes)
+        if n_a != 1:
+            raise ValueError(f"raci on slide {page_num}: row '{r[0]}' has {n_a} accountable (A); it needs exactly one")
+
+    act_w = Inches(4.2)
+    role_w = (CONTENT_W - act_w) / len(roles)
+    hdr_y = Inches(1.68)
+    add_text(slide, theme, M_LEFT, hdr_y, act_w, Inches(0.42), str(spec.get("activity_label", "Activity")), size=SZ_FOOTER,
+             color=theme["muted"], bold=True, valign=MSO_ANCHOR.BOTTOM)
+    for k, role in enumerate(roles):
+        add_text(slide, theme, int(M_LEFT + act_w + k * role_w), hdr_y, int(role_w), Inches(0.42), role, size=SZ_FOOTER,
+                 color=theme["muted"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.0)
+    add_rule(slide, M_LEFT, hdr_y + Inches(0.48), CONTENT_W, theme["ink"], height_pt=1.0)
+    legend_y = CONTENT_BOTTOM - Inches(0.40)
+    ty = hdr_y + Inches(0.58)
+    note_h = Inches(0.42) if spec.get("note") else 0
+    step = Inches(min(0.78, (legend_y - note_h - Inches(0.15) - ty) / 914400.0 / len(rows)))
+    hi_row = spec.get("highlight_row")
+    for r_idx, r in enumerate(rows):
+        is_hi = hi_row is not None and r_idx == hi_row
+        add_text(slide, theme, M_LEFT, ty, act_w - Inches(0.2), step - Inches(0.10), str(r[0]), size=SZ_BODY,
+                 bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        for k, code in enumerate(r[1:]):
+            code = str(code).strip().upper()
+            if not code:
+                continue
+            add_text(slide, theme, int(M_LEFT + act_w + k * role_w), ty, int(role_w), step - Inches(0.10), code, size=SZ_HEADER,
+                     bold="A" in code, color=theme["accent"] if (is_hi and "A" in code) else theme["ink"],
+                     align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+        add_rule(slide, M_LEFT, ty + step - Inches(0.05), CONTENT_W, theme["rule"], height_pt=0.5)
+        ty += step
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, ty + Inches(0.10), CONTENT_W, Inches(0.36), spec["note"], color=theme["muted"])
+    add_text(slide, theme, M_LEFT, legend_y, CONTENT_W, Inches(0.28),
+             "R  does the work     A  accountable, signs off (one per row)     C  consulted before     I  informed after",
+             size=SZ_FOOTER, color=theme["muted"])
+
+
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
@@ -2297,6 +2420,8 @@ RENDERERS = {
     "harvey_matrix": render_harvey_matrix,
     "swimlane": render_swimlane,
     "driver_tree": render_driver_tree,
+    "agenda": render_agenda,
+    "raci": render_raci,
 }
 
 
@@ -2340,6 +2465,7 @@ def build_from_spec(
             raise ValueError(f"Unsupported slide type '{stype}' on slide {idx}. Valid: {', '.join(RENDERERS.keys())}")
         slide = prs.slides.add_slide(blank)
         _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, spec)
+        _PAGE["deck"] = spec
         RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
         apply_page_furniture(slide, theme, slide_spec, spec)
         _PAGE["furniture"] = False
@@ -2351,7 +2477,15 @@ def build_from_spec(
     print(f"Built {len(spec['slides'])} slide(s) [{resolved_theme}{tpl_note}] -> {out_path}")
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> None:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Build a consulting-grade .pptx from a JSON spec.")
     parser.add_argument("spec", type=Path, help="Path to JSON deck specification")
     parser.add_argument("--out", type=Path, required=True, help="Output .pptx file path")

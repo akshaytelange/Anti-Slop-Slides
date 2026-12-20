@@ -1026,7 +1026,15 @@ def print_report(report: dict[str, Any]) -> None:
             print(f"  [{f['gate']}/{f['severity']}] {f['tell']}: {f['detail']}")
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> int:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Audit and score a .pptx file for AI slide slop tells.")
     parser.add_argument("pptx", type=Path, help="Path to the .pptx file to audit")
     parser.add_argument("--json", action="store_true", help="Output JSON instead of text report")

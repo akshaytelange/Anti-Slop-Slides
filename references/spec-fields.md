@@ -1,0 +1,85 @@
+# JSON spec fields: optional additions
+
+`scripts/build_deck.py` reads a JSON spec: deck-level keys plus a `slides` list, where each slide has a `type`. This page lists the **optional** fields that page furniture, exhibit craft and the new layouts use. Every field can be left out, and a spec without them builds as before. Worked examples: `examples/*.json` and `review/batch4/specs/*.json`.
+
+## Page furniture (any slide type except `cover`)
+
+| Field | Where | What it does |
+|---|---|---|
+| `sections` | deck | List of section names. With a slide `section`, draws a right-aligned tracker in the top margin with the current section in bold. |
+| `section` | slide | Which entry of `sections` this slide belongs to. |
+| `sticker` | deck or slide | Short status label such as `"Preliminary"` or `"Hypothesis"`, outlined, never filled, next to the tracker. A slide value overrides the deck value. A `"Hypothesis"` sticker tells the critic the deck is a hypothesis deck. |
+| `hypothesis` | deck | `true` marks a hypothesis deck: the critic does not ask its titles for numbers. |
+| `lead` | slide | One sentence (15 pt) under the title rule. The exhibit moves down to make room. |
+| `footnote` | slide | One 10 pt line above the source line. |
+
+The tracker and sticker sit in the top margin, outside the title band. The auditor does not count them as eyebrows.
+
+## Charts
+
+| Field | Layout | What it does |
+|---|---|---|
+| `sort` | `chart_table`, `dual_ranked` sides | Bars are sorted largest first by default ("Other" rows stay last). `false` keeps the spec order (use it for time or another natural order). |
+| `callouts` | `chart_table`, `dual_ranked` (`left` / `right`) | `[{"target": "North", "text": "..."}]`: a thin leader and one line of accent text after that bar's value. |
+| `ref_line` | `chart_table`, `dual_ranked` sides | `{"value": 5, "label": "5% target"}`: a vertical reference line. |
+| `prefix`, `suffix`, `decimals` | `waterfall` | One number format for every label, matching the title (e.g. `"$"`, `"M"`, `1`). |
+| `bracket` | `waterfall` | `true`, or `{"label": "..."}`: a bracket from the start level to the end bar, labelled with the change and its share. |
+| `axis_from` | `waterfall` | Starts the value axis above zero. Adds break marks and the note "Value axis starts at X, not zero." The builder raises an error if a lever bar would be cut. |
+| `highlight_quadrant` | `matrix_2x2` | `top_left`, `top_right`, `bottom_left` or `bottom_right` (default `top_right`): the only quadrant label in the accent. |
+
+## Timelines
+
+| Field | What it does |
+|---|---|
+| step `start`, `end` | When every step has numeric `start` and `end` (inclusive units, e.g. months 1 to 3), the timeline is drawn to scale as a Gantt chart. |
+| `unit_label` | Axis prefix for the Gantt chart, default `"M"`. |
+| `axis_labels` | One label per unit, e.g. `["Jul", "Aug", "Sep"]`. |
+| `milestones` | `[{"at": 3, "label": "Go-live"}]`: dashed markers at the end of unit `at`. |
+| step `trigger` | For undated steps: a "Starts when" line under each step (label set by `trigger_label`). Say what has to happen before the step starts. |
+
+## Summary, hero and closing slides
+
+| Field | Layout | What it does |
+|---|---|---|
+| `ask` | `exec_summary` | The ask, at the foot of the page under a rule and a "Decision needed" label (`ask_label` changes the label). Keep the numbered items for findings. |
+| `metric_bar` | `hero_metric` | `{"heading": "Budget, $M", "parts": [{"label": "Spent", "value": 2.9, "value_label": "$2.9M"}, ...], "highlight": "Left"}`: a 100% bar under the number. Only the highlighted part (a label, or a list of labels) takes the accent. Use it only when the parts are known. |
+| `facts` | `decision_ask` | Up to 4 `{"value", "label"}` pairs under "What the decision rests on" (`facts_heading`). If they do not fit under the actions, they are left out and a warning is printed. |
+| `criteria` | `decision_ask` | Up to 3 `{"heading", "text"}` columns under "What the next step must show" (`criteria_heading`). Use them when there is no data to restate, e.g. what a pilot must measure. `facts` win if both are given. |
+
+Without a `metric_bar`, the hero number is centred in the exhibit area.
+
+## New layouts
+
+### `agenda`
+
+```json
+{"type": "agenda", "title": "This review answers three questions, ending with one decision",
+ "items": [{"heading": "Status", "text": "Against plan and budget", "pages": "Page 3"},
+           {"heading": "Ownership"}, {"heading": "Decision"}]}
+```
+
+- `items` default to the deck's `sections`. More than 7 is refused.
+- `current` (1-based) turns the page into a section divider: that row stays in ink and the others are muted.
+- Use it only in decks of 8 or more slides, or in a workshop. The critic flags an agenda in a shorter deck.
+- The title is a sentence, never "Agenda".
+
+### `raci`
+
+```json
+{"type": "raci", "title": "One person is accountable for each go-live task",
+ "roles": ["Programme lead", "IT lead", "Vendor"],
+ "rows": [["Fix the failing interfaces", "A", "R", "R"],
+          ["Confirm the go-live date", "A/R", "C", "I"]],
+ "highlight_row": 0, "note": "..."}
+```
+
+- Use 2 to 6 roles and up to 8 activities. Codes are `R`, `A`, `C`, `I`, `A/R` or `""`.
+- Every row needs exactly one `A`. The builder refuses a row with no `A`, two `A`s, an unknown code or a missing cell.
+- A legend line explains the letters.
+- Use only roles the source names. Never invent owners.
+
+## CSV converter (`scripts/csv_to_spec.py`)
+
+- `--target 5` draws a 5% target line on the rate chart instead of average lines.
+- When the CSV holds the numerator and denominator of the rate column (e.g. late orders and orders), the rate note gives the volume-weighted overall rate. The dual slide then shows volume beside the rate, so it does not repeat the count chart.
+- Thousands separators and the source's decimals are kept. Labels are plural nouns from the label column ("Other (4 sites)").

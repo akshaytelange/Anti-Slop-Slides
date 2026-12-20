@@ -12,10 +12,12 @@ to pressure-test argument strength before or after building slides:
   - Repeated exhibit or message (same chart data twice; same names in 3+ analysis titles)
   - Unsupported recommendation (the closing slide's subject leads no evidence slide)
   - Overall status missing from titles on a status (RAG) deck
+  - Agenda page in a deck shorter than 8 slides (an agenda before the exec summary is fine)
 
 "Unquantified title" stays quiet on slides that carry [DATA NEEDED] / [SOURCE NEEDED]
 and on decks marked as hypotheses ("hypothesis": true, or a "Hypothesis" sticker),
-so the critic never pushes an agent to invent numbers.
+so the critic never pushes an agent to invent numbers. Agenda and RACI titles are never
+asked for a number.
 
 Usage:
     python critic_storyline.py spec.json
@@ -52,7 +54,9 @@ LABEL_TITLES = {
     "thank you",
 }
 GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
-ANALYSIS_TYPES_EXCLUDED = {"cover", "exec_summary", "decision_ask", "timeline", "unknown"}
+ANALYSIS_TYPES_EXCLUDED = {"cover", "agenda", "exec_summary", "decision_ask", "timeline", "unknown"}
+# Pages whose job is navigation or accountability, not a number: no "Unquantified title"
+NO_NUMBER_TYPES = {"timeline", "decision_ask", "agenda", "raci"}
 NAME_STOP = {
     "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
     "November", "December", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "We", "Our", "The",
@@ -172,7 +176,9 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             run_len = 1
 
     # Check exec_summary right after cover on 5+ slide JSON decks
-    if n >= 5 and slides[0]["type"] == "cover" and slides[1]["type"] not in ("exec_summary", "slide"):
+    # An agenda may sit between the cover and the answer
+    opener = (slides[2] if n >= 6 and slides[1]["type"] == "agenda" else slides[1]) if n >= 2 else None
+    if n >= 5 and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
         issues.append({
             "slide": 2,
             "severity": "LOW",
@@ -180,18 +186,29 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             "message": f"Deck has {n} slides and opens with '{slides[1]['type']}' instead of an executive summary / answer-first slide.",
         })
 
+    # An agenda earns its page only in a long deck; short decks use the tracker and exec summary
+    agenda_idx = [s_["slide"] for s_ in slides if s_["type"] == "agenda"]
+    if agenda_idx and n < 8:
+        issues.append({
+            "slide": agenda_idx[0],
+            "severity": "LOW",
+            "check": "Agenda in a short deck",
+            "message": f"A {n}-slide deck does not need an agenda page; the section tracker and the executive summary already show the route.",
+        })
+
     # Cross-slide consistency: Exec Summary figures must be backed up on later slides
-    if n >= 4 and slides[1]["type"] == "exec_summary":
-        later_text = " ".join(s["raw_text"] for s in slides[2:])
+    ex_i = 2 if n >= 3 and opener is slides[2] else 1
+    if n >= 4 and slides[ex_i]["type"] == "exec_summary":
+        later_text = " ".join(s["raw_text"] for s in slides[ex_i + 1:])
         exec_nums = sorted({
             m.group(0)
-            for m in re.finditer(r"(?:[\$€£₹]\d+(?:,\d{3})*(?:\.\d+)?[MBK]?|\d+(?:\.\d+)?%)", slides[1]["title"])
+            for m in re.finditer(r"(?:[\$€£₹]\d+(?:,\d{3})*(?:\.\d+)?[MBK]?|\d+(?:\.\d+)?%)", slides[ex_i]["title"])
         })
         for tok in exec_nums:
             num_core = re.sub(r"[^\d.]", "", tok)
             if num_core and num_core not in later_text:
                 issues.append({
-                    "slide": 2,
+                    "slide": ex_i + 1,
                     "severity": "MEDIUM",
                     "check": "Orphan exec summary figure",
                     "message": f'Exec summary title cites "{tok}", which is not backed up on any later slide.',
@@ -321,7 +338,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         if COMPOUND_RE.search(title) and stype not in ("dual_ranked", "dumbbell", "bullet", "grouped_column"):
             m = COMPOUND_RE.search(title)
             issues.append({"slide": idx, "severity": "LOW", "check": "Two claims on one slide", "message": f'Title joins two clauses with "{m.group(0)}" — check whether it should split into 2 slides.'})
-        if (not is_closing and stype not in ("timeline", "decision_ask") and not QUANT_RE.search(title)
+        if (not is_closing and stype not in NO_NUMBER_TYPES and not QUANT_RE.search(title)
                 and not hypothesis_deck and not GAP_RE.search(s["raw_text"])):
             issues.append({"slide": idx, "severity": "LOW", "check": "Unquantified title", "message": f'Title lacks a specific number ($, %, count): "{title}". Quantify the "so what?".'})
 
@@ -362,7 +379,15 @@ def print_report(rep: dict[str, Any]) -> None:
         print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. Ready to build/present.")
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> int:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Pressure-test a deck's storyline like a consulting partner.")
     parser.add_argument("input", type=Path, help="JSON deck spec or .pptx file")
     parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")

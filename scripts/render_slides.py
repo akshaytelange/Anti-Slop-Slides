@@ -288,7 +288,15 @@ def build_contact_sheet(imgs: list[Path], out_path: Path, cols: int = 3, thumb_w
     return out_path
 
 
+def _safe_console() -> None:
+    """Never crash on a console that cannot show a character (e.g. Windows cp1252): replace it."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> int:
+    _safe_console()
     parser = argparse.ArgumentParser(description="Render .pptx slides to PNGs for visual QA.")
     parser.add_argument("pptx", type=Path, help="Input .pptx file")
     parser.add_argument("--out", type=Path, default=Path("slide_previews"), help="Output folder")
