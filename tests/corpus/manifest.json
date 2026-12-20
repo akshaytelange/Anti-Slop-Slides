@@ -1178,6 +1178,16 @@
     "notes": "timing"
   },
   {
+    "deck": "edge_diagram.pptx",
+    "slide": 1,
+    "label": "edge_case",
+    "expected_tells": [
+      4
+    ],
+    "should_ship": false,
+    "notes": "SmartArt data part"
+  },
+  {
     "deck": "sample.potx",
     "slide": 1,
     "label": "edge_case",

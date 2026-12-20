@@ -53,3 +53,33 @@ def test_one_observation_is_visible():
     series = next(s.chart for s in shapes if s.has_chart).series[0]
     assert series.marker.style == b.XL_MARKER_STYLE.CIRCLE
     assert series.values == (4.0,)
+
+
+@pytest.mark.parametrize("case", range(1, 7))
+def test_brief_numbers_and_rank_survive_build(tmp_path, case):
+    import csv
+    import json
+    import re
+    from pathlib import Path
+    from audit_deck import audit_pptx
+
+    root = Path(__file__).parent / "corpus" / "briefs" / str(case)
+    with (root / "input.csv").open() as f:
+        rows = list(csv.reader(f))[1:]
+    values = sorted(((name, int(v)) for name, v in rows), key=lambda pair: -pair[1])
+    spec = root / "spec.json"
+    output = tmp_path / "brief.pptx"
+    b.build_from_spec(spec, output, None)
+    report = audit_pptx(output, final=True)
+    assert report["ship_status"] == "READY"
+    total = sum(v for _, v in values)
+    titles = report["storyline"]
+    assert list(map(int, re.findall(r"\d+", titles[1]))) == [values[0][1], total]
+    if case <= 4:
+        assert list(map(int, re.findall(r"\d+", titles[2]))) == [sum(v for _, v in values[:2]), total]
+    actions = json.loads(spec.read_text())["slides"][-1]["actions"]
+    assert actions[0]["due"] in titles[-1]
+    assert all(action["due"] in (root / "prompt.txt").read_text() for action in actions)
+    shapes = Presentation(output).slides[1].shapes
+    items = sorted((s.top, s.text) for s in shapes if s.has_text_frame and s.text in dict(values))
+    assert [name for _, name in items] == [name for name, _ in values]

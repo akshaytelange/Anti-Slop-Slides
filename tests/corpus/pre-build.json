@@ -35,6 +35,8 @@
     "TypeError",
     "float() argument must be a string or a real number, not 'NoneType'"
   ],
+  "review0": [],
+  "review1": [],
   "neutral_slate match": [
     "#0F4C81",
     "Calibri",
@@ -413,6 +415,24 @@
       []
     ],
     1
+  ],
+  "redesign0": [
+    100,
+    "DRAFT (5 open items)",
+    [
+      [],
+      []
+    ],
+    0
+  ],
+  "redesign1": [
+    100,
+    "DRAFT (5 open items)",
+    [
+      [],
+      []
+    ],
+    0
   ],
   "skill1": [
     100,

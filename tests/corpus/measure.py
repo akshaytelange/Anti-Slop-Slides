@@ -119,7 +119,9 @@ def main(tag):
     folder = OUT / tag
     folder.mkdir(exist_ok=False)
     manifest = json.loads((HERE / "manifest.json").read_text())
-    files = sorted(OUT.glob("*.p*"))
+    files = sorted(
+        {OUT / r["deck"] for r in manifest} | {OUT / "broken.pptx", OUT / "locked.pptx"}
+    )
     result = {}
     with ThreadPoolExecutor(5) as pool:
         for p, (a, f) in zip(files, pool.map(lambda p: check(p, folder), files)):

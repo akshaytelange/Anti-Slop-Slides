@@ -20,7 +20,7 @@ from pptx.util import Inches as I, Pt
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 OUT.mkdir(exist_ok=True)
-sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+sys.path.insert(0, str(Path("scripts").resolve()))
 import build_deck as b
 
 manifest = []
@@ -509,6 +509,11 @@ def probes():
             sh._element.nvSpPr.cNvPr.set("id", "900")
             dest.shapes._spTree.append(sh._element)
         p.save(OUT / (name + ".pptx"))
+    from diagram import diagram
+
+    p = deck()
+    diagram(page(p, "edge_diagram", "SmartArt data part", "The team must review demand", [4]))
+    p.save(OUT / "edge_diagram.pptx")
     src = OUT / "edge_dark.pptx"
     (OUT / "broken.pptx").write_bytes(b"PK broken")
     with src.open("rb") as f, (OUT / "locked.pptx").open("wb") as g:
@@ -521,7 +526,7 @@ def probes():
                     b"presentationml.presentation.main", b"presentationml.template.main"
                 ),
             )
-    manifest.append(dict(manifest[-81], deck="sample.potx", notes="template"))
+    manifest.append(dict(next(r for r in manifest if r["notes"] == "dark"), deck="sample.potx", notes="template"))
 
 
 if __name__ == "__main__":

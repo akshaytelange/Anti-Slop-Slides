@@ -1,12 +1,12 @@
 {
   "broken.pptx": [
     {
-      "error": "pptx.exc.PackageNotFoundError",
-      "trace": true
+      "error": "audit_deck.py",
+      "trace": false
     },
     {
       "failed": true,
-      "trace": true
+      "trace": false
     }
   ],
   "clean_agenda.pptx": [
@@ -396,6 +396,17 @@
     },
     []
   ],
+  "edge_diagram.pptx": [
+    100,
+    "READY",
+    {
+      "text": true,
+      "charts": true,
+      "removed": [],
+      "stable": true
+    },
+    []
+  ],
   "edge_layout.pptx": [
     100,
     "READY",
@@ -430,43 +441,34 @@
     []
   ],
   "edge_\u0394 review.pptx": [
-    52,
+    49,
     "REVIEW (2 REFLEX)",
     {
-      "text": false,
+      "text": true,
       "charts": true,
-      "removed": [
-        [
-          8,
-          3
-        ],
-        [
-          8,
-          4
-        ]
-      ],
+      "removed": [],
       "stable": true
     },
     []
   ],
   "locked.pptx": [
     {
-      "error": "pptx.exc.PackageNotFoundError",
-      "trace": true
+      "error": "audit_deck.py",
+      "trace": false
     },
     {
       "failed": true,
-      "trace": true
+      "trace": false
     }
   ],
   "sample.potx": [
     {
-      "error": "ValueError",
-      "trace": true
+      "error": "audit_deck.py",
+      "trace": false
     },
     {
       "failed": true,
-      "trace": true
+      "trace": false
     }
   ],
   "slop_0.pptx": [
@@ -689,16 +691,23 @@
     }
   ],
   "edge_case": [
-    93,
+    94,
     2,
-    89,
+    90,
     [
-      52,
-      100,
+      49,
+      100.0,
       100
     ],
     {
       "2": [
+        0,
+        0,
+        1,
+        null,
+        0.0
+      ],
+      "4": [
         0,
         0,
         1,
@@ -748,11 +757,11 @@
         1.0
       ],
       "28": [
+        1,
         0,
-        0,
-        2,
-        null,
-        0.0
+        1,
+        1.0,
+        0.5
       ],
       "29": [
         1,
@@ -1161,10 +1170,12 @@
       "notes": "group",
       "seen": [
         8,
-        24
+        24,
+        28
       ],
       "details": [
         "#24 Drop shadows",
+        "#28 Dashboard stat tiles",
         "#8 Verify source citation"
       ]
     },
@@ -1268,12 +1279,24 @@
       "notes": "layout",
       "seen": [],
       "details": []
+    },
+    {
+      "deck": "edge_diagram.pptx",
+      "slide": 1,
+      "label": "edge_case",
+      "expected_tells": [
+        4
+      ],
+      "should_ship": false,
+      "notes": "SmartArt data part",
+      "seen": [],
+      "details": []
     }
   ],
   "performance": [
     0,
-    0.57,
-    41.65
+    0.621,
+    41.78
   ],
   "fallback": 1
 }

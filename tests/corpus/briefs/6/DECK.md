@@ -1,6 +1,6 @@
 # Decide • Operating model
 
-Prepare four slides for the steering committee on operating model. Show unassigned cases by queue, concentration, and a decision. Request approval to assign returns to service within existing staff budget. Service must route returns to service by 24 July, then check queue ownership by 31 July. Source: June queue register (synthetic). Use the attached CSV.
+Prepare four slides for the steering committee on operating model. Show unassigned cases by queue, concentration, and a decision. Request approval to assign returns to service within existing staff budget. Service must route returns to service by 24 July, then check queue ownership by 31 July. Source: June queue register (synthetic). Use the attached CSV. Operations checks routing under Service accountability.
 
 ## Numbers that answer the question
 

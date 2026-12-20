@@ -1,0 +1,129 @@
+# Can I send this to the steering committee?
+
+**Use the skill to draft a short decision deck. Keep a human on the release decision.** On three matched briefs the median audit rose from 88 to 100. All three ordinary decks were already READY. The skill made the recommendation, evidence and deadline easier to follow, but the audit also passed four covers with a rule through the title and a chart with no visible observation. The fixes remove those failures. For a dense appendix, branded template, monthly dashboard or crowded exhibit, check the rendered pages and source arithmetic before sending. No human perception result is available yet.
+
+## Scorecard
+
+Measured on Windows with Python 3.13, starting at edef33e. The [plan](STRESS_TEST_PLAN.md) preceded generation. Each defect count below counts affected slides once within its set. The six briefs and 24 pressure inputs are separate from the labelled corpus.
+
+| Measure | Bar | Main | Patched |
+|---|---|---|---|
+| Clean median and range, 34 single pages | ≥85 | 100 (85–100) | 100 (85–100) |
+| Clean slides with findings | ≤10% | 5/34 (14.7%) | 5/34 (14.7%) |
+| Slop median and range, three decks | ≤50 | 0 (0–0) | 0 (0–0) |
+| Slop slides missed entirely | 0 | 0/9 | 0/9 |
+| Recall on slop for 19, 12, 29, 30, 31 | ≥80% each | 3/3, 6/6, 6/6, 3/3, 3/3 | same |
+| First build, six briefs | ≥90% READY | 24/24 | 24/24 |
+| First build, pressure outputs | ≥90% READY | 17/21 | 17/21 |
+| Visible defects, briefs and pressure separately | 0 | 4 and 11 | 0 and 8 |
+| Title math errors and rank reversals | 0 | 0 and 0 | 0 and 0 |
+| Unexpected build exceptions / explicit rejections | 0 unexpected | 1 / 2 | 0 / 3 |
+| Fixer content loss | 0 | 2 shapes on 1 of 43 synthetic decks | 0/43 |
+| Office open, chart preservation, second pass identical | 100% each | 43/43 each | 43/43 each |
+| Matched median audit lift | positive | +12 | +12 |
+| Human AI vote reduction | ≥20 pp, within 10 pp of recreations | pending | pending |
+| Cold audit, 80 slides | <10 s, <512 MiB | 0.481 s, 41.53 MiB | 0.621 s, 41.78 MiB |
+| CLI errors without tracebacks, audit and fix | 6/6 | 0/6 | 6/6 |
+| Extracted font and accent | 5/5 | 5/5 | 5/5 |
+| Fast pytest suite | <120 s | prior review used different tests | 43 passed in 16.69 s |
+
+The 41/45 combined first-pass rate is 91.1%. Counting rejected inputs as unsuccessful would give 41/48. READY means no FLOOR, REFLEX or open item on that page. A FINISH warning is allowed. One cold run per version under different concurrent load cannot establish a performance regression. The timing deck has short, repeated text.
+
+## What the skill bought
+
+| Same input, four slides | Ordinary python-pptx | Skill | Change | Critic with skill |
+|---|---|---|---|---|
+| Monthly steering | 88 READY | 100 READY | +12 | 92 |
+| Cost diagnostic | 88 READY | 100 READY | +12 | 92 |
+| Market entry | 88 READY | 97 READY | +9 | 92 |
+
+The ordinary version used title and content placeholders, a native chart, concentration and next steps. The skill used a recommendation, ranked bars, cumulative totals and a dated ask. The ordinary version lost points on generic headings and the closing keyword check despite naming a responsible function and date. The market page lost three points because the shape-based bars sum to 1,000 across four rows. The evidence heuristic tries pairs and triples. It cannot certify arithmetic. Briefs 4–6 also scored 100 READY with critic scores 92, 92 and 100. No HIGH critic issues on the six specs.
+
+This is a **same-operator template comparison**. The operator had already read the skill and authored both render paths. The prompts share a four-slide structure, the first three analyses use similar data, and the skill's own auditor rewards its conventions. No independent unprimed model was available. The +12 measures this workflow on these inputs. It cannot quantify time saved, perceived authorship or general consulting quality. [Mode requests and responses](AGENT_EXERCISES.md) include two per mode. The manual cases are simulations, with no observed live intake or independent second agent. The written responses were held constant for the rerun.
+
+The [prior scorecard](../review/SCORECARD.md) ended with six 100 DRAFT decks, 4–8 gaps each, critic 70–100 and passing title reads. These new briefs supply owners and dates and use narrower decisions. Five perfect scores and one 97 with no gaps are consistent with the earlier warning about interpreting a 100. The six ignored private decks had median 82, four READY and six successful fix, reopen and repeat checks in both runs. Their contents, paths and individual scores are excluded. They have no independent tell labels.
+
+## Findings by shipping impact
+
+| Severity and evidence | Cause | Action and effort |
+|---|---|---|
+| Blocks shipping · edge_Δ review S8 | is_edge_strip treated any tall narrow fill as decoration. Lost “Q” and a direction arrow. | Fixed in ac9186a. Preserve text, links and nonrectangles. Small. Empty rectangular content can still resemble decoration. |
+| Blocks shipping · dual_ranked S1, line_chart S1 | add_bars skipped negative fills and native axes began at zero. One observation has no segment. | Fixed signed scale and marker in da2cacd and 4c6fa3b. Medium. |
+| Blocks shipping · skill1/3/4/6 S1, hero_metric S1 | Fixed rule and subtitle coordinates, fixed 80 pt number. | a20b121 and b069c7b reserve wrapped title space and fit the number. Small. Width estimates depend on font metrics. |
+| Blocks shipping · chart_table, decision_ask, exec_summary, harvey_matrix, matrix_2x2, swimlane, timeline and eight, each S1 | Fixed row pitches, small headers or coincident points. The 25 bar labels merge, action rows collide, summary rules cross copy, criteria and lane headers touch rules, 15 matrix labels coincide, steps overlap and eight series share an indistinguishable endpoint. | Open. Preflight text widths and capacities, split crowded rows, require an explicit tie treatment. Medium to large. Exec summary, Harvey, swimlane and eight still pass READY. |
+| Blocks automation · missing.json, broken.pptx, locked.pptx, sample.potx | float(None) or package loader exceptions escaped. | de05f6d and b5f2d19 return actionable CLI errors. Small. Template conversion and password entry remain unsupported. |
+| Misleads · edge_master, edge_layout, edge_diagram S1 and edge_Δ review S1–3 | Slide traversal misses inherited artwork, diagram parts, raster copy and cells as tiles. | e714ab9 handles grouped siblings. Add inherited visibility checks and diagram text traversal, then flag uninspectable image content for human review. Medium to large. |
+| Misleads · skill3 S2 and edge_Δ review S6 | Limited sum search, skipped closing-page title math and no bracketed XX match. | Tie claims to source fields and distinguish draft gaps from leftovers. Medium. |
+| Cosmetic or unnecessary rework · clean_tracker, clean_sticker, clean_illustrative, clean_dashboard, clean_appendix, clean_RAG S1 | Location, shape count, word count and deck palette thresholds lack brief context. | Seek approval for explicit exceptions. Small to medium. |
+
+Render counts use visual review of LibreOffice contact sheets and selected full-size images, including changed pages. They are conservative observations, not exhaustive pixel checks. The eight surviving pressure failures above plus the signed bar, isolated point and currency split give 11 before. The remaining probes covered the 30-word cover, table wrapping, tied and zero values, percentages above 100, negative bridge (3 − 8 = −5), columns, bullet, dumbbell, diverging bars, RAG and tree. The invalid agenda and RACI were correctly refused. Rank and title tests read saved shapes against CSV and dates against the supplied briefs. Most pressure titles deliberately have no numbers. The numeric title result is limited to those specific checks. See [before](corpus/pre-build.json) and [after](corpus/final-build.json).
+
+## Auditor evidence and all disagreements
+
+The [manifest](corpus/manifest.json) describes 138 slides including one unsupported template. The 137 readable pages span 43 decks. Two additional files test invalid and encrypted packages. Clean and slop distributions are deck scores. Comparing short decks to three-page decks favors the short ones because deductions accumulate. Nine clean pages use the builder's own renderers. The three slop decks repeat a small number of defects deliberately, two with essentially the same structure. The perfect top-five result has small, correlated denominators.
+
+[Main measurements](corpus/pre.json) and [patched measurements](corpus/final.json) give each cohort's counts in the order true positive, false positive, false negative, precision, recall. Null means undefined. Each slide contributes at most once per tell ID. The differences list preserves every mismatched slide and its findings. Pooling all readable slides gives the following final values. Only #28 changed.
+
+| Tell | TP / FP / FN | Precision | Recall |
+|---|---|---|---|
+| 1 | 0 / 3 / 0 | 0% | — |
+| 2 | 0 / 0 / 7 | — | 0% |
+| 3 | 0 / 0 / 3 | — | 0% |
+| 4 | 4 / 0 / 1 | 100% | 80% |
+| 5, 17 each | 0 / 0 / 1 | — | 0% |
+| 7 | 3 / 1 / 0 | 75% | 100% |
+| 8 | 8 / 0 / 0 | 100% | 100% |
+| 9 | 0 / 0 / 4 | — | 0% |
+| 11 | 3 / 0 / 0 | 100% | 100% |
+| 12 | 7 / 0 / 0 | 100% | 100% |
+| 13 | 2 / 0 / 0 | 100% | 100% |
+| 15 | 3 / 1 / 0 | 75% | 100% |
+| 19 | 3 / 3 / 1 | 50% | 75% |
+| 24 | 4 / 0 / 0 | 100% | 100% |
+| 28 | 3 / 2 / 1 | 60% | 75% (50% before) |
+| 29 | 7 / 0 / 1 | 100% | 87.5% |
+| 30 | 3 / 0 / 1 | 100% | 75% |
+| 31 | 3 / 1 / 1 | 75% | 75% |
+
+No slide-level denominator for 6, 10, 14, 16, 18, 20–23 or 25–27. Deck findings are separate. Only clean_RAG triggered deck-level #25 for its three status colors. It did not trigger #27. Counting that deck warning against its only slide raises the clean rate to 6/34 (17.6%).
+
+| Slides | Extra or missing signal and code explanation |
+|---|---|
+| clean_tracker, clean_sticker, clean_illustrative S1 | Extra #19. is_margin_furniture exempts the top right only. |
+| clean_appendix and clean_dashboard S1 | Extra #7 from body_word_count over 140 including cells. Extra #28 from the row of four filled numeric shapes. |
+| slop_0, slop_1 and slop_2 S1 | Miss #2, #3 and #9. No icon, glow or centered-layout classifier. slop_0 also misses #5 and #17 for the same grid and gets extra #28 because find_stat_tile_rows starts at three. |
+| All three slop decks S2 | Miss #2. Paragraph counting finds the wall but ignores emoji. |
+| All three slop decks S3 | Extra #1. GENERIC_TITLES explicitly includes the ending. This is a reasonable secondary finding omitted from the label. |
+| edge_Δ review S1 | Miss #2 and #9 as above. Former #28 miss fixed by inspecting each group's children. |
+| Same deck S2, S3 | Miss #30 in image pixels and #28 in table cells. shape_text lacks OCR and the tile detector requires separate filled text shapes. |
+| Same deck S6 | Miss #29 for [XX]. PLACEHOLDER_PATTERNS begins at three Xs. TBD is an open item and becomes FLOOR under --final. |
+| Same deck S8, S10 | Extra #31 from geometric detection of meaningful edge shapes. Extra #15 because the final stress slide lacks a closing keyword. |
+| edge_master, edge_layout, edge_diagram S1 | Miss #31, #19 and #4 respectively. The shape loop and title detector do not inspect inherited trees or diagram data parts. The layout contains a placeholder whose visibility depends on inheritance. |
+
+The empty page drew no finding. Notes did not leak into copy checks. The hidden page was still included. The slop #29 hit on a chart can cover multiple distinct errors. A tell ID hit does not prove every subtype was found.
+
+## Reproduce and interpret
+
+Run from the repository root with LibreOffice available. Pick a fresh run name each time. For the recorded pre run the script directory and themes were extracted from edef33e and used as the working directory with the same harness. The exploratory run with a duplicate synthetic footer was discarded before scoring. The final input list uses manifest filenames and two invalid fixtures. A stray Python browser test caught by an earlier wildcard was excluded from the recorded deck results.
+
+```powershell
+python -m pip install python-pptx pymupdf pillow pytest msoffcrypto-tool psutil
+python -X utf8 tests/corpus/build_corpus.py
+python -X utf8 tests/corpus/measure.py repeat
+python -X utf8 tests/corpus/pressure.py repeat
+python -m pytest -q
+```
+
+The fixer comparison covers slide shape IDs, XML text and numeric nodes, chart parts, embedded workbooks, media and byte equality of unzipped parts after pass two. It does not establish pixel equivalence or compare every nested shape identity. All cleaned files converted to PDF. Private copies were confined to a temporary directory inside the ignored private folder. The six private results are aggregates only. No synthetic pptx binaries are required in Git.
+
+The four presets and a fifth custom reference returned their expected font and accent. This does not test full master fidelity. A Unicode filename with spaces, 4:3 dark slide, RTL paragraph, native charts, forced Pillow wireframe and LibreOffice ran. Python 3.9–3.13 grammar parsed on 3.13. No other runtime, native PowerPoint or actual removal of LibreOffice was tested. The SmartArt case exercises a minimal DrawingML data part and relationships. Native editing and rendering fidelity remain unverified.
+
+The [blind page](blind_test/index.html) reads generated local images. Distribute the unzipped participant bundle without the key. Each reviewer starts a new participant after the prior export. A headless Edge smoke run persisted across reload and exported 30 unique IDs. A separate visibility measurement was 2,013 ms. Automated clicks do not count as votes. Run `python tests/blind_test/score.py answers-1.json answers-2.json answers-3.json` with the matching local key. Report AI votes by arm and participant count. All slides are synthetic, so the result measures perceived authorship only. Repeated style and topic cues can influence votes.
+
+## Decisions requested
+
+1. Keep the current draft workflow and recognize bracketed XX as an open item that blocks final export? A separate ghost mode looks unnecessary.
+2. Allow opt-in exceptions for required top-left trackers, review labels, appendix density, RAG palettes and monthly KPI pages? Keep the current default for unbriefed decks.
+3. Add a separate rendered-review status and flag unsupported visual content for manual review? A READY score alone missed material defects. Keep scoring weights unchanged pending broader evidence.
+
+No percentages, weights or modes changed. No pull request was opened.

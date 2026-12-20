@@ -101,6 +101,10 @@ def brief(i, case):
         f"{unit},Amount\n" + "".join(f"{k},{v}\n" for k, v in pairs)
     )
     prompt = f"Prepare four slides for the steering committee on {topic.lower()}. Show {metric} by {unit.lower()}, concentration, and a decision. Request approval to {ask.lower()} within existing staff budget. {owner} must {act.lower()} by {date}, then {test.lower()} by 31 July. {source}. Use the attached CSV."
+    if i == 4:
+        prompt += " Brand requires Arial and violet #6D28D9."
+    if i == 6:
+        prompt += " Operations checks routing under Service accountability."
     (path / "prompt.txt").write_text(prompt)
     if i < 4:
         plain = Presentation()
@@ -122,7 +126,8 @@ def brief(i, case):
             if body:
                 s.placeholders[1].text = body
             else:
-                chart(s, CT.COLUMN_CLUSTERED, labels, [vals])
+                c = chart(s, CT.COLUMN_CLUSTERED, labels, [vals])
+                c.has_title = False
             box(s, source, y=6.9, h=0.35, pt=10)
         plain.save(D / f"plain{i}.pptx")
     titles = [
@@ -139,7 +144,8 @@ def brief(i, case):
         )
     (path / "DECK.md").write_text(
         f"# Decide • {topic}\n\n{prompt}\n\n## Numbers that answer the question\n\n{' + '.join(map(str,vals))} = {total}. {vals[0]} / {total} ≈ {share}%. Top two = {sum(vals[:2])}.\n\n## Recommendation\n\n{titles[0]}.\n\n"
-        + "\n".join(f"{j}. {t}" for j, t in enumerate(titles, 1))
+        + "\n".join(f"{j}. {t}" for j, t in enumerate(titles, 1)),
+        encoding="utf8",
     )
     slides = [
         dict(
@@ -375,6 +381,47 @@ def run():
     for i, c in enumerate(cases, 1):
         brief(i, c)
     hostile()
+    for i, focus in enumerate(["adoption", "growth"]):
+        original = audit(OUT / f"slop_{i}.pptx", "--no-cover")
+        assert original["score"] == 0
+        spec = dict(
+            hypothesis=True,
+            sticker="Hypothesis",
+            default_source="[SOURCE NEEDED: validated register]",
+            slides=[
+                dict(
+                    type="exec_summary",
+                    title=f"We need evidence before we can forecast {focus}",
+                    items=[
+                        dict(
+                            headline="Reconcile the reported rates",
+                            detail="The source gives no period or denominator.",
+                        ),
+                        dict(
+                            headline="Verify the population",
+                            detail="[DATA NEEDED: eligible accounts and period]",
+                        ),
+                    ],
+                    ask="Defer the forecast until the counts reconcile.",
+                ),
+                dict(
+                    type="decision_ask",
+                    title="Approve a check of the underlying records",
+                    actions=[
+                        dict(
+                            action=f"Verify the {focus} calculation",
+                            owner="[DATA NEEDED: owner]",
+                            due="[DATA NEEDED: date]",
+                        )
+                    ],
+                    ask="Withhold the forecast until the source is confirmed.",
+                ),
+            ],
+        )
+        path = D / f"redesign{i}.json"
+        path.write_text(json.dumps(spec, indent=2))
+        results[f"review{i}"] = critic.critique_storyline(path)["issues"]
+        b.build_from_spec(path, D / f"redesign{i}.pptx", None)
     for i, t in enumerate(
         [
             "rank",
