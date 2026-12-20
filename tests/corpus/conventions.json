@@ -1,0 +1,72 @@
+{
+  "clean_appendix.pptx": [
+    97,
+    100,
+    [
+      {
+        "slide": 1,
+        "tell": 7,
+        "detail": "156 table words"
+      }
+    ]
+  ],
+  "clean_dashboard.pptx": [
+    97,
+    100,
+    [
+      {
+        "slide": 1,
+        "tell": 28,
+        "detail": "4 tiles"
+      }
+    ]
+  ],
+  "clean_illustrative.pptx": [
+    85,
+    100,
+    [
+      {
+        "slide": 1,
+        "tell": 19,
+        "detail": "Illustrative"
+      }
+    ]
+  ],
+  "clean_RAG.pptx": [
+    97,
+    97,
+    []
+  ],
+  "clean_sticker.pptx": [
+    85,
+    100,
+    [
+      {
+        "slide": 1,
+        "tell": 19,
+        "detail": "Preliminary"
+      }
+    ]
+  ],
+  "clean_tracker.pptx": [
+    85,
+    100,
+    [
+      {
+        "slide": 1,
+        "tell": 19,
+        "detail": "Review / Capacity"
+      }
+    ]
+  ],
+  "ghost": [
+    [
+      "[XX]",
+      "TBD"
+    ],
+    [
+      "Open item in a --final audit: \"[XX]\"",
+      "Open item in a --final audit: \"TBD\""
+    ]
+  ]
+}

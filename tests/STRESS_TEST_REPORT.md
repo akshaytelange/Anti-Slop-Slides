@@ -2,7 +2,32 @@
 
 **Use the skill to draft a short decision deck. Keep a human on the release decision.** On three matched briefs the median audit rose from 88 to 100. All three ordinary decks were already READY. The skill made the recommendation, evidence and deadline easier to follow, but the audit also passed four covers with a rule through the title and a chart with no visible observation. The fixes remove those failures. For a dense appendix, branded template, monthly dashboard or crowded exhibit, check the rendered pages and source arithmetic before sending. No human perception result is available yet.
 
-## Scorecard
+## Approved changes and latest rerun
+
+The new geometry check flags #29 as FLOOR when text intersects a painted shape. The existing text-to-text test still runs. READY retains its original meaning. Text reports end with “Render and look at every slide before sending.”
+
+| Measure | Previous branch | Current branch |
+|---|---|---|
+| Original six cover files flagged | 0/6 | 6/6, including the four visible collisions |
+| Rebuilt briefs READY | 24/24 | 24/24 |
+| Hostile outputs READY | 17/21 | 16/21 |
+| Combined first-build rate | 41/45 (91.1%) | 40/45 (88.9%), below 90% |
+| Clean false alarms, default | 5/34 | 5/34 |
+| Clean false alarms, all five conventions opted in | unavailable | 0/34 at slide level, one deck-level palette warning |
+| Slop pages missed | 0/9 | 0/9, unchanged with exceptions |
+| Ghost S6, draft / final | TBD only | [XX] and TBD both listed / both blocked |
+| Matched audit lift | +12 | +12 |
+| Fixer losses and Office failures | 0 | 0 across 43 synthetic and six private files |
+| Cold audit | 0.621 s, 41.78 MiB | 0.524 s, 42.24 MiB |
+| pytest | 43 passed | 52 passed in 23.94 s |
+
+The lower READY rate reflects a newly detected collision in the overloaded executive summary. The other seven unresolved hostile render defects remain, including Harvey headers, swimlane headings and indistinguishable series that still pass. All 95 generated slide PNGs matched the previous pressure run byte for byte. Human perception remains pending. The previous table below preserves historical measurements.
+
+**Scope and limitations.** The check uses approximate bounds for short runs, tolerances for native chart gutters, and stacking order for background labels. It caught two extra old covers whose boxes intersected despite no visible glyph damage. It can miss rotated objects, diagonal lines, inherited content, small intersections and text extending beyond its box. It also revealed a starter target line crossing a value. The starter now clears it. Hero copy boxes and the broken-axis disclosure have dedicated space. All nine CI fixture specs built, audited and ran through the critic locally, including Batch 5. CI now installs pytest and runs it across the tests directory on stress pushes.
+
+Exceptions are off by default. Repeat `--allow tracker --allow sticker --allow appendix --allow rag --allow dashboard` as appropriate. Matching uses content and placement, independent of page numbers. Each has a positive and negative regression. The original clean_RAG page has three unheaded colored bullets, so it retains #25. The separate workstream/status column regression qualifies. Exceptions cannot override FLOOR. See [matching criteria](../references/gates.md), [opt-in results](corpus/conventions.json), [current corpus](corpus/approved.json) and [current builds](corpus/approved-build.json). The draft corpus still counts #29 as absent on the ghost page because open items have no score cost. The separate final audit verifies both blocks.
+
+## Original scorecard
 
 Measured on Windows with Python 3.13, starting at edef33e. The [plan](STRESS_TEST_PLAN.md) preceded generation. Each defect count below counts affected slides once within its set. The six briefs and 24 pressure inputs are separate from the labelled corpus.
 
@@ -43,22 +68,22 @@ This is a **same-operator template comparison**. The operator had already read t
 
 The [prior scorecard](../review/SCORECARD.md) ended with six 100 DRAFT decks, 4–8 gaps each, critic 70–100 and passing title reads. These new briefs supply owners and dates and use narrower decisions. Five perfect scores and one 97 with no gaps are consistent with the earlier warning about interpreting a 100. The six ignored private decks had median 82, four READY and six successful fix, reopen and repeat checks in both runs. Their contents, paths and individual scores are excluded. They have no independent tell labels.
 
-## Findings by shipping impact
+## Findings by shipping impact before the approved follow-up
 
 | Severity and evidence | Cause | Action and effort |
 |---|---|---|
-| Blocks shipping · edge_Δ review S8 | is_edge_strip treated any tall narrow fill as decoration. Lost “Q” and a direction arrow. | Fixed in ac9186a. Preserve text, links and nonrectangles. Small. Empty rectangular content can still resemble decoration. |
-| Blocks shipping · dual_ranked S1, line_chart S1 | add_bars skipped negative fills and native axes began at zero. One observation has no segment. | Fixed signed scale and marker in da2cacd and 4c6fa3b. Medium. |
-| Blocks shipping · skill1/3/4/6 S1, hero_metric S1 | Fixed rule and subtitle coordinates, fixed 80 pt number. | a20b121 and b069c7b reserve wrapped title space and fit the number. Small. Width estimates depend on font metrics. |
+| Blocks shipping · edge_Δ review S8 | is_edge_strip treated any tall narrow fill as decoration. Lost “Q” and a direction arrow. | Fixed in d280bc5. Preserve text, links and nonrectangles. Small. Empty rectangular content can still resemble decoration. |
+| Blocks shipping · dual_ranked S1, line_chart S1 | add_bars skipped negative fills and native axes began at zero. One observation has no segment. | Fixed signed scale and marker in 74e71bc and ad2c4cf. Medium. |
+| Blocks shipping · skill1/3/4/6 S1, hero_metric S1 | Fixed rule and subtitle coordinates, fixed 80 pt number. | d2e5721 and a5be6a2 reserve wrapped title space and fit the number. Small. Width estimates depend on font metrics. |
 | Blocks shipping · chart_table, decision_ask, exec_summary, harvey_matrix, matrix_2x2, swimlane, timeline and eight, each S1 | Fixed row pitches, small headers or coincident points. The 25 bar labels merge, action rows collide, summary rules cross copy, criteria and lane headers touch rules, 15 matrix labels coincide, steps overlap and eight series share an indistinguishable endpoint. | Open. Preflight text widths and capacities, split crowded rows, require an explicit tie treatment. Medium to large. Exec summary, Harvey, swimlane and eight still pass READY. |
-| Blocks automation · missing.json, broken.pptx, locked.pptx, sample.potx | float(None) or package loader exceptions escaped. | de05f6d and b5f2d19 return actionable CLI errors. Small. Template conversion and password entry remain unsupported. |
-| Misleads · edge_master, edge_layout, edge_diagram S1 and edge_Δ review S1–3 | Slide traversal misses inherited artwork, diagram parts, raster copy and cells as tiles. | e714ab9 handles grouped siblings. Add inherited visibility checks and diagram text traversal, then flag uninspectable image content for human review. Medium to large. |
+| Blocks automation · missing.json, broken.pptx, locked.pptx, sample.potx | float(None) or package loader exceptions escaped. | 25444df and 2037257 return actionable CLI errors. Small. Template conversion and password entry remain unsupported. |
+| Misleads · edge_master, edge_layout, edge_diagram S1 and edge_Δ review S1–3 | Slide traversal misses inherited artwork, diagram parts, raster copy and cells as tiles. | bc099c9 handles grouped siblings. Add inherited visibility checks and diagram text traversal, then flag uninspectable image content for human review. Medium to large. |
 | Misleads · skill3 S2 and edge_Δ review S6 | Limited sum search, skipped closing-page title math and no bracketed XX match. | Tie claims to source fields and distinguish draft gaps from leftovers. Medium. |
 | Cosmetic or unnecessary rework · clean_tracker, clean_sticker, clean_illustrative, clean_dashboard, clean_appendix, clean_RAG S1 | Location, shape count, word count and deck palette thresholds lack brief context. | Seek approval for explicit exceptions. Small to medium. |
 
 Render counts use visual review of LibreOffice contact sheets and selected full-size images, including changed pages. They are conservative observations, not exhaustive pixel checks. The eight surviving pressure failures above plus the signed bar, isolated point and currency split give 11 before. The remaining probes covered the 30-word cover, table wrapping, tied and zero values, percentages above 100, negative bridge (3 − 8 = −5), columns, bullet, dumbbell, diverging bars, RAG and tree. The invalid agenda and RACI were correctly refused. Rank and title tests read saved shapes against CSV and dates against the supplied briefs. Most pressure titles deliberately have no numbers. The numeric title result is limited to those specific checks. See [before](corpus/pre-build.json) and [after](corpus/final-build.json).
 
-## Auditor evidence and all disagreements
+## Original auditor evidence and all disagreements
 
 The [manifest](corpus/manifest.json) describes 138 slides including one unsupported template. The 137 readable pages span 43 decks. Two additional files test invalid and encrypted packages. Clean and slop distributions are deck scores. Comparing short decks to three-page decks favors the short ones because deductions accumulate. Nine clean pages use the builder's own renderers. The three slop decks repeat a small number of defects deliberately, two with essentially the same structure. The perfect top-five result has small, correlated denominators.
 
@@ -110,6 +135,7 @@ Run from the repository root with LibreOffice available. Pick a fresh run name e
 python -m pip install python-pptx pymupdf pillow pytest msoffcrypto-tool psutil
 python -X utf8 tests/corpus/build_corpus.py
 python -X utf8 tests/corpus/measure.py repeat
+python -X utf8 tests/corpus/conventions.py
 python -X utf8 tests/corpus/pressure.py repeat
 python -m pytest -q
 ```
@@ -119,11 +145,3 @@ The fixer comparison covers slide shape IDs, XML text and numeric nodes, chart p
 The four presets and a fifth custom reference returned their expected font and accent. This does not test full master fidelity. A Unicode filename with spaces, 4:3 dark slide, RTL paragraph, native charts, forced Pillow wireframe and LibreOffice ran. Python 3.9–3.13 grammar parsed on 3.13. No other runtime, native PowerPoint or actual removal of LibreOffice was tested. The SmartArt case exercises a minimal DrawingML data part and relationships. Native editing and rendering fidelity remain unverified.
 
 The [blind page](blind_test/index.html) reads generated local images. Distribute the unzipped participant bundle without the key. Each reviewer starts a new participant after the prior export. A headless Edge smoke run persisted across reload and exported 30 unique IDs. A separate visibility measurement was 2,013 ms. Automated clicks do not count as votes. Run `python tests/blind_test/score.py answers-1.json answers-2.json answers-3.json` with the matching local key. Report AI votes by arm and participant count. All slides are synthetic, so the result measures perceived authorship only. Repeated style and topic cues can influence votes.
-
-## Decisions requested
-
-1. Keep the current draft workflow and recognize bracketed XX as an open item that blocks final export? A separate ghost mode looks unnecessary.
-2. Allow opt-in exceptions for required top-left trackers, review labels, appendix density, RAG palettes and monthly KPI pages? Keep the current default for unbriefed decks.
-3. Add a separate rendered-review status and flag unsupported visual content for manual review? A READY score alone missed material defects. Keep scoring weights unchanged pending broader evidence.
-
-No percentages, weights or modes changed. No pull request was opened.
