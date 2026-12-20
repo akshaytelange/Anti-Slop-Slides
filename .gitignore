@@ -7,3 +7,6 @@ slide_previews*/
 previews*/
 *.log
 *.zip
+
+# Private AI-generated baseline decks (never commit)
+tests/corpus/private/

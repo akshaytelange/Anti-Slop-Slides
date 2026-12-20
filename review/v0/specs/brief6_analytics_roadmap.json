@@ -1,0 +1,32 @@
+{
+  "theme": "neutral_slate",
+  "default_source": "Source: Synthetic analytics team plan, year one",
+  "slides": [
+    {"type": "cover", "title": "Central Analytics Team Roadmap", "subtitle": "12-month plan  |  Year one"},
+    {"type": "exec_summary", "title": "A $1.1M first year builds the platform, ships three use cases and grows the team to 8",
+     "items": [
+       {"headline": "Months 1-3: hire 4 people and build the data platform.", "detail": "The platform is the base for every later use case."},
+       {"headline": "Months 4-8: deliver demand forecasting, pricing and churn use cases.", "detail": "Three use cases in five months."},
+       {"headline": "Months 9-12: grow the team to 8 and scale what works.", "detail": "Headcount doubles in the final phase."},
+       {"headline": "Year-one cost is $1.1M.", "detail": "Cost by phase: [DATA NEEDED]."}
+     ]},
+    {"type": "timeline", "title": "Three phases take the team from 4 hires to 8 people in 12 months",
+     "highlight_index": 0,
+     "steps": [
+       {"when": "Months 1-3", "headline": "Foundation", "detail": "Hire 4. Build the data platform.", "owner": "[DATA NEEDED]"},
+       {"when": "Months 4-8", "headline": "First use cases", "detail": "Demand forecasting, pricing, churn.", "owner": "[DATA NEEDED]"},
+       {"when": "Months 9-12", "headline": "Scale", "detail": "Grow to 8 people. Scale use cases.", "owner": "[DATA NEEDED]"}
+     ]},
+    {"type": "comparison_table", "title": "Each phase has a clear output that the next phase depends on",
+     "columns": [{"label": "Phase", "width": 1.4, "align": "left"}, {"label": "Months", "width": 1.0, "align": "left"}, {"label": "Team size", "width": 1.0, "align": "right"}, {"label": "Output", "width": 3.0, "align": "left"}, {"label": "Depends on", "width": 2.0, "align": "left"}],
+     "rows": [["Foundation", "1-3", "4", "Data platform live", "Hiring 4 people"], ["First use cases", "4-8", "4", "Forecasting, pricing, churn models", "Data platform"], ["Scale", "9-12", "8", "Use cases scaled across business", "Proven use cases"]],
+     "highlight_row": 0,
+     "note": "Team size in phase 2 assumes no hiring between months 4 and 8."},
+    {"type": "decision_ask", "title": "Approve the $1.1M year-one budget and the first 4 hires",
+     "actions": [
+       {"tag": "Decision", "action": "Approve the $1.1M year-one budget", "owner": "[DATA NEEDED]", "due": "[DATA NEEDED]"},
+       {"tag": "Next", "action": "Open 4 roles for the foundation phase", "owner": "[DATA NEEDED]", "due": "Month 1"}
+     ],
+     "ask": "Decision requested today: approve the budget and the first 4 hires."}
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "file": "review/v0/specs/brief6_analytics_roadmap.json",
+  "slides_count": 5,
+  "partner_score": 77,
+  "verdict": "Tighten Storyline",
+  "storyline": [
+    {
+      "slide": 1,
+      "type": "cover",
+      "title": "Central Analytics Team Roadmap"
+    },
+    {
+      "slide": 2,
+      "type": "exec_summary",
+      "title": "A $1.1M first year builds the platform, ships three use cases and grows the team to 8"
+    },
+    {
+      "slide": 3,
+      "type": "timeline",
+      "title": "Three phases take the team from 4 hires to 8 people in 12 months"
+    },
+    {
+      "slide": 4,
+      "type": "comparison_table",
+      "title": "Each phase has a clear output that the next phase depends on"
+    },
+    {
+      "slide": 5,
+      "type": "decision_ask",
+      "title": "Approve the $1.1M year-one budget and the first 4 hires"
+    }
+  ],
+  "issues": [
+    {
+      "slide": 2,
+      "severity": "LOW",
+      "check": "Long title",
+      "message": "Title has 17 words (target 8\u201315 for instant scanning)."
+    },
+    {
+      "slide": 4,
+      "severity": "LOW",
+      "check": "Unquantified title",
+      "message": "Title lacks a specific number ($, %, count): \"Each phase has a clear output that the next phase depends on\". Quantify the \"so what?\"."
+    },
+    {
+      "slide": 5,
+      "severity": "HIGH",
+      "check": "Missing owner",
+      "message": "Closing slide is missing confirmed action owner(s)."
+    }
+  ]
+}

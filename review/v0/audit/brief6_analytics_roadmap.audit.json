@@ -1,0 +1,126 @@
+{
+  "file": "/tmp/claude-0/s/739530944072/scratchpad/work/v0/brief6_analytics_roadmap.pptx",
+  "score": 0,
+  "tier": "AI Slop Risk",
+  "ship_status": "BLOCKED (FLOOR)",
+  "gate_counts": {
+    "FLOOR": 7,
+    "REFLEX": 0,
+    "FINISH": 0
+  },
+  "slides_count": 5,
+  "dimensions_in": [
+    13.33,
+    7.5
+  ],
+  "fonts_used": [
+    "Calibri"
+  ],
+  "sizes_used": [
+    10.0,
+    12.5,
+    15.0,
+    24.0,
+    36.0
+  ],
+  "accent_colors": {
+    "#0F4C81": 2,
+    "#334155": 2
+  },
+  "storyline": [
+    "Central Analytics Team Roadmap",
+    "A $1.1M first year builds the platform, ships three use cases and grows the team to 8",
+    "Three phases take the team from 4 hires to 8 people in 12 months",
+    "Each phase has a clear output that the next phase depends on",
+    "Approve the $1.1M year-one budget and the first 4 hires"
+  ],
+  "summary_counts": {
+    "STRONG": 7,
+    "SOME": 0,
+    "WEAK": 0
+  },
+  "top_issues": [
+    {
+      "tell": "#29 Leftover placeholder",
+      "count": 7
+    }
+  ],
+  "deck_findings": [],
+  "slides": [
+    {
+      "slide": 1,
+      "title": "Central Analytics Team Roadmap",
+      "body_words": 5,
+      "findings": []
+    },
+    {
+      "slide": 2,
+      "title": "A $1.1M first year builds the platform, ships three use cases and grows the team to 8",
+      "body_words": 66,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 3,
+      "title": "Three phases take the team from 4 hires to 8 people in 12 months",
+      "body_words": 37,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 4,
+      "title": "Each phase has a clear output that the next phase depends on",
+      "body_words": 51,
+      "findings": []
+    },
+    {
+      "slide": 5,
+      "title": "Approve the $1.1M year-one budget and the first 4 hires",
+      "body_words": 40,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    }
+  ]
+}

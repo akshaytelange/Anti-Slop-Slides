@@ -1,0 +1,144 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Synthetic 2026 market sizing, premium pet food, Southeast Asia",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Premium Pet Food in Southeast Asia",
+   "subtitle": "Market entry decision"
+  },
+  {
+   "type": "exec_summary",
+   "title": "Enter the $2.4B market through Thailand, once three entry criteria are confirmed",
+   "items": [
+    {
+     "headline": "Premium pet food in four Southeast Asian markets is worth $2.4B and grows 9% a year.",
+     "detail": "Indonesia is the largest at $0.9B; Thailand is second at $0.6B."
+    },
+    {
+     "headline": "Three competitors hold 55% of the region, leaving $1.08B outside the leaders.",
+     "detail": "Competitor share by country is not yet known."
+    },
+    {
+     "headline": "Size alone points to Indonesia; the case for Thailand must rest on growth, competition or entry cost.",
+     "detail": "None of the three is yet sized by country."
+    },
+    {
+     "headline": "Approve Thailand as the first market in principle, and size the three criteria before committing spend.",
+     "detail": "Owners and dates are open items."
+    }
+   ]
+  },
+  {
+   "type": "chart_table",
+   "title": "Thailand is the second-largest market at $0.6B, a quarter of the region",
+   "chart_heading": "Premium pet food market size by country ($B), $2.4B in total",
+   "highlight": "Thailand",
+   "max_value": 0.9,
+   "bars": [
+    {
+     "label": "Indonesia",
+     "value": 0.9,
+     "value_label": "$0.9B"
+    },
+    {
+     "label": "Thailand",
+     "value": 0.6,
+     "value_label": "$0.6B"
+    },
+    {
+     "label": "Vietnam",
+     "value": 0.5,
+     "value_label": "$0.5B"
+    },
+    {
+     "label": "Philippines",
+     "value": 0.4,
+     "value_label": "$0.4B"
+    }
+   ],
+   "note": "Indonesia is larger at $0.9B (38% of the region). Growth by country is not available; the region grows 9% a year.",
+   "section": "Market",
+   "lead": "On size alone Indonesia would come first, so the Thailand case has to come from somewhere else.",
+   "callouts": [
+    {
+     "target": "Thailand",
+     "text": "Recommended first market"
+    }
+   ]
+  },
+  {
+   "type": "comparison_table",
+   "title": "The Thailand-first case rests on three criteria that are not yet sized",
+   "columns": [
+    {
+     "label": "Criterion",
+     "width": 2.0,
+     "align": "left"
+    },
+    {
+     "label": "What it tells us",
+     "width": 2.6,
+     "align": "left"
+    },
+    {
+     "label": "What we know",
+     "width": 3.4,
+     "align": "left"
+    }
+   ],
+   "rows": [
+    [
+     "Market size",
+     "Where demand is today",
+     "Indonesia $0.9B, Thailand $0.6B, Vietnam $0.5B, Philippines $0.4B"
+    ],
+    [
+     "Growth by country",
+     "Where demand will be",
+     "[DATA NEEDED: growth rate by country; region grows 9% a year]"
+    ],
+    [
+     "Competitor share by country",
+     "How hard share is to win",
+     "[DATA NEEDED: by country; top 3 hold 55% of the region]"
+    ],
+    [
+     "Entry cost and route to market",
+     "What it costs to start",
+     "[DATA NEEDED: distribution, import rules, launch cost]"
+    ]
+   ],
+   "highlight_row": 0,
+   "note": "Thailand-first holds only if it beats Indonesia on at least one of the three open criteria.",
+   "section": "Criteria",
+   "lead": "Market size is the only criterion sized by country today."
+  },
+  {
+   "type": "decision_ask",
+   "title": "Approve Thailand as the first market in principle, subject to three criteria checks",
+   "actions": [
+    {
+     "tag": "Decision",
+     "action": "Approve Thailand as the first market in principle",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    },
+    {
+     "tag": "Next",
+     "action": "Size growth, competitor share and entry cost by country",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    }
+   ],
+   "ask": "Decision requested today: approve Thailand-first in principle.",
+   "section": "Decision"
+  }
+ ],
+ "sections": [
+  "Market",
+  "Criteria",
+  "Decision"
+ ],
+ "sticker": "Preliminary"
+}

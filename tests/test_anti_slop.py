@@ -250,7 +250,7 @@ class TestAntiSlopSlides(unittest.TestCase):
             spec_dmg = csv_to_spec.build_spec_from_csv(csv_p, "Cold-Chain Damage", "Ops", "Q3 2026")
             self.assertIn("$148,500", spec_dmg["slides"][1]["title"])
             self.assertEqual(spec_dmg["slides"][2]["number_format"], '"$"#,##0')
-            self.assertTrue(spec_dmg["slides"][2]["table_rows"][-1][0].startswith("Other (4 rows)"))
+            self.assertTrue(spec_dmg["slides"][2]["table_rows"][-1][0].startswith("Other (4 sites)"))
             # Rank-flip detection auto-adds a dual_ranked slide comparing Damaged Cost vs On Time %
             slide_types = [sl["type"] for sl in spec_dmg["slides"]]
             self.assertIn("dual_ranked", slide_types)
@@ -717,8 +717,14 @@ class TestAntiSlopSlides(unittest.TestCase):
             grp.shapes.add_textbox(Inches(1), Inches(2), Inches(4), Inches(1)).text_frame.text = "Grouped callout TBD"
             gprs.save(str(gp))
             grep = audit_deck.audit_pptx(gp, first_slide_is_cover=False)
-            gtells = {f["tell"] for f in grep["slides"][0]["findings"]}
+            # Draft audit: TBD is an open item, not a FLOOR finding
+            self.assertEqual([o["text"] for o in grep["open_items"]], ["TBD"])
+            self.assertTrue(grep["ship_status"].startswith("DRAFT"))
+            # Final audit: the same text blocks shipping
+            grep_final = audit_deck.audit_pptx(gp, first_slide_is_cover=False, final=True)
+            gtells = {f["tell"] for f in grep_final["slides"][0]["findings"]}
             self.assertIn("#29 Leftover placeholder", gtells)
+            self.assertTrue(grep_final["ship_status"].startswith("BLOCKED"))
 
     def test_critic_template_and_consulting_diagrams(self) -> None:
         import critic_storyline
@@ -944,6 +950,357 @@ class TestAntiSlopSlides(unittest.TestCase):
             rep = audit_deck.audit_pptx(out)
             self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
             self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
+
+    def test_batch1_chart_defaults_title_band_and_draft_status(self) -> None:
+        """Bars sort largest first, labels sit at bar ends, waterfall labels share one format,
+        the title rule never moves, and open items give DRAFT instead of BLOCKED."""
+        spec = {
+            "slides": [
+                {"type": "cover", "title": "Probe deck"},
+                {"type": "chart_table", "title": "B leads the three sites with 9 units", "chart_heading": "Units by site",
+                 "highlight": "B", "bars": [{"label": "Other (2 sites)", "value": 12, "value_label": "12"},
+                                            {"label": "A", "value": 1, "value_label": "1"},
+                                            {"label": "B", "value": 9, "value_label": "9"},
+                                            {"label": "C", "value": 4, "value_label": "4"}]},
+                {"type": "chart_table", "title": "Quarters stay in time order when sort is off", "chart_heading": "Units by quarter",
+                 "sort": False, "bars": [{"label": "Q1", "value": 2, "value_label": "2"}, {"label": "Q2", "value": 5, "value_label": "5"}]},
+                {"type": "waterfall", "title": "Cost falls from $48.0M to $41.5M after three levers", "chart_heading": "Cost bridge",
+                 "prefix": "$", "suffix": "M", "decimals": 1,
+                 "steps": [{"label": "Start", "value": 48, "kind": "start"}, {"label": "Lever 1", "value": -3, "kind": "delta"},
+                           {"label": "Lever 2", "value": -2.2, "kind": "delta"}, {"label": "Lever 3", "value": -1.3, "kind": "delta"},
+                           {"label": "End", "value": 41.5, "kind": "total"}]},
+                {"type": "decision_ask", "title": "Approve the plan for all three sites this quarter with named owners",
+                 "actions": [{"tag": "Decision", "action": "Approve the plan", "owner": "[DATA NEEDED]", "due": "[DATA NEEDED]"}],
+                 "ask": "Decision requested today."},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = Path(tmp) / "s.json"
+            out = Path(tmp) / "s.pptx"
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None)
+            prs = Presentation(str(out))
+
+            def texts(slide):
+                return [sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text.strip()]
+
+            # Sort: B (9), C (4), A (1), then "Other" last
+            s2 = prs.slides[1]
+            labels = [sh for sh in texts(s2) if sh.text_frame.text in ("A", "B", "C", "Other (2 sites)")]
+            order = [sh.text_frame.text for sh in sorted(labels, key=lambda sh: sh.top)]
+            self.assertEqual(order, ["B", "C", "A", "Other (2 sites)"])
+            # Label at bar end: the "1" label for A sits left of the "9" label for B
+            v1 = next(sh for sh in texts(s2) if sh.text_frame.text == "1")
+            v9 = next(sh for sh in texts(s2) if sh.text_frame.text == "9")
+            self.assertLess(v1.left, v9.left)
+
+            # sort: false keeps spec order
+            s3 = prs.slides[2]
+            q = sorted((sh for sh in texts(s3) if sh.text_frame.text in ("Q1", "Q2")), key=lambda sh: sh.top)
+            self.assertEqual([sh.text_frame.text for sh in q], ["Q1", "Q2"])
+
+            # Waterfall labels: one format with units
+            wf = prs.slides[3]
+            chart = next(sh.chart for sh in wf.shapes if sh.has_chart)
+            lbls = []
+            for ser in chart.series:
+                for pt_idx in range(len(list(ser.values))):
+                    dl = ser.points[pt_idx].data_label
+                    if dl.has_text_frame and dl.text_frame.text:
+                        lbls.append(dl.text_frame.text)
+            for expected in ("$48.0M", "-$3.0M", "-$2.2M", "-$1.3M", "$41.5M"):
+                self.assertIn(expected, lbls)
+
+            # Title rule at the same height on every content slide (1.16 in)
+            rule_tops = set()
+            for slide in list(prs.slides)[1:]:
+                rules = [sh for sh in slide.shapes if not sh.has_text_frame or not sh.text_frame.text.strip()]
+                thin = [sh for sh in rules if sh.height <= Pt(2) and sh.width > Inches(10)]
+                rule_tops.add(min(sh.top for sh in thin))
+            self.assertEqual(rule_tops, {Inches(1.16)})
+
+            # Draft vs final audit
+            rep = audit_deck.audit_pptx(out)
+            self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
+            self.assertTrue(rep["ship_status"].startswith("DRAFT (2 open items)"), rep["ship_status"])
+            rep_final = audit_deck.audit_pptx(out, final=True)
+            self.assertTrue(rep_final["ship_status"].startswith("BLOCKED"))
+
+        # Themes: light context grey for bars, dark fill for totals
+        theme = build_deck.load_theme("neutral_slate")
+        self.assertEqual(str(theme["bar_ctx"]), "8A96A6")
+        self.assertEqual(str(theme["bar_total"]), "334155")
+
+    def _build_probe(self, tmp: str, slides: list, **deck) -> Presentation:
+        spec = {"default_source": "Source: Synthetic probe data", **deck,
+                "slides": [{"type": "cover", "title": "Probe deck"}] + slides}
+        sp = Path(tmp) / "s.json"
+        out = Path(tmp) / "s.pptx"
+        sp.write_text(json.dumps(spec), encoding="utf-8")
+        build_deck.build_from_spec(sp, out, None)
+        self._last_out = out
+        return Presentation(str(out))
+
+    @staticmethod
+    def _texts(slide):
+        return [sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text.strip()]
+
+    def _find(self, slide, text):
+        return next(sh for sh in self._texts(slide) if sh.text_frame.text == text)
+
+    def test_batch2_d1_page_furniture(self) -> None:
+        """Tracker and sticker sit in the top margin (not above the title text), a footnote sits
+        above the source, covers carry none, the ask sits under the actions, and the auditor
+        does not read the furniture as an eyebrow."""
+        slides = [
+            {"type": "chart_table", "title": "B leads the three sites with 9 units", "chart_heading": "Units by site",
+             "section": "Diagnosis", "footnote": "Units are synthetic.", "highlight": "B",
+             "bars": [{"label": "A", "value": 1, "value_label": "1"}, {"label": "B", "value": 9, "value_label": "9"},
+                      {"label": "C", "value": 4, "value_label": "4"}]},
+            {"type": "decision_ask", "title": "Approve the plan for all three sites this quarter with named owners",
+             "section": "Decision",
+             "actions": [{"tag": "Decision", "action": "Approve the plan", "owner": "Ops lead", "due": "Week 2"}],
+             "ask": "Approve the plan today."},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, slides, sections=["Diagnosis", "Plan", "Decision"], sticker="Preliminary")
+            self.assertFalse(any("Preliminary" in sh.text_frame.text for sh in self._texts(prs.slides[0])))
+            s2 = prs.slides[1]
+            tracker = next(sh for sh in self._texts(s2) if "Diagnosis" in sh.text_frame.text)
+            self.assertIn("Decision", tracker.text_frame.text)
+            self.assertLessEqual(tracker.top + tracker.height, Inches(0.5))
+            bold = [r.text for p in tracker.text_frame.paragraphs for r in p.runs if r.font.bold]
+            self.assertEqual(bold, ["Diagnosis"])
+            sticker = self._find(s2, "Preliminary")
+            self.assertLess(sticker.left + sticker.width, tracker.left + 1)
+            self.assertGreater(self._find(s2, "Units are synthetic.").top, Inches(6.5))
+            # Decision: the ask sits directly under the last action
+            s3 = prs.slides[2]
+            ask = self._find(s3, "Approve the plan today.")
+            owner = self._find(s3, "Owner: Ops lead")
+            self.assertLess(ask.top - (owner.top + owner.height), Inches(0.9))
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+            self.assertEqual(rep["ship_status"], "READY")
+
+    def test_batch2_q4_builder_fixes(self) -> None:
+        """Gantt bars follow duration, the 2x2 accent follows highlight_quadrant, grouped columns
+        carry no ovals, and a long due date gets a wider column."""
+        slides = [
+            {"type": "timeline", "title": "The platform is live in month 3 and use cases follow from month 4",
+             "unit_label": "M",
+             "steps": [{"headline": "Build platform", "detail": "Base.", "start": 1, "end": 3},
+                       {"headline": "Deliver use cases", "detail": "Three.", "start": 4, "end": 8}],
+             "milestones": [{"at": 3, "label": "Platform live"}]},
+            {"type": "matrix_2x2", "title": "Frequent low-judgement work is the place to start automating",
+             "x_label": "Volume", "y_label": "Judgement", "highlight_quadrant": "bottom_right",
+             "quadrant_labels": {"top_left": "Keep", "top_right": "Augment", "bottom_left": "Drop", "bottom_right": "Automate"},
+             "points": [{"label": "Research", "x": 80, "y": 20, "highlight": True}, {"label": "Advice", "x": 30, "y": 85}]},
+            {"type": "grouped_column", "title": "Every site improved after the change, led by North",
+             "chart_heading": "Late rate by site (%)", "before_label": "Before", "after_label": "After",
+             "delta_label": "Change (%)",
+             "categories": [{"label": "North", "before": 8, "after": 5, "delta_pct": -38},
+                            {"label": "South", "before": 6, "after": 5, "delta_pct": -17}]},
+            {"type": "decision_ask", "title": "Approve the plan for all three sites this quarter with named owners",
+             "actions": [{"tag": "Decision", "action": "Approve the plan", "owner": "Ops lead", "due": "End of week 2 of Q3"}]},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, slides)
+            accent = build_deck.load_theme("neutral_slate")["accent"]
+            s2 = prs.slides[1]
+            self.assertIn("Platform live", " ".join(sh.text_frame.text for sh in self._texts(s2)))
+            widths = sorted({round(sh.width / Inches(1), 2) for sh in s2.shapes
+                             if sh.shape_type == 1 and not sh.text_frame.text.strip()
+                             and sh.height < Inches(0.5) and sh.width > Inches(1)})
+            self.assertTrue(any(abs(w2 / w1 - 5 / 3) < 0.05 for w1 in widths for w2 in widths), widths)
+            s3 = prs.slides[2]
+            self.assertEqual(self._find(s3, "Automate").text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            self.assertNotEqual(self._find(s3, "Augment").text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            s4 = prs.slides[3]
+            self.assertFalse(any(getattr(sh, "auto_shape_type", None) == MSO_SHAPE.OVAL
+                                 for sh in s4.shapes if sh.shape_type == 1))
+            self.assertEqual(self._find(s4, "-38%").text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            due = self._find(prs.slides[4], "End of week 2 of Q3")
+            self.assertGreater(due.width, Inches(1.85))
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+
+    def test_batch2_b2_lead_callouts_and_waterfall_bracket(self) -> None:
+        """A lead sits under the title rule with content below it; a callout is accent text after the
+        highlighted bar's label; the waterfall shows a bracket and discloses a broken axis."""
+        steps = [{"label": "Start", "value": 48, "kind": "start"}, {"label": "Lever 1", "value": -3.0, "kind": "delta"},
+                 {"label": "Lever 2", "value": -2.2, "kind": "delta"}, {"label": "Lever 3", "value": -1.3, "kind": "delta"},
+                 {"label": "End", "value": 41.5, "kind": "total"}]
+        wf = {"type": "waterfall", "title": "Cost falls from $48.0M to $41.5M after three levers", "chart_heading": "Cost bridge",
+              "prefix": "$", "suffix": "M", "decimals": 1, "bracket": True, "axis_from": 30, "steps": steps}
+        slides = [
+            {"type": "chart_table", "title": "B leads the three sites with 9 units", "chart_heading": "Units by site",
+             "lead": "B is small in rate but large in volume.", "highlight": "B",
+             "callouts": [{"target": "B", "text": "Half of all units"}],
+             "bars": [{"label": "A", "value": 1, "value_label": "1"}, {"label": "B", "value": 9, "value_label": "9"},
+                      {"label": "C", "value": 4, "value_label": "4"}]},
+            wf,
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, slides)
+            accent = build_deck.load_theme("neutral_slate")["accent"]
+            s2 = prs.slides[1]
+            lead = self._find(s2, "B is small in rate but large in volume.")
+            self.assertGreater(lead.top, build_deck.TITLE_RULE_Y)
+            self.assertGreater(self._find(s2, "Units by site").top, lead.top + lead.height)
+            call = self._find(s2, "Half of all units")
+            self.assertEqual(call.text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            self.assertGreater(call.left, self._find(s2, "9").left)
+            all3 = " ".join(sh.text_frame.text for sh in self._texts(prs.slides[2]))
+            self.assertIn("Value axis starts at $30.0M, not zero.", all3)
+            self.assertIn("-$6.5M", all3)
+            self.assertIn("(-13.5%)", all3)
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+            # axis_from at or above the lowest bar bottom is refused
+            with self.assertRaises(ValueError):
+                self._build_probe(tmp, [dict(wf, axis_from=45)])
+
+    def test_batch3_b5_critic_redundancy_support_status_and_no_data(self) -> None:
+        """The critic flags a repeated exhibit, a repeated message, an unsupported recommendation and a
+        missing overall status, and stays quiet about numbers on data-gap slides and hypothesis decks."""
+        import critic_storyline
+
+        def checks(spec):
+            with tempfile.TemporaryDirectory() as tmp:
+                sp = Path(tmp) / "c.json"
+                sp.write_text(json.dumps(spec), encoding="utf-8")
+                rep = critic_storyline.critique_storyline(sp)
+            return [(i["slide"], i["check"]) for i in rep["issues"]]
+
+        bars = [{"label": "North", "value": 360}, {"label": "South", "value": 260}]
+        close = {"type": "decision_ask", "title": "Approve North capacity this quarter",
+                 "actions": [{"action": "Add capacity", "owner": "Ops lead", "due": "Week 2"}]}
+        repeated = {"slides": [
+            {"type": "cover", "title": "Deck"},
+            {"type": "chart_table", "title": "North has 360 excess late orders, ahead of South", "bars": bars},
+            {"type": "dual_ranked", "title": "Ranking by count puts North first and by rate puts South first",
+             "left": {"bars": bars}, "right": {"bars": [{"label": "South", "value": 18}, {"label": "North", "value": 8}]}},
+            {"type": "hero_metric", "title": "North and South hold 72% of the 860 excess"},
+            close,
+        ]}
+        got = checks(repeated)
+        self.assertIn((3, "Repeated exhibit"), got)
+        self.assertIn((4, "Repeated message"), got)
+        self.assertNotIn("Unsupported recommendation", {c for _, c in got})
+
+        unsupported = {"slides": [
+            {"type": "cover", "title": "Deck"},
+            {"type": "chart_table", "title": "Indonesia is the largest market at $0.9B, Thailand second at $0.6B"},
+            {"type": "decision_ask", "title": "Approve a Thailand-first entry plan for the $0.6B market",
+             "actions": [{"action": "Enter", "owner": "CEO", "due": "Q1"}]},
+        ]}
+        self.assertIn((3, "Unsupported recommendation"), checks(unsupported))
+        unsupported["slides"][1]["title"] = "Thailand is the second-largest market at $0.6B, a quarter of the region"
+        self.assertNotIn((3, "Unsupported recommendation"), checks(unsupported))
+
+        status = {"slides": [
+            {"type": "cover", "title": "SteerCo"},
+            {"type": "rag_matrix", "title": "Integration is blocked with 3 of 11 interfaces failing",
+             "note": "Overall programme status: amber."},
+            close,
+        ]}
+        self.assertIn((2, "Overall status not in a title"), checks(status))
+        status["slides"][1]["title"] = "The programme is amber because 3 of 11 interfaces are failing"
+        self.assertNotIn((2, "Overall status not in a title"), checks(status))
+
+        no_data = {"slides": [
+            {"type": "cover", "title": "Deck"},
+            {"type": "comparison_table", "title": "Research and drafting change most",
+             "rows": [["Research", "[DATA NEEDED: hours]"]]},
+            {"type": "chart_table", "title": "Client work changes least"},
+            close,
+        ]}
+        got = checks(no_data)
+        self.assertNotIn((2, "Unquantified title"), got)  # data gap on the slide
+        self.assertIn((3, "Unquantified title"), got)
+        no_data["hypothesis"] = True
+        self.assertNotIn("Unquantified title", {c for _, c in checks(no_data)})
+
+    def test_batch3_d1_followup_ask_band_metric_bar_facts_and_triggers(self) -> None:
+        """Exec summary ask band, hero composition bar, decision facts strip and timeline triggers
+        draw only what the spec gives, stay inside the page, and audit clean."""
+        slides = [
+            {"type": "exec_summary", "title": "Three levers cut cost by $6.5M a year, 13.5% of the $48M base",
+             "items": [{"headline": "Freight is $22M of the $48M base.", "detail": "Largest category."},
+                       {"headline": "Three levers save $6.5M a year.", "detail": "Freight $3.0M first."}],
+             "ask": "Approve phase 1 in Q1."},
+            {"type": "hero_metric", "title": "Only $0.3M of the $3.2M budget is left after $2.9M spent",
+             "metric": "$0.3M", "metric_label": "Budget left of $3.2M",
+             "blocks": [{"heading": "The ask needs a price", "body": "Cost not yet known."}],
+             "metric_bar": {"heading": "Budget, $M", "highlight": "Left",
+                            "parts": [{"label": "Spent", "value": 2.9, "value_label": "$2.9M"},
+                                      {"label": "Left", "value": 0.3, "value_label": "$0.3M"}]}},
+            {"type": "timeline", "title": "Change arrives in three waves, each starting when the last one proves out",
+             "steps": [{"when": "Year 1", "headline": "Drafting tools", "detail": "Drafts move to AI.", "trigger": "Pilots report."},
+                       {"when": "Year 2", "headline": "Delivery model", "detail": "Smaller teams.", "trigger": "Pilot data holds."}]},
+            {"type": "decision_ask", "title": "Approve a Q1 start for phase 1 of the $6.5M programme",
+             "actions": [{"tag": "Decision", "action": "Approve phase 1", "owner": "CFO", "due": "Q1"}],
+             "ask": "Approve a Q1 start today.",
+             "facts": [{"value": "$48M", "label": "annual logistics cost"}, {"value": "$6.5M", "label": "savings a year"}]},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, slides)
+            accent = build_deck.load_theme("neutral_slate")["accent"]
+            s2 = prs.slides[1]
+            ask = self._find(s2, "Approve phase 1 in Q1.")
+            last_item = self._find(s2, "Freight $3.0M first.")
+            self.assertGreater(ask.top, last_item.top + last_item.height)
+            self.assertIn("Decision needed", [sh.text_frame.text for sh in self._texts(s2)])
+            s3 = prs.slides[2]
+            # The hero number and the bar label share text; the bar label is the lower one.
+            labels = [sh for sh in self._texts(s3) if sh.text_frame.text == "$0.3M"]
+            self.assertEqual(len(labels), 2)
+            bar_lbl = max(labels, key=lambda sh: sh.top)
+            self.assertEqual(bar_lbl.text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            self.assertLess(bar_lbl.top + bar_lbl.height, build_deck.CONTENT_BOTTOM)
+            s4 = prs.slides[3]
+            trig = [sh for sh in self._texts(s4) if sh.text_frame.text == "Starts when"]
+            self.assertEqual(len(trig), 2)
+            self.assertGreater(self._find(s4, "Pilots report.").top, self._find(s4, "Drafts move to AI.").top)
+            s5 = prs.slides[4]
+            fact = self._find(s5, "$48M")
+            self.assertGreater(fact.top, self._find(s5, "Approve a Q1 start today.").top)
+            self.assertLess(fact.top, build_deck.CONTENT_BOTTOM)
+            self.assertIn("What the decision rests on", [sh.text_frame.text for sh in self._texts(s5)])
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+
+    def test_batch3_q5_csv_target_weighted_rate_and_plain_wording(self) -> None:
+        """The CSV path quotes the volume-weighted rate, draws a target line instead of averages,
+        keeps thousands separators, names the leaders and avoids 'rows' wording."""
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_p = REPO_ROOT / "examples" / "q2_delivery_data.csv"
+            spec = csv_to_spec.build_spec_from_csv(csv_p, "Q2 Delivery Review", "Ops", "Q2 2026",
+                                                   label_col="Site", metric_col="Excess", target=5)
+            text = json.dumps(spec)
+            for banned in ("Avg ", " rows", "Rank flip", "editable chart", "Top two sites"):
+                self.assertNotIn(banned, text)
+            table = next(sl for sl in spec["slides"] if sl["type"] == "chart_table")["table_rows"]
+            self.assertEqual(table[0][:2], ["North", "12,000"])
+            dual = next(sl for sl in spec["slides"] if sl["type"] == "dual_ranked")
+            self.assertIn("Overall rate: 7.4% (2,530 of 34,000 orders)", dual["right"]["note"])
+            self.assertEqual(dual["right"]["ref_line"], {"value": 5, "label": "5% target"})
+            self.assertEqual(dual["left"]["heading"], "Orders")  # volume, not a repeat of the count chart
+            hero = next(sl for sl in spec["slides"] if sl["type"] == "hero_metric")
+            self.assertEqual(hero["title"], "North and South hold 72% of total excess")
+            self.assertEqual([p["value"] for p in hero["metric_bar"]["parts"]], [360.0, 260.0, 240.0])
+            sp = Path(tmp) / "c.json"
+            sp.write_text(text, encoding="utf-8")
+            import critic_storyline
+            checks = {i["check"] for i in critic_storyline.critique_storyline(sp)["issues"]}
+            self.assertFalse(checks & {"Repeated exhibit", "Repeated message", "Unquantified title"}, checks)
+            out = Path(tmp) / "c.pptx"
+            build_deck.build_from_spec(sp, out, None)
+            self.assertEqual(audit_deck.audit_pptx(out)["score"], 100)
+        # The examples chart no invented data
+        for name in ("q2_showcase_v2_spec.json", "q2_delivery_spec.json"):
+            self.assertNotIn("llustrative", (REPO_ROOT / "examples" / name).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

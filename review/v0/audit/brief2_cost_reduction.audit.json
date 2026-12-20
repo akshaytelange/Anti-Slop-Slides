@@ -1,0 +1,127 @@
+{
+  "file": "/tmp/claude-0/s/739530944072/scratchpad/work/v0/brief2_cost_reduction.pptx",
+  "score": 10,
+  "tier": "AI Slop Risk",
+  "ship_status": "BLOCKED (FLOOR)",
+  "gate_counts": {
+    "FLOOR": 6,
+    "REFLEX": 0,
+    "FINISH": 0
+  },
+  "slides_count": 6,
+  "dimensions_in": [
+    13.33,
+    7.5
+  ],
+  "fonts_used": [
+    "Calibri"
+  ],
+  "sizes_used": [
+    10.0,
+    12.5,
+    15.0,
+    24.0,
+    36.0
+  ],
+  "accent_colors": {
+    "#0F4C81": 2,
+    "#334155": 3
+  },
+  "storyline": [
+    "Logistics Cost Reduction",
+    "Three initiatives cut logistics cost by $6.5M a year, 13.5% of the $48M base",
+    "Freight is $22M, nearly half of the $48M logistics cost base",
+    "The three levers take annual cost from $48.0M to $41.5M",
+    "Freight renegotiation delivers the most savings of the three initiatives",
+    "Approve phase 1 in Q1 to start capturing the $6.5M annual savings"
+  ],
+  "summary_counts": {
+    "STRONG": 6,
+    "SOME": 0,
+    "WEAK": 0
+  },
+  "top_issues": [
+    {
+      "tell": "#29 Leftover placeholder",
+      "count": 6
+    }
+  ],
+  "deck_findings": [],
+  "slides": [
+    {
+      "slide": 1,
+      "title": "Logistics Cost Reduction",
+      "body_words": 5,
+      "findings": []
+    },
+    {
+      "slide": 2,
+      "title": "Three initiatives cut logistics cost by $6.5M a year, 13.5% of the $48M base",
+      "body_words": 82,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 3,
+      "title": "Freight is $22M, nearly half of the $48M logistics cost base",
+      "body_words": 42,
+      "findings": []
+    },
+    {
+      "slide": 4,
+      "title": "The three levers take annual cost from $48.0M to $41.5M",
+      "body_words": 14,
+      "findings": []
+    },
+    {
+      "slide": 5,
+      "title": "Freight renegotiation delivers the most savings of the three initiatives",
+      "body_words": 38,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 6,
+      "title": "Approve phase 1 in Q1 to start capturing the $6.5M annual savings",
+      "body_words": 41,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    }
+  ]
+}

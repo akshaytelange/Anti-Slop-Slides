@@ -7,7 +7,8 @@
     "muted": "#64748B",
     "rule": "#CBD5E1",
     "track": "#E2E8F0",
-    "bar_ctx": "#334155",
+    "bar_ctx": "#8A96A6",
+    "bar_total": "#334155",
     "accent": "#0F4C81"
   },
   "violet_flat": {
@@ -18,7 +19,8 @@
     "muted": "#595959",
     "rule": "#D9D9D9",
     "track": "#F0F0F0",
-    "bar_ctx": "#3A3A3A",
+    "bar_ctx": "#8F8F8F",
+    "bar_total": "#3A3A3A",
     "accent": "#6D28D9"
   },
   "executive_charcoal": {
@@ -29,7 +31,8 @@
     "muted": "#71717A",
     "rule": "#D4D4D8",
     "track": "#F4F4F5",
-    "bar_ctx": "#3F3F46",
+    "bar_ctx": "#8E8E96",
+    "bar_total": "#3F3F46",
     "accent": "#1E40AF"
   },
   "forest_ops": {
@@ -40,7 +43,8 @@
     "muted": "#5F6B6D",
     "rule": "#CFD6D7",
     "track": "#EDF1F1",
-    "bar_ctx": "#364547",
+    "bar_ctx": "#8B9799",
+    "bar_total": "#364547",
     "accent": "#14532D"
   }
 }

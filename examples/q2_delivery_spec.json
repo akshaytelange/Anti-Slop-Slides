@@ -31,7 +31,7 @@
     },
     {
       "type": "chart_table",
-      "title": "North offers the most recoverable late orders, despite South's higher rate",
+      "title": "North offers 360 recoverable late orders, the most, despite South's higher 18% rate",
       "chart_heading": "Estimated late orders above 5% target",
       "highlight": "North",
       "max_value": 360,
@@ -63,20 +63,20 @@
     },
     {
       "type": "dual_ranked",
-      "title": "Ranking by count puts North first while ranking by rate puts South first",
+      "title": "North has the most orders (12,000) while South has the highest late rate (18%)",
       "left": {
-        "heading": "Recoverable late orders (count)",
+        "heading": "Orders in Q2",
         "highlight": "North",
-        "max_value": 360,
+        "max_value": 12000,
         "bars": [
-          {"label": "North", "value": 360, "value_label": "360"},
-          {"label": "South", "value": 260, "value_label": "260"},
-          {"label": "Central", "value": 160, "value_label": "160"},
-          {"label": "East", "value": 80, "value_label": "80"},
-          {"label": "West", "value": 0, "value_label": "0"},
-          {"label": "Coast", "value": 0, "value_label": "0"}
+          {"label": "North", "value": 12000, "value_label": "12,000"},
+          {"label": "East", "value": 8000, "value_label": "8,000"},
+          {"label": "West", "value": 5000, "value_label": "5,000"},
+          {"label": "Central", "value": 4000, "value_label": "4,000"},
+          {"label": "Coast", "value": 3000, "value_label": "3,000"},
+          {"label": "South", "value": 2000, "value_label": "2,000"}
         ],
-        "note": "North: 12,000 orders x (8% - 5%) = 360 recoverable late orders."
+        "note": "North has 12,000 orders, 35% of the 34,000 total."
       },
       "right": {
         "heading": "Late-order rate (% of orders)",
@@ -95,21 +95,18 @@
       }
     },
     {
-      "type": "hero_metric",
-      "title": "North and South together account for 72% of all recoverable late orders",
-      "metric": "72%",
-      "metric_label": "620 of 860 total recoverable late orders sit at just two of the six sites.",
-      "metric_note": "North (360) + South (260) = 620 excess orders.",
-      "blocks": [
-        {
-          "heading": "North requires a volume fix",
-          "body": "With 12,000 orders, every 1% drop saves 120 orders. Cutting North from 8% to 5% delivers the largest gain in the network."
-        },
-        {
-          "heading": "South requires a root-cause audit",
-          "body": "An 18% late rate is more than triple the 5% target. Check dispatch bottlenecks and carrier SLA misses before adding headcount."
-        }
-      ]
+      "type": "waterfall",
+      "title": "Bringing four late sites to 5% removes 860 late orders, 34% of the Q2 total",
+      "chart_heading": "Late orders, Q2 actual to all sites at 5%",
+      "steps": [
+        {"label": "Q2 late orders", "value": 2530, "kind": "start"},
+        {"label": "North", "value": -360, "kind": "delta"},
+        {"label": "South", "value": -260, "kind": "delta"},
+        {"label": "Central", "value": -160, "kind": "delta"},
+        {"label": "East", "value": -80, "kind": "delta"},
+        {"label": "At 5% target", "value": 1670, "kind": "total"}
+      ],
+      "note": "860 of 2,530 late orders is 34%. The network rate falls from 7.4% to 4.9% (1,670 of 34,000 orders); West and Coast already meet the target."
     },
     {
       "type": "timeline",

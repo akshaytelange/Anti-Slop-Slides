@@ -1,0 +1,143 @@
+{
+  "file": "/tmp/claude-0/s/739530944072/scratchpad/work/v0/brief1_late_orders.pptx",
+  "score": 0,
+  "tier": "AI Slop Risk",
+  "ship_status": "BLOCKED (FLOOR)",
+  "gate_counts": {
+    "FLOOR": 7,
+    "REFLEX": 0,
+    "FINISH": 1
+  },
+  "slides_count": 6,
+  "dimensions_in": [
+    13.33,
+    7.5
+  ],
+  "fonts_used": [
+    "Calibri"
+  ],
+  "sizes_used": [
+    10.0,
+    12.5,
+    15.0,
+    24.0,
+    36.0
+  ],
+  "accent_colors": {
+    "#0F4C81": 5,
+    "#334155": 13
+  },
+  "storyline": [
+    "Q2 Late Orders by Site",
+    "Fixing North, South and Central first removes 780 of 860 excess late orders",
+    "North holds 360 excess late orders, the most of any site",
+    "South has the worst late rate at 18% but less volume than North",
+    "A Q3 plan fixes North capacity first, then South root causes",
+    "Approve North capacity and a South review to reach 5% by Q3 end"
+  ],
+  "summary_counts": {
+    "STRONG": 7,
+    "SOME": 0,
+    "WEAK": 1
+  },
+  "top_issues": [
+    {
+      "tell": "#29 Leftover placeholder",
+      "count": 7
+    },
+    {
+      "tell": "#29 Verify title number",
+      "count": 1
+    }
+  ],
+  "deck_findings": [],
+  "slides": [
+    {
+      "slide": 1,
+      "title": "Q2 Late Orders by Site",
+      "body_words": 6,
+      "findings": []
+    },
+    {
+      "slide": 2,
+      "title": "Fixing North, South and Central first removes 780 of 860 excess late orders",
+      "body_words": 102,
+      "findings": [
+        {
+          "severity": "WEAK",
+          "tell": "#29 Verify title number",
+          "detail": "Title mentions \"860\" \u2014 not found directly in slide body, table, or chart data.",
+          "gate": "FINISH"
+        }
+      ]
+    },
+    {
+      "slide": 3,
+      "title": "North holds 360 excess late orders, the most of any site",
+      "body_words": 69,
+      "findings": []
+    },
+    {
+      "slide": 4,
+      "title": "South has the worst late rate at 18% but less volume than North",
+      "body_words": 35,
+      "findings": []
+    },
+    {
+      "slide": 5,
+      "title": "A Q3 plan fixes North capacity first, then South root causes",
+      "body_words": 48,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 6,
+      "title": "Approve North capacity and a South review to reach 5% by Q3 end",
+      "body_words": 47,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    }
+  ]
+}

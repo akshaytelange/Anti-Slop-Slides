@@ -1,0 +1,146 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Anti-Slop-Slides review, Phase 1</title>
+<style>body{font-family:Calibri,Carlito,Arial,sans-serif;max-width:1440px;margin:2rem auto;padding:0 1.5rem;color:#1E293B;line-height:1.45}
+h1{font-size:28px;margin-bottom:.2rem}h2{font-size:21px;border-bottom:1px solid #CBD5E1;padding-bottom:.3rem;margin-top:2.4rem}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid #E2E8F0;padding:.4rem .5rem;text-align:left;vertical-align:top}
+th{color:#475569;font-weight:600}img{max-width:100%;border:1px solid #E2E8F0}figure{margin:1.6rem 0}figcaption{font-weight:600;margin:.4rem 0}
+ol{margin-top:.3rem}.muted{color:#64748B;font-size:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}</style></head><body>
+<h1>Anti-Slop-Slides: independent review, Phase 1</h1>
+<p class="muted">Commit e12b664 · 20 December 2026 · all data synthetic · full text in REVIEW.md and SCORECARD.md</p>
+<h2>Verdict</h2><ol>
+<li>The visual floor is good: flat, white, one accent, sources everywhere.</li>
+<li>The thinking is thin: the workflow never asks the agent to analyse (for example, the network rate after fixes).</li>
+<li>The auditor's signal is inverted: honest v0 decks score 0 to 10 BLOCKED because each [DATA NEEDED] costs 15 points; outside AI decks score 76 to 91 READY.</li>
+<li>Exhibits are correct but not crafted: unsorted, floating labels, dark context bars, no callouts, mixed formats.</li>
+<li>The agent loop stops too early: no intake, no render review, no stop rule, critic never called.</li></ol>
+<h2>v0 scorecard</h2><table><tr><th>Metric</th><th>v0</th></tr>
+<tr><td>Red-pen comments per slide</td><td>2.47 (79 / 32)</td></tr>
+<tr><td>Title-only read test</td><td>4 / 6 pass (briefs 2 and 3 fail)</td></tr>
+<tr><td>Audit: READY decks, mean score</td><td>0 / 6, mean 4.5</td></tr>
+<tr><td>Render defects</td><td>2 (brief 5, slide 4)</td></tr>
+<tr><td>Math errors</td><td>0</td></tr>
+<tr><td>Invented statistics, brief 5</td><td>0</td></tr>
+<tr><td>Archetypes supported</td><td>5 full + 2 partial of 16</td></tr>
+<tr><td>Agent steps brief to READY</td><td>READY not reachable; 6 manual steps, no loop</td></tr>
+<tr><td>Tests</td><td>14 / 14 pass</td></tr></table>
+<h2>Ranked opportunities (impact x effort)</h2><table><tr><th>#</th><th>ID</th><th>Opportunity</th><th>Impact</th><th>Effort</th></tr>
+<tr><td>1</td><td>Q1</td><td>Separate DRAFT (open data gaps) from BLOCKED (production slips)</td><td>5</td><td>S</td></tr>
+<tr><td>2</td><td>Q2</td><td>Chart defaults: auto-sort, labels at bar end, light-grey context, one number format</td><td>4</td><td>S</td></tr>
+<tr><td>3</td><td>B1</td><td>Rewrite the SKILL.md agent loop: intake, analysis, critic, render review, stop rule</td><td>5</td><td>M</td></tr>
+<tr><td>4</td><td>Q3</td><td>Stable title band (the rule jumps on 9 of 26 slides)</td><td>3</td><td>S</td></tr>
+<tr><td>5</td><td>Q4</td><td>Builder bugs: 2x2 accent label, timeline not to scale, pill ovals, due-date wrap</td><td>3</td><td>S</td></tr>
+<tr><td>6</td><td>Q5</td><td>Examples and CSV path model the bar (no invented chart, weighted averages, target line, no jargon)</td><td>3</td><td>S</td></tr>
+<tr><td>7</td><td>B2</td><td>Lead-in line under the title and on-chart callouts</td><td>4</td><td>M</td></tr>
+<tr><td>8</td><td>B3</td><td>Auditor misses: unsorted bars, chart accent sprawl, split banners, dark slides, colour-word RAG, accent vs title, &#x27;illustrative&#x27; data</td><td>4</td><td>M</td></tr>
+<tr><td>9</td><td>B4</td><td>Auditor false alarms: trackers, percent charts, box-only overlaps; score per slide</td><td>3</td><td>M</td></tr>
+<tr><td>10</td><td>B5</td><td>Critic: redundancy, evidence for the recommendation, no pressure to quantify without data</td><td>3</td><td>M</td></tr>
+<tr><td>11</td><td>Q6</td><td>Fix contradictions between SKILL.md, DECK.md, README, SETUP and the tells file</td><td>2</td><td>S</td></tr>
+<tr><td>12</td><td>Q7</td><td>Spec validation with plain errors; requirements file</td><td>2</td><td>S</td></tr>
+<tr><td>13</td><td>B6</td><td>One command (make) plus CI on Windows and macOS</td><td>3</td><td>M</td></tr>
+<tr><td>14</td><td>B7</td><td>New archetypes: Gantt, tracker, ghost deck, scatter, Marimekko, tornado, RACI, quote</td><td>4</td><td>L</td></tr>
+<tr><td>15</td><td>B8</td><td>Render-based geometry checks from the PDF</td><td>4</td><td>L</td></tr>
+</table><p class='muted'>Quick wins: Q1 to Q7. Bigger bets: B1 to B8.</p><h2>Partner red-pen</h2>
+<figure><figcaption>Red-pen 1 · v0 brief 1 (late orders), slide 3 · chart_table</figcaption><img src='redpen/01_v0_brief1_s3_chart_table.png' alt='Red-pen 1 · v0 brief 1 (late orders), slide 3 · chart_table'><ol>
+<li>Title restates the chart. It should say why North goes first (12,000 orders, so each point of rate is 120 orders) and what to do.</li>
+<li>Context bars are near-black (#334155), so the one accent bar barely stands out. Context should be light grey.</li>
+<li>Value labels sit in a fixed column far from the bar ends; the eye has to travel. Put each label at the end of its bar.</li>
+<li>The Excess column repeats the chart bar for bar. Drop it, or use the table for the drivers (orders x rate gap).</li>
+<li>The insight (North = 42% of excess) is a grey footnote under the table. Put it on the chart as a callout next to the North bar.</li>
+</ol></figure>
+<figure><figcaption>Red-pen 2 · v0 brief 2 (cost reduction), slide 4 · waterfall</figcaption><img src='redpen/02_v0_brief2_s4_waterfall.png' alt='Red-pen 2 · v0 brief 2 (cost reduction), slide 4 · waterfall'><ol>
+<li>Labels read -3, -2.2, -1.3 and 48, 41.5 while the title says $48.0M. One format everywhere: $48.0M, -$3.0M, -$2.2M.</li>
+<li>Zero-based axis: the $6.5M of savings (the point of the slide) are slivers next to two huge $48M/$41.5M towers. Use a savings-only bridge or a broken axis.</li>
+<li>Total saving (-$6.5M, -13.5%) belongs on the chart as a bracket from start to end, not in a grey line underneath.</li>
+<li>About 0.5 in of dead space between the heading and the plot, while the bars are compressed.</li>
+</ol></figure>
+<figure><figcaption>Red-pen 3 · v0 brief 5 (GenAI, no data), slide 4 · matrix_2x2</figcaption><img src='redpen/03_v0_brief5_s4_matrix.png' alt='Red-pen 3 · v0 brief 5 (GenAI, no data), slide 4 · matrix_2x2'><ol>
+<li>Labels collide (Client advice over Problem framing). The auditor flagged this as a FLOOR overlap, correctly.</li>
+<li>Builder bug: the top-right quadrant label is always drawn in the accent colour, even though the highlighted quadrant here is bottom-right.</li>
+<li>Data analysis sits on the midline and touches the &#x27;Automate first&#x27; quadrant label.</li>
+<li>The brief gave no data, so every position is a guess. A precise-looking plot of guesses needs a visible &#x27;Hypothesis&#x27; marker, not a side note.</li>
+<li>Axes have no low/high ends, so &#x27;Volume of work&#x27; and &#x27;Judgement required&#x27; have no direction.</li>
+</ol></figure>
+<figure><figcaption>Red-pen 4 · v0 brief 6 (analytics roadmap), slide 3 · timeline</figcaption><img src='redpen/04_v0_brief6_s3_timeline.png' alt='Red-pen 4 · v0 brief 6 (analytics roadmap), slide 3 · timeline'><ol>
+<li>Phases of 3, 5 and 4 months are drawn the same width. Time is not to scale.</li>
+<li>No workstreams. Hiring, platform build and use cases overlap in reality; a roadmap page is a Gantt with 3-4 swimlanes and milestones. The builder has no Gantt.</li>
+<li>Three owner placeholders: the deck cannot pass the auditor (BLOCKED) even though everything the brief gave is on the page.</li>
+<li>Lower third empty. The same three phases are restated on slides 2, 3 and 4 (exec summary, timeline, table).</li>
+</ol></figure>
+<figure><figcaption>Red-pen 5 · repo example q2_showcase_v2, slide 4 · line_chart</figcaption><img src='redpen/05_example_showcase_s4_line.png' alt='Red-pen 5 · repo example q2_showcase_v2, slide 4 · line_chart'><ol>
+<li>Title says the trend &#x27;shows&#x27; something, but the footer admits the data is illustrative. Every number on this chart is made up. A partner would cut the slide.</li>
+<li>The only disclosure is in the 10 pt source line. The auditor scores this slide READY / 100: it cannot tell real data from invented data.</li>
+<li>North and the 5% target line merge at W6, and the target uses the same grey as South.</li>
+<li>Value axis and gridlines kept although lines are end-labelled. The repo&#x27;s own gates.md says drop them.</li>
+<li>The note adds a new claim (carrier SLA work) that nothing on the page supports.</li>
+</ol></figure>
+<figure><figcaption>Red-pen 6 · CSV path (csv_to_spec.py on the repo CSV), slide 4 · dual_ranked</figcaption><img src='redpen/06_example_csv_s4_dual_ranked.png' alt='Red-pen 6 · CSV path (csv_to_spec.py on the repo CSV), slide 4 · dual_ranked'><ol>
+<li>&#x27;Avg 143.3&#x27; averages excess counts including two zeros. It means nothing to the decision; the decision line is the 5% target.</li>
+<li>&#x27;Avg 8.3%&#x27; is the unweighted mean of site rates. The order-weighted network rate is 7.4%. The reference line misleads.</li>
+<li>&#x27;Excess (top 6)&#x27; of 6 sites, &#x27;across all 6 rows&#x27;: spreadsheet language on an executive slide.</li>
+<li>&#x27;Rank flip detected&#x27; is tool output leaking onto the slide.</li>
+<li>Generator writes a &#x27;while&#x27; compound title that the repo&#x27;s own critic tells you to split.</li>
+</ol></figure>
+<h3>ChatGPT baseline (local only)</h3><p class="muted">These two images live in the gitignored tests/corpus/private/ folder. They show only on a machine that has it. Comments are in that folder, not here.</p><div class="grid">
+<img src="../tests/corpus/private/redpen/07_chatgpt_brief1_s3.png" alt="private" onerror="this.style.display='none'">
+<img src="../tests/corpus/private/redpen/08_chatgpt_brief3_s5.png" alt="private" onerror="this.style.display='none'"></div>
+<h2>v0 contact sheets</h2>
+<figure><figcaption>brief1_late_orders</figcaption><img src='v0/renders/brief1_late_orders_sheet.png' alt='brief1_late_orders'></figure>
+<figure><figcaption>brief2_cost_reduction</figcaption><img src='v0/renders/brief2_cost_reduction_sheet.png' alt='brief2_cost_reduction'></figure>
+<figure><figcaption>brief3_market_entry</figcaption><img src='v0/renders/brief3_market_entry_sheet.png' alt='brief3_market_entry'></figure>
+<figure><figcaption>brief4_steerco</figcaption><img src='v0/renders/brief4_steerco_sheet.png' alt='brief4_steerco'></figure>
+<figure><figcaption>brief5_genai_consulting</figcaption><img src='v0/renders/brief5_genai_consulting_sheet.png' alt='brief5_genai_consulting'></figure>
+<figure><figcaption>brief6_analytics_roadmap</figcaption><img src='v0/renders/brief6_analytics_roadmap_sheet.png' alt='brief6_analytics_roadmap'></figure>
+<figure><figcaption>ex_q2_delivery</figcaption><img src='v0/renders/ex_q2_delivery_sheet.png' alt='ex_q2_delivery'></figure>
+<figure><figcaption>ex_showcase</figcaption><img src='v0/renders/ex_showcase_sheet.png' alt='ex_showcase'></figure>
+<figure><figcaption>ex_csv</figcaption><img src='v0/renders/ex_csv_sheet.png' alt='ex_csv'></figure>
+<h2>Batch 1: Q1, Q2, B1, Q3 (approved, committed)</h2><p class='muted'>Real renders: old code left, new code right. Full detail, audit output and title lists in batch1/BATCH1.md.</p>
+<h3>Q1 · Audit, old vs new (same v0 decks)</h3><table><tr><th>Deck</th><th>Old auditor</th><th>New auditor</th></tr>
+<tr><td>Brief 1</td><td>0 BLOCKED</td><td>97 DRAFT (7 open items)</td></tr>
+<tr><td>Brief 2</td><td>10 BLOCKED</td><td>100 DRAFT (6)</td></tr>
+<tr><td>Brief 3</td><td>10 BLOCKED</td><td>100 DRAFT (6)</td></tr>
+<tr><td>Brief 4</td><td>7 BLOCKED</td><td>97 DRAFT (6)</td></tr>
+<tr><td>Brief 5</td><td>0 BLOCKED</td><td>70 BLOCKED (2 real overlaps)</td></tr>
+<tr><td>Brief 6</td><td>0 BLOCKED</td><td>100 DRAFT (7)</td></tr>
+<tr><td>CSV path deck</td><td>40 BLOCKED</td><td>100 DRAFT (4)</td></tr>
+</table>
+<figure><figcaption>Q2 · Bars sorted largest first</figcaption><img src='batch1/before_after/q2a_sort.png' alt='Q2 · Bars sorted largest first'></figure>
+<figure><figcaption>Q2 · Labels at bar ends, light-grey context</figcaption><img src='batch1/before_after/q2b_labels_grey.png' alt='Q2 · Labels at bar ends, light-grey context'></figure>
+<figure><figcaption>Q2 · One number format on the waterfall</figcaption><img src='batch1/before_after/q2c_waterfall_format.png' alt='Q2 · One number format on the waterfall'></figure>
+<figure><figcaption>Q3 · Fixed title band</figcaption><img src='batch1/before_after/q3_title_band.png' alt='Q3 · Fixed title band'></figure>
+<figure><figcaption>B1 · Brief 1 deck, v0 vs v1</figcaption><img src='batch1/before_after/b1_brief1_deck.png' alt='B1 · Brief 1 deck, v0 vs v1'></figure>
+<figure><figcaption>B1 · Brief 3 deck, v0 vs v1</figcaption><img src='batch1/before_after/b1_brief3_deck.png' alt='B1 · Brief 3 deck, v0 vs v1'></figure>
+<h2>Batch 2: D1, Q4, B2 (approved, committed)</h2><p class='muted'>Real renders: Batch 1 code (9fac0f8) left, new code right. Q4a, Q4c and Q4d use the same spec on both sides; the others use the v2 spec (v1 plus the new fields, same titles and numbers). Full detail in batch2/BATCH2.md.</p>
+<h3>Audit and red-pen, v1 vs v2</h3><table><tr><th>Deck</th><th>v1 audit</th><th>v2 audit</th><th>Red-pen v1</th><th>Red-pen v2</th></tr>
+<tr><td>Brief 1</td><td>100 DRAFT</td><td>100 DRAFT (8)</td><td>9</td><td>8</td></tr>
+<tr><td>Brief 2</td><td>100 DRAFT</td><td>100 DRAFT (5)</td><td>8</td><td>7</td></tr>
+<tr><td>Brief 3</td><td>100 DRAFT</td><td>100 DRAFT (7)</td><td>5</td><td>4</td></tr>
+<tr><td>Brief 4</td><td>100 DRAFT</td><td>100 DRAFT (7)</td><td>6</td><td>6</td></tr>
+<tr><td>Brief 5</td><td>100 DRAFT</td><td>100 DRAFT (4)</td><td>5</td><td>4</td></tr>
+<tr><td>Brief 6</td><td>100 DRAFT</td><td>100 DRAFT (6)</td><td>6</td><td>5</td></tr>
+<tr><td><b>Total</b></td><td></td><td></td><td><b>39 / 32 = 1.22</b></td><td><b>34 / 32 = 1.06</b></td></tr></table>
+<p class='muted'>Critic scores and titles unchanged from v1 (title test 6/6). D1 is partial: no exhibit numbering, footnote markers or 12-column grid; hero-metric, undated-timeline, exec-summary and short decision slides still leave empty lower areas. The tracker exemption in the auditor overlaps item B4. Tests 18/18.</p>
+<figure><figcaption>D1 · Tracker, sticker, fuller exhibit (brief 2 S3)</figcaption><img src='batch2/before_after/d1_page_anatomy.png' alt='D1 · Tracker, sticker, fuller exhibit (brief 2 S3)'></figure>
+<figure><figcaption>D1 · Brief 1 deck, v1 vs v2</figcaption><img src='batch2/before_after/d1_brief1_deck.png' alt='D1 · Brief 1 deck, v1 vs v2'></figure>
+<figure><figcaption>Q4a · 2x2 accent follows highlight_quadrant (same spec)</figcaption><img src='batch2/before_after/q4a_matrix_accent.png' alt='Q4a · 2x2 accent follows highlight_quadrant (same spec)'></figure>
+<figure><figcaption>Q4b · Timeline drawn to scale as a Gantt (brief 6 S3)</figcaption><img src='batch2/before_after/q4b_gantt.png' alt='Q4b · Timeline drawn to scale as a Gantt (brief 6 S3)'></figure>
+<figure><figcaption>Q4c · No pill ovals in grouped columns (same spec)</figcaption><img src='batch2/before_after/q4c_no_pills.png' alt='Q4c · No pill ovals in grouped columns (same spec)'></figure>
+<figure><figcaption>Q4d · Due date on one line, ask under the actions (same spec)</figcaption><img src='batch2/before_after/q4d_due_and_ask.png' alt='Q4d · Due date on one line, ask under the actions (same spec)'></figure>
+<figure><figcaption>B2a · Lead-in line and on-chart callout (brief 1 S3)</figcaption><img src='batch2/before_after/b2a_lead_callout.png' alt='B2a · Lead-in line and on-chart callout (brief 1 S3)'></figure>
+<figure><figcaption>B2b · Waterfall bracket and disclosed broken axis (brief 2 S4)</figcaption><img src='batch2/before_after/b2b_waterfall_bracket.png' alt='B2b · Waterfall bracket and disclosed broken axis (brief 2 S4)'></figure><h2>Batch 3: D1 follow-up, B5, Q5 (approved, committed)</h2><p class='muted'>Real renders: Batch 2 code (c6b82a8) left, new code right. D1 follow-up uses the v3 spec (v2 plus exec <code>ask</code>, hero <code>metric_bar</code>, timeline <code>trigger</code>, decision <code>facts</code>; same titles). Q5 compares the old example or old CSV converter output with the new. Full detail in batch3/BATCH3.md.</p>
+<h3>Critic and red-pen, v2 vs v3</h3><table><tr><th>Deck</th><th>Critic (old code, v2)</th><th>Critic (new code, v3)</th><th>Red-pen v2</th><th>Red-pen v3</th></tr>
+<tr><td>Brief 1</td><td>85</td><td>85</td><td>8</td><td>6</td></tr>
+<tr><td>Brief 2</td><td>100</td><td>100</td><td>7</td><td>6</td></tr>
+<tr><td>Brief 3</td><td>66</td><td>70</td><td>4</td><td>4</td></tr>
+<tr><td>Brief 4</td><td>100</td><td>100</td><td>6</td><td>5</td></tr>
+<tr><td>Brief 5</td><td>58</td><td>70</td><td>4</td><td>4</td></tr>
+<tr><td>Brief 6</td><td>85</td><td>85</td><td>5</td><td>4</td></tr>
+<tr><td><b>Total</b></td><td></td><td></td><td><b>34 / 32 = 1.06</b></td><td><b>29 / 32 = 0.91</b></td></tr></table>
+<p class='muted'>All v3 decks audit 100 DRAFT; what remains is missing owners and dates. New critic checks flag v0 briefs 1, 3 and 4 and the old q2_delivery example (76). Brief 6 v0's repetition is not caught because it sits on exec and decision slides. Old specs render pixel-identical with the new code. Tests 21/21.</p>
+<figure><figcaption>D1 follow-up · Exec summary ends on the ask (brief 1 S2)</figcaption><img src='batch3/before_after/d1f_exec_ask.png' alt="D1 follow-up · Exec summary ends on the ask (brief 1 S2)"></figure>
+<figure><figcaption>D1 follow-up · Decision slide shows what it rests on (brief 4 S4)</figcaption><img src='batch3/before_after/d1f_decision_facts.png' alt="D1 follow-up · Decision slide shows what it rests on (brief 4 S4)"></figure>
+<figure><figcaption>D1 follow-up · Hero number shows its composition (brief 4 S3)</figcaption><img src='batch3/before_after/d1f_hero_bar.png' alt="D1 follow-up · Hero number shows its composition (brief 4 S3)"></figure>
+<figure><figcaption>D1 follow-up · 'Starts when' triggers on undated waves (brief 5 S5)</figcaption><img src='batch3/before_after/d1f_timeline_triggers.png' alt="D1 follow-up · 'Starts when' triggers on undated waves (brief 5 S5)"></figure>
+<figure><figcaption>Q5 · Invented trend replaced by real rate vs target (showcase S4)</figcaption><img src='batch3/before_after/q5_showcase_dumbbell.png' alt="Q5 · Invented trend replaced by real rate vs target (showcase S4)"></figure>
+<figure><figcaption>Q5 · 2x2 points placed by the data (showcase S5)</figcaption><img src='batch3/before_after/q5_showcase_matrix.png' alt="Q5 · 2x2 points placed by the data (showcase S5)"></figure>
+<figure><figcaption>Q5 · One exhibit per message (delivery S4 and S5)</figcaption><img src='batch3/before_after/q5_delivery_s4_s5.png' alt="Q5 · One exhibit per message (delivery S4 and S5)"></figure>
+<figure><figcaption>Q5 · CSV converter, old vs new deck</figcaption><img src='batch3/before_after/q5_csv_deck.png' alt="Q5 · CSV converter, old vs new deck"></figure>
+</body></html>

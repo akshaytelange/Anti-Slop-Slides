@@ -1,0 +1,190 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Team hypotheses for discussion; no data supplied. Each claim lists the data needed to test it.",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Generative AI and the Consulting Industry",
+   "subtitle": "Hypotheses for discussion"
+  },
+  {
+   "type": "exec_summary",
+   "title": "We expect generative AI to shift consulting work from analysis to judgement",
+   "items": [
+    {
+     "headline": "Research, analysis and slide drafting are the tasks most exposed.",
+     "detail": "Test with: share of analyst hours spent on each task."
+    },
+    {
+     "headline": "Pricing will move away from hours billed as delivery time falls.",
+     "detail": "Test with: project duration before and after AI tools."
+    },
+    {
+     "headline": "Firms will need fewer junior staff per project and more client-facing experts.",
+     "detail": "Test with: staffing mix on pilot projects."
+    },
+    {
+     "headline": "Two pilots would test these hypotheses before any firm-wide change.",
+     "detail": "Owners and dates are open items."
+    }
+   ]
+  },
+  {
+   "type": "comparison_table",
+   "title": "We expect research and drafting to change most and client work least",
+   "columns": [
+    {
+     "label": "Activity",
+     "width": 2.0,
+     "align": "left"
+    },
+    {
+     "label": "Today",
+     "width": 2.4,
+     "align": "left"
+    },
+    {
+     "label": "Expected in three years",
+     "width": 2.6,
+     "align": "left"
+    },
+    {
+     "label": "Expected change",
+     "width": 1.3,
+     "align": "left"
+    }
+   ],
+   "rows": [
+    [
+     "Desk research",
+     "Analysts search and summarise",
+     "AI drafts, analysts verify",
+     "High"
+    ],
+    [
+     "Slide production",
+     "Teams draft and format",
+     "AI drafts, managers edit",
+     "High"
+    ],
+    [
+     "Data analysis",
+     "Analysts build models",
+     "AI builds a first cut, team checks",
+     "High"
+    ],
+    [
+     "Problem framing",
+     "Partner and manager led",
+     "Same, with faster evidence",
+     "Low"
+    ],
+    [
+     "Client relationships",
+     "Partner led",
+     "Unchanged",
+     "Low"
+    ]
+   ],
+   "note": "Expected change is a team judgement, not a measurement.",
+   "section": "Hypotheses",
+   "lead": "These are team judgements to test, not findings."
+  },
+  {
+   "type": "matrix_2x2",
+   "title": "We would automate high-volume, low-judgement work first",
+   "x_label": "Volume of work (low to high)",
+   "y_label": "Judgement required (low to high)",
+   "quadrant_labels": {
+    "top_left": "Keep human",
+    "top_right": "Augment",
+    "bottom_left": "Deprioritise",
+    "bottom_right": "Automate first"
+   },
+   "highlight_quadrant": "bottom_right",
+   "points": [
+    {
+     "label": "Desk research",
+     "x": 82,
+     "y": 28,
+     "highlight": true
+    },
+    {
+     "label": "Slide drafting",
+     "x": 70,
+     "y": 14,
+     "highlight": true
+    },
+    {
+     "label": "Data analysis",
+     "x": 62,
+     "y": 38
+    },
+    {
+     "label": "Problem framing",
+     "x": 18,
+     "y": 72
+    },
+    {
+     "label": "Client advice",
+     "x": 38,
+     "y": 90
+    }
+   ],
+   "side_heading": "Hypothesis, not measured",
+   "side_body": "Positions are team judgements. Replace them with time-tracking data from the pilots before any investment decision.",
+   "section": "Priorities",
+   "lead": "Work that is frequent and needs little judgement is the safest place to start."
+  },
+  {
+   "type": "timeline",
+   "title": "We expect change in three waves, starting with drafting tools in year 1",
+   "highlight_index": 0,
+   "steps": [
+    {
+     "when": "Year 1",
+     "headline": "Drafting tools in daily use",
+     "detail": "Research and slide drafting move to AI first drafts."
+    },
+    {
+     "when": "Year 2",
+     "headline": "Delivery model redesigned",
+     "detail": "Smaller teams, shorter projects, new pricing."
+    },
+    {
+     "when": "Year 3",
+     "headline": "Talent model reshaped",
+     "detail": "Fewer junior roles, more specialists and client leads."
+    }
+   ],
+   "section": "Priorities",
+   "lead": "Each wave depends on the one before; none has a confirmed date."
+  },
+  {
+   "type": "decision_ask",
+   "title": "Approve two AI-first delivery pilots to test these hypotheses with real data",
+   "actions": [
+    {
+     "tag": "Decision 1",
+     "action": "Pick two practice areas to pilot AI-first delivery",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    },
+    {
+     "tag": "Decision 2",
+     "action": "Track hours, duration and staffing on the pilots",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    }
+   ],
+   "ask": "Decision requested today: approve the two pilots.",
+   "section": "Next step"
+  }
+ ],
+ "sections": [
+  "Hypotheses",
+  "Priorities",
+  "Next step"
+ ],
+ "sticker": "Hypothesis"
+}

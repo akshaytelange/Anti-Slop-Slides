@@ -1,0 +1,121 @@
+{
+  "file": "/tmp/claude-0/s/739530944072/scratchpad/work/v0/brief3_market_entry.pptx",
+  "score": 10,
+  "tier": "AI Slop Risk",
+  "ship_status": "BLOCKED (FLOOR)",
+  "gate_counts": {
+    "FLOOR": 6,
+    "REFLEX": 0,
+    "FINISH": 0
+  },
+  "slides_count": 5,
+  "dimensions_in": [
+    13.33,
+    7.5
+  ],
+  "fonts_used": [
+    "Calibri"
+  ],
+  "sizes_used": [
+    10.0,
+    12.5,
+    15.0,
+    24.0,
+    36.0,
+    80.0
+  ],
+  "accent_colors": {
+    "#0F4C81": 2,
+    "#334155": 3
+  },
+  "storyline": [
+    "Premium Pet Food in Southeast Asia",
+    "A $2.4B market growing 9% a year justifies entry, starting in Thailand",
+    "Indonesia is the largest market at $0.9B, Thailand second at $0.6B",
+    "Three competitors control 55% of the market",
+    "Approve a Thailand-first entry plan for the $0.6B market"
+  ],
+  "summary_counts": {
+    "STRONG": 6,
+    "SOME": 0,
+    "WEAK": 0
+  },
+  "top_issues": [
+    {
+      "tell": "#29 Leftover placeholder",
+      "count": 6
+    }
+  ],
+  "deck_findings": [],
+  "slides": [
+    {
+      "slide": 1,
+      "title": "Premium Pet Food in Southeast Asia",
+      "body_words": 5,
+      "findings": []
+    },
+    {
+      "slide": 2,
+      "title": "A $2.4B market growing 9% a year justifies entry, starting in Thailand",
+      "body_words": 62,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 3,
+      "title": "Indonesia is the largest market at $0.9B, Thailand second at $0.6B",
+      "body_words": 45,
+      "findings": []
+    },
+    {
+      "slide": 4,
+      "title": "Three competitors control 55% of the market",
+      "body_words": 58,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 5,
+      "title": "Approve a Thailand-first entry plan for the $0.6B market",
+      "body_words": 42,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    }
+  ]
+}

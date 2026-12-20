@@ -1,0 +1,181 @@
+{
+  "file": "/tmp/claude-0/s/739530944072/scratchpad/work/v0/brief5_genai_consulting.pptx",
+  "score": 0,
+  "tier": "AI Slop Risk",
+  "ship_status": "BLOCKED (FLOOR)",
+  "gate_counts": {
+    "FLOOR": 14,
+    "REFLEX": 0,
+    "FINISH": 0
+  },
+  "slides_count": 6,
+  "dimensions_in": [
+    13.33,
+    7.5
+  ],
+  "fonts_used": [
+    "Calibri"
+  ],
+  "sizes_used": [
+    10.0,
+    12.5,
+    15.0,
+    24.0,
+    36.0
+  ],
+  "accent_colors": {
+    "#0F4C81": 4,
+    "#334155": 5
+  },
+  "storyline": [
+    "Generative AI and the Consulting Industry",
+    "Generative AI will shift consulting work from analysis toward judgement within three years",
+    "Research and drafting change most, client relationships change least",
+    "Firms should first automate high-volume, low-judgement work",
+    "Change arrives in three waves over the next three years",
+    "Decide where to pilot AI-first delivery before competitors reset prices"
+  ],
+  "summary_counts": {
+    "STRONG": 14,
+    "SOME": 0,
+    "WEAK": 0
+  },
+  "top_issues": [
+    {
+      "tell": "#29 Leftover placeholder",
+      "count": 12
+    },
+    {
+      "tell": "#29 Overlapping text boxes",
+      "count": 2
+    }
+  ],
+  "deck_findings": [],
+  "slides": [
+    {
+      "slide": 1,
+      "title": "Generative AI and the Consulting Industry",
+      "body_words": 3,
+      "findings": []
+    },
+    {
+      "slide": 2,
+      "title": "Generative AI will shift consulting work from analysis toward judgement within three years",
+      "body_words": 77,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[SOURCE NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 3,
+      "title": "Research and drafting change most, client relationships change least",
+      "body_words": 70,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[SOURCE NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 4,
+      "title": "Firms should first automate high-volume, low-judgement work",
+      "body_words": 38,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Overlapping text boxes",
+          "detail": "\"Desk research\" overlaps \"Slide drafting\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Overlapping text boxes",
+          "detail": "\"Problem framing\" overlaps \"Client advice\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[SOURCE NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 5,
+      "title": "Change arrives in three waves over the next three years",
+      "body_words": 40,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[SOURCE NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    },
+    {
+      "slide": 6,
+      "title": "Decide where to pilot AI-first delivery before competitors reset prices",
+      "body_words": 41,
+      "findings": [
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[DATA NEEDED\"",
+          "gate": "FLOOR"
+        },
+        {
+          "severity": "STRONG",
+          "tell": "#29 Leftover placeholder",
+          "detail": "Placeholder text matched: \"[SOURCE NEEDED\"",
+          "gate": "FLOOR"
+        }
+      ]
+    }
+  ]
+}
