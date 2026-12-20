@@ -593,9 +593,66 @@ def render_comparison_table(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, ty + Inches(0.2), CONTENT_W, Inches(0.5), spec["note"], color=theme["muted"])
 
 
+def render_gantt(slide, theme, spec) -> None:
+    """To-scale Gantt: one row per step or workstream, bars from start to end on a shared time axis.
+
+    Steps carry numeric "start" and "end" (inclusive units, e.g. months 1-3). Optional
+    spec keys: "unit_label" (axis prefix, default "M"), "axis_labels" (one label per unit,
+    e.g. ["Jul", "Aug", "Sep"]), "milestones": [{"at": 3, "label": ...}] drawn at the end of unit "at".
+    """
+    steps = spec["steps"]
+    unit = str(spec.get("unit_label", "M"))
+    t0 = min(float(st["start"]) for st in steps)
+    t1 = max(float(st["end"]) for st in steps)
+    n_units = int(round(t1 - t0 + 1))
+    label_w = Inches(3.55)
+    gx = M_LEFT + label_w + Inches(0.2)
+    gw = SLIDE_W - M_RIGHT - gx
+    unit_w = gw / max(n_units, 1)
+    axis_y = Inches(1.62)
+    axis_labels = spec.get("axis_labels") or [f"{unit}{int(t0) + k}" for k in range(n_units)]
+    for k in range(n_units):
+        add_text(slide, theme, int(gx + k * unit_w), axis_y, int(unit_w), Inches(0.24), str(axis_labels[k]),
+                 size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.CENTER)
+    add_rule(slide, M_LEFT, axis_y + Inches(0.32), CONTENT_W, theme["ink"], height_pt=1.0)
+    top = axis_y + Inches(0.44)
+    has_ms = bool(spec.get("milestones"))
+    bottom = Inches(6.05 if has_ms else 6.55)
+    row_h = min(Inches(1.05), (bottom - top) // max(len(steps), 1))
+    hi = spec.get("highlight_index", 0)
+    for i, st in enumerate(steps):
+        ry = top + i * row_h
+        is_hi = i == hi
+        add_text(slide, theme, M_LEFT, ry + Inches(0.06), label_w, Inches(0.30), st["headline"], size=SZ_BODY, bold=True)
+        sub = st.get("detail", "")
+        if st.get("owner"):
+            sub = f"{sub}  Owner: {st['owner']}" if sub else f"Owner: {st['owner']}"
+        if sub:
+            add_text(slide, theme, M_LEFT, ry + Inches(0.36), label_w, row_h - Inches(0.42), sub, size=SZ_FOOTER, color=theme["muted"], line_spacing=1.1)
+        bx = gx + (float(st["start"]) - t0) * unit_w
+        bw = (float(st["end"]) - float(st["start"]) + 1) * unit_w
+        bar_h = Inches(0.30)
+        add_rect(slide, int(bx + Inches(0.03)), int(ry + Inches(0.08)), int(bw - Inches(0.06)), bar_h, theme["accent"] if is_hi else theme["bar_ctx"])
+        when = st.get("when") or f"{unit}{int(st['start'])}-{unit}{int(st['end'])}"
+        add_text(slide, theme, int(bx + Inches(0.03)), int(ry + Inches(0.42)), int(max(bw, Inches(1.2))), Inches(0.24), when,
+                 size=SZ_FOOTER, color=theme["accent"] if is_hi else theme["muted"], bold=is_hi)
+        if i < len(steps) - 1:
+            add_rule(slide, M_LEFT, ry + row_h - Inches(0.04), CONTENT_W, theme["track"], height_pt=0.75)
+    grid_bottom = top + row_h * len(steps)
+    for ms in spec.get("milestones", []):
+        mx_ = gx + (float(ms["at"]) - t0 + 1) * unit_w
+        add_line(slide, mx_, axis_y + Inches(0.36), mx_, grid_bottom, theme["muted"], width_pt=0.75, dashed=True)
+        lab_x = int(min(max(mx_ - Inches(1.4), M_LEFT), SLIDE_W - M_RIGHT - Inches(2.8)))
+        add_text(slide, theme, lab_x, grid_bottom + Inches(0.06), Inches(2.8), Inches(0.42), str(ms["label"]),
+                 size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER, line_spacing=1.05)
+
+
 def render_timeline(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     steps = spec["steps"]
+    if steps and all("start" in st and "end" in st for st in steps):
+        render_gantt(slide, theme, spec)
+        return
     n = len(steps)
     line_y = Inches(3.05)
     add_rule(slide, M_LEFT, line_y, CONTENT_W, theme["rule"], height_pt=1.5)
@@ -617,7 +674,8 @@ def render_timeline(slide, theme, spec, page_num, default_source):
 def render_decision_ask(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     actions = spec["actions"]
-    due_w = Inches(1.85)
+    longest_due = max((len(str(a.get("due", "[DATA NEEDED]"))) for a in actions), default=8)
+    due_w = Inches(min(3.2, max(1.85, longest_due * 15 * 0.52 / 72.0 + 0.2)))
     act_x = M_LEFT + Inches(1.45)
     act_w = CONTENT_W - Inches(1.45) - due_w - Inches(0.25)
     due_x = SLIDE_W - M_RIGHT - due_w
@@ -1121,10 +1179,9 @@ def render_matrix_2x2(slide, theme, spec, page_num, default_source):
 
     # Quadrant labels (tight widths so boxes never collide with dot labels)
     ql = spec.get("quadrant_labels", {})
-    add_text(slide, theme, mx + Inches(0.16), my + Inches(0.12), Inches(1.2), Inches(0.24), ql.get("top_left", ""), size=SZ_FOOTER, color=theme["muted"], bold=True)
-    add_text(slide, theme, mid_x + Inches(0.16), my + Inches(0.12), Inches(1.2), Inches(0.24), ql.get("top_right", ""), size=SZ_FOOTER, color=theme["accent"], bold=True)
-    add_text(slide, theme, mx + Inches(0.16), mid_y + Inches(0.12), Inches(1.2), Inches(0.24), ql.get("bottom_left", ""), size=SZ_FOOTER, color=theme["muted"], bold=True)
-    add_text(slide, theme, mid_x + Inches(0.16), mid_y + Inches(0.12), Inches(1.2), Inches(0.24), ql.get("bottom_right", ""), size=SZ_FOOTER, color=theme["muted"], bold=True)
+    for q_key, (qx0, qy0) in (("top_left", (mx, my)), ("top_right", (mid_x, my)), ("bottom_left", (mx, mid_y)), ("bottom_right", (mid_x, mid_y))):
+        q_col = theme["accent"] if q_key == hi_q else theme["muted"]
+        add_text(slide, theme, qx0 + Inches(0.16), qy0 + Inches(0.12), Inches(1.2), Inches(0.24), ql.get(q_key, ""), size=SZ_FOOTER, color=q_col, bold=True)
 
     # Axis labels
     add_text(slide, theme, mx, my + mh + Inches(0.16), mw, Inches(0.28), spec.get("x_label", ""), size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
@@ -1258,22 +1315,6 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.45), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
-def _delta_pill_colors(pct: float, max_abs: float) -> tuple[RGBColor, RGBColor]:
-    """Magnitude-scaled flat tint for % change row (gray for decreases, muted sage for increases)."""
-    strength = min(1.0, abs(pct) / max(max_abs, 1.0))
-    if pct < 0:
-        if strength >= 0.70:
-            return RGBColor(0x33, 0x41, 0x55), RGBColor(0xFF, 0xFF, 0xFF)
-        if strength >= 0.40:
-            return RGBColor(0x64, 0x74, 0x8B), RGBColor(0xFF, 0xFF, 0xFF)
-        return RGBColor(0xE2, 0xE8, 0xF0), RGBColor(0x1E, 0x29, 0x3B)
-    if strength >= 0.70:
-        return RGBColor(0x16, 0x65, 0x34), RGBColor(0xFF, 0xFF, 0xFF)
-    if strength >= 0.40:
-        return RGBColor(0xBB, 0xF7, 0xD0), RGBColor(0x14, 0x53, 0x2D)
-    return RGBColor(0xDC, 0xFC, 0xE7), RGBColor(0x14, 0x53, 0x2D)
-
-
 def render_grouped_column(slide, theme, spec, page_num, default_source):
     """Flat Before-vs-After grouped vertical column chart with optional magnitude-shaded % change row.
 
@@ -1392,20 +1433,16 @@ def render_grouped_column(slide, theme, spec, page_num, default_source):
         if c.get("detail"):
             add_text(slide, theme, lbl_x, base_y + Inches(0.56), lbl_w, Inches(0.68), str(c["detail"]), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.CENTER, line_spacing=1.08)
 
-        # Flat magnitude-shaded % change badge
+        # % change row
         if c.get("delta_pct") is not None:
             dp = float(c["delta_pct"])
-            bg_c, fg_c = _delta_pill_colors(dp, max_abs_delta)
             pill_w = min(Inches(0.95), slot_w - Inches(0.22))
             pill_h = Inches(0.36)
             pill_x = slot_cx - pill_w / 2
-            ov = slide.shapes.add_shape(MSO_SHAPE.OVAL, pill_x, delta_y, pill_w, pill_h)
-            ov.fill.solid()
-            ov.fill.fore_color.rgb = bg_c
-            ov.line.fill.background()
-            disable_shadow(ov)
             d_txt = str(c.get("delta_text", f"+{dp:.0f}%" if dp > 0 else f"{dp:.0f}%"))
-            add_text(slide, theme, pill_x, delta_y, pill_w, pill_h, d_txt, size=SZ_FOOTER, color=fg_c, bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+            # Plain bold text (no pill): the accent marks the largest move only
+            is_max = abs(dp) == max_abs_delta
+            add_text(slide, theme, pill_x, delta_y, pill_w, pill_h, d_txt, size=SZ_BODY, color=theme["accent"] if is_max else theme["ink"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     if spec.get("note"):
         add_text(slide, theme, M_LEFT, Inches(6.48), CONTENT_W, Inches(0.32), spec["note"], size=SZ_FOOTER, color=theme["muted"])

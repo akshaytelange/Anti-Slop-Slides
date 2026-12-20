@@ -1083,6 +1083,48 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertEqual(rep["score"], 100, rep["top_issues"])
             self.assertEqual(rep["ship_status"], "READY")
 
+    def test_batch2_q4_builder_fixes(self) -> None:
+        """Gantt bars follow duration, the 2x2 accent follows highlight_quadrant, grouped columns
+        carry no ovals, and a long due date gets a wider column."""
+        slides = [
+            {"type": "timeline", "title": "The platform is live in month 3 and use cases follow from month 4",
+             "unit_label": "M",
+             "steps": [{"headline": "Build platform", "detail": "Base.", "start": 1, "end": 3},
+                       {"headline": "Deliver use cases", "detail": "Three.", "start": 4, "end": 8}],
+             "milestones": [{"at": 3, "label": "Platform live"}]},
+            {"type": "matrix_2x2", "title": "Frequent low-judgement work is the place to start automating",
+             "x_label": "Volume", "y_label": "Judgement", "highlight_quadrant": "bottom_right",
+             "quadrant_labels": {"top_left": "Keep", "top_right": "Augment", "bottom_left": "Drop", "bottom_right": "Automate"},
+             "points": [{"label": "Research", "x": 80, "y": 20, "highlight": True}, {"label": "Advice", "x": 30, "y": 85}]},
+            {"type": "grouped_column", "title": "Every site improved after the change, led by North",
+             "chart_heading": "Late rate by site (%)", "before_label": "Before", "after_label": "After",
+             "delta_label": "Change (%)",
+             "categories": [{"label": "North", "before": 8, "after": 5, "delta_pct": -38},
+                            {"label": "South", "before": 6, "after": 5, "delta_pct": -17}]},
+            {"type": "decision_ask", "title": "Approve the plan for all three sites this quarter with named owners",
+             "actions": [{"tag": "Decision", "action": "Approve the plan", "owner": "Ops lead", "due": "End of week 2 of Q3"}]},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, slides)
+            accent = build_deck.load_theme("neutral_slate")["accent"]
+            s2 = prs.slides[1]
+            self.assertIn("Platform live", " ".join(sh.text_frame.text for sh in self._texts(s2)))
+            widths = sorted({round(sh.width / Inches(1), 2) for sh in s2.shapes
+                             if sh.shape_type == 1 and not sh.text_frame.text.strip()
+                             and sh.height < Inches(0.5) and sh.width > Inches(1)})
+            self.assertTrue(any(abs(w2 / w1 - 5 / 3) < 0.05 for w1 in widths for w2 in widths), widths)
+            s3 = prs.slides[2]
+            self.assertEqual(self._find(s3, "Automate").text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            self.assertNotEqual(self._find(s3, "Augment").text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            s4 = prs.slides[3]
+            self.assertFalse(any(getattr(sh, "auto_shape_type", None) == MSO_SHAPE.OVAL
+                                 for sh in s4.shapes if sh.shape_type == 1))
+            self.assertEqual(self._find(s4, "-38%").text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            due = self._find(prs.slides[4], "End of week 2 of Q3")
+            self.assertGreater(due.width, Inches(1.85))
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+
 
 if __name__ == "__main__":
     unittest.main()
