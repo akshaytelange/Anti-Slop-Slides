@@ -1400,6 +1400,25 @@ class TestAntiSlopSlides(unittest.TestCase):
                 self.assertNotIn(b"UnicodeEncodeError", r.stderr, args)
                 self.assertIn(r.returncode, (0, 1), (args, r.stderr[-300:]))
 
+    def test_starter_deck_follows_the_delivery_spec_storyline(self) -> None:
+        """build_starter_deck.py tells the same story as examples/q2_delivery_spec.json (same
+        slide titles in order), audits clean, and stays DRAFT only for its owner placeholders."""
+        spec = json.loads((REPO_ROOT / "examples" / "q2_delivery_spec.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "starter.pptx"
+            r = _run_cli(str(SCRIPTS_DIR / "build_starter_deck.py"), "--out", str(out))
+            self.assertEqual(r.returncode, 0, r.stderr[-300:])
+            prs = Presentation(str(out))
+            titles = []
+            for sl in prs.slides:
+                best = max((sh for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip()),
+                           key=lambda sh: max((run.font.size.pt for p in sh.text_frame.paragraphs for run in p.runs if run.font.size), default=0))
+                titles.append(best.text_frame.text)
+            self.assertEqual(titles, [s["title"] for s in spec["slides"]])
+            r = _run_cli(str(SCRIPTS_DIR / "audit_deck.py"), str(out))
+            self.assertIn("Score: 100/100", r.stdout)
+            self.assertIn("DRAFT (3 open items)", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
