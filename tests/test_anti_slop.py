@@ -1161,6 +1161,67 @@ class TestAntiSlopSlides(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self._build_probe(tmp, [dict(wf, axis_from=45)])
 
+    def test_batch3_b5_critic_redundancy_support_status_and_no_data(self) -> None:
+        """The critic flags a repeated exhibit, a repeated message, an unsupported recommendation and a
+        missing overall status, and stays quiet about numbers on data-gap slides and hypothesis decks."""
+        import critic_storyline
+
+        def checks(spec):
+            with tempfile.TemporaryDirectory() as tmp:
+                sp = Path(tmp) / "c.json"
+                sp.write_text(json.dumps(spec), encoding="utf-8")
+                rep = critic_storyline.critique_storyline(sp)
+            return [(i["slide"], i["check"]) for i in rep["issues"]]
+
+        bars = [{"label": "North", "value": 360}, {"label": "South", "value": 260}]
+        close = {"type": "decision_ask", "title": "Approve North capacity this quarter",
+                 "actions": [{"action": "Add capacity", "owner": "Ops lead", "due": "Week 2"}]}
+        repeated = {"slides": [
+            {"type": "cover", "title": "Deck"},
+            {"type": "chart_table", "title": "North has 360 excess late orders, ahead of South", "bars": bars},
+            {"type": "dual_ranked", "title": "Ranking by count puts North first and by rate puts South first",
+             "left": {"bars": bars}, "right": {"bars": [{"label": "South", "value": 18}, {"label": "North", "value": 8}]}},
+            {"type": "hero_metric", "title": "North and South hold 72% of the 860 excess"},
+            close,
+        ]}
+        got = checks(repeated)
+        self.assertIn((3, "Repeated exhibit"), got)
+        self.assertIn((4, "Repeated message"), got)
+        self.assertNotIn("Unsupported recommendation", {c for _, c in got})
+
+        unsupported = {"slides": [
+            {"type": "cover", "title": "Deck"},
+            {"type": "chart_table", "title": "Indonesia is the largest market at $0.9B, Thailand second at $0.6B"},
+            {"type": "decision_ask", "title": "Approve a Thailand-first entry plan for the $0.6B market",
+             "actions": [{"action": "Enter", "owner": "CEO", "due": "Q1"}]},
+        ]}
+        self.assertIn((3, "Unsupported recommendation"), checks(unsupported))
+        unsupported["slides"][1]["title"] = "Thailand is the second-largest market at $0.6B, a quarter of the region"
+        self.assertNotIn((3, "Unsupported recommendation"), checks(unsupported))
+
+        status = {"slides": [
+            {"type": "cover", "title": "SteerCo"},
+            {"type": "rag_matrix", "title": "Integration is blocked with 3 of 11 interfaces failing",
+             "note": "Overall programme status: amber."},
+            close,
+        ]}
+        self.assertIn((2, "Overall status not in a title"), checks(status))
+        status["slides"][1]["title"] = "The programme is amber because 3 of 11 interfaces are failing"
+        self.assertNotIn((2, "Overall status not in a title"), checks(status))
+
+        no_data = {"slides": [
+            {"type": "cover", "title": "Deck"},
+            {"type": "comparison_table", "title": "Research and drafting change most",
+             "rows": [["Research", "[DATA NEEDED: hours]"]]},
+            {"type": "chart_table", "title": "Client work changes least"},
+            close,
+        ]}
+        got = checks(no_data)
+        self.assertNotIn((2, "Unquantified title"), got)  # data gap on the slide
+        self.assertIn((3, "Unquantified title"), got)
+        no_data["hypothesis"] = True
+        self.assertNotIn("Unquantified title", {c for _, c in checks(no_data)})
+
     def test_batch3_d1_followup_ask_band_metric_bar_facts_and_triggers(self) -> None:
         """Exec summary ask band, hero composition bar, decision facts strip and timeline triggers
         draw only what the spec gives, stay inside the page, and audit clean."""

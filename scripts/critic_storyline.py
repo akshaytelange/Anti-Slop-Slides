@@ -9,6 +9,13 @@ to pressure-test argument strength before or after building slides:
   - Long hard-to-scan titles (>16 words)
   - Layout repetition (3+ consecutive slides with the same type)
   - Weak closing ask (missing owner, due date, or concrete decision)
+  - Repeated exhibit or message (same chart data twice; same names in 3+ analysis titles)
+  - Unsupported recommendation (the closing slide's subject leads no evidence slide)
+  - Overall status missing from titles on a status (RAG) deck
+
+"Unquantified title" stays quiet on slides that carry [DATA NEEDED] / [SOURCE NEEDED]
+and on decks marked as hypotheses ("hypothesis": true, or a "Hypothesis" sticker),
+so the critic never pushes an agent to invent numbers.
 
 Usage:
     python critic_storyline.py spec.json
@@ -44,7 +51,51 @@ LABEL_TITLES = {
     "challenges and future prospects",
     "thank you",
 }
+GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
+ANALYSIS_TYPES_EXCLUDED = {"cover", "exec_summary", "decision_ask", "timeline", "unknown"}
+NAME_STOP = {
+    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+    "November", "December", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "We", "Our", "The",
+}
+STATUS_WORD_RE = re.compile(r"\b(red|amber|green|at risk|on track|off track|delayed)\b", re.IGNORECASE)
+STATUS_SUBJECT_RE = re.compile(r"\b(programme|program|project|portfolio|overall)\b", re.IGNORECASE)
 DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|cut|stop|prioritize|lock|ship)\b", re.IGNORECASE)
+
+
+def _exhibit_signature(s: dict[str, Any]) -> tuple | None:
+    """The chart data a slide shows, as a comparable tuple (None if it has no bar data)."""
+    groups = []
+    for bars in (s.get("bars"), (s.get("left") or {}).get("bars"), (s.get("right") or {}).get("bars")):
+        if bars:
+            groups.append(tuple(sorted((str(b.get("label")), float(b.get("value", 0))) for b in bars)))
+    return tuple(groups) if groups else None
+
+
+def _words(title: str) -> list[str]:
+    return [re.sub(r"'s$", "", w) for w in re.findall(r"[A-Za-z][A-Za-z']*", title)]
+
+
+def _names(title: str, known: set[str] | None = None) -> list[str]:
+    """Capitalised names in a title, skipping acronyms and calendar words.
+
+    The first word is capitalised anyway, so it counts only if it is in `known`
+    (names the deck capitalises mid-sentence somewhere).
+    """
+    words = _words(title)
+    out = []
+    for k, w in enumerate(words):
+        if k == 0 and w not in (known or set()):
+            continue
+        if w[0].isupper() and not w.isupper() and w not in NAME_STOP and w not in out:
+            out.append(w)
+    return out
+
+
+def _is_hypothesis_deck(path: Path, slides: list[dict[str, Any]]) -> bool:
+    if path.suffix.lower() == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return bool(data.get("hypothesis")) or bool(re.search(r"hypothes", str(data.get("sticker", "")), re.IGNORECASE))
+    return sum(bool(re.search(r"\bHypothesis\b", s["raw_text"])) for s in slides) >= 2
 
 
 def _load_slides(path: Path) -> list[dict[str, Any]]:
@@ -53,6 +104,7 @@ def _load_slides(path: Path) -> list[dict[str, Any]]:
         out = []
         for idx, s in enumerate(data.get("slides", []), start=1):
             out.append({
+                "exhibit": _exhibit_signature(s),
                 "slide": idx,
                 "type": s.get("type", "unknown"),
                 "title": (s.get("title") or "").strip(),
@@ -91,6 +143,7 @@ def _load_slides(path: Path) -> list[dict[str, Any]]:
             "has_owner": bool(re.search(r"\bowner\b", joined, re.IGNORECASE)) and "[DATA NEEDED]" not in joined,
             "has_due": bool(re.search(r"\b(due|deadline|by\s+\w+\s+\d{1,2})\b", joined, re.IGNORECASE)) and "[DATA NEEDED]" not in joined,
             "raw_text": joined,
+            "exhibit": None,
         })
     return slides
 
@@ -99,6 +152,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     slides = _load_slides(path)
     issues: list[dict[str, Any]] = []
     n = len(slides)
+    hypothesis_deck = _is_hypothesis_deck(path, slides)
 
     # Check consecutive layout repetition (for JSON specs with explicit type)
     run_len = 1
@@ -172,6 +226,72 @@ def critique_storyline(path: Path) -> dict[str, Any]:
                     "message": f'Exec summary references {promised} actions, but closing slide only lists {actual_actions}.',
                 })
 
+    # Repeated exhibit: the same chart data drawn on two slides
+    seen: dict[tuple, int] = {}
+    for s in slides:
+        sig = s.get("exhibit")
+        if not sig:
+            continue
+        for grp in sig:
+            if grp in seen and seen[grp] != s["slide"]:
+                issues.append({
+                    "slide": s["slide"],
+                    "severity": "MEDIUM",
+                    "check": "Repeated exhibit",
+                    "message": f"Slide {s['slide']} charts the same data as slide {seen[grp]}. Show something new or merge the slides.",
+                })
+                break
+            seen.setdefault(grp, s["slide"])
+
+    # Repeated message: the same names carry the titles of 3+ analysis slides
+    analysis = [s for s in slides if s["type"] not in ANALYSIS_TYPES_EXCLUDED and not (s["slide"] == 1 and n > 1)]
+    known = {w for s in slides if not (s["slide"] == 1 and n > 1) for w in _names(s["title"])}
+    by_names: dict[tuple, list[int]] = {}
+    for s in analysis:
+        nm = tuple(sorted(_names(s["title"], known)))
+        if len(nm) >= 2:
+            by_names.setdefault(nm, []).append(s["slide"])
+    for nm, idxs in by_names.items():
+        if len(idxs) >= 3:
+            issues.append({
+                "slide": idxs[-1],
+                "severity": "MEDIUM",
+                "check": "Repeated message",
+                "message": f"Slides {', '.join(map(str, idxs))} all make their point about {' and '.join(nm)}. Merge them or give each a new finding.",
+            })
+
+    # Unsupported recommendation: the closing decision's subject must lead an evidence slide title
+    if n >= 3 and slides[-1]["type"] in ("decision_ask", "slide"):
+        rec = _names(slides[-1]["title"], known)
+        if rec:
+            subject = rec[0]
+            led = [s for s in analysis if subject in _words(s["title"])[:3]]
+            if analysis and not led:
+                issues.append({
+                    "slide": slides[-1]["slide"],
+                    "severity": "MEDIUM",
+                    "check": "Unsupported recommendation",
+                    "message": f'The ask is about {subject}, but no evidence slide leads with {subject}. Add the slide that shows why {subject}.',
+                })
+
+    # Status decks: an overall RAG status stated on a status slide must reach a title
+    titles_text = [s["title"] for s in slides]
+    for s in slides:
+        if s["type"] != "rag_matrix":
+            continue
+        m = re.search(r'"overall"\s*:\s*"([^"]+)"', s["raw_text"]) or re.search(r"overall[^.\"]{0,40}?" + STATUS_WORD_RE.pattern, s["raw_text"], re.IGNORECASE)
+        if not m:
+            continue
+        stated = any(STATUS_SUBJECT_RE.search(t) and STATUS_WORD_RE.search(t) for t in titles_text)
+        if not stated:
+            issues.append({
+                "slide": s["slide"],
+                "severity": "MEDIUM",
+                "check": "Overall status not in a title",
+                "message": f'The overall status ("{m.group(m.lastindex)}") appears only in the slide body. State it in a title, e.g. "The programme is amber because ...".',
+            })
+        break
+
     for s in slides:
         idx = s["slide"]
         stype = s["type"]
@@ -201,7 +321,8 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         if COMPOUND_RE.search(title) and stype not in ("dual_ranked", "dumbbell", "bullet", "grouped_column"):
             m = COMPOUND_RE.search(title)
             issues.append({"slide": idx, "severity": "LOW", "check": "Two claims on one slide", "message": f'Title joins two clauses with "{m.group(0)}" — check whether it should split into 2 slides.'})
-        if not is_closing and stype not in ("timeline", "decision_ask") and not QUANT_RE.search(title):
+        if (not is_closing and stype not in ("timeline", "decision_ask") and not QUANT_RE.search(title)
+                and not hypothesis_deck and not GAP_RE.search(s["raw_text"])):
             issues.append({"slide": idx, "severity": "LOW", "check": "Unquantified title", "message": f'Title lacks a specific number ($, %, count): "{title}". Quantify the "so what?".'})
 
         if is_closing:
