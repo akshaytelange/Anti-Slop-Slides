@@ -259,7 +259,7 @@ def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: 
 
 
 # ---------------------------------------------------------------------------
-# Page furniture: tracker, sticker, footnote (all optional)
+# Page furniture: lead-in line, tracker, sticker, footnote (all optional)
 # ---------------------------------------------------------------------------
 
 def _text_width_in(text: str, font_pt: float, em: float = 0.52) -> float:
@@ -273,7 +273,7 @@ def _has_furniture(slide_spec: dict[str, Any], deck: dict[str, Any]) -> bool:
 def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom: int) -> None:
     """Map the exhibit area [old_top, old_bottom] linearly onto [new_top, new_bottom].
 
-    Used to make room for a footnote without editing every layout.
+    Used to make room for a lead-in line or a footnote without editing every layout.
     Shapes outside the area (title band, footer) do not move.
     """
     span_old = max(old_bottom - old_top, 1)
@@ -338,15 +338,29 @@ def apply_page_furniture(slide, theme: dict[str, Any], slide_spec: dict[str, Any
         add_text(slide, theme, right - sw, slot_y, sw, Inches(0.24), str(sticker), size=SZ_FOOTER,
                  color=theme["muted"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
+    lead = slide_spec.get("lead")
     footnote = slide_spec.get("footnote")
-    if not footnote:
+    if not lead and not footnote:
         return
 
     area_top = TITLE_RULE_Y + Inches(0.08)
     tops = [sh.top for sh in slide.shapes if sh.top is not None and area_top <= sh.top < CONTENT_BOTTOM]
     content_top = min(tops) if tops else Inches(1.6)
-    _move_content(slide, content_top, content_top, CONTENT_BOTTOM, CONTENT_BOTTOM - Inches(0.30))
-    add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.72), CONTENT_W, Inches(0.25), footnote, size=SZ_FOOTER, color=theme["muted"])
+    new_top, new_bottom = content_top, CONTENT_BOTTOM
+
+    if lead:
+        lines = _estimate_lines(lead, CONTENT_W / 914400.0, 15.0, em=0.50)
+        lead_h = Inches(0.27 * lines + 0.02)
+        lead_y = TITLE_RULE_Y + Inches(0.14)
+        new_top = max(content_top, lead_y + lead_h + Inches(0.22))
+    if footnote:
+        new_bottom = CONTENT_BOTTOM - Inches(0.30)
+    if new_top != content_top or new_bottom != CONTENT_BOTTOM:
+        _move_content(slide, content_top, new_top, CONTENT_BOTTOM, new_bottom)
+    if lead:
+        add_text(slide, theme, M_LEFT, lead_y, CONTENT_W, lead_h, lead, size=SZ_HEADER, color=theme["ink"], line_spacing=1.08)
+    if footnote:
+        add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.72), CONTENT_W, Inches(0.25), footnote, size=SZ_FOOTER, color=theme["muted"])
 
 
 def add_bars(
@@ -363,6 +377,7 @@ def add_bars(
     value_w=None,
     ref_line: dict[str, Any] | None = None,
     show_tracks: bool = False,
+    callouts: list[dict[str, Any]] | None = None,
 ) -> None:
     if value_w is None:
         longest_val = max((len(str(r[2])) for r in rows), default=3)
@@ -370,8 +385,10 @@ def add_bars(
     longest_lbl = max((len(str(r[0])) for r in rows), default=6)
     if label_w == Inches(1.2) and longest_lbl > 10:
         label_w = Inches(min(2.3, max(1.2, longest_lbl * 0.095 + 0.15)))
+    callout_by_label = {str(c["target"]): str(c["text"]) for c in (callouts or [])}
+    callout_w = Inches(min(2.3, (w / 914400.0) * 0.34)) if callout_by_label else 0
     track_x = x + label_w
-    track_w = w - label_w - value_w - Inches(0.15)
+    track_w = w - label_w - value_w - Inches(0.15) - callout_w
     # Bars thicken with the row so a short list still fills its exhibit area
     bar_h = int(max(Inches(0.26), min(Inches(0.40), row_h * 0.42)))
     safe_max = max(max_val, 1e-9)
@@ -394,7 +411,19 @@ def add_bars(
         est_w = Inches(0.09 * len(str(val_str)) + 0.05)
         if ref_x is not None and lx - Inches(0.06) < ref_x < lx + est_w:
             lx = ref_x + Inches(0.08)  # never print a label across the reference line
-        add_text(slide, theme, lx, ry, value_w, bar_h, val_str, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        has_callout = label in callout_by_label
+        # A callout row sizes the value box to its text so the callout never sits on top of it
+        lbl_w = est_w + Inches(0.12) if has_callout else value_w
+        add_text(slide, theme, lx, ry, lbl_w, bar_h, val_str, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        if has_callout:
+            # Callout: a short leader from the value label to one line of plain text
+            cx0 = lx + lbl_w + Inches(0.04)
+            mid = ry + bar_h // 2
+            add_line(slide, cx0, mid, cx0 + Inches(0.30), mid, theme["muted"], width_pt=0.75)
+            c_x = cx0 + Inches(0.38)
+            c_w = (x + w) - c_x
+            add_text(slide, theme, c_x, ry - Inches(0.06), c_w, bar_h + Inches(0.12), callout_by_label[label],
+                     size=SZ_BODY, color=theme["accent"], valign=MSO_ANCHOR.MIDDLE, line_spacing=1.0)
 
     # Subtle left baseline axis grounds bars cleanly when background tracks are omitted
     if not show_tracks and rows:
@@ -456,7 +485,7 @@ def render_chart_table(slide, theme, spec, page_num, default_source):
         add_bars(
             slide, theme, M_LEFT, bars_y, chart_w, rows, max_val,
             spec.get("highlight"), row_h=row_h, ref_line=spec.get("ref_line"),
-            show_tracks=show_tracks,
+            show_tracks=show_tracks, callouts=spec.get("callouts"),
         )
 
     if not has_table:
@@ -528,7 +557,7 @@ def render_dual_ranked(slide, theme, spec, page_num, default_source):
         add_bars(
             slide, theme, sx, Inches(2.22), Inches(5.65), rows, max_val,
             cfg.get("highlight"), row_h=row_h, ref_line=cfg.get("ref_line"),
-            show_tracks=bool(cfg.get("show_tracks", False)),
+            show_tracks=bool(cfg.get("show_tracks", False)), callouts=cfg.get("callouts"),
         )
         if cfg.get("note"):
             add_text(slide, theme, sx, Inches(6.22), Inches(5.65), Inches(0.5), cfg["note"], color=theme["muted"])
@@ -891,8 +920,17 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
 
     # Thin bars cannot hold a centered label (it spills out as white-on-white).
     # A hidden spacer stacked on top carries the label just above those bars instead.
-    thin_cut = max(max_y, 1.0) * 0.08
-    pad_h = max(max_y, 1.0) * 0.07
+    # Optional broken value axis: start the axis above zero so the deltas are readable.
+    # Only valid if every bar starts above the axis; the break is drawn and disclosed.
+    delta_bottoms = [base_vals[i] for i in range(len(cats)) if pos_vals[i] or neg_vals[i]]
+    total_tops = [v for v in total_vals if v]
+    lowest = min(delta_bottoms + total_tops, default=max_y)
+    axis_from = float(spec.get("axis_from", 0) or 0)
+    if axis_from and axis_from >= lowest:
+        raise ValueError(f"waterfall axis_from ({axis_from}) must be below the lowest bar ({lowest})")
+    span_y = max(max_y - axis_from, 1e-9)
+    thin_cut = span_y * 0.08
+    pad_h = span_y * 0.07
     thin_idx = {
         i for i in range(len(cats))
         if 0 < max(total_vals[i], pos_vals[i], neg_vals[i]) < thin_cut
@@ -902,13 +940,17 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         data.add_series("Label spacer (hidden)", pad_vals)
 
     chart_h = Inches(4.25) if spec.get("note") else Inches(4.75)
-    gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, M_LEFT, Inches(1.98), CONTENT_W, chart_h, data)
+    bracket = spec.get("bracket")
+    chart_w = CONTENT_W - (Inches(1.9) if bracket else 0)
+    gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, M_LEFT, Inches(1.98), chart_w, chart_h, data)
     chart = gframe.chart
     _clean_chart_chrome(chart, theme)
     chart.plots[0].gap_width = 55
     chart.value_axis.visible = False
-    chart.value_axis.minimum_scale = 0
-    chart.value_axis.maximum_scale = max(max_y * 1.18, 1.0)
+    y_min_scale = axis_from
+    y_max_scale = axis_from + max(span_y * 1.18, 1.0 if not axis_from else span_y * 1.18)
+    chart.value_axis.minimum_scale = y_min_scale
+    chart.value_axis.maximum_scale = y_max_scale
 
     # Series 0: Base (invisible)
     s_base = chart.series[0]
@@ -949,10 +991,9 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
     if n_steps >= 2:
         # Match LibreOffice/PowerPoint default stacked-column plot margins inside chart frame
         px_left = M_LEFT + Inches(0.22)
-        pw_plot = CONTENT_W - Inches(0.44)
+        pw_plot = chart_w - Inches(0.44)
         py_top = Inches(2.08)
         ph_plot = chart_h - Inches(0.55)
-        y_max_scale = max(max_y * 1.18, 1.0)
         slot_w = pw_plot / n_steps
         bar_frac = 1.0 / (1.0 + 0.55)  # gap_width = 55%
         bar_w = slot_w * bar_frac
@@ -967,13 +1008,51 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
             run_after.append(r)
         for i in range(n_steps - 1):
             level = run_after[i]
-            ly = py_top + ph_plot * (1.0 - max(0.0, level) / y_max_scale)
+            ly = py_top + ph_plot * (1.0 - (max(y_min_scale, level) - y_min_scale) / (y_max_scale - y_min_scale))
             x1 = px_left + slot_w * (i + 0.5) + bar_w / 2
             x2 = px_left + slot_w * (i + 1.5) - bar_w / 2
             add_line(slide, x1, ly, x2, ly, theme["muted"], width_pt=0.75, dashed=True)
 
-    if spec.get("note"):
-        add_text(slide, theme, M_LEFT, Inches(6.32), CONTENT_W, Inches(0.45), spec["note"], color=theme["muted"])
+        def y_of(v: float) -> float:
+            return py_top + ph_plot * (1.0 - (v - y_min_scale) / (y_max_scale - y_min_scale))
+
+        if axis_from:
+            # Break marks across every bar that starts at the axis, plus a plain disclosure
+            plot_bottom = py_top + ph_plot
+            for i, st in enumerate(steps):
+                if st.get("kind", "delta") in ("start", "total"):
+                    bx = px_left + slot_w * (i + 0.5) - bar_w / 2
+                    brk = slide.shapes.add_shape(MSO_SHAPE.PARALLELOGRAM, int(bx - Inches(0.06)), int(plot_bottom - Inches(0.20)), int(bar_w + Inches(0.12)), Inches(0.08))
+                    brk.fill.solid()
+                    brk.fill.fore_color.rgb = theme["bg"]
+                    brk.line.fill.background()
+                    disable_shadow(brk)
+
+        if bracket:
+            # Total-change bracket to the right of the end bar: start level to end level
+            start_v = float(steps[0]["value"])
+            end_v = run_after[-1]
+            delta = end_v - start_v
+            bx = px_left + slot_w * (n_steps - 0.5) + bar_w / 2 + Inches(0.18)
+            y_s, y_e = y_of(start_v), y_of(end_v)
+            add_line(slide, px_left + slot_w * (n_steps - 0.5) - bar_w / 2, y_s, bx, y_s, theme["muted"], width_pt=0.75, dashed=True)
+            add_line(slide, bx, y_s, bx, y_e, theme["ink"], width_pt=1.25)
+            add_line(slide, bx - Inches(0.07), y_s, bx + Inches(0.07), y_s, theme["ink"], width_pt=1.25)
+            add_line(slide, bx - Inches(0.07), y_e, bx + Inches(0.07), y_e, theme["ink"], width_pt=1.25)
+            if isinstance(bracket, dict) and bracket.get("label"):
+                b_txt = str(bracket["label"])
+            else:
+                pct = delta / start_v * 100.0 if start_v else 0.0
+                b_txt = f"{format_value(delta, spec, wf_dec, signed=True)}\n({pct:+.1f}%)"
+            add_text(slide, theme, int(bx + Inches(0.16)), int((y_s + y_e) / 2 - Inches(0.30)), Inches(1.55), Inches(0.62), b_txt,
+                     size=SZ_HEADER, color=theme["accent"], bold=True, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.05)
+
+    note = spec.get("note", "")
+    if axis_from:
+        disclosure = f"Value axis starts at {format_value(axis_from, spec, wf_dec)}, not zero."
+        note = f"{note} {disclosure}".strip()
+    if note:
+        add_text(slide, theme, M_LEFT, Inches(6.32), CONTENT_W, Inches(0.45), note, color=theme["muted"])
 
 
 def _waterfall_label(pt, v, s_idx, theme, color, spec=None, decimals=None):

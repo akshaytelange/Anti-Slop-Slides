@@ -1125,6 +1125,41 @@ class TestAntiSlopSlides(unittest.TestCase):
             rep = audit_deck.audit_pptx(self._last_out)
             self.assertEqual(rep["score"], 100, rep["top_issues"])
 
+    def test_batch2_b2_lead_callouts_and_waterfall_bracket(self) -> None:
+        """A lead sits under the title rule with content below it; a callout is accent text after the
+        highlighted bar's label; the waterfall shows a bracket and discloses a broken axis."""
+        steps = [{"label": "Start", "value": 48, "kind": "start"}, {"label": "Lever 1", "value": -3.0, "kind": "delta"},
+                 {"label": "Lever 2", "value": -2.2, "kind": "delta"}, {"label": "Lever 3", "value": -1.3, "kind": "delta"},
+                 {"label": "End", "value": 41.5, "kind": "total"}]
+        wf = {"type": "waterfall", "title": "Cost falls from $48.0M to $41.5M after three levers", "chart_heading": "Cost bridge",
+              "prefix": "$", "suffix": "M", "decimals": 1, "bracket": True, "axis_from": 30, "steps": steps}
+        slides = [
+            {"type": "chart_table", "title": "B leads the three sites with 9 units", "chart_heading": "Units by site",
+             "lead": "B is small in rate but large in volume.", "highlight": "B",
+             "callouts": [{"target": "B", "text": "Half of all units"}],
+             "bars": [{"label": "A", "value": 1, "value_label": "1"}, {"label": "B", "value": 9, "value_label": "9"},
+                      {"label": "C", "value": 4, "value_label": "4"}]},
+            wf,
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = self._build_probe(tmp, slides)
+            accent = build_deck.load_theme("neutral_slate")["accent"]
+            s2 = prs.slides[1]
+            lead = self._find(s2, "B is small in rate but large in volume.")
+            self.assertGreater(lead.top, build_deck.TITLE_RULE_Y)
+            self.assertGreater(self._find(s2, "Units by site").top, lead.top + lead.height)
+            call = self._find(s2, "Half of all units")
+            self.assertEqual(call.text_frame.paragraphs[0].runs[0].font.color.rgb, accent)
+            self.assertGreater(call.left, self._find(s2, "9").left)
+            all3 = " ".join(sh.text_frame.text for sh in self._texts(prs.slides[2]))
+            self.assertIn("Value axis starts at $30.0M, not zero.", all3)
+            self.assertIn("-$6.5M", all3)
+            self.assertIn("(-13.5%)", all3)
+            rep = audit_deck.audit_pptx(self._last_out)
+            self.assertEqual(rep["score"], 100, rep["top_issues"])
+            # axis_from at or above the lowest bar bottom is refused
+            with self.assertRaises(ValueError):
+                self._build_probe(tmp, [dict(wf, axis_from=45)])
 
 if __name__ == "__main__":
     unittest.main()
