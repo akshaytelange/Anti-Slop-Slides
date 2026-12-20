@@ -2,18 +2,18 @@
 
 Measured on the six fixed briefs. v0 = decks built by following SKILL.md as written, with the code on `main` at commit `e12b664`. Specs: `review/v0/specs/`. Raw audit and critic output: `review/v0/audit/`. Renders: LibreOffice 7 headless (Calibri is substituted by the metric-compatible Carlito font).
 
-| Metric | Target | v0 | Batch 1 | Batch 2 | Batch 3 | Batch 4 | Final |
-|---|---|---|---|---|---|---|---|
-| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | **1.06** (34 / 32) | **0.91** (29 / 32) | **0.84** (27 / 32) | **0.84** (27 / 32), from 2.47 |
-| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | **6 / 6** (titles unchanged) | **6 / 6** (brief titles unchanged) | **6 / 6** (titles unchanged) | **6 / 6**, from 4 / 6 |
-| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (open items only) | 0 / 6 READY, **6 / 6 DRAFT** (clean; only owner/date/data gaps that need the user), from 0 / 6 (all BLOCKED) |
-| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | **100 / 100**, from 4.5 |
-| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | **0** (the 2x2 accent colour bug is also fixed) | **0** | **0** | **0**, from 2 |
-| Math errors in titles | 0 | **0** | **0** | **0** | **0** | **0** | **0** |
-| Invented statistics in brief 5 | 0 | **0** | **0** | **0** | **0** (and the shipped showcase example no longer charts an invented trend) | **0** | **0** |
-| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | **6 full + 3 partial** (Gantt; tracker partial) | 6 full + 3 partial (no change in count; hero, decision and undated timeline layouts fuller) | **8 full + 2 partial** (RACI, agenda) | **8 full + 2 partial**, from 5 full + 2 partial |
-| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | unchanged | unchanged | unchanged | 8-step loop; DRAFT in 2 build rounds |
-| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | **21 / 21 pass** (2.8 s, Linux only) | **24 / 24 pass** (3.4 s locally; CI on Ubuntu, Windows, macOS: see Batch 4 notes) | **25 / 25 pass** on Ubuntu, Windows, macOS (CI; includes the starter-deck storyline test), from 14 / 14 on Ubuntu |
+| Metric | Target | v0 | Batch 1 | Batch 2 | Batch 3 | Batch 4 | Batch 5 | Final |
+|---|---|---|---|---|---|---|---|---|
+| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | **1.06** (34 / 32) | **0.91** (29 / 32) | **0.84** (27 / 32) | **0.81** (26 / 32) | **0.81** (26 / 32), from 2.47 |
+| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | **6 / 6** (titles unchanged) | **6 / 6** (brief titles unchanged) | **6 / 6** (titles unchanged) | **6 / 6** (brief 6 S4 title rewritten; still PASS) | **6 / 6**, from 4 / 6 |
+| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (open items only) | 0 / 6 READY, 6 / 6 DRAFT (open items only) | 0 / 6 READY, **6 / 6 DRAFT** (clean; only owner/date/data gaps that need the user), from 0 / 6 (all BLOCKED) |
+| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | **100 / 100**, from 4.5 |
+| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | **0** (the 2x2 accent colour bug is also fixed) | **0** | **0** | **0** | **0**, from 2 |
+| Math errors in titles | 0 | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
+| Invented statistics in brief 5 | 0 | **0** | **0** | **0** | **0** (and the shipped showcase example no longer charts an invented trend) | **0** | **0** | **0** |
+| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | **6 full + 3 partial** (Gantt; tracker partial) | 6 full + 3 partial (no change in count; hero, decision and undated timeline layouts fuller) | **8 full + 2 partial** (RACI, agenda) | 8 full + 2 partial (no change) | **8 full + 2 partial**, from 5 full + 2 partial |
+| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | unchanged | unchanged | unchanged | unchanged | 8-step loop; DRAFT in 2 build rounds |
+| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | **21 / 21 pass** (2.8 s, Linux only) | **24 / 24 pass** (3.4 s locally; CI on Ubuntu, Windows, macOS: see Batch 4 notes) | **25 / 25 pass** (CI on Ubuntu, Windows, macOS) | **25 / 25 pass** on Ubuntu, Windows, macOS (CI; includes the starter-deck storyline test), from 14 / 14 on Ubuntu |
 
 ## 1. Partner red-pen comments per slide (v0)
 
@@ -215,3 +215,16 @@ Notes:
 - A forced cp1252 console showed that the audit and critic text output crashed on characters such as an arrow. All scripts now replace characters the console cannot show; a test covers it.
 - Same specs, Batch 3 code vs Batch 4 code: identical audits and critic results (the ChatGPT decks included). Pixels change only on waterfall and hero slides.
 - Brief 6's "weak hero exhibit" comment stays: the page is balanced, but the brief gives no breakdown to chart.
+
+## Batch 5 (brief 6 hero exhibit)
+
+Batch 5 decks (v5) are the v4 specs with brief 6 S4 rebuilt as a `chart_table`; the other five briefs are unchanged. No builder code changed: the fix is a new `SKILL.md` layout-selector row for a headline total with no breakdown. Spec: `review/batch5/specs/` (also a CI fixture). Evidence: `review/batch5/BATCH5.md`.
+
+| Deck | Audit (v5) | Critic | Red-pen v4 to v5 | Title test |
+|---|---|---|---|---|
+| Brief 6 | 100 DRAFT (8 open items) | 85 | 4 to 3 | PASS |
+
+Notes:
+- The "weak hero exhibit" comment is cleared: the $1.1M now sits on a chart of team size by phase (4, 4, 8, all from the brief) and a cost-by-phase table whose three phase cells are `[DATA NEEDED]`.
+- Open items go from 6 to 8, because the unknown split is now three explicit cells instead of one sentence. No number was invented.
+- The exhibit is light (three bars, two equal). A partner would still want the cost split filled before the SteerCo.

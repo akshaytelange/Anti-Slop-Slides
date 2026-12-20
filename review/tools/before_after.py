@@ -6,8 +6,9 @@ Usage:
 pairs.json: [{"left": png, "right": png, "out": png, "title": str,
               "mistake": str, "revision": str,
               "crop": [x1, y1, x2, y2] (optional, applied to both),
-              "strip": [[left_png, right_png], ...] (optional: stack several crops)}]
-Left is always the old code, right the new code. Nothing is drawn on the renders.
+              "strip": [[left_png, right_png], ...] (optional: stack several crops),
+              "labels": [left_label, right_label] (optional; default old code / new code)}]
+Left is always the old version, right the new one. Nothing is drawn on the renders.
 """
 from __future__ import annotations
 
@@ -62,8 +63,9 @@ def compose(item) -> None:
     out = Image.new("RGB", (total_w, 70 + 46 + img_h + 30 + text_h), "white")
     d = ImageDraw.Draw(out)
     d.text((32, 22), item["title"], font=f_h, fill=INK)
-    d.text((32, 76), "BEFORE (old code)", font=f_lbl, fill=RED)
-    d.text((32 + W + GAP, 76), "AFTER (new code)", font=f_lbl, fill=GREEN)
+    left_lbl, right_lbl = item.get("labels", ["old code", "new code"])
+    d.text((32, 76), f"BEFORE ({left_lbl})", font=f_lbl, fill=RED)
+    d.text((32 + W + GAP, 76), f"AFTER ({right_lbl})", font=f_lbl, fill=GREEN)
     y0 = 116
     out.paste(left, (32, y0))
     out.paste(right, (32 + W + GAP, y0))
