@@ -21,7 +21,7 @@ Create clear, human-made, consulting-grade presentations that avoid repetitive A
 | Mode | Trigger | Behavior |
 |---|---|---|
 | `storyline` | "outline / draft titles" | Output `DECK.md` ghost deck (full-sentence action titles in order) only — no slides yet. |
-| `build` | "build deck from..." | Confirm/lock `DECK.md`, generate JSON spec (`csv_to_spec.py` if CSV), build `.pptx`, run `audit_deck.py` + `render_slides.py`. |
+| `build` | "build deck from..." | Run the Deck Loop below: intake, analysis, storyline + critic, build (`csv_to_spec.py` if CSV), audit, render and review, then stop and report. |
 | `audit` | "audit / review / judge" | Run `audit_deck.py` (or visual rubric for screenshots) and report `FLOOR / REFLEX / FINISH` gates + `0–100` score. |
 | `distill` | "simplify / hatchet / cut clutter" | Cut ~50% of words per pass while preserving every number, owner, and date (repeatable); enforce one point per slide. |
 | `clarify` | "rewrite copy / titles" | Replace labels, buzzwords, and colon/em-dash titles with plain active sentences and specific nouns. |
@@ -35,7 +35,8 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 
 - **Background:** `#FFFFFF` (pure white)
 - **Primary Text / Ink:** `#1E293B` (dark slate charcoal)
-- **Muted Gray (context / captions / rules):** `#64748B` (slate gray), light rule `#CBD5E1`, subtle track `#E2E8F0`
+- **Muted Gray (captions / rules):** `#64748B` (slate gray), light rule `#CBD5E1`, subtle track `#E2E8F0`
+- **Context bars:** `#8A96A6` (light slate, so the one accent bar stands out); totals and filled boxes with white text use `#334155`
 - **Single Accent (highlights only):** `#0F4C81` (corporate slate blue) — use *only* on the one bar, number, or element that proves the slide title. If you cannot explain why something uses the accent, make it gray.
 
 **Brand-swap rule:** To switch to a firm palette later (for example, your firm's brand color), replace only `ACCENT` in `scripts/build_starter_deck.py`. Keep the flat, restrained discipline: no glow gradients, no frosted glass, and no accent color splashed on every heading or icon.
@@ -46,22 +47,67 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 - Body / Table: 12.5–13 pt Regular (Bold sparingly for lead row or key figure)
 - Caption / Source footer: 10 pt Regular, muted gray
 
-## Required 4-Step Workflow
+## Required Workflow: the Deck Loop
 
-1. **Gather real inputs first.** Ask for or extract: audience, objective / decision or ask, real numbers & sources, and brand colors (if any). **Never invent statistics, quotes, sources, or examples.** Leave `[DATA NEEDED: ...]` or `[SOURCE NEEDED: ...]` placeholders when missing.
-2. **Write the storyline as full-sentence titles before building slides.** List every slide title in order. Test: *If someone reads only the titles, do they get the entire argument?*
-   - One idea per slide.
-   - Titles are full-sentence takeaways, never labels like `"Overview"` or `"Key Insights"`.
-   - Prefer plain active statements over colon titles (`"Growth: The Path Forward"`) or em-dash pivots.
-   - End on the **decision or ask**, not `"Challenges and Future Prospects"`.
-3. **Build slides with varied, flat consulting layouts.** Rotate layouts to fit the content instead of repeating one template:
-   - **Minimal cover:** Title + short metadata line (audience, date) or nothing. Never a full-sentence subtitle.
-   - **Executive summary:** Plain numbered list of sentence takeaways (no cards, no eyebrows).
-   - **Chart + Data Table (recommended):** Sorted exhibit on the left (only #1/key series accented; context in charcoal/gray) + right-aligned table on the right matching the **exact same sort order**, plus a plain-text note below.
-   - **Dual ranked comparison:** Two sorted bar charts with a target reference line when comparing rank flips (e.g., count vs. rate).
-   - **Asymmetric 2-column:** One dominant element (60–65% width) + concise context column (35–40%).
-   - **Plain horizontal-rule table:** Thin gray horizontal lines only, zero row shadows, right-aligned numbers.
-   - **Decision / Ask closing:** Clear action, owner, and deadline.
+Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3 times.
+
+1. **Intake: ask once, then go.** Before writing anything, ask the user in one message:
+   - Who is in the room, and what do they decide?
+   - What is the one decision or ask?
+   - Which numbers do we have, and where do they come from?
+   - Who owns each action, and by when?
+   - Is there a brand template or reference deck?
+
+   If the user does not answer, or says to go ahead, continue with what you have. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
+
+2. **Analyse before you write.** Work out the 3 to 5 numbers that answer the question and write them, with the arithmetic, in `DECK.md` under *Numbers that answer the question*. Typical moves:
+   - Share of the total that each item drives, and the gap to the target.
+   - Ranking by impact on the goal, not only by size.
+   - What-if: the result if the top 1, 2 or 3 items are fixed (for example, the network rate after fixing the worst sites).
+   - Cost, saving, payback, or share of budget for any ask.
+   - Check that every total, share and difference adds up.
+
+   If the brief gives no data, say in the title or lead slide that the deck is a hypothesis, put no precise numbers on slides, and list the data that would test each claim.
+
+3. **Write the storyline before the slides.** Write the governing thought (one sentence: the answer and the ask), then every slide title in order. Rules:
+   - Reading only the titles gives the whole argument.
+   - One new idea per slide. No slide restates another slide.
+   - Titles are full-sentence takeaways of at most 15 words. No labels (`"Overview"`), colon titles or em-dash pivots.
+   - Every recommendation has a slide with the evidence on the criteria that decide it (for example, "Thailand first" needs a slide that compares the countries on those criteria). If the data is missing, that slide shows the criteria and marks the gaps.
+   - The ask says exactly what is approved: scope, cost, owner and date.
+   - Run `scripts/critic_storyline.py spec.json` and fix every `HIGH` issue, except missing owners or dates that are already open items.
+
+4. **Build.** Write the JSON spec and run `scripts/build_deck.py`. Chart rules:
+   - Bars are sorted largest first by default. Set `"sort": false` only for a natural order such as time.
+   - Accent only the bar, point or row that the title talks about. Everything else stays gray.
+   - One number format per chart: use the same unit and decimals as the title (`prefix`, `suffix`, `decimals` on `waterfall`).
+
+5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented.
+
+6. **Render and look at every slide.** Run `scripts/render_slides.py deck.pptx --sheet` and open each PNG. Check:
+   1. The title is the takeaway, and the accented element is the one the title names.
+   2. The title rule sits at the same height on every slide; nothing sits above the title.
+   3. No text overlaps, is clipped, or crosses a line.
+   4. Bars are sorted, labels sit at the bar ends, and only one element uses the accent.
+   5. Every number in the title appears on the exhibit in the same unit and format.
+   6. The exhibit fills its space; no empty bottom third.
+   7. No slide repeats another slide's message.
+   8. Every content slide has a source line.
+
+7. **Fix and repeat.** Fix what steps 5 and 6 found, then rebuild, re-audit and re-render. Stop after 3 rounds even if issues remain.
+
+8. **Stop and report.** Stop when the audit is `READY` (or `DRAFT` with only open items), the critic has no `HIGH` issue except open items, and every slide passes the step 6 checklist. Then give the user: the deck path, the title list, the audit status, the open items you need from them, and any assumptions you made. If you stopped after 3 rounds with issues left, list them.
+
+### Layouts
+
+Rotate layouts to fit the content instead of repeating one template:
+- **Minimal cover:** Title + short metadata line (audience, date) or nothing. Never a full-sentence subtitle.
+- **Executive summary:** Plain numbered list of sentence takeaways (no cards, no eyebrows).
+- **Chart + Data Table (recommended):** Sorted exhibit on the left (only #1/key series accented; context in light gray) + right-aligned table on the right matching the **exact same sort order**, plus a plain-text note below.
+- **Dual ranked comparison:** Two sorted bar charts with a target reference line when comparing rank flips (e.g., count vs. rate).
+- **Asymmetric 2-column:** One dominant element (60–65% width) + concise context column (35–40%).
+- **Plain horizontal-rule table:** Thin gray horizontal lines only, zero row shadows, right-aligned numbers.
+- **Decision / Ask closing:** Clear action, owner, and deadline.
 
 ### Raw Text → Layout Selector (Use First on Unstructured Inputs)
 
@@ -89,10 +135,6 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | Operating model / cross-team workflow across stages | `swimlane` (for complex cross-lane process flows, hand off to [diagram-design](https://github.com/cathrynlavery/diagram-design)) |
 | Metric decomposition (Root KPI → drivers → root causes) | `driver_tree` |
 | Final ask, owners, and due dates | `decision_ask` |
-4. **Audit and fix before delivering.**
-   - Run `scripts/audit_deck.py <path-to-deck.pptx>` on every generated or reviewed `.pptx`.
-   - Walk through `references/checklist.md`, fixing the 5 strongest diagnostic signals first.
-   - Report any `[DATA NEEDED: ...]` placeholders left unfilled.
 
 ## Top 5 Diagnostic AI Tells (Fix First)
 

@@ -21,7 +21,13 @@ Copy this file into any deck folder to lock decisions once so Slide 18 always ma
 ## 3. Data & Sources (Verified Only)
 - **Primary dataset:** `<filename / report / date>`
 - **Target / formula definitions:** `<e.g., 5% late-order target; Excess = max(late - 5% of orders, 0)>`
-- **Known gaps (`[DATA NEEDED]`):** `<list any missing owners, dates, or numbers>`
+- **Open items (`[DATA NEEDED]` / `[SOURCE NEEDED]`):** `<list any missing owners, dates, or numbers; the audit reports these as DRAFT until filled>`
+
+## 3b. Numbers That Answer the Question (Deck Loop step 2)
+Write the 3 to 5 numbers that answer the question, with the arithmetic, before writing titles.
+1. `<e.g., Network late rate 7.4% = 2,530 / 34,000>`
+2. `<e.g., If North and South reach 5%: network rate 5.6% = (2,530 - 360 - 260) / 34,000>`
+3. `<e.g., If all four late sites reach 5%: network rate 4.9%>`
 
 ## 4. Ghost Deck Storyline (Full-Sentence Titles in Order)
 1. `<Cover>`
@@ -29,4 +35,6 @@ Copy this file into any deck folder to lock decisions once so Slide 18 always ma
 3. `<Action title>`
 4. `<Decision / Ask closing title>`
 
-*Test: Reading titles 2..N in order must tell the entire argument with zero gaps.*
+- **Governing thought (answer + ask, one sentence):** `<...>`
+
+*Test: Reading titles 2..N in order must tell the entire argument with zero gaps. Run `critic_storyline.py` on the spec and fix every HIGH issue.*

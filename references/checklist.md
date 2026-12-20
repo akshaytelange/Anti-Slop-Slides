@@ -2,6 +2,16 @@
 
 Check every slide. Every "no" is a fix.
 
+## Rendered-Slide Review (open every PNG from `render_slides.py`)
+- [ ] The title is the takeaway, and the accented element is the one the title names?
+- [ ] The title rule sits at the same height on every slide, with nothing above the title?
+- [ ] No text overlaps, is clipped, or crosses a line?
+- [ ] Bars sorted, labels at the bar ends, only one element in the accent color?
+- [ ] Every number in the title appears on the exhibit in the same unit and format?
+- [ ] The exhibit fills its space, with no empty bottom third?
+- [ ] No slide repeats another slide's message?
+- [ ] Every content slide has a source line?
+
 ## Strongest AI Signals First
 - [ ] Does every slide start with its title, with nothing above it (no kicker, ALL-CAPS eyebrow, breadcrumb, or pill)?
 - [ ] Zero production slips: no overlap, no text spilling out of boxes, no leftover placeholders (`xxx`, `[Detail]`, `Click to add`, `Series 1`), no split words, and title numbers match the exhibit?
