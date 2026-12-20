@@ -442,10 +442,16 @@ def add_bars(
 
 def render_cover(slide, theme, spec):
     set_bg(slide, theme["bg"])
-    add_text(slide, theme, M_LEFT, Inches(2.75), Inches(10.5), Inches(1.1), spec["title"], size=SZ_COVER, bold=True)
-    add_rule(slide, M_LEFT, Inches(3.72), Inches(1.4), theme["accent"], height_pt=2.5)
+    lines = _estimate_lines(spec["title"], 10.5, SZ_COVER.pt, em=0.56)
+    height = 0.82 * lines
+    top = max(0.45, 2.75 - 0.41 * (lines - 1))
+    rule_y = top + height + 0.15
+    if rule_y > 6.55:
+        raise ValueError("Cover title is too long. Shorten it or move detail to the subtitle.")
+    add_text(slide, theme, M_LEFT, Inches(top), Inches(10.5), Inches(height), spec["title"], size=SZ_COVER, bold=True)
+    add_rule(slide, M_LEFT, Inches(rule_y), Inches(1.4), theme["accent"], height_pt=2.5)
     if spec.get("subtitle"):
-        add_text(slide, theme, M_LEFT, Inches(3.98), Inches(8.5), Inches(0.45), spec["subtitle"], size=SZ_HEADER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, Inches(rule_y + 0.26), Inches(8.5), Inches(0.45), spec["subtitle"], size=SZ_HEADER, color=theme["muted"])
 
 
 def render_exec_summary(slide, theme, spec, page_num, default_source):
