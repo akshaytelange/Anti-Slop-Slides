@@ -482,10 +482,21 @@ def render_exec_summary(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, ask_top + Inches(0.44), CONTENT_W, Inches(0.42), str(ask), size=SZ_HEADER, bold=True)
 
 
+def _ranked_rows(spec):
+    rows = []
+    for row in spec["bars"]:
+        try:
+            value = float(row["value"])
+        except (TypeError, ValueError, KeyError):
+            raise ValueError(f"Provide a numeric bar value for {row['label']!r}.") from None
+        rows.append((row["label"], value, str(row.get("value_label", row["value"]))))
+    return sort_bar_rows(rows, spec)
+
+
 def render_chart_table(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     has_table = bool(spec.get("table_columns")) and bool(spec.get("table_rows"))
-    rows = sort_bar_rows([(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in spec["bars"]], spec)
+    rows = _ranked_rows(spec)
     max_val = float(spec.get("max_value", max((r[1] for r in rows), default=1)))
     show_tracks = bool(spec.get("show_tracks", False))
     num_fmt = spec.get("number_format")
@@ -571,7 +582,7 @@ def render_dual_ranked(slide, theme, spec, page_num, default_source):
     for side_idx, (key, sx) in enumerate([("left", M_LEFT), ("right", Inches(7.03))]):
         cfg = spec[key]
         add_text(slide, theme, sx, Inches(1.62), Inches(5.6), Inches(0.3), cfg["heading"], size=SZ_HEADER, bold=True)
-        rows = sort_bar_rows([(r["label"], float(r["value"]), str(r.get("value_label", r["value"]))) for r in cfg["bars"]], cfg)
+        rows = _ranked_rows(cfg)
         max_val = float(cfg.get("max_value", max((r[1] for r in rows), default=1)))
         row_h = Inches(min(0.80, 3.8 / max(len(rows), 1)))
         add_bars(
@@ -2508,7 +2519,10 @@ def main() -> None:
     parser.add_argument("--template", type=Path, default=None, help="Optional firm .pptx Slide Master template")
     parser.add_argument("--clear-template-slides", action="store_true", help="Drop existing slides from --template before adding new ones")
     args = parser.parse_args()
-    build_from_spec(args.spec, args.out, args.theme, template_path=args.template, clear_template_slides=args.clear_template_slides)
+    try:
+        build_from_spec(args.spec, args.out, args.theme, template_path=args.template, clear_template_slides=args.clear_template_slides)
+    except ValueError as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":

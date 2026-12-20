@@ -40,3 +40,9 @@ def test_negative_bars_extend_left_of_zero():
     assert abs(gain.width - 2 * loss.width) < 3
     native = build("chart_table", native_chart=True, **args)
     assert next(s.chart for s in native if s.has_chart).value_axis.minimum_scale <= -3
+
+
+@pytest.mark.parametrize("value", [None, "", "unknown"])
+def test_missing_value_identifies_category(value):
+    with pytest.raises(ValueError, match="numeric bar value for 'West'"):
+        build("chart_table", bars=[dict(label="West", value=value)], chart_heading="Sales")
