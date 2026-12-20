@@ -1,0 +1,70 @@
+{
+  "file": "review/v0/specs/brief5_genai_consulting.json",
+  "slides_count": 6,
+  "partner_score": 58,
+  "verdict": "Rewrite Argument First",
+  "storyline": [
+    {
+      "slide": 1,
+      "type": "cover",
+      "title": "Generative AI and the Consulting Industry"
+    },
+    {
+      "slide": 2,
+      "type": "exec_summary",
+      "title": "Generative AI will shift consulting work from analysis toward judgement within three years"
+    },
+    {
+      "slide": 3,
+      "type": "comparison_table",
+      "title": "Research and drafting change most, client relationships change least"
+    },
+    {
+      "slide": 4,
+      "type": "matrix_2x2",
+      "title": "Firms should first automate high-volume, low-judgement work"
+    },
+    {
+      "slide": 5,
+      "type": "timeline",
+      "title": "Change arrives in three waves over the next three years"
+    },
+    {
+      "slide": 6,
+      "type": "decision_ask",
+      "title": "Decide where to pilot AI-first delivery before competitors reset prices"
+    }
+  ],
+  "issues": [
+    {
+      "slide": 2,
+      "severity": "LOW",
+      "check": "Unquantified title",
+      "message": "Title lacks a specific number ($, %, count): \"Generative AI will shift consulting work from analysis toward judgement within three years\". Quantify the \"so what?\"."
+    },
+    {
+      "slide": 3,
+      "severity": "LOW",
+      "check": "Unquantified title",
+      "message": "Title lacks a specific number ($, %, count): \"Research and drafting change most, client relationships change least\". Quantify the \"so what?\"."
+    },
+    {
+      "slide": 4,
+      "severity": "LOW",
+      "check": "Unquantified title",
+      "message": "Title lacks a specific number ($, %, count): \"Firms should first automate high-volume, low-judgement work\". Quantify the \"so what?\"."
+    },
+    {
+      "slide": 6,
+      "severity": "HIGH",
+      "check": "Missing owner",
+      "message": "Closing slide is missing confirmed action owner(s)."
+    },
+    {
+      "slide": 6,
+      "severity": "HIGH",
+      "check": "Missing deadline",
+      "message": "Closing slide is missing confirmed due date(s)."
+    }
+  ]
+}

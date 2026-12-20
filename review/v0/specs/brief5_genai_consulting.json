@@ -1,0 +1,33 @@
+{
+  "theme": "neutral_slate",
+  "default_source": "Source: [SOURCE NEEDED: no data supplied in brief]",
+  "slides": [
+    {"type": "cover", "title": "Generative AI and the Consulting Industry", "subtitle": "Outlook to 2029"},
+    {"type": "exec_summary", "title": "Generative AI will shift consulting work from analysis toward judgement within three years",
+     "items": [
+       {"headline": "Research, analysis and slide drafting are the tasks most exposed to automation.", "detail": "Share of analyst hours affected: [DATA NEEDED]."},
+       {"headline": "Pricing will move away from hours billed as delivery time falls.", "detail": "Expected change in project duration: [DATA NEEDED]."},
+       {"headline": "Firms will need fewer junior staff per project and more client-facing experts.", "detail": "Change in staffing pyramid: [DATA NEEDED]."},
+       {"headline": "Firms that redesign delivery now will set the new price points.", "detail": "Decision needed on where to invest first."}
+     ]},
+    {"type": "comparison_table", "title": "Research and drafting change most, client relationships change least",
+     "columns": [{"label": "Activity", "width": 2.0, "align": "left"}, {"label": "Today", "width": 2.4, "align": "left"}, {"label": "In three years", "width": 2.6, "align": "left"}, {"label": "Degree of change", "width": 1.3, "align": "left"}],
+     "rows": [["Desk research", "Analysts search and summarise", "AI drafts, analysts verify", "High"], ["Data analysis", "Analysts build models", "AI builds first cut, team checks", "High"], ["Slide production", "Teams draft and format", "AI drafts, managers edit", "High"], ["Problem framing", "Partner and manager led", "Same, with faster evidence", "Low"], ["Client relationships", "Partner led", "Unchanged", "Low"]],
+     "note": "Degree of change is a qualitative judgement; no survey data supplied."},
+    {"type": "matrix_2x2", "title": "Firms should first automate high-volume, low-judgement work",
+     "x_label": "Volume of work", "y_label": "Judgement required",
+     "quadrant_labels": {"top_left": "Keep human", "top_right": "Augment", "bottom_left": "Deprioritise", "bottom_right": "Automate first"},
+     "highlight_quadrant": "bottom_right",
+     "points": [{"label": "Desk research", "x": 80, "y": 25, "highlight": true}, {"label": "Slide drafting", "x": 70, "y": 20, "highlight": true}, {"label": "Data analysis", "x": 65, "y": 45}, {"label": "Problem framing", "x": 30, "y": 85}, {"label": "Client advice", "x": 40, "y": 90}],
+     "side_heading": "Reading the matrix", "side_body": "Positions are qualitative, not measured. Replace with time-tracking data before using for investment decisions."},
+    {"type": "timeline", "title": "Change arrives in three waves over the next three years",
+     "highlight_index": 0,
+     "steps": [{"when": "Year 1", "headline": "Drafting tools in daily use", "detail": "Research and slide drafting move to AI first drafts."}, {"when": "Year 2", "headline": "Delivery models redesigned", "detail": "Smaller teams, shorter projects, new pricing."}, {"when": "Year 3", "headline": "Talent model reshaped", "detail": "Fewer junior roles, more specialists and client leads."}]},
+    {"type": "decision_ask", "title": "Decide where to pilot AI-first delivery before competitors reset prices",
+     "actions": [
+       {"tag": "Decision 1", "action": "Pick two practice areas to pilot AI-first delivery", "owner": "[DATA NEEDED]", "due": "[DATA NEEDED]"},
+       {"tag": "Decision 2", "action": "Collect time-tracking data to size the change", "owner": "[DATA NEEDED]", "due": "[DATA NEEDED]"}
+     ],
+     "ask": "Decision requested today: approve the two pilots."}
+  ]
+}

@@ -1,0 +1,203 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Synthetic FY2026 logistics cost base and savings estimates",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Logistics Cost Reduction",
+   "subtitle": "CFO review  |  FY2027 planning"
+  },
+  {
+   "type": "exec_summary",
+   "title": "Three initiatives cut logistics cost by $6.5M a year, 13.5% of the $48M base",
+   "items": [
+    {
+     "headline": "Freight is the largest cost at $22M, 46% of the $48M logistics base.",
+     "detail": "Warehousing ($14M), labour ($8M) and other ($4M) make up the rest."
+    },
+    {
+     "headline": "Freight renegotiation is the largest lever at $3.0M a year.",
+     "detail": "Warehouse consolidation from 5 to 3 sites adds $2.2M."
+    },
+    {
+     "headline": "Route optimisation adds $1.3M a year.",
+     "detail": "Together the three levers total $6.5M a year."
+    },
+    {
+     "headline": "We ask the CFO to approve phase 1 in Q1.",
+     "detail": "Phase 1 scope: [DATA NEEDED: which initiatives are in phase 1]."
+    }
+   ]
+  },
+  {
+   "type": "chart_table",
+   "title": "Freight is $22M, nearly half of the $48M logistics cost base",
+   "chart_heading": "Annual logistics cost by category ($M)",
+   "highlight": "Freight",
+   "max_value": 22,
+   "bars": [
+    {
+     "label": "Freight",
+     "value": 22,
+     "value_label": "$22M"
+    },
+    {
+     "label": "Warehousing",
+     "value": 14,
+     "value_label": "$14M"
+    },
+    {
+     "label": "Labour",
+     "value": 8,
+     "value_label": "$8M"
+    },
+    {
+     "label": "Other",
+     "value": 4,
+     "value_label": "$4M"
+    }
+   ],
+   "table_heading": "Cost category detail",
+   "table_columns": [
+    {
+     "label": "Category",
+     "width": 1.4,
+     "align": "left"
+    },
+    {
+     "label": "Cost",
+     "width": 1.0,
+     "align": "right"
+    },
+    {
+     "label": "Share",
+     "width": 1.0,
+     "align": "right"
+    }
+   ],
+   "table_rows": [
+    [
+     "Freight",
+     "$22M",
+     "46%"
+    ],
+    [
+     "Warehousing",
+     "$14M",
+     "29%"
+    ],
+    [
+     "Labour",
+     "$8M",
+     "17%"
+    ],
+    [
+     "Other",
+     "$4M",
+     "8%"
+    ]
+   ],
+   "note": "Freight and warehousing together are $36M, 75% of the base."
+  },
+  {
+   "type": "waterfall",
+   "title": "The three levers take annual cost from $48.0M to $41.5M",
+   "chart_heading": "Annual logistics cost bridge ($M)",
+   "steps": [
+    {
+     "label": "Current cost",
+     "value": 48.0,
+     "kind": "start"
+    },
+    {
+     "label": "Freight renegotiation",
+     "value": -3.0,
+     "kind": "delta"
+    },
+    {
+     "label": "Warehouses 5 to 3",
+     "value": -2.2,
+     "kind": "delta"
+    },
+    {
+     "label": "Route optimisation",
+     "value": -1.3,
+     "kind": "delta"
+    },
+    {
+     "label": "Target cost",
+     "value": 41.5,
+     "kind": "total"
+    }
+   ],
+   "note": "Total savings $6.5M a year (13.5% of the base)."
+  },
+  {
+   "type": "comparison_table",
+   "title": "Freight renegotiation delivers the most savings of the three initiatives",
+   "columns": [
+    {
+     "label": "Initiative",
+     "width": 2.2,
+     "align": "left"
+    },
+    {
+     "label": "Annual saving",
+     "width": 1.1,
+     "align": "right"
+    },
+    {
+     "label": "Share of savings",
+     "width": 1.1,
+     "align": "right"
+    },
+    {
+     "label": "Timing",
+     "width": 1.3,
+     "align": "left"
+    }
+   ],
+   "rows": [
+    [
+     "Freight renegotiation",
+     "$3.0M",
+     "46%",
+     "[DATA NEEDED]"
+    ],
+    [
+     "Warehouses 5 to 3 sites",
+     "$2.2M",
+     "34%",
+     "[DATA NEEDED]"
+    ],
+    [
+     "Route optimisation",
+     "$1.3M",
+     "20%",
+     "[DATA NEEDED]"
+    ]
+   ],
+   "highlight_row": 0,
+   "note": "One-off costs and timing per initiative are not yet confirmed."
+  },
+  {
+   "type": "decision_ask",
+   "title": "Approve phase 1 in Q1 to start capturing the $6.5M annual savings",
+   "actions": [
+    {
+     "tag": "Decision",
+     "action": "Approve phase 1 of the logistics cost programme",
+     "owner": "CFO",
+     "due": "Q1 2027"
+    },
+    {
+     "tag": "Next",
+     "action": "Confirm phase 1 scope and one-off costs",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    }
+   ],
+   "ask": "Decision requested today: approve phase 1 for a Q1 start."
+  }
+ ]
+}

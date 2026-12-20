@@ -1,0 +1,46 @@
+{
+  "file": "review/v0/specs/brief2_cost_reduction.json",
+  "slides_count": 6,
+  "partner_score": 96,
+  "verdict": "Partner-Ready",
+  "storyline": [
+    {
+      "slide": 1,
+      "type": "cover",
+      "title": "Logistics Cost Reduction"
+    },
+    {
+      "slide": 2,
+      "type": "exec_summary",
+      "title": "Three initiatives cut logistics cost by $6.5M a year, 13.5% of the $48M base"
+    },
+    {
+      "slide": 3,
+      "type": "chart_table",
+      "title": "Freight is $22M, nearly half of the $48M logistics cost base"
+    },
+    {
+      "slide": 4,
+      "type": "waterfall",
+      "title": "The three levers take annual cost from $48.0M to $41.5M"
+    },
+    {
+      "slide": 5,
+      "type": "comparison_table",
+      "title": "Freight renegotiation delivers the most savings of the three initiatives"
+    },
+    {
+      "slide": 6,
+      "type": "decision_ask",
+      "title": "Approve phase 1 in Q1 to start capturing the $6.5M annual savings"
+    }
+  ],
+  "issues": [
+    {
+      "slide": 5,
+      "severity": "LOW",
+      "check": "Unquantified title",
+      "message": "Title lacks a specific number ($, %, count): \"Freight renegotiation delivers the most savings of the three initiatives\". Quantify the \"so what?\"."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "file": "review/v0/specs/brief1_late_orders.json",
+  "slides_count": 6,
+  "partner_score": 70,
+  "verdict": "Tighten Storyline",
+  "storyline": [
+    {
+      "slide": 1,
+      "type": "cover",
+      "title": "Q2 Late Orders by Site"
+    },
+    {
+      "slide": 2,
+      "type": "exec_summary",
+      "title": "Fixing North, South and Central first removes 780 of 860 excess late orders"
+    },
+    {
+      "slide": 3,
+      "type": "chart_table",
+      "title": "North holds 360 excess late orders, the most of any site"
+    },
+    {
+      "slide": 4,
+      "type": "dual_ranked",
+      "title": "South has the worst late rate at 18% but less volume than North"
+    },
+    {
+      "slide": 5,
+      "type": "timeline",
+      "title": "A Q3 plan fixes North capacity first, then South root causes"
+    },
+    {
+      "slide": 6,
+      "type": "decision_ask",
+      "title": "Approve North capacity and a South review to reach 5% by Q3 end"
+    }
+  ],
+  "issues": [
+    {
+      "slide": 6,
+      "severity": "HIGH",
+      "check": "Missing owner",
+      "message": "Closing slide is missing confirmed action owner(s)."
+    },
+    {
+      "slide": 6,
+      "severity": "HIGH",
+      "check": "Missing deadline",
+      "message": "Closing slide is missing confirmed due date(s)."
+    }
+  ]
+}

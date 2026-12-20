@@ -1,0 +1,47 @@
+{
+  "file": "review/v0/specs/brief3_market_entry.json",
+  "slides_count": 5,
+  "partner_score": 70,
+  "verdict": "Tighten Storyline",
+  "storyline": [
+    {
+      "slide": 1,
+      "type": "cover",
+      "title": "Premium Pet Food in Southeast Asia"
+    },
+    {
+      "slide": 2,
+      "type": "exec_summary",
+      "title": "A $2.4B market growing 9% a year justifies entry, starting in Thailand"
+    },
+    {
+      "slide": 3,
+      "type": "chart_table",
+      "title": "Indonesia is the largest market at $0.9B, Thailand second at $0.6B"
+    },
+    {
+      "slide": 4,
+      "type": "hero_metric",
+      "title": "Three competitors control 55% of the market"
+    },
+    {
+      "slide": 5,
+      "type": "decision_ask",
+      "title": "Approve a Thailand-first entry plan for the $0.6B market"
+    }
+  ],
+  "issues": [
+    {
+      "slide": 5,
+      "severity": "HIGH",
+      "check": "Missing owner",
+      "message": "Closing slide is missing confirmed action owner(s)."
+    },
+    {
+      "slide": 5,
+      "severity": "HIGH",
+      "check": "Missing deadline",
+      "message": "Closing slide is missing confirmed due date(s)."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "theme": "neutral_slate",
+  "default_source": "Source: Synthetic Q2 2026 order data by site  |  5% late-order target  |  Excess = max(late - 5% of orders, 0)",
+  "slides": [
+    {"type": "cover", "title": "Q2 Late Orders by Site", "subtitle": "Operations Leadership  |  Q3 2026 planning"},
+    {"type": "exec_summary", "title": "Fixing North, South and Central first removes 780 of 860 excess late orders",
+     "items": [
+       {"headline": "Network late rate was 7.4% in Q2 (2,530 of 34,000 orders), against a 5% target.", "detail": "Four of six sites are above target; West (5%) and Coast (4%) meet it."},
+       {"headline": "North holds the most excess late orders (360) because of its 12,000-order volume.", "detail": "Its 8% rate is moderate, but every point at North is 120 orders."},
+       {"headline": "South has the worst rate at 18%, more than three times the target.", "detail": "Its small volume caps the recovery at 260 orders."},
+       {"headline": "In Q3, put capacity into North and run a root-cause review at South.", "detail": "Central (160 excess) follows; East (80) is monitored."}
+     ]},
+    {"type": "chart_table", "title": "North holds 360 excess late orders, the most of any site",
+     "chart_heading": "Excess late orders above 5% target, Q2", "highlight": "North", "max_value": 360,
+     "bars": [{"label": "North", "value": 360, "value_label": "360"}, {"label": "South", "value": 260, "value_label": "260"}, {"label": "Central", "value": 160, "value_label": "160"}, {"label": "East", "value": 80, "value_label": "80"}, {"label": "West", "value": 0, "value_label": "0"}, {"label": "Coast", "value": 0, "value_label": "0"}],
+     "table_heading": "Site detail (sorted by excess)",
+     "table_columns": [{"label": "Site", "width": 1.15, "align": "left"}, {"label": "Orders", "width": 1.15, "align": "right"}, {"label": "Late", "width": 0.95, "align": "right"}, {"label": "Rate", "width": 0.95, "align": "right"}, {"label": "Excess", "width": 1.0, "align": "right"}],
+     "table_rows": [["North", "12,000", "960", "8%", "360"], ["South", "2,000", "360", "18%", "260"], ["Central", "4,000", "360", "9%", "160"], ["East", "8,000", "480", "6%", "80"], ["West", "5,000", "250", "5%", "0"], ["Coast", "3,000", "120", "4%", "0"]],
+     "note": "North alone is 42% of the 860 excess late orders."},
+    {"type": "dual_ranked", "title": "South has the worst late rate at 18% but less volume than North",
+     "left": {"heading": "Excess late orders (count)", "highlight": "North", "max_value": 360,
+       "bars": [{"label": "North", "value": 360, "value_label": "360"}, {"label": "South", "value": 260, "value_label": "260"}, {"label": "Central", "value": 160, "value_label": "160"}, {"label": "East", "value": 80, "value_label": "80"}, {"label": "West", "value": 0, "value_label": "0"}, {"label": "Coast", "value": 0, "value_label": "0"}]},
+     "right": {"heading": "Late rate (% of orders)", "highlight": "South", "max_value": 20, "ref_line": {"value": 5, "label": "5% target"},
+       "bars": [{"label": "South", "value": 18, "value_label": "18%"}, {"label": "Central", "value": 9, "value_label": "9%"}, {"label": "North", "value": 8, "value_label": "8%"}, {"label": "East", "value": 6, "value_label": "6%"}, {"label": "West", "value": 5, "value_label": "5%"}, {"label": "Coast", "value": 4, "value_label": "4%"}]}},
+    {"type": "timeline", "title": "A Q3 plan fixes North capacity first, then South root causes",
+     "highlight_index": 0,
+     "steps": [
+       {"when": "July", "headline": "Add capacity at North", "detail": "Target 360 excess late orders at the largest site.", "owner": "[DATA NEEDED]"},
+       {"when": "August", "headline": "Root-cause review at South", "detail": "Find why 18% of South orders are late.", "owner": "[DATA NEEDED]"},
+       {"when": "September", "headline": "Extend fixes to Central and East", "detail": "240 excess late orders combined.", "owner": "[DATA NEEDED]"}
+     ]},
+    {"type": "decision_ask", "title": "Approve North capacity and a South review to reach 5% by Q3 end",
+     "actions": [
+       {"tag": "Decision 1", "action": "Approve added capacity at North to remove 360 excess late orders", "owner": "[DATA NEEDED]", "due": "[DATA NEEDED]"},
+       {"tag": "Decision 2", "action": "Launch a root-cause review at South (18% late rate)", "owner": "[DATA NEEDED]", "due": "[DATA NEEDED]"}
+     ],
+     "ask": "Decision requested today: approve both actions for Q3."}
+  ]
+}
