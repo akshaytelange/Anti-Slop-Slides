@@ -2,6 +2,48 @@
 
 `scripts/build_deck.py` reads a JSON spec: deck-level keys plus a `slides` list, where each slide has a `type`. This page lists the **optional** fields that page furniture, exhibit craft and the new layouts use. Every field can be left out, and a spec without them builds as before. Worked examples: `examples/*.json` and `review/batch4/specs/*.json`.
 
+## Optional decision review
+
+Add this object under the deck key `decision`. The agent reads the supplied files and enters the inputs. The JSON critic recomputes the metric from these values. It cannot verify transcription or decide which definition is correct. No fields here draw slides or change the visual audit.
+
+```json
+{
+  "recommendation": "Defer automation",
+  "metric": {
+    "name": "Base NPV", "op": "npv", "value": -6.12,
+    "inputs": {"rate": 0.10, "cash_flows": [-690, 275, 275, 275]}
+  },
+  "test": {"op": ">", "value": 0},
+  "alternative": "Approve now",
+  "breakpoint": "Gross savings above 352.46",
+  "conditions": ["unless migration costs fall"],
+  "owners": ["Finance"],
+  "dates": ["3 May"]
+}
+```
+
+- Use signed cash flows beginning at time zero and a per-period decimal discount rate. For `sum`, use `{"values":[350,-75]}`. For `ratio`, use `{"numerator":80,"denominator":100}` with value `0.8`. Use the same units throughout. The test compares the unrounded result with a numeric value using `>`, `>=`, `<`, `<=` or `==`. Test failure precludes an unconditional “approve”.
+- Use the exact name followed by the amount, e.g. “Base NPV of -6.12” or “Active 80%”. The critic compares direct claims in titles, summary items and the ask. For a fact or table row, use the exact label and a single amount in the value field or second cell. Values round to displayed precision.
+- Clearly qualify other scenarios, e.g. “Build only” or “Under stress”. Use separate clauses or rows for each case. The critic recognizes common English qualifiers and skips scenario comparisons, general body text, bars and hero values. Keep the alternative and breakpoint as short phrases used verbatim on slides. List applicable exceptions in `conditions`.
+- Record confirmed owners and timing in `owners` and `dates` here or in deck-level `inputs`. The critic checks structured owner, date and due fields, owner columns, explicit “Owner:” labels and common calendar dates in text. It cannot infer arbitrary names or relative dates from prose. Use `[DATA NEEDED]` for missing inputs and resolve them before relying on a test.
+- Even without a decision block, the JSON critic checks each action for an owner and due date and compares slide content for repetition. Every gap is listed. Missing owners cost 15 points per affected slide and missing deadlines cost another 15, with a combined maximum of 30 points across the deck. Raw PowerPoints retain the existing title and closing checks.
+
+## Long decks (12 or more slides)
+
+Use the existing `exec_summary.items` fields. Match each item's `section` to a contiguous group of evidence slides using the same `section`. The headline and detail are visible. For example, this entry maps the question to pages 3 through 6.
+
+```json
+{
+  "section": "Capacity",
+  "headline": "Can the team staff the launch?",
+  "detail": "Six crews cover region A (pp. 3–6)"
+}
+```
+
+Use one entry per evidence section between the summary and the closing slide. Count from the cover as page 1. Use `p. 7` for a single page. State the answer in a title within the range, using the same short phrase. Confirm manually that the evidence answers the question. The critic checks the words and positions.
+
+Repeat `decision.recommendation` and each phrase in `decision.conditions` in the final title or ask. Without that block, put the decision in the summary's `ask` (otherwise the summary title is used). Carry through any “unless” clause in that ask. Keep the metric and supporting figures separate from the decision phrase when using the block.
+
 ## Page furniture (any slide type except `cover`)
 
 | Field | Where | What it does |

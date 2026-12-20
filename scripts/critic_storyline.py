@@ -1,6 +1,6 @@
 """Partner-level Storyline & Synthesis Critic for JSON deck specs or .pptx files.
 
-Reads ONLY the ghost-deck storyline (titles, layout sequence, and closing ask)
+Reads the ghost-deck storyline and checks optional decision inputs in JSON specs
 to pressure-test argument strength before or after building slides:
   - Missing quantification ($, %, numbers) on body/analytical titles
   - Weak hedging verbs ("may", "could", "might", "explore", "consider")
@@ -34,6 +34,12 @@ from pathlib import Path
 from typing import Any
 
 from pptx import Presentation
+
+if __package__:
+    from . import decision_review, long_storyline
+else:
+    import decision_review
+    import long_storyline
 
 HEDGE_RE = re.compile(r"\b(may|might|could|potentially|explore|consider|possibly|somewhat|various|several)\b", re.IGNORECASE)
 QUANT_RE = re.compile(r"(\$|€|£|₹|\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:pp|bps|M|B|K|x|hrs?|days?|weeks?|months?|sites?|rows?|tickets?)?\b)", re.IGNORECASE)
@@ -95,16 +101,14 @@ def _names(title: str, known: set[str] | None = None) -> list[str]:
     return out
 
 
-def _is_hypothesis_deck(path: Path, slides: list[dict[str, Any]]) -> bool:
-    if path.suffix.lower() == ".json":
-        data = json.loads(path.read_text(encoding="utf-8"))
+def _is_hypothesis_deck(data, slides: list[dict[str, Any]]) -> bool:
+    if data is not None:
         return bool(data.get("hypothesis")) or bool(re.search(r"hypothes", str(data.get("sticker", "")), re.IGNORECASE))
     return sum(bool(re.search(r"\bHypothesis\b", s["raw_text"])) for s in slides) >= 2
 
 
-def _load_slides(path: Path) -> list[dict[str, Any]]:
-    if path.suffix.lower() == ".json":
-        data = json.loads(path.read_text(encoding="utf-8"))
+def _load_slides(path: Path, data) -> list[dict[str, Any]]:
+    if data is not None:
         out = []
         for idx, s in enumerate(data.get("slides", []), start=1):
             out.append({
@@ -112,12 +116,10 @@ def _load_slides(path: Path) -> list[dict[str, Any]]:
                 "slide": idx,
                 "type": s.get("type", "unknown"),
                 "title": (s.get("title") or "").strip(),
-                "has_owner": bool(
-                    any((a.get("owner") and "[DATA NEEDED]" not in str(a.get("owner"))) for a in s.get("actions", []))
-                ),
-                "has_due": bool(
-                    any((a.get("due") and "[DATA NEEDED]" not in str(a.get("due"))) for a in s.get("actions", []))
-                ),
+                # With no actions the closing slide still needs an owner and deadline.
+                # Otherwise action_and_repeat_checks reports gaps individually.
+                "has_owner": bool(s.get("actions")),
+                "has_due": bool(s.get("actions")),
                 "raw_text": json.dumps(s, ensure_ascii=False),
             })
         return out
@@ -153,10 +155,16 @@ def _load_slides(path: Path) -> list[dict[str, Any]]:
 
 
 def critique_storyline(path: Path) -> dict[str, Any]:
-    slides = _load_slides(path)
+    spec = json.loads(path.read_text(encoding="utf-8")) if path.suffix.lower() == ".json" else None
+    slides = _load_slides(path, spec)
     issues: list[dict[str, Any]] = []
     n = len(slides)
-    hypothesis_deck = _is_hypothesis_deck(path, slides)
+    hypothesis_deck = _is_hypothesis_deck(spec, slides)
+    if spec is not None:
+        issues.extend(decision_review.action_and_repeat_checks(spec.get("slides", [])))
+        if "decision" in spec:
+            issues.extend(decision_review.decision_checks(spec))
+        issues.extend(long_storyline.long_checks(spec))
 
     # Check consecutive layout repetition (for JSON specs with explicit type)
     run_len = 1
@@ -351,7 +359,17 @@ def critique_storyline(path: Path) -> dict[str, Any]:
                 issues.append({"slide": idx, "severity": "HIGH", "check": "Missing deadline", "message": "Closing slide is missing confirmed due date(s)."})
 
     penalties = {"HIGH": 15, "MEDIUM": 8, "LOW": 4}
-    score = max(0, 100 - sum(penalties.get(i["severity"], 4) for i in issues))
+    # Keep every action finding visible, but charge once per field type on
+    # each slide and at most 30 points across the deck for these two checks.
+    action_gaps = set()
+    deductions = 0
+    for finding in issues:
+        if finding["check"] in {"Missing owner", "Missing deadline"}:
+            action_gaps.add((finding["slide"], finding["check"]))
+        else:
+            deductions += penalties.get(finding["severity"], 4)
+    deductions += min(30, penalties["HIGH"] * len(action_gaps))
+    score = max(0, 100 - deductions)
     verdict = "Partner-Ready" if score >= 90 else ("Tighten Storyline" if score >= 70 else "Rewrite Argument First")
 
     return {

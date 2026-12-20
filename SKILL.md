@@ -20,6 +20,7 @@ Create clear, human-made, consulting-grade presentations that avoid repetitive A
 
 | Mode | Trigger | Behavior |
 |---|---|---|
+| `engagement` | "plan the engagement" | Write a short plan in `DECK.md` using `templates/ENGAGEMENT.md`. For a plan-only request, stop before drafting slides. |
 | `storyline` | "outline / draft titles" | Output `DECK.md` ghost deck (full-sentence action titles in order) only — no slides yet. |
 | `build` | "build deck from..." | Run the Deck Loop below: intake, analysis, storyline + critic, build (`csv_to_spec.py` if CSV), audit, render and review, then stop and report. |
 | `audit` | "audit / review / judge" | Run `audit_deck.py` (or visual rubric for screenshots) and report `FLOOR / REFLEX / FINISH` gates + `0–100` score. |
@@ -60,6 +61,8 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
    If the user does not answer, or says to go ahead, continue with what you have. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
 
+   **Optional engagement plan.** When multiple teams must coordinate or conflicting inputs could change the answer, use `templates/ENGAGEMENT.md` after intake. Fill its five prompts in `DECK.md` and update the plan as gaps close. Skip it for simple deck requests. Keep the plan off the slides unless requested.
+
 2. **Analyse before you write.** Work out the 3 to 5 numbers that answer the question and write them, with the arithmetic, in `DECK.md` under *Numbers that answer the question*. Typical moves:
    - Share of the total that each item drives, and the gap to the target.
    - Ranking by impact on the goal, not only by size.
@@ -69,12 +72,20 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
    If the brief gives no data, say in the title or lead slide that the deck is a hypothesis, put no precise numbers on slides, and list the data that would test each claim.
 
+   **Challenge the recommendation before building a decision deck.** Name the strongest feasible alternative and explain why it loses. Recompute the decisive number from the supplied Excel files, including required costs and the correct denominator. Reconcile conflicting definitions at the same cutoff (signed, paid and still active can give different counts). If the conflict cannot be settled, show both outcomes and leave the decision conditional.
+
+   State the test and the breakpoint where the answer changes. If priorities are missing, give the choice under each priority and ask which governs. Never invent thresholds, dates or owners. Mark gaps with `[DATA NEEDED]`. Record the result in the optional `decision` block described in `references/spec-fields.md`. Repeat the named metric and value in the executive summary and the ask. Show the alternative and breakpoint in the body. Compare the actual wording with the calculation before sign-off. This review is separate from the visual audit and does not change READY.
+
+   If there is an engagement plan, test its competing explanations against the workstream findings. Carry unresolved inputs that could reverse the decision into the breakpoint or conditions. Recheck the decision at the planned review points.
+
 3. **Write the storyline before the slides.** Write the governing thought (one sentence: the answer and the ask), then every slide title in order. Rules:
+   - If there is an engagement plan, start with its decision. Group workstream findings by the questions the audience needs answered. Bring outstanding review points and conditions into the closing ask.
    - Reading only the titles gives the whole argument.
    - One new idea per slide. No slide restates another slide.
    - Titles are full-sentence takeaways of at most 15 words. No labels (`"Overview"`), colon titles or em-dash pivots.
    - Every recommendation has a slide with the evidence on the criteria that decide it (for example, "Thailand first" needs a slide that compares the countries on those criteria). If the data is missing, that slide shows the criteria and marks the gaps.
    - The ask says exactly what is approved: scope, cost, owner and date.
+   - For **12 or more slides**, map the evidence sections to their actual page ranges in the executive summary. Give each section a question and a short answer supported by a title in that section. Check the ranges after reordering slides. Close with the same decision and every exception, for example “Reserve A unless a crew is lost”. See the long-deck example in `references/spec-fields.md`.
    - Run `scripts/critic_storyline.py spec.json` and fix every `HIGH` issue, except missing owners or dates that are already open items.
 
 4. **Build.** Write the JSON spec and run `scripts/build_deck.py`. Chart rules:
