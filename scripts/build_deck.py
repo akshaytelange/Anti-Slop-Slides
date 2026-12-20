@@ -627,7 +627,13 @@ def render_hero_metric(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     # Without a composition bar the left block (number, label, note) is centred in the exhibit area
     dy = 0 if spec.get("metric_bar") else Inches(0.55)
-    add_text(slide, theme, M_LEFT, Inches(2.22) + dy, Inches(4.6), Inches(1.5), str(spec["metric"]), size=SZ_HERO, color=theme["accent"], bold=True)
+    metric = str(spec["metric"])
+    size = min(SZ_HERO.pt, int(4.6 * 72 / (0.62 * max(1, len(metric)))))
+    if size < 24:
+        raise ValueError("Shorten the hero metric or express it in larger units.")
+    number = add_text(slide, theme, M_LEFT, Inches(2.22) + dy, Inches(4.6), Inches(1.5),
+                      metric, size=Pt(size), color=theme["accent"], bold=True, valign=MSO_ANCHOR.MIDDLE)
+    number.text_frame.word_wrap = False
     add_text(slide, theme, M_LEFT, Inches(3.85) + dy, Inches(4.5), Inches(0.8), spec["metric_label"], size=SZ_HEADER, bold=True)
     if spec.get("metric_note"):
         add_text(slide, theme, M_LEFT, Inches(4.68) + dy, Inches(4.5), Inches(0.5), spec["metric_note"], color=theme["muted"])

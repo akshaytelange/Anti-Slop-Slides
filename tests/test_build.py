@@ -19,3 +19,11 @@ def test_two_line_cover_clears_rule():
                                   subtitle="Monthly steering review")
     assert title.height > Inches(1.4)
     assert title.top + title.height < rule.top < subtitle.top
+
+
+def test_hero_currency_keeps_minor_units():
+    value = "$9,250,000,000.25"
+    shapes = build("hero_metric", metric=value, metric_label="Revenue", blocks=[])
+    number = next(s for s in shapes if s.has_text_frame and s.text == value)
+    assert not number.text_frame.word_wrap
+    assert 24 <= number.text_frame.paragraphs[0].runs[0].font.size.pt < 40
