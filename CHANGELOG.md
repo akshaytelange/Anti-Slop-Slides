@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to this project. Dates are commit dates. All example data is synthetic.
+
+## Unreleased: review improvements (2026-12-20)
+
+A review against six fixed briefs, by a strategy partner's standard and a senior engineer's standard. Evidence, before/after renders and the scorecard are in [`review/`](review/) (start with `review/SCORECARD.md`). Partner red-pen comments per slide went from 2.47 to 0.84 across the six briefs.
+
+### Changed (visible on existing specs)
+
+- **Bars are sorted largest first** in `chart_table` and `dual_ranked`, with "Other" rows kept last. Set `"sort": false` to keep the spec order, e.g. for time periods.
+- **Bar labels sit at the bar ends**, context bars are a lighter grey, and each chart uses one number format (`prefix`, `suffix`, `decimals` on `waterfall`).
+- **The title rule sits at one fixed height** on every slide, whatever the title length.
+- **Fuller exhibits.** The content area runs to 6.98 in, and chart, table and decision rows grow to fill it.
+- **Decision slides.** The ask now sits directly under the actions, and the due-date column widens to fit.
+- **Hero metric slides.** Without a `metric_bar`, the number is centred in the exhibit area, and the right-hand blocks are centred when they do not fill it.
+- **Waterfall headroom** above the tallest bar is now what the labels need (about 4%) instead of a fixed 18%.
+- **2x2 matrix.** The quadrant label accent follows `highlight_quadrant` (it used to stay on the top-right).
+- **Grouped columns.** % change values are plain bold text, with no pill ovals.
+- **Auditor:**
+  - `[DATA NEEDED]`, `[SOURCE NEEDED]` and `TBD` are now open items. The status is `DRAFT (N open items)`, with no score cost and exit code 0. Previously they were `FLOOR` findings that blocked the deck.
+  - `--final` restores the blocking behaviour for decks about to be presented.
+  - The section tracker and status sticker in the top margin are not counted as eyebrows.
+- **CSV converter:**
+  - Labels use the label column's plural ("Other (4 sites)", not "Other (4 rows)").
+  - Titles carry numbers. The rate note gives the volume-weighted rate.
+  - Average lines are gone; use `--target` for a target line.
+  - Thousands separators are kept.
+- **Examples:**
+  - `q2_showcase_v2_spec.json` no longer charts an invented "illustrative" trend; slide 4 is now a dumbbell of the real rates against the 5% target. Its 2x2 points are scaled from the data.
+  - `q2_delivery_spec.json` no longer repeats one message on three slides.
+- **SKILL.md:** the 4-step workflow is replaced by an 8-step Deck Loop: ask, analyse, write the storyline, build, audit, render and look, fix (at most 3 rounds), stop and report.
+
+### Added
+
+- **Page furniture:** deck `sections` with slide `section` (tracker), `sticker`, `lead` and `footnote`.
+- **Chart craft:**
+  - `callouts` on `chart_table` and `dual_ranked` bars.
+  - Waterfall `bracket` and `axis_from` (a broken axis, disclosed in the note).
+  - Timelines drawn to scale as a Gantt chart when steps carry `start`/`end` (`unit_label`, `axis_labels`, `milestones`).
+- **Filling empty space with content you have:**
+  - `exec_summary.ask`
+  - `hero_metric.metric_bar`
+  - timeline step `trigger`
+  - `decision_ask.facts`
+  - `decision_ask.criteria`
+- **New layouts:** `agenda` (with a `current` section divider) and `raci` (one accountable person per row, enforced).
+- **Storyline critic checks:**
+  - repeated exhibit
+  - repeated message
+  - unsupported recommendation
+  - overall status not in a title
+  - agenda in a deck under 8 slides
+- **Docs:**
+  - `references/spec-fields.md` lists every optional field.
+  - SKILL.md's Raw Text → Layout Selector covers `agenda` and `raci`.
+- **CSV converter:** `--target`.
+- **CI:**
+  - GitHub Actions runs the tests on Ubuntu, Windows and macOS (Python 3.12, no LibreOffice).
+  - It also builds, audits and critiques six reference briefs and both examples.
+  - It runs on `main`, on `improve/**` branches and on PRs.
+
+### Fixed
+
+- `audit_deck.py` and `critic_storyline.py` crashed with `UnicodeEncodeError` when printing a title that held characters such as "→" on a console that cannot show them (e.g. Windows cp1252). Every script now replaces such characters in console output; files are unaffected.
+- The critic no longer asks for a number on titles of slides that carry `[DATA NEEDED]`, on hypothesis decks, or on agenda and RACI pages, so it never pushes an agent to invent statistics.
+- The dumbbell chart no longer prints the same label twice when the before and after values are equal.

@@ -22,7 +22,7 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 ### 1. Tiered Quality Gates & 31 AI Slide Tells
 - **`references/rules-31-tells.md`** — Full catalog of 31 AI slide giveaways grounded in Analyst Academy's 100 AI vs. 100 real consulting slides comparison (including the top 5 diagnostic tells: eyebrows above titles, colon/em-dash title habits, production slips, bottom takeaway banners, and full-height edge strips).
 - **`references/gates.md`** — Three-tier ship gating:
-  - **`FLOOR` (hard block — never ships):** overlapping text boxes, out-of-bounds shapes, leftover placeholders (`[DATA NEEDED]`, `xxx`, `TBD`, `Click to add`), default chart labels (`Series 1`, `Chart Title`).
+  - **`FLOOR` (hard block — never ships):** overlapping text boxes, out-of-bounds shapes, leftover placeholders (`xxx`, `Click to add`, `Lorem ipsum`), default chart labels (`Series 1`, `Chart Title`). Honest gap markers (`[DATA NEEDED]`, `[SOURCE NEEDED]`, `TBD`) are open items in a draft and block only with `--final`.
   - **`REFLEX` (AI tropes):** eyebrows, colon/em-dash titles, bottom banners, edge strips, tinted cards with thick top/left stripes, banned buzzwords, inflated significance, bullet walls.
   - **`FINISH` (craft polish):** drop shadows (including hidden Office theme `effectRef` shadows), font/size/accent sprawl, bare proportional bars, RAG status wording (no redundant color words), waterfall connectors & centered labels, direct-labeled line charts with truncated Y-axis disclosure.
 
@@ -40,17 +40,17 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 - **`templates/DECK.md`** — Locks audience, **surface mode** (`Decide`, `Deep-Dive`, `Read`), palette, font, sources, and the ghost-deck storyline (full-sentence action titles in order) once so Slide 18 matches Slide 2.
 - **`"The brief wins"`** — Official firm brand guidelines (e.g., approved corporate colors/fonts) always override generic anti-slop warnings.
 
-### 4. JSON-to-PPTX Builder (20 Flat Layouts + Firm Templates)
-- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 20 consulting layouts:
+### 4. JSON-to-PPTX Builder (22 Flat Layouts + Firm Templates)
+- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 22 consulting layouts:
   1. `cover` — Minimal cover (title + short metadata line)
-  2. `exec_summary` — Numbered sentence-takeaway overview
+  2. `exec_summary` — Numbered sentence-takeaway overview, optional `ask` band at the foot
   3. `chart_table` — Sorted horizontal bar chart (`native_chart: true` for editable PowerPoint chart, or omit table for a clean single-bar exhibit) + matching-order padded table
   4. `dual_ranked` — Two independently sorted horizontal bar charts + optional target reference line
-  5. `hero_metric` — Single dominant metric + asymmetric context column
+  5. `hero_metric` — Single dominant metric + asymmetric context column, optional `metric_bar` showing what the number is part of
   6. `comparison_table` — Full-width padded hairline-ruled table
-  7. `timeline` — Flat milestone sequence with dates and owners
-  8. `decision_ask` — Closing slide with concrete actions, owners, right-aligned **Due date** column, and the ask
-  9. `waterfall` — Native editable waterfall/bridge chart (plus signed negative-crossing fallback with `0` baseline & dashed step connectors)
+  7. `timeline` — Flat milestone sequence with dates and owners; drawn to scale as a Gantt when steps carry `start`/`end`; `trigger` lines for undated steps
+  8. `decision_ask` — Closing slide with concrete actions, owners, right-aligned **Due date** column, the ask under the actions, and optional `facts` or `criteria`
+  9. `waterfall` — Native editable waterfall/bridge chart (plus signed negative-crossing fallback with `0` baseline & dashed step connectors), optional total-change `bracket` and disclosed broken axis (`axis_from`)
   10. `line_chart` — Native editable multi-series line chart (`direct_labels: true` + optional `forecast_from` shaded dashed projection zone)
   11. `matrix_2x2` — Flat 2×2 prioritization matrix with smart non-overlapping labels
   12. `rag_matrix` — Flat status matrix with meaningful status words (`Ready`, `Follow-up`, `Blocked`) inside muted tinted cells
@@ -62,15 +62,22 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
   18. `harvey_matrix` — Flat vendor/option comparison matrix using vector Harvey balls (`0/25/50/75/100`)
   19. `swimlane` — Flat horizontal operating-model / process-flow swimlanes (for complex cross-lane flows, prefer [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design))
   20. `driver_tree` — Flat horizontal value-driver / issue decomposition tree (`Root → L1 → L2`) with orthogonal connectors
+  21. `agenda` — Numbered agenda with optional questions and page references; repeat with `current` as a section divider (decks of 8+ slides)
+  22. `raci` — Activities × roles with R/A/C/I letters; the builder refuses any row without exactly one accountable person
+
+- **Page furniture and exhibit craft (all optional):** a section tracker (`sections` + `section`), a status `sticker` such as "Preliminary", a one-line `lead` under the title, a `footnote`, on-chart `callouts`, and largest-first bar sorting by default. Every optional field is listed in **[`references/spec-fields.md`](references/spec-fields.md)**.
 
 ### 5. Automated Auditor + Partner Storyline Critic
 - **`scripts/critic_storyline.py`** — Partner-level ghost-deck reviewer for JSON specs or `.pptx` files:
   - Scores argument strength `0–100` (`Partner-Ready` / `Tighten Storyline` / `Rewrite Argument First`).
   - Flags hedged verbs, unquantified titles, generic labels, compound two-claim titles, numeric-range-safe dash checks, layout pacing, missing pyramid openings, orphan Exec Summary figures, mixed currencies without FX notes, and missing closing owners/deadlines.
+  - Flags redundancy and weak support: the same chart data on two slides, the same message in three titles, a recommendation that no evidence slide leads with, an overall status (on a RAG deck) that no title states, and an agenda page in a deck under 8 slides.
+  - Never pushes an agent to invent numbers: titles on slides marked `[DATA NEEDED]`, on hypothesis decks, and on agenda/RACI pages are not asked for a number.
 - **`scripts/audit_deck.py`** scans any `.pptx` and prints:
   - **`0–100` Anti-Slop Score** (`Consulting-Grade` / `Needs Polish` / `AI Slop Risk`)
-  - **`Ship Status: READY | REVIEW (N REFLEX) | BLOCKED (FLOOR)`**
-    - `BLOCKED`: a production slip (placeholder, overlap, off-slide shape). Exits non-zero.
+  - **`Ship Status: READY | DRAFT (N open items) | REVIEW (N REFLEX) | BLOCKED (FLOOR)`**
+    - `BLOCKED`: a production slip (overlap, off-slide shape, leftover `xxx` or `Click to add`). Exits non-zero.
+    - `DRAFT`: the deck is clean, but `[DATA NEEDED]` / `[SOURCE NEEDED]` / `TBD` gaps remain for the user to fill. They are listed as open items and cost no score. Add `--final` before presenting to treat them as blocking.
     - `REVIEW`: strong or some-signal AI tells remain (eyebrow, colon title, edge strip, banner, buzzwords). Add `--strict` to exit non-zero here too.
     - `READY`: only minor polish items, or none.
   - Use `--no-cover` when slide 1 is a content slide (a one-slide deck is always audited as content).
@@ -83,9 +90,9 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 ### 6. Closed-Loop Visual QA, Sanitizer, CI & Automation
 - **`scripts/render_slides.py`** — Multi-backend slide-to-PNG renderer (auto-detects PowerPoint COM → LibreOffice + PyMuPDF → Pillow wireframe fallback), plus **`--sheet`** to tile all slides into one labeled `contact_sheet.png` for 5-second visual review.
 - **`scripts/fix_deck.py`** — Non-destructively strips direct XML and theme-inherited shadows (`--strip-shadows`), normalizes fonts (`--font Calibri`), and removes full-height edge strips (`--remove-edge-strips`).
-- **`scripts/csv_to_spec.py`** — Profiles raw CSVs (`$`, `€`, `£`, `₹`, `%`, ranks, totals, `"Other (N rows)"` reconciliation, `high-is-good` direction detection, and automatic **`dual_ranked`** rank-flip slides) into ready-to-build JSON specs.
+- **`scripts/csv_to_spec.py`** — Profiles raw CSVs (`$`, `€`, `£`, `₹`, `%`, ranks, totals, `"Other (4 sites)"` reconciliation, `high-is-good` direction detection, and automatic **`dual_ranked`** slides) into ready-to-build JSON specs. Titles carry numbers, rates are volume-weighted when the CSV holds their numerator and denominator, and `--target` draws a target line instead of averages.
 - **`scripts/extract_theme.py`** — Extracts dominant font, dark ink, and primary accent color from any real corporate `.pptx` reference deck directly into `themes.json`.
-- **`tests/test_anti_slop.py` + `.github/workflows/ci.yml`** — Automated regression suite running on every push and PR to `main` via GitHub Actions.
+- **`tests/test_anti_slop.py` + `.github/workflows/ci.yml`** — Regression suite on Ubuntu, Windows and macOS (Python 3.12, no LibreOffice needed) for every push and PR to `main`. It also builds, audits and critiques six reference briefs and both examples.
 - **`themes.json`** — Includes 4 flat starter palettes: `neutral_slate` (default), `violet_flat`, `executive_charcoal`, and `forest_ops`.
 
 ---
@@ -136,7 +143,7 @@ Switch palettes anytime with `--theme`:
 
 ### 2. Turn a Raw CSV into a Consulting Deck
 ```bash
-python scripts/csv_to_spec.py examples/q2_delivery_data.csv --out spec.json --title "Q2 Delivery Review" --audience "Ops Leadership" --period "Q2 2026"
+python scripts/csv_to_spec.py examples/q2_delivery_data.csv --out spec.json --title "Q2 Delivery Review" --audience "Ops Leadership" --period "Q2 2026" --target 5
 python scripts/build_deck.py spec.json --out q2_deck.pptx --theme neutral_slate
 ```
 
@@ -144,6 +151,8 @@ python scripts/build_deck.py spec.json --out q2_deck.pptx --theme neutral_slate
 ```bash
 python scripts/audit_deck.py my_deck.pptx
 python scripts/audit_deck.py my_deck.pptx --json
+python scripts/audit_deck.py my_deck.pptx --final   # open items ([DATA NEEDED]) now block
+python scripts/critic_storyline.py spec.json         # storyline critic on the spec, before building
 ```
 
 ### 4. Sanitize an Existing Messy / AI-Generated `.pptx`
@@ -171,6 +180,7 @@ Anti-Slop-Slides/
 ├── SKILL.md                          # Main skill instructions & command modes
 ├── SETUP.md                          # Portable setup guide
 ├── CONTRIBUTING.md                   # How to report a break or send a fix
+├── CHANGELOG.md                      # What changed, release by release
 ├── LICENSE                           # MIT
 ├── themes.json                       # Swappable flat palettes
 ├── templates/
@@ -180,18 +190,22 @@ Anti-Slop-Slides/
 │   ├── rules-31-tells.md             # 31 AI slide tells & banned words
 │   ├── design-system.md              # 16:9 grid, spacing & boardroom font scale
 │   ├── storyline-and-charts.md       # SCQA, action titles & chart matrix
+│   ├── spec-fields.md                # Optional JSON spec fields & new layouts
 │   ├── checklist.md                  # Before-you-present QA checklist
 │   └── copilot-prompt.md             # Copy-paste prompt for Copilot / ChatGPT / Claude
 ├── scripts/
-│   ├── build_deck.py                 # 11-layout JSON -> PPTX builder (native charts)
+│   ├── build_deck.py                 # 22-layout JSON -> PPTX builder (native charts)
 │   ├── audit_deck.py                 # 0-100 scorer, ship gates & math verifier
 │   ├── fix_deck.py                   # Shadow, font & edge-strip sanitizer
 │   ├── render_slides.py              # PowerPoint COM / LibreOffice / Pillow renderer
 │   ├── csv_to_spec.py                # CSV -> JSON spec profiler
+│   ├── critic_storyline.py           # Partner storyline critic (JSON or PPTX)
 │   ├── extract_theme.py              # Reference PPTX -> themes.json extractor
 │   └── build_starter_deck.py         # Standalone starter generator
 ├── examples/                         # Synthetic CSV & JSON specs
-└── examples_pptx/                    # Verified synthetic demo decks
+├── examples_pptx/                    # Verified synthetic demo decks
+├── tests/                            # Regression suite (run in CI on 3 OSes)
+└── review/                           # Review evidence: six briefs, before/after renders, scorecard
 ```
 
 ---
