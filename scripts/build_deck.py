@@ -207,12 +207,12 @@ def add_line(slide, x1, y1, x2, y2, color: RGBColor, width_pt: float = 0.75, das
     return conn
 
 
-def _estimate_lines(text: str, box_w_in: float, font_pt: float) -> int:
+def _estimate_lines(text: str, box_w_in: float, font_pt: float, em: float = 0.54) -> int:
     """Rough glyph-width estimate for wrapped line count at typical sans-serif metrics."""
     if not text:
         return 1
-    # Average character width ~0.52em for Calibri/Arial; bold ~0.56em -> use 0.54em conservative
-    chars_per_line = max(1, int((box_w_in * 72.0) / (font_pt * 0.54)))
+    # Average character width ~0.52em for Calibri/Arial; bold ~0.56em -> 0.54em is the conservative default
+    chars_per_line = max(1, int((box_w_in * 72.0) / (font_pt * em)))
     total = 0
     for para in text.splitlines() or [""]:
         words = para.split()
@@ -230,16 +230,22 @@ def _estimate_lines(text: str, box_w_in: float, font_pt: float) -> int:
     return max(1, total)
 
 
+TITLE_RULE_Y = Inches(1.16)
+
+
 def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
+    """Fixed title band: the rule sits at the same height on every slide.
+
+    The title is bottom-anchored just above the rule, so a two-line title grows
+    upward instead of pushing the rule (and the page grid) down. Only a title
+    that would need three lines at 24 pt drops to 20 pt.
+    """
     set_bg(slide, theme["bg"])
     content_w_in = CONTENT_W / 914400.0
-    title_lines = _estimate_lines(title, content_w_in, 24.0)
-    if title_lines >= 2:
-        add_text(slide, theme, M_LEFT, Inches(0.32), CONTENT_W, Inches(0.95), title, size=SZ_TITLE, bold=True, line_spacing=1.06)
-        add_rule(slide, M_LEFT, Inches(1.34), CONTENT_W, theme["ink"], height_pt=1.25)
-    else:
-        add_text(slide, theme, M_LEFT, Inches(0.42), CONTENT_W, Inches(0.62), title, size=SZ_TITLE, bold=True, line_spacing=1.08)
-        add_rule(slide, M_LEFT, Inches(1.16), CONTENT_W, theme["ink"], height_pt=1.25)
+    size = SZ_TITLE if _estimate_lines(title, content_w_in, 24.0, em=0.50) <= 2 else Pt(20)
+    add_text(slide, theme, M_LEFT, Inches(0.18), CONTENT_W, TITLE_RULE_Y - Inches(0.06) - Inches(0.18), title,
+             size=size, bold=True, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.04)
+    add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
     add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.42), CONTENT_W - Inches(0.8), Inches(0.25), footer, size=SZ_FOOTER, color=theme["muted"])
     add_text(slide, theme, SLIDE_W - M_RIGHT - Inches(0.6), SLIDE_H - Inches(0.42), Inches(0.6), Inches(0.25), str(page_num), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
 

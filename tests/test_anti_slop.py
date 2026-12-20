@@ -951,6 +951,86 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
             self.assertEqual(rep["gate_counts"]["REFLEX"], 0, rep["slides"])
 
+    def test_batch1_chart_defaults_title_band_and_draft_status(self) -> None:
+        """Bars sort largest first, labels sit at bar ends, waterfall labels share one format,
+        the title rule never moves, and open items give DRAFT instead of BLOCKED."""
+        spec = {
+            "slides": [
+                {"type": "cover", "title": "Probe deck"},
+                {"type": "chart_table", "title": "B leads the three sites with 9 units", "chart_heading": "Units by site",
+                 "highlight": "B", "bars": [{"label": "Other (2 sites)", "value": 12, "value_label": "12"},
+                                            {"label": "A", "value": 1, "value_label": "1"},
+                                            {"label": "B", "value": 9, "value_label": "9"},
+                                            {"label": "C", "value": 4, "value_label": "4"}]},
+                {"type": "chart_table", "title": "Quarters stay in time order when sort is off", "chart_heading": "Units by quarter",
+                 "sort": False, "bars": [{"label": "Q1", "value": 2, "value_label": "2"}, {"label": "Q2", "value": 5, "value_label": "5"}]},
+                {"type": "waterfall", "title": "Cost falls from $48.0M to $41.5M after three levers", "chart_heading": "Cost bridge",
+                 "prefix": "$", "suffix": "M", "decimals": 1,
+                 "steps": [{"label": "Start", "value": 48, "kind": "start"}, {"label": "Lever 1", "value": -3, "kind": "delta"},
+                           {"label": "Lever 2", "value": -2.2, "kind": "delta"}, {"label": "Lever 3", "value": -1.3, "kind": "delta"},
+                           {"label": "End", "value": 41.5, "kind": "total"}]},
+                {"type": "decision_ask", "title": "Approve the plan for all three sites this quarter with named owners",
+                 "actions": [{"tag": "Decision", "action": "Approve the plan", "owner": "[DATA NEEDED]", "due": "[DATA NEEDED]"}],
+                 "ask": "Decision requested today."},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            sp = Path(tmp) / "s.json"
+            out = Path(tmp) / "s.pptx"
+            sp.write_text(json.dumps(spec), encoding="utf-8")
+            build_deck.build_from_spec(sp, out, None)
+            prs = Presentation(str(out))
+
+            def texts(slide):
+                return [sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text.strip()]
+
+            # Sort: B (9), C (4), A (1), then "Other" last
+            s2 = prs.slides[1]
+            labels = [sh for sh in texts(s2) if sh.text_frame.text in ("A", "B", "C", "Other (2 sites)")]
+            order = [sh.text_frame.text for sh in sorted(labels, key=lambda sh: sh.top)]
+            self.assertEqual(order, ["B", "C", "A", "Other (2 sites)"])
+            # Label at bar end: the "1" label for A sits left of the "9" label for B
+            v1 = next(sh for sh in texts(s2) if sh.text_frame.text == "1")
+            v9 = next(sh for sh in texts(s2) if sh.text_frame.text == "9")
+            self.assertLess(v1.left, v9.left)
+
+            # sort: false keeps spec order
+            s3 = prs.slides[2]
+            q = sorted((sh for sh in texts(s3) if sh.text_frame.text in ("Q1", "Q2")), key=lambda sh: sh.top)
+            self.assertEqual([sh.text_frame.text for sh in q], ["Q1", "Q2"])
+
+            # Waterfall labels: one format with units
+            wf = prs.slides[3]
+            chart = next(sh.chart for sh in wf.shapes if sh.has_chart)
+            lbls = []
+            for ser in chart.series:
+                for pt_idx in range(len(list(ser.values))):
+                    dl = ser.points[pt_idx].data_label
+                    if dl.has_text_frame and dl.text_frame.text:
+                        lbls.append(dl.text_frame.text)
+            for expected in ("$48.0M", "-$3.0M", "-$2.2M", "-$1.3M", "$41.5M"):
+                self.assertIn(expected, lbls)
+
+            # Title rule at the same height on every content slide (1.16 in)
+            rule_tops = set()
+            for slide in list(prs.slides)[1:]:
+                rules = [sh for sh in slide.shapes if not sh.has_text_frame or not sh.text_frame.text.strip()]
+                thin = [sh for sh in rules if sh.height <= Pt(2) and sh.width > Inches(10)]
+                rule_tops.add(min(sh.top for sh in thin))
+            self.assertEqual(rule_tops, {Inches(1.16)})
+
+            # Draft vs final audit
+            rep = audit_deck.audit_pptx(out)
+            self.assertEqual(rep["gate_counts"]["FLOOR"], 0, rep["slides"])
+            self.assertTrue(rep["ship_status"].startswith("DRAFT (2 open items)"), rep["ship_status"])
+            rep_final = audit_deck.audit_pptx(out, final=True)
+            self.assertTrue(rep_final["ship_status"].startswith("BLOCKED"))
+
+        # Themes: light context grey for bars, dark fill for totals
+        theme = build_deck.load_theme("neutral_slate")
+        self.assertEqual(str(theme["bar_ctx"]), "8A96A6")
+        self.assertEqual(str(theme["bar_total"]), "334155")
+
 
 if __name__ == "__main__":
     unittest.main()
