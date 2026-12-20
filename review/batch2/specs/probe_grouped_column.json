@@ -1,0 +1,18 @@
+{
+  "theme": "neutral_slate",
+  "default_source": "Source: Synthetic probe data, hours per week by activity",
+  "slides": [
+    {"type": "cover", "title": "Grouped column probe", "subtitle": "Synthetic data"},
+    {"type": "grouped_column",
+     "title": "Manual reporting fell by more than half after the new tool, the largest change of any task",
+     "chart_heading": "Hours per week by task, before and after the new tool",
+     "before_label": "Before", "after_label": "After", "delta_label": "Change (%)",
+     "categories": [
+       {"label": "Manual reporting", "detail": "Spreadsheets", "before": 9.0, "after": 4.0, "delta_pct": -56},
+       {"label": "Data cleaning", "detail": "Fixing inputs", "before": 7.0, "after": 5.0, "delta_pct": -29},
+       {"label": "Analysis", "detail": "Models, reviews", "before": 6.0, "after": 7.5, "delta_pct": 25},
+       {"label": "Meetings", "detail": "Status updates", "before": 5.0, "after": 4.5, "delta_pct": -10},
+       {"label": "Client work", "detail": "Workshops", "before": 8.0, "after": 9.0, "delta_pct": 13}
+     ]}
+  ]
+}

@@ -2,18 +2,18 @@
 
 Measured on the six fixed briefs. v0 = decks built by following SKILL.md as written, with the code on `main` at commit `e12b664`. Specs: `review/v0/specs/`. Raw audit and critic output: `review/v0/audit/`. Renders: LibreOffice 7 headless (Calibri is substituted by the metric-compatible Carlito font).
 
-| Metric | Target | v0 | Batch 1 | Final |
-|---|---|---|---|---|
-| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | |
-| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | |
-| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | |
-| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | |
-| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | |
-| Math errors in titles | 0 | **0** | **0** | |
-| Invented statistics in brief 5 | 0 | **0** | **0** | |
-| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | |
-| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | |
-| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | |
+| Metric | Target | v0 | Batch 1 | Batch 2 | Final |
+|---|---|---|---|---|---|
+| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | **1.06** (34 / 32) | |
+| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | **6 / 6** (titles unchanged) | |
+| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | |
+| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | **100 / 100** | |
+| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | **0** (the 2x2 accent colour bug is also fixed) | |
+| Math errors in titles | 0 | **0** | **0** | **0** | |
+| Invented statistics in brief 5 | 0 | **0** | **0** | **0** | |
+| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | **6 full + 3 partial** (Gantt; tracker partial) | |
+| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | unchanged | |
+| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | |
 
 ## 1. Partner red-pen comments per slide (v0)
 
@@ -119,14 +119,14 @@ ChatGPT baseline (reference): 4 statistics brought in from outside the brief, ea
 | Benchmarking table | Yes | `comparison_table` |
 | Issue tree | Partial | `driver_tree` with labels only; no MECE question framing |
 | Appendix table | Partial | `comparison_table`; no dense mode, no paging |
-| Gantt / roadmap with workstreams | No | `timeline` is a single row, not to scale |
+| Gantt / roadmap with workstreams | No (Batch 2: Yes) | `timeline` is a single row, not to scale. Batch 2: steps with `start`/`end` draw a to-scale Gantt with milestones |
 | Marimekko | No | (a Marimekko .pptx sits in examples_pptx but the builder cannot make one) |
 | RACI | No | |
 | Org chart | No | |
 | Scatter / bubble | No | `matrix_2x2` plots dots on an unscaled 0-100 grid |
 | Tornado | No | |
 | Quote | No | |
-| Agenda / tracker | No | and the auditor flags trackers as eyebrows |
+| Agenda / tracker | No (Batch 2: Partial) | and the auditor flags trackers as eyebrows. Batch 2: section tracker on every page, auditor exemption; no agenda page |
 | Ghost-deck page | No | |
 
 ## 8. Agent steps from brief to READY
@@ -156,3 +156,23 @@ Notes:
 - Render defects: the audit finds no overlap or overflow in v1. The 2x2 quadrant-label accent bug (Q4) is still visible on brief 5 slide 4. It is a colour bug, not an overlap, so it is not counted here.
 - Still failing the step 6 visual checklist: several layouts leave the bottom third empty (exec summary, timeline, hero metric, decision). That needs new layouts (D1).
 - Old auditor vs new auditor on the same v0 decks: 0, 10, 10, 7, 0, 0 BLOCKED become 97, 100, 100, 97, 70, 100. Brief 5 stays BLOCKED for its two real overlaps. The ChatGPT decks score the same as before.
+
+## Batch 2 (D1, Q4, B2)
+
+Batch 2 decks (v2) are the v1 specs plus the new optional fields (`sections`, `sticker`, `lead`, `callouts`, Gantt `start`/`end`, waterfall `bracket` and `axis_from`). Titles and numbers are unchanged. Specs: `review/batch2/specs/`. Full evidence: `review/batch2/BATCH2.md`.
+
+| Deck | Audit (v2) | Critic | Red-pen v1 to v2 | Title test |
+|---|---|---|---|---|
+| Brief 1 | 100 DRAFT (8 open items) | 85 | 9 to 8 | PASS |
+| Brief 2 | 100 DRAFT (5) | 100 | 8 to 7 | PASS |
+| Brief 3 | 100 DRAFT (7) | 66 | 5 to 4 | PASS |
+| Brief 4 | 100 DRAFT (7) | 100 | 6 to 6 | PASS |
+| Brief 5 | 100 DRAFT (4) | 58 | 5 to 4 | PASS |
+| Brief 6 | 100 DRAFT (6) | 85 | 6 to 5 | PASS |
+
+Notes:
+- D1 is partial. The tracker, sticker, footnote and fuller exhibit area are built. Exhibit numbering, footnote markers and a 12-column grid are not.
+- Hero-metric, undated-timeline, exec-summary and short decision slides still leave empty lower areas. Moving the ask up exposed this on decision slides, so those comments changed form rather than disappearing.
+- The Batch 1 auditor scores the v2 decks 0 to 55 REVIEW, every finding being the tracker or sticker read as an eyebrow. The furniture exemption, which overlaps item B4, gives 100.
+- Same specs, Batch 1 code vs Batch 2 code: identical audits, except v0 brief 4 goes from 97 to 100 (the due date no longer overflows). The ChatGPT decks score the same as before.
+- Red-pen counts are the reviewer's judgement. Batch 1's comments were not saved as a list, so the v2 recount works from the Batch 1 "what is left" column.

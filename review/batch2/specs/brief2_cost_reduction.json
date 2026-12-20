@@ -1,0 +1,245 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Synthetic FY2026 logistics cost base and savings estimates",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Logistics Cost Reduction",
+   "subtitle": "CFO review"
+  },
+  {
+   "type": "exec_summary",
+   "title": "Three levers cut logistics cost by $6.5M a year; phase 1 needs approval in Q1",
+   "items": [
+    {
+     "headline": "Logistics costs $48M a year; freight ($22M) and warehousing ($14M) are 75% of it.",
+     "detail": "Labour is $8M and other costs $4M."
+    },
+    {
+     "headline": "Three levers save $6.5M a year, 13.5% of the base.",
+     "detail": "Freight renegotiation $3.0M, warehouses from 5 to 3 sites $2.2M, route optimisation $1.3M."
+    },
+    {
+     "headline": "Freight renegotiation is the largest lever, saving 14% of freight cost.",
+     "detail": "Warehouse consolidation saves 16% of warehousing cost."
+    },
+    {
+     "headline": "Approve phase 1 in Q1; its scope and one-off cost come to the CFO first.",
+     "detail": "Phase 1 scope, one-off costs and timing are open items."
+    }
+   ]
+  },
+  {
+   "type": "chart_table",
+   "title": "Freight and warehousing are 75% of the $48M base and carry $5.2M of savings",
+   "chart_heading": "Annual logistics cost by category ($M)",
+   "highlight": "Freight",
+   "max_value": 22,
+   "bars": [
+    {
+     "label": "Freight",
+     "value": 22,
+     "value_label": "$22M"
+    },
+    {
+     "label": "Warehousing",
+     "value": 14,
+     "value_label": "$14M"
+    },
+    {
+     "label": "Labour",
+     "value": 8,
+     "value_label": "$8M"
+    },
+    {
+     "label": "Other",
+     "value": 4,
+     "value_label": "$4M"
+    }
+   ],
+   "table_heading": "Where the savings sit",
+   "table_columns": [
+    {
+     "label": "Category",
+     "width": 1.3,
+     "align": "left"
+    },
+    {
+     "label": "Share",
+     "width": 0.8,
+     "align": "right"
+    },
+    {
+     "label": "Lever",
+     "width": 1.8,
+     "align": "left"
+    },
+    {
+     "label": "Saving",
+     "width": 0.9,
+     "align": "right"
+    }
+   ],
+   "table_rows": [
+    [
+     "Freight",
+     "46%",
+     "Renegotiation",
+     "$3.0M"
+    ],
+    [
+     "Warehousing",
+     "29%",
+     "5 to 3 sites",
+     "$2.2M"
+    ],
+    [
+     "Labour",
+     "17%",
+     "None identified",
+     "-"
+    ],
+    [
+     "Other",
+     "8%",
+     "None identified",
+     "-"
+    ]
+   ],
+   "note": "Route optimisation ($1.3M) is not yet mapped to a cost category.",
+   "section": "Cost base",
+   "lead": "The two largest categories are also where two of the three levers act.",
+   "callouts": [
+    {
+     "target": "Freight",
+     "text": "$3.0M saving from renegotiation"
+    }
+   ]
+  },
+  {
+   "type": "waterfall",
+   "title": "The three levers take annual cost from $48.0M to $41.5M, a 13.5% cut",
+   "chart_heading": "Annual logistics cost bridge",
+   "prefix": "$",
+   "suffix": "M",
+   "decimals": 1,
+   "steps": [
+    {
+     "label": "Current cost",
+     "value": 48.0,
+     "kind": "start"
+    },
+    {
+     "label": "Freight renegotiation",
+     "value": -3.0,
+     "kind": "delta"
+    },
+    {
+     "label": "Warehouses 5 to 3",
+     "value": -2.2,
+     "kind": "delta"
+    },
+    {
+     "label": "Route optimisation",
+     "value": -1.3,
+     "kind": "delta"
+    },
+    {
+     "label": "Target cost",
+     "value": 41.5,
+     "kind": "total"
+    }
+   ],
+   "note": "Total savings $6.5M a year, 13.5% of the $48.0M base.",
+   "section": "Savings",
+   "lead": "Each lever is shown at its full annual run rate; one-off costs are not netted off.",
+   "bracket": true,
+   "axis_from": 30
+  },
+  {
+   "type": "comparison_table",
+   "title": "Freight renegotiation is the largest lever; one-off costs will decide phase 1 scope",
+   "columns": [
+    {
+     "label": "Lever",
+     "width": 2.1,
+     "align": "left"
+    },
+    {
+     "label": "Annual saving",
+     "width": 1.1,
+     "align": "right"
+    },
+    {
+     "label": "Share of savings",
+     "width": 1.1,
+     "align": "right"
+    },
+    {
+     "label": "Saving as share of its cost",
+     "width": 1.4,
+     "align": "right"
+    },
+    {
+     "label": "One-off cost",
+     "width": 1.1,
+     "align": "right"
+    }
+   ],
+   "rows": [
+    [
+     "Freight renegotiation",
+     "$3.0M",
+     "46%",
+     "14% of freight",
+     "[DATA NEEDED]"
+    ],
+    [
+     "Warehouses 5 to 3 sites",
+     "$2.2M",
+     "34%",
+     "16% of warehousing",
+     "[DATA NEEDED]"
+    ],
+    [
+     "Route optimisation",
+     "$1.3M",
+     "20%",
+     "Not mapped",
+     "[DATA NEEDED]"
+    ]
+   ],
+   "highlight_row": 0,
+   "note": "Timing per lever is also not yet confirmed.",
+   "section": "Phase 1",
+   "lead": "Savings are known; what phase 1 costs to deliver is not, and that decides its scope."
+  },
+  {
+   "type": "decision_ask",
+   "title": "Approve a Q1 start for phase 1, with scope and one-off cost confirmed first",
+   "actions": [
+    {
+     "tag": "Decision",
+     "action": "Approve a Q1 start for phase 1 of the $6.5M programme",
+     "owner": "CFO",
+     "due": "Q1"
+    },
+    {
+     "tag": "Next",
+     "action": "Bring phase 1 scope, one-off costs and timing for sign-off",
+     "owner": "[DATA NEEDED]",
+     "due": "[DATA NEEDED]"
+    }
+   ],
+   "ask": "Decision requested today: approve a Q1 start for phase 1.",
+   "section": "Decision"
+  }
+ ],
+ "sections": [
+  "Cost base",
+  "Savings",
+  "Phase 1",
+  "Decision"
+ ],
+ "sticker": "Preliminary"
+}
