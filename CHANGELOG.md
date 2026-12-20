@@ -21,6 +21,7 @@ A review against six fixed briefs, by a strategy partner's standard and a senior
   - `[DATA NEEDED]`, `[SOURCE NEEDED]` and `TBD` are now open items. The status is `DRAFT (N open items)`, with no score cost and exit code 0. Previously they were `FLOOR` findings that blocked the deck.
   - `--final` restores the blocking behaviour for decks about to be presented.
   - The section tracker and status sticker in the top margin are not counted as eyebrows.
+- **SKILL.md layout selector:** a headline total with no breakdown (for example a budget with no split) now goes on a `chart_table`. Chart the known facts and put the unknown split in the table as `[DATA NEEDED]`, rather than using a bare `hero_metric` number. Brief 6 slide 4 is rebuilt this way (`review/batch5/`).
 - **Starter deck (`scripts/build_starter_deck.py`, `examples_pptx/neutral_slate_starter.pptx`)** now follows the `examples/q2_delivery_spec.json` storyline: 7 slides with an exec-summary ask band, orders vs rate (not a repeat of the excess bars), a 2,530 to 1,670 waterfall in place of the 72% hero, a six-week timeline, and a decision slide with Action / Owner / Due columns. It uses the design system's type scale (24/15/12.5/10 pt), lighter context bars and no bar tracks. Owners stay `[DATA NEEDED]`, so it audits `DRAFT (3 open items)`.
 - **CSV converter:**
   - Labels use the label column's plural ("Other (4 sites)", not "Other (4 rows)").

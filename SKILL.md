@@ -122,7 +122,8 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | 3–4 top-level takeaways / agenda-free summary | `exec_summary` |
 | Ranked single metric (`%` or count); omit table if it only repeats share | `chart_table` (table-free or paired) |
 | Count + rate where top rank flips | `dual_ranked` |
-| One headline stat + 2 short implications | `hero_metric` |
+| One headline stat + 2 short implications, with known parts or evidence behind it | `hero_metric` |
+| A headline total whose breakdown is not given (e.g. a budget with no split) | `chart_table`: chart the facts you have (headcount, scope or phases), and put the unknown split in the table as `[DATA NEEDED]` cells beside the known total. A bare number on its own is not an exhibit. |
 | Options, risks, or vendors across 3–5 columns | `comparison_table` |
 | Launch/program status by workstream (`Ready` / `Follow-up` / `Blocked`) | `rag_matrix` |
 | Phased milestones with dates and owners (3–5 steps) | `timeline` |
