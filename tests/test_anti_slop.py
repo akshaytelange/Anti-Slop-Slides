@@ -250,7 +250,7 @@ class TestAntiSlopSlides(unittest.TestCase):
             spec_dmg = csv_to_spec.build_spec_from_csv(csv_p, "Cold-Chain Damage", "Ops", "Q3 2026")
             self.assertIn("$148,500", spec_dmg["slides"][1]["title"])
             self.assertEqual(spec_dmg["slides"][2]["number_format"], '"$"#,##0')
-            self.assertTrue(spec_dmg["slides"][2]["table_rows"][-1][0].startswith("Other (4 rows)"))
+            self.assertTrue(spec_dmg["slides"][2]["table_rows"][-1][0].startswith("Other (4 sites)"))
             # Rank-flip detection auto-adds a dual_ranked slide comparing Damaged Cost vs On Time %
             slide_types = [sl["type"] for sl in spec_dmg["slides"]]
             self.assertIn("dual_ranked", slide_types)
@@ -1270,6 +1270,37 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertIn("What the decision rests on", [sh.text_frame.text for sh in self._texts(s5)])
             rep = audit_deck.audit_pptx(self._last_out)
             self.assertEqual(rep["score"], 100, rep["top_issues"])
+
+    def test_batch3_q5_csv_target_weighted_rate_and_plain_wording(self) -> None:
+        """The CSV path quotes the volume-weighted rate, draws a target line instead of averages,
+        keeps thousands separators, names the leaders and avoids 'rows' wording."""
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_p = REPO_ROOT / "examples" / "q2_delivery_data.csv"
+            spec = csv_to_spec.build_spec_from_csv(csv_p, "Q2 Delivery Review", "Ops", "Q2 2026",
+                                                   label_col="Site", metric_col="Excess", target=5)
+            text = json.dumps(spec)
+            for banned in ("Avg ", " rows", "Rank flip", "editable chart", "Top two sites"):
+                self.assertNotIn(banned, text)
+            table = next(sl for sl in spec["slides"] if sl["type"] == "chart_table")["table_rows"]
+            self.assertEqual(table[0][:2], ["North", "12,000"])
+            dual = next(sl for sl in spec["slides"] if sl["type"] == "dual_ranked")
+            self.assertIn("Overall rate: 7.4% (2,530 of 34,000 orders)", dual["right"]["note"])
+            self.assertEqual(dual["right"]["ref_line"], {"value": 5, "label": "5% target"})
+            self.assertEqual(dual["left"]["heading"], "Orders")  # volume, not a repeat of the count chart
+            hero = next(sl for sl in spec["slides"] if sl["type"] == "hero_metric")
+            self.assertEqual(hero["title"], "North and South hold 72% of total excess")
+            self.assertEqual([p["value"] for p in hero["metric_bar"]["parts"]], [360.0, 260.0, 240.0])
+            sp = Path(tmp) / "c.json"
+            sp.write_text(text, encoding="utf-8")
+            import critic_storyline
+            checks = {i["check"] for i in critic_storyline.critique_storyline(sp)["issues"]}
+            self.assertFalse(checks & {"Repeated exhibit", "Repeated message", "Unquantified title"}, checks)
+            out = Path(tmp) / "c.pptx"
+            build_deck.build_from_spec(sp, out, None)
+            self.assertEqual(audit_deck.audit_pptx(out)["score"], 100)
+        # The examples chart no invented data
+        for name in ("q2_showcase_v2_spec.json", "q2_delivery_spec.json"):
+            self.assertNotIn("llustrative", (REPO_ROOT / "examples" / name).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

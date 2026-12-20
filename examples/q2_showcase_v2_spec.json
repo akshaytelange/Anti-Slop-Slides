@@ -10,7 +10,7 @@
     {
       "type": "chart_table",
       "native_chart": true,
-      "title": "North offers the most recoverable late orders, despite South's higher rate",
+      "title": "North offers 360 recoverable late orders, the most, despite South's higher 18% rate",
       "chart_heading": "Estimated late orders above 5% target",
       "highlight": "North",
       "max_value": 360,
@@ -55,43 +55,46 @@
       "note": "Total recovery pool equals 860 late orders (-34% reduction). West and Coast already meet the 5% target."
     },
     {
-      "type": "line_chart",
-      "title": "Illustrative weekly trend shows North recovery drives most network gains",
-      "chart_heading": "Illustrative late-order rate (%) for Q3 tracking",
-      "source": "Source: Illustrative target trajectory for Q3 tracking (replace with weekly actuals)",
-      "categories": ["W1", "W2", "W3", "W4", "W5", "W6"],
+      "type": "dumbbell",
+      "title": "Four of six sites miss the 5% target, South by 13 points",
+      "chart_heading": "Late-order rate by site, Q2 actual vs 5% target (% of orders)",
+      "before_label": "Q2 actual",
+      "after_label": "At 5% target",
+      "unit": "%",
       "min_value": 0,
       "max_value": 20,
-      "unit": "%",
-      "series": [
-        {"name": "South", "values": [18, 17, 15, 13, 10, 8], "highlight": false},
-        {"name": "North", "values": [8, 7.2, 6.5, 5.9, 5.3, 5], "highlight": true},
-        {"name": "Target", "values": [5, 5, 5, 5, 5, 5], "highlight": false}
+      "delta_heading": "Cut needed",
+      "rows": [
+        {"label": "South", "before": 18, "after": 5, "delta_label": "-13 pts", "highlight": true},
+        {"label": "Central", "before": 9, "after": 5, "delta_label": "-4 pts", "highlight": false},
+        {"label": "North", "before": 8, "after": 5, "delta_label": "-3 pts", "highlight": false},
+        {"label": "East", "before": 6, "after": 5, "delta_label": "-1 pts", "highlight": false},
+        {"label": "West", "before": 5, "after": 5, "delta_label": "Meets target", "highlight": false},
+        {"label": "Coast", "before": 4, "after": 4, "delta_label": "Meets target", "highlight": false}
       ],
-      "note": "North hits the 5% target by Week 6. South improves sharply but requires follow-on carrier SLA work."
+      "note": "South's gap is widest, but it ships 2,000 orders; North's 3-point gap covers 12,000 (slide 2)."
     },
     {
       "type": "matrix_2x2",
-      "title": "Prioritize North and South first while keeping Central and East on watch",
-      "x_label": "Operational recovery volume (low to high)",
-      "y_label": "Severity of late rate",
+      "title": "North and South hold 620 of 860 excess late orders; Central and East can wait",
+      "x_label": "Excess late orders (0 to 360)",
+      "y_label": "Late rate (4% to 18%)",
       "highlight_quadrant": "top_right",
       "quadrant_labels": {
         "top_left": "Targeted audit",
         "top_right": "Act first",
         "bottom_left": "Maintain",
-        "bottom_right": "Scale fix"
+        "bottom_right": "Volume fix"
       },
       "points": [
-        {"label": "North (360)", "x": 82, "y": 58, "highlight": true},
-        {"label": "South (260)", "x": 40, "y": 86, "highlight": true},
-        {"label": "Central (160)", "x": 38, "y": 42, "highlight": false},
-        {"label": "East (80)", "x": 58, "y": 24, "highlight": false},
-        {"label": "West (0)", "x": 30, "y": 16, "highlight": false},
-        {"label": "Coast (0)", "x": 18, "y": 10, "highlight": false}
+        {"label": "North (360)", "x": 90, "y": 33, "highlight": true},
+        {"label": "South (260)", "x": 68, "y": 90, "highlight": true},
+        {"label": "Central (160)", "x": 46, "y": 39, "highlight": false},
+        {"label": "East (80)", "x": 28, "y": 21, "highlight": false},
+        {"label": "West, Coast (0)", "x": 10, "y": 13, "highlight": false}
       ],
       "side_heading": "How to sequence Q3",
-      "side_body": "Start with North capacity in Week 1 to capture the largest volume gain (360 orders).\n\nRun a parallel root-cause audit at South to fix its 18% late rate.\n\nKeep Central and East in the monthly ops review until North stabilizes."
+      "side_body": "North and South hold 620 of the 860 excess late orders.\n\nStart with North capacity in Week 1 to capture the largest volume gain (360 orders).\n\nRun a parallel root-cause audit at South to fix its 18% late rate.\n\nKeep Central and East in the monthly ops review until North stabilizes."
     },
     {
       "type": "decision_ask",
