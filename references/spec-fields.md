@@ -27,6 +27,22 @@ Add this object under the deck key `decision`. The agent reads the supplied file
 - Record confirmed owners and timing in `owners` and `dates` here or in deck-level `inputs`. The critic checks structured owner, date and due fields, owner columns, explicit “Owner:” labels and common calendar dates in text. It cannot infer arbitrary names or relative dates from prose. Use `[DATA NEEDED]` for missing inputs and resolve them before relying on a test.
 - Even without a decision block, the JSON critic checks each action for an owner and due date and compares slide content for repetition. Raw PowerPoints retain the existing title and closing checks.
 
+## Long decks (12 or more slides)
+
+Use the existing `exec_summary.items` fields. Match each item's `section` to a contiguous group of evidence slides using the same `section`. The headline and detail are visible. For example, this entry maps the question to pages 3 through 6.
+
+```json
+{
+  "section": "Capacity",
+  "headline": "Can the team staff the launch?",
+  "detail": "Six crews cover region A (pp. 3–6)"
+}
+```
+
+Use one entry per evidence section between the summary and the closing slide. Count from the cover as page 1. Use `p. 7` for a single page. State the answer in a title within the range, using the same short phrase. Confirm manually that the evidence answers the question. The critic checks the words and positions.
+
+Repeat `decision.recommendation` and each phrase in `decision.conditions` in the final title or ask. Without that block, put the decision in the summary's `ask` (otherwise the summary title is used). Carry through any “unless” clause in that ask. Keep the metric and supporting figures separate from the decision phrase when using the block.
+
 ## Page furniture (any slide type except `cover`)
 
 | Field | Where | What it does |

@@ -36,9 +36,10 @@ from typing import Any
 from pptx import Presentation
 
 if __package__:
-    from . import decision_review
+    from . import decision_review, long_storyline
 else:
     import decision_review
+    import long_storyline
 
 HEDGE_RE = re.compile(r"\b(may|might|could|potentially|explore|consider|possibly|somewhat|various|several)\b", re.IGNORECASE)
 QUANT_RE = re.compile(r"(\$|€|£|₹|\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:pp|bps|M|B|K|x|hrs?|days?|weeks?|months?|sites?|rows?|tickets?)?\b)", re.IGNORECASE)
@@ -163,6 +164,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         issues.extend(decision_review.action_and_repeat_checks(spec.get("slides", [])))
         if "decision" in spec:
             issues.extend(decision_review.decision_checks(spec))
+        issues.extend(long_storyline.long_checks(spec))
 
     # Check consecutive layout repetition (for JSON specs with explicit type)
     run_len = 1

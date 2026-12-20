@@ -79,6 +79,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Titles are full-sentence takeaways of at most 15 words. No labels (`"Overview"`), colon titles or em-dash pivots.
    - Every recommendation has a slide with the evidence on the criteria that decide it (for example, "Thailand first" needs a slide that compares the countries on those criteria). If the data is missing, that slide shows the criteria and marks the gaps.
    - The ask says exactly what is approved: scope, cost, owner and date.
+   - For **12 or more slides**, map the evidence sections to their actual page ranges in the executive summary. Give each section a question and a short answer supported by a title in that section. Check the ranges after reordering slides. Close with the same decision and every exception, for example “Reserve A unless a crew is lost”. See the long-deck example in `references/spec-fields.md`.
    - Run `scripts/critic_storyline.py spec.json` and fix every `HIGH` issue, except missing owners or dates that are already open items.
 
 4. **Build.** Write the JSON spec and run `scripts/build_deck.py`. Chart rules:
