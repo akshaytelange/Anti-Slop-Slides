@@ -88,6 +88,62 @@ def test_stale_signed_value(spec, tmp_path):
     assert "Displayed value mismatch" in checks(spec, tmp_path)
 
 
+def test_scenario_text_is_not_the_decisive_value(spec, tmp_path):
+    _, summary, evidence, close = spec["slides"]
+    summary["items"] = [{"headline": "Build only", "detail": "NPV of 83.88"},
+                        {"headline": "Under stress NPV is -136.68"}]
+    evidence.update(title="Build only: NPV of 83.88",
+                    rows=[["Build only", "NPV of 83.88"], ["Defer", "NPV of 0"],
+                          ["Result", "NPV of -136.68"]])
+    close["actions"][0]["action"] = "Compare with NPV of 0"
+    close["facts"] = [{"label": "Stress NPV", "value": "-136.68"},
+                      {"label": "NPV", "value": "-136.68 under stress"},
+                      {"label": "NPV", "value": "83.88", "scenario": "Build only"}]
+    assert "Displayed value mismatch" not in checks(spec, tmp_path)
+    summary["title"] = "Stress case NPV of -136.68"
+    assert "Missing decisive number" in checks(spec, tmp_path)
+
+
+def test_mixed_summary_retains_base_claim(spec, tmp_path):
+    summary = spec["slides"][1]
+    summary["title"] = "NPV of -6.12 versus stress NPV of -136.68"
+    assert "Missing decisive number" not in checks(spec, tmp_path)
+    assert "Displayed value mismatch" not in checks(spec, tmp_path)
+    summary["title"] = "NPV of 16.12 versus stress NPV of -136.68"
+    assert checks(spec, tmp_path).count("Displayed value mismatch") == 1
+
+
+@pytest.mark.parametrize("location", ["title", "item", "ask", "row", "fact"])
+def test_direct_claims_still_checked(spec, tmp_path, location):
+    _, summary, evidence, close = spec["slides"]
+    if location == "title":
+        evidence["title"] = "The project has NPV of 16.12"
+    elif location == "item":
+        summary["items"] = [{"headline": "Project economics", "detail": "NPV is 16.12"}]
+    elif location == "ask":
+        close["ask"] = "Defer at NPV 16.12"
+    elif location == "row":
+        evidence["rows"].append(["NPV", "16.12"])
+    elif location == "fact":
+        close["facts"] = [{"label": "NPV", "value": "16.12"}]
+    assert checks(spec, tmp_path).count("Displayed value mismatch") == 1
+
+
+def test_portfolio_inputs_and_scenarios_are_not_totals(spec, tmp_path):
+    spec["decision"]["metric"] = dict(name="EAC", op="sum", value=179,
+                                      inputs={"values": [15, 100, 64]})
+    evidence = spec["slides"][2]
+    evidence["rows"] = [["EAC", "105 cash and 6 crews", "179 net"],
+                        ["EAC", "105 cash required", "No longer feasible"],
+                        ["EAC", "15 plus 60 plus 64", "139 net"],
+                        ["EAC", "139 net under stress", "Second place"]]
+    assert "Displayed value mismatch" not in checks(spec, tmp_path)
+    evidence.update(title="Under stress the choice changes", rows=[["EAC", "139"]])
+    assert "Displayed value mismatch" not in checks(spec, tmp_path)
+    evidence.update(title="Portfolio value", columns=[{"label": "Plan"}, {"label": "Downside"}])
+    assert "Displayed value mismatch" not in checks(spec, tmp_path)
+
+
 def test_ratio_and_strict_test(spec, tmp_path):
     d = spec["decision"]
     d["metric"] = dict(name="Active", op="ratio", value=0.8,

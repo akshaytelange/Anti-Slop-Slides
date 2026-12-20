@@ -13,6 +13,15 @@ DATE = re.compile(
     rf"(?:\d{{1,2}} {MONTH}|{MONTH} \d{{1,2}})(?:,? \d{{4}})?)\b", re.I)
 GAP = re.compile(r"\[DATA NEEDED|\[SOURCE NEEDED|^(?:TBD|unassigned|unscheduled)$", re.I)
 NUMBER = r"[-+−]?\s*[$£€₹]?\s*[-−]?\d+(?:,\d{3})*(?:\.\d+)?%?"
+SCENARIO = re.compile(
+    r"\b(?:build[- ]only|stress(?:ed)?|downside|upside|worst[- ]case|best[- ]case|"
+    r"scenario|sensitivity|hypothetical|alternative|without|excluding|if|shock|"
+    r"decline|uplift|prior plan|old forecast)\b", re.I)
+CLAUSE = re.compile(r";|\n|[.!?]\s+|\s+(?:vs\.?|versus|but|whereas)\s+", re.I)
+# A leading number in prose can be an input (cash, headcount, a calculation).
+# Only accept a scalar, optionally with a monetary unit or net-value description.
+SCALAR = re.compile(rf"({NUMBER})(?:\s*(?:[KMB]|USD|EUR|GBP|thousand|million|billion)s?"
+                    r"|\s+net(?: for [\w-]+)?)?", re.I)
 APPROVE = re.compile(r"\bapprove\b(?!\s+(?:only if|if|once|when)\b)", re.I)
 
 
@@ -100,21 +109,54 @@ def matches_display(token, expected):
 
 
 def displays(slide, name):
-    """Read named claims, including table rows and value-first fact pairs."""
-    pattern = re.compile(r"(?<!\w)" + re.escape(name) +
-                         rf"(?!\w)\s*(?:of|is|=|:|at)?\s*({NUMBER})", re.I)
-    for _, text in fields(slide):
-        yield from (m[1] for m in pattern.finditer(text))
-    for row in slide.get("rows", []):
-        if isinstance(row, list) and len(row) > 1 and normalize(row[0]) == normalize(name):
-            match = re.match(NUMBER, str(row[1]))
+    """Compare explicit decision claims, never arbitrary mentions in body text."""
+    if slide.get("scenario"):
+        return
+    label_pattern = r"(?<!\w)" + re.escape(name) + r"(?!\w)"
+    pattern = re.compile(label_pattern + rf"\s*(?:of|is|=|:|at)?\s*({NUMBER})", re.I)
+
+    def qualified(text):
+        # The metric itself can include a qualifier, e.g. "Stress NPV".
+        return SCENARIO.search(re.sub(label_pattern, " ", str(text), flags=re.I))
+
+    def claims(text):
+        for clause in CLAUSE.split(str(text)):
+            if not qualified(clause):
+                yield from (m[1] for m in pattern.finditer(clause))
+
+    title = slide.get("title") or ""
+    yield from claims(title)
+    yield from claims(slide.get("ask") or "")
+    if slide.get("type") == "exec_summary":
+        for item in slide.get("items", []):
+            if not isinstance(item, dict):
+                yield from claims(item)
+                continue
+            if item.get("scenario"):
+                continue
+            headline = item.get("headline") or ""
+            yield from claims(headline)
+            if not qualified(headline):
+                yield from claims(item.get("detail") or "")
+
+    if qualified(title):
+        return
+
+    def labeled(label, value):
+        if normalize(label) == normalize(name) and not qualified(value):
+            match = SCALAR.fullmatch(str(value).strip())
             if match:
-                yield match[0]
-    for item in (slide.get("facts") or []) + (slide.get("bars") or []):
-        if normalize(item.get("label")) == normalize(name):
-            yield str(item["value"])
-    if normalize(slide.get("metric_label")) == normalize(name):
-        yield str(slide["metric"])
+                yield match[1]
+
+    columns = slide.get("columns") or []
+    column = columns[1] if len(columns) > 1 else ""
+    if not qualified(column):
+        for row in slide.get("rows", []):
+            if isinstance(row, list) and len(row) > 1 and not any(qualified(cell) for cell in row[2:]):
+                yield from labeled(row[0], row[1])
+    for item in slide.get("facts") or []:
+        if not item.get("scenario"):
+            yield from labeled(item.get("label"), item.get("value"))
 
 
 def commitments(spec, decision):
