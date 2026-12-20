@@ -1,0 +1,1188 @@
+[
+  {
+    "deck": "clean_columns.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "columns"
+  },
+  {
+    "deck": "clean_rank.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "rank"
+  },
+  {
+    "deck": "clean_mix.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "mix"
+  },
+  {
+    "deck": "clean_line.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "line"
+  },
+  {
+    "deck": "clean_scatter.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "scatter"
+  },
+  {
+    "deck": "clean_tornado.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "tornado"
+  },
+  {
+    "deck": "clean_mixarea.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "Marimekko"
+  },
+  {
+    "deck": "clean_SCQA.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "SCQA"
+  },
+  {
+    "deck": "clean_org.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "org"
+  },
+  {
+    "deck": "clean_sizing.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "sizing"
+  },
+  {
+    "deck": "clean_NPV.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "NPV"
+  },
+  {
+    "deck": "clean_quote.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "quote"
+  },
+  {
+    "deck": "clean_synthesis.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "synthesis"
+  },
+  {
+    "deck": "clean_divider.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "divider"
+  },
+  {
+    "deck": "clean_agenda.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "agenda"
+  },
+  {
+    "deck": "clean_tracker.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "tracker"
+  },
+  {
+    "deck": "clean_sticker.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "sticker"
+  },
+  {
+    "deck": "clean_illustrative.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "illustrative"
+  },
+  {
+    "deck": "clean_dashboard.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "dashboard"
+  },
+  {
+    "deck": "clean_RAG.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "RAG"
+  },
+  {
+    "deck": "clean_harvey.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "harvey"
+  },
+  {
+    "deck": "clean_vendor.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "vendor"
+  },
+  {
+    "deck": "clean_benchmark.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "benchmark"
+  },
+  {
+    "deck": "clean_risk.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "risk"
+  },
+  {
+    "deck": "clean_appendix.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "appendix"
+  },
+  {
+    "deck": "clean_MECE.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "MECE"
+  },
+  {
+    "deck": "clean_value.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "value"
+  },
+  {
+    "deck": "clean_hypothesis.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "hypothesis"
+  },
+  {
+    "deck": "clean_bridge.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "bridge"
+  },
+  {
+    "deck": "clean_savings.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "savings"
+  },
+  {
+    "deck": "clean_gantt.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "gantt"
+  },
+  {
+    "deck": "clean_raci.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "raci"
+  },
+  {
+    "deck": "clean_process.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "process"
+  },
+  {
+    "deck": "clean_ask.pptx",
+    "slide": 1,
+    "label": "clean_consulting",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "ask"
+  },
+  {
+    "deck": "slop_0.pptx",
+    "slide": 1,
+    "label": "ai_slop",
+    "expected_tells": [
+      19,
+      12,
+      31,
+      30,
+      24,
+      8,
+      2,
+      9,
+      3,
+      4,
+      5,
+      17
+    ],
+    "should_ship": false,
+    "notes": "cards"
+  },
+  {
+    "deck": "slop_0.pptx",
+    "slide": 2,
+    "label": "ai_slop",
+    "expected_tells": [
+      12,
+      29,
+      8,
+      7,
+      2,
+      4
+    ],
+    "should_ship": false,
+    "notes": "wall"
+  },
+  {
+    "deck": "slop_0.pptx",
+    "slide": 3,
+    "label": "ai_slop",
+    "expected_tells": [
+      11,
+      15,
+      29
+    ],
+    "should_ship": false,
+    "notes": "pie"
+  },
+  {
+    "deck": "slop_1.pptx",
+    "slide": 1,
+    "label": "ai_slop",
+    "expected_tells": [
+      19,
+      12,
+      31,
+      30,
+      24,
+      8,
+      2,
+      9,
+      3,
+      13,
+      28
+    ],
+    "should_ship": false,
+    "notes": "cards"
+  },
+  {
+    "deck": "slop_1.pptx",
+    "slide": 2,
+    "label": "ai_slop",
+    "expected_tells": [
+      12,
+      29,
+      8,
+      7,
+      2,
+      4
+    ],
+    "should_ship": false,
+    "notes": "wall"
+  },
+  {
+    "deck": "slop_1.pptx",
+    "slide": 3,
+    "label": "ai_slop",
+    "expected_tells": [
+      11,
+      15,
+      29
+    ],
+    "should_ship": false,
+    "notes": "pie"
+  },
+  {
+    "deck": "slop_2.pptx",
+    "slide": 1,
+    "label": "ai_slop",
+    "expected_tells": [
+      19,
+      12,
+      31,
+      30,
+      24,
+      8,
+      2,
+      9,
+      3,
+      13,
+      28
+    ],
+    "should_ship": false,
+    "notes": "cards"
+  },
+  {
+    "deck": "slop_2.pptx",
+    "slide": 2,
+    "label": "ai_slop",
+    "expected_tells": [
+      12,
+      29,
+      8,
+      7,
+      2,
+      4
+    ],
+    "should_ship": false,
+    "notes": "wall"
+  },
+  {
+    "deck": "slop_2.pptx",
+    "slide": 3,
+    "label": "ai_slop",
+    "expected_tells": [
+      11,
+      15,
+      29
+    ],
+    "should_ship": false,
+    "notes": "pie"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 1,
+    "label": "edge_case",
+    "expected_tells": [
+      28,
+      24,
+      2,
+      9,
+      8
+    ],
+    "should_ship": false,
+    "notes": "group"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 2,
+    "label": "edge_case",
+    "expected_tells": [
+      30
+    ],
+    "should_ship": false,
+    "notes": "image"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 3,
+    "label": "edge_case",
+    "expected_tells": [
+      28,
+      8
+    ],
+    "should_ship": false,
+    "notes": "table tiles"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 4,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "notes"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 5,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "hidden"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 6,
+    "label": "edge_case",
+    "expected_tells": [
+      29
+    ],
+    "should_ship": false,
+    "notes": "ghost"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 7,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": false,
+    "notes": "empty"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 8,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "content rail"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 9,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "RTL"
+  },
+  {
+    "deck": "edge_\u0394 review.pptx",
+    "slide": 10,
+    "label": "edge_case",
+    "expected_tells": [
+      12,
+      29
+    ],
+    "should_ship": false,
+    "notes": "long"
+  },
+  {
+    "deck": "edge_master.pptx",
+    "slide": 1,
+    "label": "edge_case",
+    "expected_tells": [
+      31
+    ],
+    "should_ship": false,
+    "notes": "master"
+  },
+  {
+    "deck": "edge_layout.pptx",
+    "slide": 1,
+    "label": "edge_case",
+    "expected_tells": [
+      19
+    ],
+    "should_ship": false,
+    "notes": "layout"
+  },
+  {
+    "deck": "edge_dark.pptx",
+    "slide": 1,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "dark"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 1,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 2,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 3,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 4,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 5,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 6,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 7,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 8,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 9,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 10,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 11,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 12,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 13,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 14,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 15,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 16,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 17,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 18,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 19,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 20,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 21,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 22,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 23,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 24,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 25,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 26,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 27,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 28,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 29,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 30,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 31,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 32,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 33,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 34,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 35,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 36,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 37,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 38,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 39,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 40,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 41,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 42,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 43,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 44,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 45,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 46,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 47,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 48,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 49,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 50,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 51,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 52,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 53,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 54,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 55,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 56,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 57,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 58,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 59,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 60,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 61,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 62,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 63,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 64,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 65,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 66,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 67,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 68,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 69,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 70,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 71,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 72,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 73,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 74,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 75,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 76,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 77,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 78,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 79,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "edge_timing.pptx",
+    "slide": 80,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "timing"
+  },
+  {
+    "deck": "sample.potx",
+    "slide": 1,
+    "label": "edge_case",
+    "expected_tells": [],
+    "should_ship": true,
+    "notes": "template"
+  }
+]

@@ -1,0 +1,115 @@
+{
+  "default_source": "Source: June channel register (synthetic)",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "Review direct discounts first within the current budget",
+      "subtitle": "Pricing review  |  Steering committee, June"
+    },
+    {
+      "type": "chart_table",
+      "title": "Direct leads with 18 of 40 discount leakage ($k)",
+      "chart_heading": "Discount leakage ($k)",
+      "highlight": "Direct",
+      "bars": [
+        {
+          "label": "Online",
+          "value": 2
+        },
+        {
+          "label": "Retail",
+          "value": 8
+        },
+        {
+          "label": "Partner",
+          "value": 12
+        },
+        {
+          "label": "Direct",
+          "value": 18
+        }
+      ],
+      "note": "Direct accounts for 45% of the total."
+    },
+    {
+      "type": "comparison_table",
+      "title": "The two largest areas account for 30 of 40 discount leakage ($k)",
+      "columns": [
+        {
+          "label": "Channel",
+          "width": 4,
+          "align": "left"
+        },
+        {
+          "label": "Discount leakage ($k)",
+          "width": 4,
+          "align": "right"
+        },
+        {
+          "label": "Running total",
+          "width": 4,
+          "align": "right"
+        }
+      ],
+      "rows": [
+        [
+          "Direct",
+          "18",
+          "18"
+        ],
+        [
+          "Partner",
+          "12",
+          "30"
+        ],
+        [
+          "Retail",
+          "8",
+          "38"
+        ],
+        [
+          "Online",
+          "2",
+          "40"
+        ]
+      ],
+      "highlight_row": 1
+    },
+    {
+      "type": "decision_ask",
+      "title": "Approve the plan so Pricing can start by 19 July",
+      "ask": "Review direct discounts first within the current staffing budget.",
+      "actions": [
+        {
+          "action": "Sample direct invoices",
+          "owner": "Pricing",
+          "due": "19 July"
+        },
+        {
+          "action": "Check exceptions against policy",
+          "owner": "Pricing",
+          "due": "31 July"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Direct",
+          "value": "18"
+        },
+        {
+          "label": "Partner",
+          "value": "12"
+        },
+        {
+          "label": "Retail",
+          "value": "8"
+        },
+        {
+          "label": "Online",
+          "value": "2"
+        }
+      ]
+    }
+  ],
+  "theme": "violet_flat"
+}

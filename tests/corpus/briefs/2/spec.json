@@ -1,0 +1,115 @@
+{
+  "default_source": "Source: June contract register (synthetic)",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "Renegotiate freight first within the current budget",
+      "subtitle": "Cost diagnostic  |  Steering committee, June"
+    },
+    {
+      "type": "chart_table",
+      "title": "Freight leads with 45 of 100 avoidable cost ($k)",
+      "chart_heading": "Avoidable cost ($k)",
+      "highlight": "Freight",
+      "bars": [
+        {
+          "label": "Storage",
+          "value": 5
+        },
+        {
+          "label": "Travel",
+          "value": 20
+        },
+        {
+          "label": "Rent",
+          "value": 30
+        },
+        {
+          "label": "Freight",
+          "value": 45
+        }
+      ],
+      "note": "Freight accounts for 45% of the total."
+    },
+    {
+      "type": "comparison_table",
+      "title": "The two largest areas account for 75 of 100 avoidable cost ($k)",
+      "columns": [
+        {
+          "label": "Contract",
+          "width": 4,
+          "align": "left"
+        },
+        {
+          "label": "Avoidable cost ($k)",
+          "width": 4,
+          "align": "right"
+        },
+        {
+          "label": "Running total",
+          "width": 4,
+          "align": "right"
+        }
+      ],
+      "rows": [
+        [
+          "Freight",
+          "45",
+          "45"
+        ],
+        [
+          "Rent",
+          "30",
+          "75"
+        ],
+        [
+          "Travel",
+          "20",
+          "95"
+        ],
+        [
+          "Storage",
+          "5",
+          "100"
+        ]
+      ],
+      "highlight_row": 1
+    },
+    {
+      "type": "decision_ask",
+      "title": "Approve the plan so Procurement can start by 12 July",
+      "ask": "Renegotiate freight first within the current staffing budget.",
+      "actions": [
+        {
+          "action": "Request revised freight terms",
+          "owner": "Procurement",
+          "due": "12 July"
+        },
+        {
+          "action": "Compare quotes with current rates",
+          "owner": "Procurement",
+          "due": "31 July"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Freight",
+          "value": "45"
+        },
+        {
+          "label": "Rent",
+          "value": "30"
+        },
+        {
+          "label": "Travel",
+          "value": "20"
+        },
+        {
+          "label": "Storage",
+          "value": "5"
+        }
+      ]
+    }
+  ],
+  "theme": "neutral_slate"
+}

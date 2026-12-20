@@ -1,0 +1,115 @@
+{
+  "default_source": "Source: June region register (synthetic)",
+  "slides": [
+    {
+      "type": "cover",
+      "title": "Test demand on the coast within the current budget",
+      "subtitle": "Market entry  |  Steering committee, June"
+    },
+    {
+      "type": "chart_table",
+      "title": "Coast leads with 400 of 1000 eligible accounts",
+      "chart_heading": "Eligible accounts",
+      "highlight": "Coast",
+      "bars": [
+        {
+          "label": "South",
+          "value": 100
+        },
+        {
+          "label": "North",
+          "value": 200
+        },
+        {
+          "label": "Inland",
+          "value": 300
+        },
+        {
+          "label": "Coast",
+          "value": 400
+        }
+      ],
+      "note": "Coast accounts for 40% of the total."
+    },
+    {
+      "type": "comparison_table",
+      "title": "The two largest areas account for 700 of 1000 eligible accounts",
+      "columns": [
+        {
+          "label": "Region",
+          "width": 4,
+          "align": "left"
+        },
+        {
+          "label": "Eligible accounts",
+          "width": 4,
+          "align": "right"
+        },
+        {
+          "label": "Running total",
+          "width": 4,
+          "align": "right"
+        }
+      ],
+      "rows": [
+        [
+          "Coast",
+          "400",
+          "400"
+        ],
+        [
+          "Inland",
+          "300",
+          "700"
+        ],
+        [
+          "North",
+          "200",
+          "900"
+        ],
+        [
+          "South",
+          "100",
+          "1000"
+        ]
+      ],
+      "highlight_row": 1
+    },
+    {
+      "type": "decision_ask",
+      "title": "Approve the plan so Sales can start by 18 July",
+      "ask": "Test demand on the coast within the current staffing budget.",
+      "actions": [
+        {
+          "action": "Call eligible coastal accounts",
+          "owner": "Sales",
+          "due": "18 July"
+        },
+        {
+          "action": "Record orders and refusals",
+          "owner": "Sales",
+          "due": "31 July"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Coast",
+          "value": "400"
+        },
+        {
+          "label": "Inland",
+          "value": "300"
+        },
+        {
+          "label": "North",
+          "value": "200"
+        },
+        {
+          "label": "South",
+          "value": "100"
+        }
+      ]
+    }
+  ],
+  "theme": "neutral_slate"
+}
