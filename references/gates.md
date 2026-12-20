@@ -49,3 +49,18 @@ Refinements that move a clean deck from good (80/100) to consulting-grade (95–
 - One message per governance slide: do not stack operating model + guardrails + full roadmap onto one slide; keep typography on pure white with thin hairlines.
 - Concise slide density (target <=120 body words)
 - Clean direct labels on line charts; minimal gridlines; zero crowded pie/donut charts (>4 slices)
+
+
+## Consulting exceptions
+
+Use only when the brief requires the convention. Document the reason in DECK.md and repeat the flags on every audit, including `--final`. For example, `--allow tracker --allow dashboard` applies to matching content throughout the deck, regardless of slide order.
+
+| Kind | What qualifies |
+|---|---|
+| tracker | #19 breadcrumb with a separator such as / or › at the top left in the first half inch |
+| sticker | #19 Preliminary, Draft, Draft for discussion, Illustrative or Hypothesis in the top half inch |
+| appendix | #7 when a body table of at least five rows and two columns accounts for most words and other copy stays within 140 words. Bullet walls still count. |
+| rag | #25 red, amber or green marks in a Status or RAG column aligned with named rows under Workstream. Other uses of those colors still count. |
+| dashboard | #28 four to six named metric tiles in the upper body with monthly or KPI context |
+
+JSON lists requests under `allow` and matches under `exceptions`. No exception waives FLOOR.

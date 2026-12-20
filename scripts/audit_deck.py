@@ -425,14 +425,14 @@ def number_is_supported(target: float, evidence: set[float]) -> bool:
 NUM_IN_TILE_RE = re.compile(r"\d")
 
 
-def find_stat_tile_rows(slide) -> list[int]:
-    """Rows of 3+ same-size filled boxes at the same height, each holding a number (tell #28)."""
+def _tile_rows(slide):
+    """Keep matched shapes so exceptions can inspect each row independently."""
     tiles = []
-    rows: list[int] = []
+    rows = []
     for sh in slide.shapes:
         if hasattr(sh, "shapes"):
             # A group has its own coordinate space. Compare siblings only.
-            rows.extend(find_stat_tile_rows(sh))
+            rows.extend(_tile_rows(sh))
             continue
         if getattr(sh, "has_chart", False):
             continue
@@ -441,22 +441,26 @@ def find_stat_tile_rows(slide) -> list[int]:
         txt = shape_text(sh)
         if not txt or not NUM_IN_TILE_RE.search(txt):
             continue
-        tiles.append((emu_to_in(sh.top), emu_to_in(sh.width), emu_to_in(sh.height)))
+        tiles.append((emu_to_in(sh.top), emu_to_in(sh.width), emu_to_in(sh.height), sh))
     used: set[int] = set()
-    for i, (t0, w0, h0) in enumerate(tiles):
+    for i, (t0, w0, h0, _) in enumerate(tiles):
         if i in used or w0 <= 0 or h0 <= 0:
             continue
         group = [i]
         for j in range(i + 1, len(tiles)):
-            t1, w1, h1 = tiles[j]
+            t1, w1, h1, _ = tiles[j]
             if j in used:
                 continue
             if abs(t1 - t0) <= 0.12 and abs(w1 - w0) <= w0 * 0.10 and abs(h1 - h0) <= h0 * 0.10:
                 group.append(j)
         if len(group) >= 3:
             used.update(group)
-            rows.append(len(group))
+            rows.append([tiles[k][3] for k in group])
     return rows
+
+
+def find_stat_tile_rows(slide) -> list[int]:
+    return [len(row) for row in _tile_rows(slide)]
 
 
 FLOOR_TELLS = {
@@ -488,7 +492,43 @@ def compute_score(counts: dict[str, int]) -> tuple[int, str]:
     return score, tier
 
 
-def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = False) -> dict[str, Any]:
+ALLOWANCES = {"tracker", "sticker", "appendix", "rag", "dashboard"}
+
+
+def _rag_markers(slide):
+    """Match a column of status marks against distinct named workstream rows."""
+    labels = [(sh, shape_text(sh).strip().casefold()) for sh in slide.shapes if sh.has_text_frame]
+    headers = [(sh, text) for sh, text in labels if text in {"status", "rag", "workstream", "workstreams"}]
+    for status, name in headers:
+        if name not in {"status", "rag"}:
+            continue
+        for work, title in headers:
+            if not title.startswith("workstream") or abs(emu_to_in(work.top - status.top)) > 0.15:
+                continue
+            matches = {}
+            for sh, text in labels:
+                rgb = get_saturated_rgb(sh)
+                if not rgb or sh.top < status.top + status.height or emu_to_in(sh.height) > 0.65:
+                    continue
+                if not status.left <= sh.left + sh.width / 2 <= status.left + status.width:
+                    continue
+                if text and text not in {"on track", "at risk", "blocked", "delayed", "red", "amber", "green"}:
+                    continue
+                hue = colorsys.rgb_to_hsv(*bytes.fromhex(rgb[1:]))[0] * 360
+                if not (hue <= 55 or hue >= 345 or 85 <= hue <= 165):
+                    continue
+                for row, label in labels:
+                    if (label and row.left < work.left + work.width and row.left + row.width > work.left
+                            and row.top <= sh.top + sh.height / 2 <= row.top + row.height):
+                        matches[row.shape_id] = sh.shape_id
+                        break
+            if len(matches) >= 2:
+                return set(matches.values())
+    return set()
+
+
+def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = False,
+               *, allow: tuple[str, ...] = ()) -> dict[str, Any]:
     prs = Presentation(str(path))
     slide_w = emu_to_in(prs.slide_width)
     slide_h = emu_to_in(prs.slide_height)
@@ -501,9 +541,16 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
     open_items: list[dict[str, Any]] = []
 
     total_slides = len(prs.slides)
+    allowed = set(allow)
+    if allowed - ALLOWANCES:
+        raise ValueError(f"Unknown consulting exceptions: {sorted(allowed - ALLOWANCES)}")
+    exempted = []
+    counted_colors = set()
 
     for idx, slide in enumerate(prs.slides, start=1):
         findings: list[dict[str, str]] = []
+        rag_ids = _rag_markers(slide) if "rag" in allowed else set()
+        table_words = 0
         # A one-slide deck is a content slide, not a cover.
         is_cover = first_slide_is_cover and idx == 1 and total_slides > 1
         is_closing = idx == total_slides
@@ -520,7 +567,16 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
 
         # Strong Tell #19: Anything above the title
         if not is_cover and eyebrows:
-            for _, etxt in eyebrows:
+            for shape, etxt in eyebrows:
+                if emu_to_in(shape.top + shape.height) <= 0.5:
+                    sticker = etxt.strip().casefold() in {
+                        "preliminary", "draft", "draft for discussion", "illustrative", "hypothesis"
+                    }
+                    tracker = (emu_to_in(shape.left) < slide_w / 2 and len(etxt) <= 60
+                               and re.fullmatch(r"[^/›>»|→]+[\/›>»|→].+", etxt))
+                    if (sticker and "sticker" in allowed) or (tracker and "tracker" in allowed):
+                        exempted.append({"slide": idx, "tell": 19, "detail": etxt})
+                        continue
                 findings.append({
                     "severity": "STRONG",
                     "tell": "#19 Eyebrow above title",
@@ -611,6 +667,10 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
             sat = get_saturated_rgb(sh)
             if sat:
                 accent_colors[sat] += 1
+                if sh.shape_id in rag_ids:
+                    exempted.append({"slide": idx, "tell": 25, "detail": sat})
+                else:
+                    counted_colors.add(sat)
 
             # Full-height colored edge strip (#31)
             if has_visible_fill(sh) and h >= slide_h * 0.70 and w <= 0.45:
@@ -666,6 +726,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
                 is_title_sh = title_entry and sh == title_entry[0]
                 if not is_title_sh and top < slide_h - 0.55:
                     body_word_count += len(txt.split())
+                    if sh.has_table and len(sh.table.rows) >= 5 and len(sh.table.columns) >= 2:
+                        table_words += len(txt.split())
 
                 if sh.has_text_frame:
                     nonempty_paras = [p.text.strip() for p in sh.text_frame.paragraphs if p.text.strip()]
@@ -716,7 +778,9 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
                         "detail": f'Filled banner near bottom with text: "{txt[:90]}"',
                     })
 
-        if not is_cover and body_word_count > 140:
+        if not is_cover and body_word_count > 140 and "appendix" in allowed and table_words > body_word_count / 2 and body_word_count - table_words <= 140:
+            exempted.append({"slide": idx, "tell": 7, "detail": f"{table_words} table words"})
+        elif not is_cover and body_word_count > 140:
             findings.append({
                 "severity": "WEAK",
                 "tell": "#7 Dense slide",
@@ -732,7 +796,14 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
 
         # Dashboard stat tiles (#28)
         if not is_cover:
-            for n_tiles in find_stat_tile_rows(slide):
+            for row in _tile_rows(slide):
+                n_tiles = len(row)
+                if ("dashboard" in allowed and 4 <= n_tiles <= 6
+                        and re.search(r"\b(monthly|month|kpis?|ytd|mtd)\b", " ".join(all_slide_text_parts), re.I)
+                        and all(1 <= emu_to_in(tile.top) < slide_h * 0.65
+                                and re.search(r"[a-z]", shape_text(tile), re.I) for tile in row)):
+                    exempted.append({"slide": idx, "tell": 28, "detail": f"{n_tiles} tiles"})
+                    continue
                 findings.append({
                     "severity": "WEAK",
                     "tell": "#28 Dashboard stat tiles",
@@ -936,11 +1007,11 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
             "tell": "#23 Too many font sizes",
             "detail": f"Found {len(sizes_used)} font sizes: {sorted(sizes_used)}. Aim for 3-4 consistent sizes.",
         })
-    if len(accent_colors) > 2:
+    if len(counted_colors) > 2:
         deck_findings.append({
             "severity": "WEAK",
             "tell": "#25 Accent color sprawl",
-            "detail": f"Found {len(accent_colors)} distinct saturated fill colors: {', '.join(accent_colors.keys())}. Aim for 1 accent.",
+            "detail": f"Found {len(counted_colors)} distinct saturated fill colors: {', '.join(c for c in accent_colors if c in counted_colors)}. Aim for 1 accent.",
         })
 
     counts = {"STRONG": 0, "SOME": 0, "WEAK": 0}
@@ -975,6 +1046,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
         "ship_status": ship_status,
         "gate_counts": gate_counts,
         "final": final,
+        "allow": list(allow),
+        "exceptions": exempted,
         "open_items": open_items,
         "slides_count": total_slides,
         "dimensions_in": [round(slide_w, 2), round(slide_h, 2)],
@@ -992,6 +1065,8 @@ def audit_pptx(path: Path, first_slide_is_cover: bool = True, final: bool = Fals
 def print_report(report: dict[str, Any]) -> None:
     print(f"=== ANTI-SLOP DECK AUDIT: {Path(report['file']).name} ===")
     print(f"Score: {report['score']}/100 ({report['tier']}) | Ship Status: {report['ship_status']}")
+    for item in report["exceptions"]:
+        print(f"Allowed on slide {item['slide']} (#{item['tell']}): {item['detail']}")
     g = report["gate_counts"]
     print(
         f"Gates: {g['FLOOR']} FLOOR | {g['REFLEX']} REFLEX | {g['FINISH']} FINISH"
@@ -1050,6 +1125,8 @@ def main() -> int:
     parser.add_argument("--no-cover", action="store_true", help="Treat slide 1 as a content slide (no cover exemptions)")
     parser.add_argument("--strict", action="store_true", help="Exit non-zero on REFLEX findings as well as FLOOR")
     parser.add_argument("--final", action="store_true", help="Treat open items ([DATA NEEDED], [SOURCE NEEDED], [XX], TBD) as FLOOR placeholders")
+    parser.add_argument("--allow", action="append", default=[], choices=sorted(ALLOWANCES),
+                        help="Repeat for each brief-required convention across the deck")
     args = parser.parse_args()
 
     if not args.pptx.exists():
@@ -1057,7 +1134,8 @@ def main() -> int:
         return 2
 
     try:
-        report = audit_pptx(args.pptx, first_slide_is_cover=not args.no_cover, final=args.final)
+        report = audit_pptx(args.pptx, first_slide_is_cover=not args.no_cover, final=args.final,
+                            allow=tuple(args.allow))
     except (PackageNotFoundError, BadZipFile, XMLSyntaxError, KeyError, ValueError) as exc:
         parser.error(f"Cannot process presentation. Use a valid, unencrypted .pptx file ({exc})")
     if args.json:

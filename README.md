@@ -151,6 +151,7 @@ python scripts/build_deck.py spec.json --out q2_deck.pptx --theme neutral_slate
 ```bash
 python scripts/audit_deck.py my_deck.pptx
 python scripts/audit_deck.py my_deck.pptx --json
+python scripts/audit_deck.py my_deck.pptx --allow tracker --allow appendix  # optional, see references/gates.md
 python scripts/audit_deck.py my_deck.pptx --final   # open items ([DATA NEEDED]) now block
 python scripts/critic_storyline.py spec.json         # storyline critic on the spec, before building
 ```

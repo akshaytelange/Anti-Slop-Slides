@@ -50,3 +50,61 @@ def test_bracketed_xx_is_a_draft_gap_only(tmp_path):
     final = audit_pptx(path, final=True)
     assert final["ship_status"] == "BLOCKED (FLOOR)"
     assert final["gate_counts"]["FLOOR"] == 1
+
+
+@pytest.mark.parametrize("kind,tell", [
+    ("tracker", 19), ("sticker", 19), ("appendix", 7), ("rag", 25), ("dashboard", 28)
+])
+def test_convention_requires_content_and_position(tmp_path, kind, tell):
+    from audit_deck import audit_pptx
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Inches, Pt
+
+    def label(text, x, y, w=3, size=12):
+        sh = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(.35))
+        sh.text = text
+        sh.text_frame.paragraphs[0].runs[0].font.size = Pt(size)
+
+    for valid in (True, False):
+        p = Presentation()
+        slide = p.slides.add_slide(p.slide_layouts[6])
+        label("We need more capacity", .5, .6, 8, 22)
+        if kind == "tracker":
+            label("Review / Capacity" if valid else "OUR STRATEGY", .5, .02)
+        elif kind == "sticker":
+            label("Draft for discussion" if valid else "Key insights", .5, .02)
+        elif kind == "appendix":
+            if valid:
+                table = slide.shapes.add_table(10, 2, 0, Inches(1.5), Inches(9), Inches(5)).table
+                for cell in table.iter_cells():
+                    cell.text = "The team reviews each open order every week"
+            else:
+                label("open order " * 80, 0, 2, 8)
+        elif kind == "rag":
+            label("Workstream", .5, 1.5)
+            label("Status" if valid else "Design", 5, 1.5)
+            for i, color in enumerate(("C12834", "D59A16", "1E8252")):
+                label(["Sales", "Product", "Operations"][i], .5, 2+i)
+                dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(5), Inches(2+i),
+                                             Inches(.3), Inches(.3))
+                dot.fill.solid()
+                dot.fill.fore_color.rgb = RGBColor.from_string(color)
+        else:
+            label("Monthly service levels" if valid else "Impact estimates", .5, 1.2)
+            for i in range(4):
+                tile = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(2*i), Inches(2),
+                                              Inches(1.8), Inches(1))
+                tile.text = f"Site {i}%"
+        path = tmp_path / "case.pptx"
+        p.save(path)
+
+        def flagged(report):
+            findings = report["deck_findings"] + report["slides"][0]["findings"]
+            return any(f["tell"].startswith(f"#{tell} ") for f in findings)
+
+        assert flagged(audit_pptx(path))
+        result = audit_pptx(path, allow=(kind,))
+        assert flagged(result) != valid
+        assert bool(result["exceptions"]) == valid
