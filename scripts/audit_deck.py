@@ -427,7 +427,12 @@ NUM_IN_TILE_RE = re.compile(r"\d")
 def find_stat_tile_rows(slide) -> list[int]:
     """Rows of 3+ same-size filled boxes at the same height, each holding a number (tell #28)."""
     tiles = []
+    rows: list[int] = []
     for sh in slide.shapes:
+        if hasattr(sh, "shapes"):
+            # A group has its own coordinate space. Compare siblings only.
+            rows.extend(find_stat_tile_rows(sh))
+            continue
         if getattr(sh, "has_chart", False):
             continue
         if not sh.has_text_frame or not has_visible_fill(sh):
@@ -436,7 +441,6 @@ def find_stat_tile_rows(slide) -> list[int]:
         if not txt or not NUM_IN_TILE_RE.search(txt):
             continue
         tiles.append((emu_to_in(sh.top), emu_to_in(sh.width), emu_to_in(sh.height)))
-    rows: list[int] = []
     used: set[int] = set()
     for i, (t0, w0, h0) in enumerate(tiles):
         if i in used or w0 <= 0 or h0 <= 0:
