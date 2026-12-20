@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement
 
@@ -46,6 +47,11 @@ def strip_shadows_from_element(el) -> int:
 
 
 def is_edge_strip(shape, slide_w_in: float, slide_h_in: float) -> bool:
+    # Geometry alone also matches labels, pictures, arrows and navigation controls.
+    if (shape.shape_type != MSO_SHAPE_TYPE.AUTO_SHAPE
+            or shape.auto_shape_type != MSO_SHAPE.RECTANGLE
+            or shape.text.strip() or shape._element.xpath(".//a:hlinkClick | .//a:hlinkHover")):
+        return False
     # Count theme-styled fills too: inserted autoshapes have no explicit fill
     # but still paint the theme accent via p:style/a:fillRef.
     try:
