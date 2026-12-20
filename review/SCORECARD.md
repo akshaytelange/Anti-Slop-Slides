@@ -4,16 +4,16 @@ Measured on the six fixed briefs. v0 = decks built by following SKILL.md as writ
 
 | Metric | Target | v0 | Batch 1 | Batch 2 | Batch 3 | Batch 4 | Final |
 |---|---|---|---|---|---|---|---|
-| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | **1.06** (34 / 32) | **0.91** (29 / 32) | **0.84** (27 / 32) | |
-| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | **6 / 6** (titles unchanged) | **6 / 6** (brief titles unchanged) | **6 / 6** (titles unchanged) | |
-| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (open items only) | |
-| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | |
-| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | **0** (the 2x2 accent colour bug is also fixed) | **0** | **0** | |
-| Math errors in titles | 0 | **0** | **0** | **0** | **0** | **0** | |
-| Invented statistics in brief 5 | 0 | **0** | **0** | **0** | **0** (and the shipped showcase example no longer charts an invented trend) | **0** | |
-| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | **6 full + 3 partial** (Gantt; tracker partial) | 6 full + 3 partial (no change in count; hero, decision and undated timeline layouts fuller) | **8 full + 2 partial** (RACI, agenda) | |
-| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | unchanged | unchanged | unchanged | |
-| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | **21 / 21 pass** (2.8 s, Linux only) | **24 / 24 pass** (3.4 s locally; CI on Ubuntu, Windows, macOS: see Batch 4 notes) | |
+| Partner red-pen comments per slide | lower | **2.47** (79 / 32) | **1.22** (39 / 32) | **1.06** (34 / 32) | **0.91** (29 / 32) | **0.84** (27 / 32) || **0.84** (27 / 32), from 2.47 |
+| Title-only read test (decks that pass) | 6 / 6 | **4 / 6** | **6 / 6** | **6 / 6** (titles unchanged) | **6 / 6** (brief titles unchanged) | **6 / 6** (titles unchanged) || **6 / 6**, from 4 / 6 |
+| Skill-built decks at READY | 6 / 6 | **0 / 6** (all BLOCKED) | **0 / 6 READY, 6 / 6 DRAFT** (only owner/date/data gaps left; READY needs the user's answers) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (no findings; open items only) | 0 / 6 READY, 6 / 6 DRAFT (open items only) || 0 / 6 READY, **6 / 6 DRAFT** (clean; only owner/date/data gaps that need the user), from 0 / 6 (all BLOCKED) |
+| Mean audit score of skill-built decks | higher | **4.5 / 100** | **100 / 100** | **100 / 100** | **100 / 100** | **100 / 100** || **100 / 100**, from 4.5 |
+| Render defects (overflow, overlap, clipped, unreadable) | 0 | **2** | **0** | **0** (the 2x2 accent colour bug is also fixed) | **0** | **0** || **0**, from 2 |
+| Math errors in titles | 0 | **0** | **0** | **0** | **0** | **0** || **0** |
+| Invented statistics in brief 5 | 0 | **0** | **0** | **0** | **0** (and the shipped showcase example no longer charts an invented trend) | **0** || **0** |
+| Consulting archetypes supported (of 16) | higher | **5 full + 2 partial** | 5 full + 2 partial (no change) | **6 full + 3 partial** (Gantt; tracker partial) | 6 full + 3 partial (no change in count; hero, decision and undated timeline layouts fuller) | **8 full + 2 partial** (RACI, agenda) || **8 full + 2 partial**, from 5 full + 2 partial |
+| Agent steps from brief to READY deck | fewer | **READY not reachable** (6 manual steps, no loop) | **8-step loop; DRAFT in 2 build rounds** on every brief | unchanged | unchanged | unchanged || 8-step loop; DRAFT in 2 build rounds |
+| Tests in repo | pass | **14 / 14 pass** (2.0 s, Linux only) | **15 / 15 pass** (2.0 s, Linux only) | **18 / 18 pass** (2.3 s, Linux only) | **21 / 21 pass** (2.8 s, Linux only) | **24 / 24 pass** (3.4 s locally; CI on Ubuntu, Windows, macOS: see Batch 4 notes) || **24 / 24 pass** on Ubuntu, Windows, macOS (CI), from 14 / 14 on Ubuntu |
 
 ## 1. Partner red-pen comments per slide (v0)
 
