@@ -148,7 +148,14 @@ def transitions(spec):
                     "unit",
                     "show_scale",
                     "gridlines",
+                    "chart_layout",
+                    "commentary",
                 )
+            ):
+                continue
+            if ("chart_layout" in first or "commentary" in first) and any(
+                first.get(k) != last.get(k)
+                for k in ("lead", "footnote", "source", "chart_heading", "chart_subheading", "sticker", "tracker")
             ):
                 continue
             u, v = first["series"][0], last["series"][0]

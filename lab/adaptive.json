@@ -1,0 +1,341 @@
+{
+  "default_source": "Source: Synthetic layout examples",
+  "slides": [
+    {
+      "type": "line_chart",
+      "chart_layout": "commentary",
+      "title": "Pine gained 23 points in two months and nearly caught Cedar",
+      "chart_heading": "Share of requests resolved within one day",
+      "chart_subheading": "Pine in blue, four other teams in gray",
+      "categories": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug"
+      ],
+      "series": [
+        {
+          "name": "Cedar",
+          "values": [
+            83,
+            79,
+            74,
+            78,
+            86,
+            75,
+            83,
+            93
+          ],
+          "highlight": false,
+          "label_points": []
+        },
+        {
+          "name": "Pine",
+          "values": [
+            76,
+            83,
+            82,
+            71,
+            74,
+            68,
+            86,
+            91
+          ],
+          "highlight": true,
+          "label_points": [
+            5,
+            7
+          ]
+        },
+        {
+          "name": "Elm",
+          "values": [
+            78,
+            82,
+            84,
+            81,
+            75,
+            82,
+            84,
+            87
+          ],
+          "highlight": false,
+          "label_points": []
+        },
+        {
+          "name": "Ash",
+          "values": [
+            71,
+            73,
+            79,
+            82,
+            88,
+            77,
+            81,
+            85
+          ],
+          "highlight": false,
+          "label_points": []
+        },
+        {
+          "name": "Oak",
+          "values": [
+            84,
+            76,
+            75,
+            85,
+            89,
+            74,
+            72,
+            81
+          ],
+          "highlight": false,
+          "label_points": []
+        }
+      ],
+      "min_value": 60,
+      "max_value": 100,
+      "unit": "%",
+      "end_labels": false,
+      "commentary": [
+        {
+          "heading": "Most gains came in July",
+          "body": "Pine gained 18 points in July, reaching 86%. It gained five more points in August."
+        },
+        {
+          "heading": "Cedar still led",
+          "body": "Cedar ended August at 93%. Its lead shrank from seven points in June to just two."
+        }
+      ]
+    },
+    {
+      "type": "line_chart",
+      "chart_layout": "full_width",
+      "title": "Pine gained 23 points in two months and nearly caught Cedar",
+      "chart_heading": "Share of requests resolved within one day",
+      "chart_subheading": "Pine in blue, four other teams in gray",
+      "categories": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug"
+      ],
+      "series": [
+        {
+          "name": "Cedar",
+          "values": [
+            83,
+            79,
+            74,
+            78,
+            86,
+            75,
+            83,
+            93
+          ],
+          "highlight": false,
+          "label_points": []
+        },
+        {
+          "name": "Pine",
+          "values": [
+            76,
+            83,
+            82,
+            71,
+            74,
+            68,
+            86,
+            91
+          ],
+          "highlight": true,
+          "label_points": [
+            5,
+            7
+          ]
+        },
+        {
+          "name": "Elm",
+          "values": [
+            78,
+            82,
+            84,
+            81,
+            75,
+            82,
+            84,
+            87
+          ],
+          "highlight": false,
+          "label_points": []
+        },
+        {
+          "name": "Ash",
+          "values": [
+            71,
+            73,
+            79,
+            82,
+            88,
+            77,
+            81,
+            85
+          ],
+          "highlight": false,
+          "label_points": []
+        },
+        {
+          "name": "Oak",
+          "values": [
+            84,
+            76,
+            75,
+            85,
+            89,
+            74,
+            72,
+            81
+          ],
+          "highlight": false,
+          "label_points": []
+        }
+      ],
+      "min_value": 60,
+      "max_value": 100,
+      "unit": "%",
+      "end_labels": false,
+      "note": "Pine rose from 68% in June to 91% in August. Cedar still led at 93%."
+    },
+    {
+      "type": "waterfall",
+      "chart_layout": "commentary",
+      "title": "Migration costs erase the gain from automation",
+      "chart_heading": "Net present value in thousands of dollars",
+      "chart_subheading": "The project requires migration at signing.",
+      "prefix": "$",
+      "suffix": "k",
+      "decimals": 2,
+      "steps": [
+        {
+          "label": "Build alone",
+          "kind": "start",
+          "value": 83.88
+        },
+        {
+          "label": "Migration cost",
+          "kind": "delta",
+          "value": -90
+        },
+        {
+          "label": "Full project",
+          "kind": "total",
+          "value": -6.12
+        }
+      ],
+      "commentary": [
+        {
+          "heading": "Why the gain disappears",
+          "body": "The savings are worth $683,884 today. After the $600,000 build, only $83,884 remains for migration."
+        },
+        {
+          "heading": "Defer the project",
+          "body": "Finance should verify the $90,000 migration quote. At current savings, it must fall below about $83,884."
+        }
+      ]
+    },
+    {
+      "type": "waterfall",
+      "chart_layout": "full_width",
+      "title": "Migration costs erase the gain from automation",
+      "chart_heading": "Net present value in thousands of dollars",
+      "chart_subheading": "The project requires migration at signing.",
+      "prefix": "$",
+      "suffix": "k",
+      "decimals": 2,
+      "steps": [
+        {
+          "label": "Build alone",
+          "kind": "start",
+          "value": 83.88
+        },
+        {
+          "label": "Migration cost",
+          "kind": "delta",
+          "value": -90
+        },
+        {
+          "label": "Full project",
+          "kind": "total",
+          "value": -6.12
+        }
+      ],
+      "note": "Defer automation. The mandatory migration costs more than the gain from the build."
+    },
+    {
+      "type": "chart_table",
+      "title": "Park had the highest delay rate at 18%",
+      "chart_heading": "Late loads as a share of all loads",
+      "bars": [
+        {
+          "label": "Quay",
+          "value": 10,
+          "value_label": "10%"
+        },
+        {
+          "label": "Park",
+          "value": 18,
+          "value_label": "18%"
+        },
+        {
+          "label": "Mill",
+          "value": 12,
+          "value_label": "12%"
+        }
+      ],
+      "highlight": "Park",
+      "commentary": [
+        {
+          "heading": "Risk per load",
+          "body": "Park recorded 81 delays across 450 loads. Check what slowed shipments there."
+        },
+        {
+          "heading": "Total workload",
+          "body": "Quay handled 126 late loads, the most of any yard. It also handled the most traffic."
+        }
+      ]
+    },
+    {
+      "type": "chart_table",
+      "title": "Park had the highest delay rate at 18%",
+      "chart_heading": "Late loads as a share of all loads",
+      "bars": [
+        {
+          "label": "Quay",
+          "value": 10,
+          "value_label": "10%"
+        },
+        {
+          "label": "Park",
+          "value": 18,
+          "value_label": "18%"
+        },
+        {
+          "label": "Mill",
+          "value": 12,
+          "value_label": "12%"
+        }
+      ],
+      "highlight": "Park",
+      "chart_layout": "full_width",
+      "note": "Investigate delays at Park. Quay has the most late loads overall."
+    }
+  ]
+}

@@ -31,9 +31,9 @@ from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Inches, Pt
 
 if __package__:
-    from . import series_lab
+    from . import series_lab, chart_layout
 else:
-    import series_lab
+    import series_lab, chart_layout
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 THEMES_PATH = SCRIPT_DIR.parent / "themes.json"
@@ -956,11 +956,12 @@ def add_native_bar_chart(slide, theme, x, y, w, h, rows: list[tuple[str, float, 
     return gframe
 
 
-def render_waterfall(slide, theme, spec, page_num, default_source):
+def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
     """Native editable Waterfall / Bridge chart (stacked column with transparent base)."""
-    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
-    if spec.get("chart_heading"):
-        add_text(slide, theme, M_LEFT, Inches(1.56), CONTENT_W, Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
+    if frame is None:
+        add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+        if spec.get("chart_heading"):
+            add_text(slide, theme, M_LEFT, Inches(1.56), CONTENT_W, Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
 
     steps = spec["steps"]  # [{"label": ..., "value": ..., "kind": "start|delta|total"}]
     wf_dec = label_decimals([float(st["value"]) for st in steps], spec)
@@ -982,6 +983,12 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         min_y = min(min_y, lo)
         max_y = max(max_y, hi)
         signed_spans.append((st["label"], lo, hi, val, kind))
+
+    if frame is not None:
+        chart_layout.check_steps(theme, spec, frame, signed_spans, wf_dec, sys.modules[__name__])
+        if min_y < 0:
+            return chart_layout.signed_bridge(sys.modules[__name__], slide, theme, spec, frame,
+                                              signed_spans, wf_dec, min_y, max_y)
 
     if min_y < 0:
         chart_h = Inches(4.05) if spec.get("note") else Inches(4.45)
@@ -1085,7 +1092,8 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
     chart_h = Inches(4.25) if spec.get("note") or axis_from else Inches(4.75)
     bracket = spec.get("bracket")
     chart_w = CONTENT_W - (Inches(1.9) if bracket else 0)
-    gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, M_LEFT, Inches(1.98), chart_w, chart_h, data)
+    bounds = frame.emu if frame else (M_LEFT, Inches(1.98), chart_w, chart_h)
+    gframe = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_STACKED, *bounds, data)
     chart = gframe.chart
     _clean_chart_chrome(chart, theme)
     chart.plots[0].gap_width = 55
@@ -1120,7 +1128,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         for p_idx, v in enumerate(vals):
             if v == 0 or p_idx in thin_idx:
                 continue
-            _waterfall_label(ser.points[p_idx], v, s_idx, theme, RGBColor(0xFF, 0xFF, 0xFF), spec, wf_dec)
+            _waterfall_label(ser.points[p_idx], v, s_idx, theme, RGBColor(0xFF, 0xFF, 0xFF), spec, wf_dec, Pt(17) if frame else SZ_BODY)
 
     if thin_idx:
         s_pad = chart.series[4]
@@ -1130,7 +1138,11 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         for p_idx in sorted(thin_idx):
             for s_idx, arr in ((1, total_vals), (2, pos_vals), (3, neg_vals)):
                 if arr[p_idx]:
-                    _waterfall_label(s_pad.points[p_idx], arr[p_idx], s_idx, theme, theme["ink"], spec, wf_dec)
+                    _waterfall_label(s_pad.points[p_idx], arr[p_idx], s_idx, theme, theme["ink"], spec, wf_dec, Pt(17) if frame else SZ_BODY)
+
+    if frame:
+        chart.category_axis.tick_labels.font.size = Pt(17)
+        return
 
     # Dashed step connectors between consecutive bars (per gates.md waterfall rule)
     n_steps = len(steps)
@@ -1201,7 +1213,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, Inches(6.32), CONTENT_W, Inches(0.45), note, color=theme["muted"])
 
 
-def _waterfall_label(pt, v, s_idx, theme, color, spec=None, decimals=None):
+def _waterfall_label(pt, v, s_idx, theme, color, spec=None, decimals=None, size=SZ_BODY):
     """Write one explicit waterfall point label (Total plain, Increase +, Decrease -)."""
     spec = spec or {}
     dl = pt.data_label
@@ -1215,7 +1227,7 @@ def _waterfall_label(pt, v, s_idx, theme, color, spec=None, decimals=None):
     if p.runs:
         r = p.runs[0]
         r.font.name = theme["font"]
-        r.font.size = SZ_BODY
+        r.font.size = size
         r.font.bold = s_idx in (1, 3)
         r.font.color.rgb = color
 
@@ -2471,6 +2483,15 @@ def build_from_spec(
         prs.slide_width = SLIDE_W
         prs.slide_height = SLIDE_H
 
+    adaptive = any(chart_layout.enabled(item) for item in spec["slides"])
+    if adaptive:
+        if resolved_tpl:
+            if abs(prs.slide_width - Pt(960)) > Pt(1) or abs(prs.slide_height - Pt(540)) > Pt(1):
+                raise ValueError("Adaptive layouts require a 13⅓ × 7½ inch widescreen template")
+        else:
+            prs.slide_width, prs.slide_height = Pt(960), Pt(540)
+            prs._element.sldSz.set("type", "screen16x9")
+
     blank = _pick_blank_layout(prs)
 
     for idx, slide_spec in enumerate(spec["slides"], start=1):
@@ -2480,9 +2501,21 @@ def build_from_spec(
         slide = prs.slides.add_slide(blank)
         _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, spec)
         _PAGE["deck"] = spec
-        RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
-        apply_page_furniture(slide, theme, slide_spec, spec)
-        _PAGE["furniture"] = False
+        try:
+            if chart_layout.enabled(slide_spec):
+                try:
+                    chart_layout.render(sys.modules[__name__], slide, theme, slide_spec, idx, default_source)
+                except ValueError as exc:
+                    raise ValueError(f"Slide {idx}: {exc}") from exc
+                # Lead and footnote are already included in the adaptive geometry.
+                furniture = dict(slide_spec, lead=None, footnote=None)
+            else:
+                RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
+                furniture = slide_spec
+            apply_page_furniture(slide, theme, furniture, spec)
+        finally:
+            _PAGE["furniture"] = False
+            _PAGE.pop("deck", None)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))

@@ -35,7 +35,7 @@ The critic accepts optional deck-level evidence_checks in JSON. These assess dec
 
 Use line_chart for a focal path. Select a small number of decisive indices in each series using label_points. Use end_labels to control automatic latest and last-actual labels. Use show_scale and gridlines independently. The experimental path defaults to scale visible and guides off unless direct_labels is true, which labels all points and defaults the scale off. The ordinary complete line with no experimental options keeps the existing rendering path. Set an option explicitly to opt in. If a reader needs unlabeled values, retain a readable scale or add a table. A threshold is meaningful evidence even when routine gridlines can go. Keep gap columns in existing target comparisons.
 
-- All indices are zero based. Define forecast_from as the first projected point. The previous actual anchors the dashed segment when adjacent. The projected date carries F. If an older spec used the last actual index, review the source and advance the cutoff by one where appropriate. Remove the field for actual-only data. Do not infer a forecast.
+- All indices are zero based. Define forecast_from as the first projected point. The previous actual anchors the forecast segment when adjacent. The original layout uses a dash. Adaptive layouts use a solid, muted forecast with explicit category labels. The projected date carries F. If an older spec used the last actual index, review the source and advance the cutoff by one where appropriate. Remove the field for actual-only data. Do not infer a forecast.
 - Use JSON null for a missing observation and zero for observed zero. Include a period for every expected interval. A series with no data, mismatched lengths, nonfinite values, a clipped scale or a split with no available actual or projection is rejected. Distinguish pre-launch, unavailable, and not yet observed in the note where applicable.
 - events is a slide-level list of objects with series, index and text. Use a short supplied explanation. The native point label and marker anchor the note to a real value. Ensure the annotation does not collide or imply an unsupported cause. A literal label will not recompute on a workbook edit. Regenerate the spec after revisions.
 - line_panels draws two to six native charts with one shared scale and up to twelve periods. Use only for the same measure, units, periods and question. This is a narrow exception to the base playbook’s split rule. Use time_matrix for arbitrary exact lookup. This editable PowerPoint table accepts up to ten series and thirteen periods. Use row_label and focus_columns for the key columns. It does not link to a workbook. Split long labels and large matrices.
@@ -47,6 +47,32 @@ python scripts/audit_deck.py out/views.pptx
 ```
 
 This fixture is a set of independent exhibits. Its last two pages intentionally answer the same regional question with alternative views. It is not a narrative submitted for approval.
+
+### Adaptive chart sizing
+
+Use these slide fields for a new `line_chart`, `waterfall` or `chart_table` with bars only. The [six examples](../lab/adaptive.json) pair each exhibit with its full-width version. Build them from the experimental root with `python scripts/build_deck.py lab/adaptive.json --out out/adaptive.pptx`.
+
+- Choose `"chart_layout": "full_width"` for an exhibit that stands on its own, a dense history or a comparison that needs label space. A short `note` can sit below it.
+- Choose `"chart_layout": "commentary"` for an explanation the reader cannot get from the marks alone. Put the evidence on the left. Give each idea a short heading and one or two sentences on the right. Lead with what explains the result, then the constraint or action. Avoid repeating the chart as a list of values. A `commentary` list by itself selects this layout.
+- Omit both fields to keep the previous layout. Use that path for a waterfall with a bracket or axis break, bars with a table, reference, tracks or callouts, and other slide types. The adaptive builder rejects incompatible combinations.
+
+Example fields to add to a line chart with the corresponding data
+
+```json
+{
+  "chart_layout": "commentary",
+  "chart_heading": "Share of requests resolved within one day",
+  "chart_subheading": "Pine in blue, four other teams in gray",
+  "commentary": [
+    {"heading": "July drove the gain", "body": "Pine gained 18 points in July and five in August."},
+    {"heading": "Cedar still led", "body": "Cedar ended August at 93%, two points ahead of Pine."}
+  ]
+}
+```
+
+On a 960 by 540 pt slide, each side margin is 44 pt. The full exhibit gets 872 pt. After a 32 pt gutter, the split gives 588 pt to the chart and 252 pt to the text. The split applies to the chart frame, including axis labels. The vertical space depends on the title, lead, exhibit captions, notes and source. The builder caps height by available width and data density and centers the plot in the remaining space. Keep scales and observations fixed across layouts. Live reveals reserve the tallest headline and note together. Use an exact widescreen template for these layouts.
+
+Use one to three heading/body pairs. Commentary starts at 20 pt and can step down to 18 pt. Shorten or separate overflowing material. Keep the chart readable at presentation size, including label clearance above peaks and below troughs. Show assigned values on the marks, leave gaps for missing observations and identify projected periods with (F). Omit decorative footer rules and dotted connectors. A zero baseline can carry meaning on a signed bridge. Signed bridges use editable shapes so the crossing remains visible. Use native bars only with standard number formatting. Render and inspect at the intended viewing size, especially when fonts are substituted or labels are long.
 
 ## C. Plan a sequence and test the handoff
 

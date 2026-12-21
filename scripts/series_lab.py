@@ -116,7 +116,7 @@ def fmt(x):
     return "—" if x is None else str(int(x)) if x.is_integer() else str(x)
 
 
-def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels):
+def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels, adaptive=False):
     data = CategoryChartData()
     f = s.get("forecast_from")
     cats = s["categories"]
@@ -142,6 +142,13 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels)
     blank.set("val", "gap")
     axis = chart.value_axis
     axis.minimum_scale, axis.maximum_scale = low, high
+    if adaptive:
+        target = (high - low) / 5
+        decade = 10.0 ** math.floor(math.log10(target))
+        step = next(n * decade for n in (1, 2, 2.5, 5, 10) if n * decade >= target)
+        axis.major_unit = step
+        if s.get("unit") == "%" and low.is_integer() and step.is_integer():
+            axis.tick_labels.number_format = '0"%"'
     axis.visible = s.get("show_scale", not s.get("direct_labels", False))
     axis.has_major_gridlines = s.get("gridlines", False)
     if axis.has_major_gridlines:
@@ -151,7 +158,7 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels)
         font = ax.tick_labels.font
         font.name, font.size, font.color.rgb = (
             theme["font"],
-            Pt(10 if panels else 12),
+            Pt(16 if adaptive else 10 if panels else 12),
             theme["muted"],
         )
     events = {(e["series"], e["index"]): e["text"] for e in s.get("events", [])}
@@ -160,16 +167,20 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels)
         row = s["series"][j]
         highlight = row.get("highlight", False) or len(s["series"]) == 1
         color = theme["accent"] if highlight else theme["muted"]
+        if adaptive and not highlight and any(item.get("highlight") for item in s["series"]):
+            color = theme["bar_ctx"]
         ser.smooth = False
         ser.format.line.color.rgb = color
-        ser.format.line.width = Pt(2.5 if highlight else 1.7)
-        if dashed:
+        ser.format.line.width = Pt((3.5 if adaptive else 2.5) if highlight else 1.7)
+        if dashed and not adaptive:
             ln = ser.format.line._get_or_add_ln()
             for old in ln.findall(qn("a:prstDash")):
                 ln.remove(old)
             dash = OxmlElement("a:prstDash")
             dash.set("val", "dash")
             ln.append(dash)
+        if dashed and adaptive:
+            ser.format.line.color.rgb = theme["muted"]
         last = max(i for i, xval in enumerate(values[j]) if xval is not None)
         actual = max(
             (
@@ -218,7 +229,7 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels)
                 XL_LABEL_POSITION.BELOW if below else XL_LABEL_POSITION.ABOVE
             )
             title = (
-                (row["name"] + "  " if len(ids) > 1 and i == last else "")
+                (row["name"] + "  " if len(ids) > 1 and i == last and (not adaptive or s.get("end_labels", True)) else "")
                 + fmt(val)
                 + s.get("unit", "")
             )
@@ -230,7 +241,7 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels)
             font = label.text_frame.paragraphs[0].runs[0].font
             font.name, font.size, font.bold, font.color.rgb = (
                 theme["font"],
-                Pt(11 if panels else 15),
+                Pt(19 if adaptive else 11 if panels else 15),
                 True,
                 color,
             )

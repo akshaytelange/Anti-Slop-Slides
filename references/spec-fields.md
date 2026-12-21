@@ -2,6 +2,10 @@
 
 `scripts/build_deck.py` reads a JSON spec: deck-level keys plus a `slides` list, where each slide has a `type`. This page lists the **optional** fields that page furniture, exhibit craft and the new layouts use. Every field can be left out, and a spec without them builds as before. Worked examples: `examples/*.json` and `review/batch4/specs/*.json`.
 
+## Experimental chart layouts
+
+For `line_chart`, `waterfall` and bar-only `chart_table`, set slide-level `chart_layout` to `full_width` or `commentary`. The latter requires a `commentary` list of one to three objects with nonempty `heading` and `body` strings. The list also selects the split automatically. Both modes accept `chart_heading` and `chart_subheading`. Omit layout and commentary for legacy behavior. See [sizing and limits](experimental.md#adaptive-chart-sizing) and [matched examples](../lab/adaptive.json).
+
 ## Optional decision review
 
 Add this object under the deck key `decision`. The agent reads the supplied files and enters the inputs. The JSON critic recomputes the metric from these values. It cannot verify transcription or decide which definition is correct. No fields here draw slides or change the visual audit.
