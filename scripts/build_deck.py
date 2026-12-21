@@ -1,10 +1,10 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 20 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 24 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
   comparison_table, timeline, decision_ask, waterfall, line_chart,
   matrix_2x2, rag_matrix, grouped_column, stacked_column,
-  dumbbell, bullet, diverging_bar, harvey_matrix, swimlane, driver_tree
+  dumbbell, bullet, diverging_bar, harvey_matrix, swimlane, driver_tree, agenda, raci, line_panels, time_matrix
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
@@ -29,6 +29,11 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Inches, Pt
+
+if __package__:
+    from . import series_lab
+else:
+    import series_lab
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 THEMES_PATH = SCRIPT_DIR.parent / "themes.json"
@@ -1215,7 +1220,20 @@ def _waterfall_label(pt, v, s_idx, theme, color, spec=None, decimals=None):
         r.font.color.rgb = color
 
 
+def render_series_view(slide, theme, spec, page_num, default_source):
+    series_lab.render(sys.modules[__name__], slide, theme, spec, page_num, default_source)
+
+
 def render_line_chart(slide, theme, spec, page_num, default_source):
+    values, _, _ = series_lab.validate(spec)
+    if (spec.get("forecast_from") is not None or any(None in v for v in values)
+            or any(k in spec for k in ("gridlines", "show_scale", "events", "end_labels"))
+            or any("label_points" in row for row in spec["series"])):
+        return render_series_view(slide, theme, spec, page_num, default_source)
+    return _render_observed_line(slide, theme, spec, page_num, default_source)
+
+
+def _render_observed_line(slide, theme, spec, page_num, default_source):
     """Native editable multi-series line chart with direct end-labels and no legend."""
     footer = spec.get("source", default_source)
     min_val_cfg = spec.get("min_value")
@@ -1228,40 +1246,13 @@ def render_line_chart(slide, theme, spec, page_num, default_source):
 
     categories = spec["categories"]
     series_list = spec["series"]  # [{"name": ..., "values": [...], "highlight": bool}]
-    forecast_from = spec.get("forecast_from")  # optional 0-based category index where forecast begins
-    has_forecast = forecast_from is not None and 0 < int(forecast_from) < len(categories) - 1
-    f_idx = int(forecast_from) if has_forecast else -1
-
     data = CategoryChartData()
     data.categories = categories
-    if has_forecast:
-        for s in series_list:
-            vals = [float(v) for v in s["values"]]
-            act_vals = [vals[i] if i <= f_idx else None for i in range(len(vals))]
-            fc_vals = [vals[i] if i >= f_idx else None for i in range(len(vals))]
-            data.add_series(s["name"], act_vals)
-            data.add_series(f"{s['name']} (forecast)", fc_vals)
-    else:
-        for s in series_list:
-            data.add_series(s["name"], [float(v) for v in s["values"]])
+    for row in series_list:
+        data.add_series(row["name"], [float(v) for v in row["values"]])
 
     chart_w = Inches(9.35)
     chart_h = Inches(4.3) if spec.get("note") else Inches(4.75)
-
-    # Shaded forecast zone sent behind the native chart frame
-    if has_forecast:
-        n_cats = max(len(categories) - 1, 1)
-        px_l = M_LEFT + Inches(0.55)
-        px_w = chart_w - Inches(0.82)
-        fx = px_l + px_w * (f_idx / n_cats)
-        fw = max(Inches(0.3), (px_l + px_w) - fx)
-        fc_bg = add_rect(slide, int(round(fx)), Inches(2.05), int(round(fw)), chart_h - Inches(0.45), theme["track"])
-        add_text(slide, theme, int(round(fx - Inches(0.68))), Inches(1.90), Inches(0.64), Inches(0.22), "Actual", size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
-        add_text(slide, theme, int(round(fx + Inches(0.06))), Inches(1.90), Inches(0.95), Inches(0.22), "Forecast", size=SZ_FOOTER, color=theme["ink"], bold=True)
-        # Keep shaded rectangle behind text & chart
-        spTree = slide.shapes._spTree
-        spTree.remove(fc_bg._element)
-        spTree.insert(2, fc_bg._element)
 
     gframe = slide.shapes.add_chart(XL_CHART_TYPE.LINE, M_LEFT, Inches(2.0), chart_w, chart_h, data)
     chart = gframe.chart
@@ -1286,53 +1277,41 @@ def render_line_chart(slide, theme, spec, page_num, default_source):
         is_hi = bool(s_cfg.get("highlight", False))
         line_col = theme["accent"] if is_hi else theme["rule"]
         line_w = Pt(2.75 if is_hi else 1.75)
-        if has_forecast:
-            ser_indices = [(idx * 2, False), (idx * 2 + 1, True)]
-        else:
-            ser_indices = [(idx, False)]
-        for s_pos, is_dash in ser_indices:
-            ser = chart.series[s_pos]
-            ser.format.line.color.rgb = line_col
-            ser.format.line.width = line_w
-            ser.smooth = False
-            if len(categories) == 1:
-                # There is no line segment to show a single observation.
-                ser.marker.style = XL_MARKER_STYLE.CIRCLE
-                ser.marker.size = 9
-                ser.marker.format.fill.solid()
-                ser.marker.format.fill.fore_color.rgb = theme["accent"] if is_hi else theme["bar_total"]
-            if is_dash:
-                ln = ser.format.line._get_or_add_ln()
-                for old_d in list(ln.findall(qn("a:prstDash"))):
-                    ln.remove(old_d)
-                prst = OxmlElement("a:prstDash")
-                prst.set("val", "dash")
-                ln.append(prst)
-            if direct_labels and not is_dash:
-                ser.has_data_labels = True
-                dl = ser.data_labels
-                dl.show_value = True
-                dl.show_category_name = False
-                dl.show_series_name = False
-                dl.position = XL_LABEL_POSITION.ABOVE
-                dl.font.name = theme["font"]
-                dl.font.size = SZ_FOOTER
-                dl.font.color.rgb = theme["accent"] if is_hi else theme["muted"]
-                if categories and not has_forecast:
-                    last_idx = len(categories) - 1
-                    try:
-                        dLbls = ser._element.find(qn("c:dLbls"))
-                        if dLbls is not None:
-                            dLbl = OxmlElement("c:dLbl")
-                            idx_el = OxmlElement("c:idx")
-                            idx_el.set("val", str(last_idx))
-                            del_el = OxmlElement("c:delete")
-                            del_el.set("val", "1")
-                            dLbl.append(idx_el)
-                            dLbl.append(del_el)
-                            dLbls.insert(0, dLbl)
-                    except Exception:
-                        pass
+        ser = chart.series[idx]
+        ser.format.line.color.rgb = line_col
+        ser.format.line.width = line_w
+        ser.smooth = False
+        if len(categories) == 1:
+            # There is no line segment to show a single observation.
+            ser.marker.style = XL_MARKER_STYLE.CIRCLE
+            ser.marker.size = 9
+            ser.marker.format.fill.solid()
+            ser.marker.format.fill.fore_color.rgb = theme["accent"] if is_hi else theme["bar_total"]
+        if direct_labels:
+            ser.has_data_labels = True
+            dl = ser.data_labels
+            dl.show_value = True
+            dl.show_category_name = False
+            dl.show_series_name = False
+            dl.position = XL_LABEL_POSITION.ABOVE
+            dl.font.name = theme["font"]
+            dl.font.size = SZ_FOOTER
+            dl.font.color.rgb = theme["accent"] if is_hi else theme["muted"]
+            if categories:
+                last_idx = len(categories) - 1
+                try:
+                    dLbls = ser._element.find(qn("c:dLbls"))
+                    if dLbls is not None:
+                        dLbl = OxmlElement("c:dLbl")
+                        idx_el = OxmlElement("c:idx")
+                        idx_el.set("val", str(last_idx))
+                        del_el = OxmlElement("c:delete")
+                        del_el.set("val", "1")
+                        dLbl.append(idx_el)
+                        dLbl.append(del_el)
+                        dLbls.insert(0, dLbl)
+                except Exception:
+                    pass
 
     # Right-side clean direct labels positioned vertically near actual final values
     lx = M_LEFT + chart_w + Inches(0.18)
@@ -2443,6 +2422,8 @@ RENDERERS = {
     "decision_ask": render_decision_ask,
     "waterfall": render_waterfall,
     "line_chart": render_line_chart,
+    "line_panels": render_series_view,
+    "time_matrix": render_series_view,
     "matrix_2x2": render_matrix_2x2,
     "rag_matrix": render_rag_matrix,
     "grouped_column": render_grouped_column,

@@ -154,23 +154,39 @@ def _load_slides(path: Path, data) -> list[dict[str, Any]]:
     return slides
 
 
+if __package__:
+    from . import evidence_lab
+else:
+    import evidence_lab
+
+
 def critique_storyline(path: Path) -> dict[str, Any]:
     spec = json.loads(path.read_text(encoding="utf-8")) if path.suffix.lower() == ".json" else None
     slides = _load_slides(path, spec)
     issues: list[dict[str, Any]] = []
     n = len(slides)
     hypothesis_deck = _is_hypothesis_deck(spec, slides)
+    monitoring = bool(spec and spec.get("purpose") == "monitor" and "decision" not in spec
+                      and not any(s.get("actions") or s.get("type")=="decision_ask"
+                                  for s in spec.get("slides", [])))
     if spec is not None:
         issues.extend(decision_review.action_and_repeat_checks(spec.get("slides", [])))
         if "decision" in spec:
             issues.extend(decision_review.decision_checks(spec))
-        issues.extend(long_storyline.long_checks(spec))
+        for finding in long_storyline.long_checks(spec):
+            if not monitoring or finding["check"] not in ("Closing decision","Closing exception"):
+                issues.append(finding)
+        issues.extend(evidence_lab.checks(spec))
 
+    live_pairs = evidence_lab.transitions(spec or {})
     # Check consecutive layout repetition (for JSON specs with explicit type)
     run_len = 1
     for i in range(1, n):
         t_cur = slides[i]["type"]
         t_prev = slides[i - 1]["type"]
+        if (i,i+1) in live_pairs:
+            run_len = 1
+            continue
         if t_cur not in ("cover", "slide", "unknown") and t_cur == t_prev:
             run_len += 1
             if run_len == 3:
@@ -322,7 +338,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         stype = s["type"]
         title = s["title"]
         is_cover = idx == 1 and n > 1 and stype == "cover"
-        is_closing = idx == n and n >= 3
+        is_closing = idx == n and n >= 3 and not monitoring
         if is_cover:
             continue
 

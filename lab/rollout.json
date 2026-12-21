@@ -1,0 +1,184 @@
+{
+  "title": "Service readiness",
+  "default_source": "Source: Synthetic training exercise",
+  "slides": [
+    {
+      "type": "cover",
+      "id": "start",
+      "title": "Service rollout readiness",
+      "subtitle": "Operations review"
+    },
+    {
+      "type": "exec_summary",
+      "id": "why",
+      "title": "Only 72 of 100 staff have qualified for the new service",
+      "items": [
+        {
+          "headline": "Both teams must be ready",
+          "detail": "The new routing model requires two trained teams. Each team must qualify all 50 staff."
+        },
+        {
+          "headline": "The teams still need 28 people to qualify",
+          "detail": "Team A has qualified 42 people and Team B has qualified 30."
+        },
+        {
+          "headline": "A smaller launch would still need both teams",
+          "detail": "Reducing traffic leaves the same handoff requirement in place."
+        }
+      ],
+      "ask": "Hold the rollout until both teams qualify"
+    },
+    {
+      "type": "line_chart",
+      "id": "learning",
+      "title": "Training must cover 28 more staff before rollout",
+      "categories": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun"
+      ],
+      "chart_heading": "Staff qualified for the new service out of 100",
+      "series": [
+        {
+          "name": "Qualified",
+          "values": [
+            12,
+            24,
+            35,
+            45,
+            60,
+            72
+          ],
+          "label_points": [
+            0,
+            4,
+            5
+          ]
+        }
+      ],
+      "min_value": 0,
+      "max_value": 100,
+      "gridlines": false,
+      "show_scale": true,
+      "note": "Two teams handle every request."
+    },
+    {
+      "type": "decision_ask",
+      "id": "close",
+      "title": "Hold the rollout until both teams qualify",
+      "ask": "Hold the rollout until both teams qualify",
+      "actions": [
+        {
+          "action": "Schedule assessments for the remaining 28 staff",
+          "owner": "Training lead",
+          "due": "8 July"
+        },
+        {
+          "action": "Confirm that both teams have qualified all 50 staff",
+          "owner": "Operations lead",
+          "due": "12 July"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Team A qualified",
+          "value": "42 of 50"
+        },
+        {
+          "label": "Team B qualified",
+          "value": "30 of 50"
+        },
+        {
+          "label": "Still to qualify",
+          "value": "28"
+        }
+      ]
+    }
+  ],
+  "evidence_checks": [
+    {
+      "kind": "rate",
+      "slide": "learning",
+      "count": 72,
+      "eligible": 100,
+      "display": "72%"
+    }
+  ],
+  "storyboard": {
+    "audience": "Operations director",
+    "question": "Is the service ready to launch?",
+    "decision": "Hold the rollout",
+    "conditions": [
+      "until both teams qualify"
+    ],
+    "objection": "Could a smaller rollout start today?",
+    "mechanism": "The new routing model requires two trained teams",
+    "alternative": "Start with a smaller service area. The same handoff is still required.",
+    "steps": {
+      "start": {
+        "purpose": "Identify the rollout under review.",
+        "transition": "Ask who can authorize it."
+      },
+      "why": {
+        "purpose": "Establish the condition and challenge the smaller rollout.",
+        "transition": "How far has training progressed?"
+      },
+      "learning": {
+        "purpose": "Show both progress and the remaining work.",
+        "transition": "What must each team finish before release?",
+        "handout": "72% have qualified. Team A needs 8 more staff and Team B needs 20. Both teams must finish before rollout.",
+        "reveals": [
+          {
+            "title": "Training began with 12 qualified staff in January",
+            "add": [
+              0
+            ],
+            "note": "Both teams need all 50 staff to qualify before they can handle the new routing process.",
+            "inference": "Anchor the baseline and explain who must qualify."
+          },
+          {
+            "title": "The teams reached 60 qualified staff in May",
+            "add": [
+              4
+            ],
+            "note": "The two teams qualified 48 additional staff between January and May.",
+            "inference": "Acknowledge progress before considering the remaining work."
+          },
+          {
+            "title": "June ended with 72% qualified and 28 staff still to train",
+            "add": [
+              5
+            ],
+            "note": "Team A needs 8 more staff and Team B needs 20. The launch requires both teams.",
+            "inference": "The recent pace does not establish a release date."
+          }
+        ]
+      },
+      "close": {
+        "purpose": "Request a hold with a specific exit condition.",
+        "transition": "Ask who will confirm readiness."
+      }
+    },
+    "questions": [
+      {
+        "prompt": "What decision is being requested and what would change it?",
+        "expected": "Hold the rollout until both teams qualify"
+      },
+      {
+        "prompt": "Why would a smaller launch still require both teams?",
+        "expected": "The routing process requires a handoff."
+      },
+      {
+        "prompt": "How many staff still need to qualify on each team?",
+        "expected": "8 on A and 20 on B."
+      },
+      {
+        "prompt": "How many staff were qualified in May?",
+        "expected": "60"
+      }
+    ]
+  }
+}

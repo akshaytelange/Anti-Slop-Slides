@@ -1,3 +1,7 @@
+# Phase 4 experimental copy
+
+Start with [experimental instructions](references/experimental.md) and [SKILL.md](SKILL.md). The original README below describes the inherited base. Keep this folder isolated. Do not follow installation directions during evaluation.
+
 ﻿# anti-slop-slides
 
 A portable, consulting-grade PowerPoint skill, automated auditor, and JSON-to-PPTX build pipeline that eliminates repetitive AI slide defaults. Built for business/work reports and executive decks.
