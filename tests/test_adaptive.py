@@ -8,12 +8,12 @@ from pptx.util import Pt
 
 import build_deck
 import chart_layout
-import evidence_lab
+import evidence_checks
 import storyboard
 
 
 def example(name="adaptive"):
-    path = Path(__file__).resolve().parents[1] / "lab" / (name + ".json")
+    path = Path(__file__).resolve().parents[1] / "examples" / "charts" / (name + ".json")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -128,14 +128,14 @@ def test_reveal_keeps_coordinates(tmp_path):
     line = next(s for s in spec["slides"] if s["type"] == "line_chart")
     line["chart_layout"] = "full_width"
     live, *_ = storyboard.compile_pair(spec)
-    a, b = min(evidence_lab.transitions(live))
+    a, b = min(evidence_checks.transitions(live))
     live["slides"][a-1]["title"] += "\nSecond headline line"
     live["slides"][b-1]["note"] += "\nSecond note line"
     prs = build(tmp_path, live)
     frames = [native(prs.slides[i-1]) for i in (a, b)]
     assert len({(f.left, f.top, f.width, f.height) for f in frames}) == 1
     live["slides"][b-1]["chart_layout"] = "commentary"
-    assert (a, b) not in evidence_lab.transitions(live)
+    assert (a, b) not in evidence_checks.transitions(live)
 
 
 def test_legacy_path_is_still_default(tmp_path, monkeypatch):
@@ -146,3 +146,26 @@ def test_legacy_path_is_still_default(tmp_path, monkeypatch):
     s.pop("chart_layout")
     s.pop("chart_subheading")
     assert native(build(tmp_path, {"slides": [s]}).slides[0]).has_chart
+
+
+@pytest.mark.parametrize("cutoff", [{"forecast_from": 6}, {"first_forecast": 7}])
+def test_projection_starts_in_august_in_both_formats(tmp_path, cutoff):
+    slide = dict(example()["slides"][0], **cutoff)
+    chart = native(build(tmp_path, {"slides": [slide]}).slides[0]).chart
+    assert [c.label for c in chart.plots[0].categories][-2:] == ["Jul", "Aug (F)"]
+    assert list(chart.series[1].values)[-2:] == [83, 93]
+    assert 'val="dash"' not in chart._chartSpace.xml
+
+
+def test_template_size_guard(tmp_path):
+    path = tmp_path / "template.pptx"
+    template = Presentation()
+    template.save(path)
+    spec = {"template": str(path), "slides": [example()["slides"][0]]}
+    with pytest.raises(ValueError, match="widescreen"):
+        build(tmp_path, spec)
+    template.slide_width, template.slide_height = Pt(959.8), Pt(540)
+    template.save(path)
+    prs = build(tmp_path, spec)
+    assert (prs.slide_width, prs.slide_height) == (Pt(960), Pt(540))
+    assert prs._element.sldSz.get("type") == "screen16x9"

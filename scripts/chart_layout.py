@@ -10,9 +10,9 @@ from pptx.enum.text import PP_ALIGN
 from pptx.util import Pt
 
 if __package__:
-    from . import series_lab
+    from . import time_series
 else:
-    import series_lab
+    import time_series
 
 WIDTH, HEIGHT, MARGIN, GUTTER = 960, 540, 44, 32
 CONTENT = WIDTH - 2 * MARGIN
@@ -159,14 +159,14 @@ def render(api, slide, theme, s, page, source):
     kind = s["type"]
     keys = []
     if kind == "line_chart":
-        values, low, high = series_lab.validate(s)
+        values, low, high = time_series.validate(s)
         count = len(s["categories"])
-        if s.get("forecast_from") is not None:
+        if time_series.forecast_index(s) is not None:
             keys.append("F = forecast")
         if any(None in row for row in values):
             keys.append("Gaps indicate missing observations")
         if low > 0:
-            keys.append(f"Scale starts at {series_lab.fmt(low)}{s.get('unit', '')}")
+            keys.append(f"Scale starts at {time_series.fmt(low)}{s.get('unit', '')}")
     elif kind == "waterfall":
         count = len(s["steps"])
     else:
@@ -214,7 +214,7 @@ def render(api, slide, theme, s, page, source):
 
     frame = plot_frame(kind, split, y + 7, bottom, count, len(s.get("series", [])))
     if kind == "line_chart":
-        series_lab.draw_chart(api, slide, theme, s, range(len(values)), values, low, high,
+        time_series.draw_chart(api, slide, theme, s, range(len(values)), values, low, high,
                               frame.x/72, frame.y/72, frame.width/72, frame.height/72, False, adaptive=True)
     elif kind == "waterfall":
         api.render_waterfall(slide, theme, s, page, source, frame=frame)
@@ -224,8 +224,8 @@ def render(api, slide, theme, s, page, source):
 
 def bars(api, slide, theme, s, f):
     rows = api._ranked_rows(s)
-    values = [series_lab.finite(v) for _, v, _ in rows]
-    high = series_lab.finite(s.get("max_value", max(values)))
+    values = [time_series.finite(v) for _, v, _ in rows]
+    high = time_series.finite(s.get("max_value", max(values)))
     if high < max(values):
         raise ValueError("max_value clips a bar")
     if s.get("native_chart"):

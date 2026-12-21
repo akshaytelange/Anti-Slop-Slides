@@ -2,9 +2,13 @@
 
 `scripts/build_deck.py` reads a JSON spec: deck-level keys plus a `slides` list, where each slide has a `type`. This page lists the **optional** fields that page furniture, exhibit craft and the new layouts use. Every field can be left out, and a spec without them builds as before. Worked examples: `examples/*.json` and `review/batch4/specs/*.json`.
 
-## Experimental chart layouts
+## Adaptive chart layouts
 
-For `line_chart`, `waterfall` and bar-only `chart_table`, set slide-level `chart_layout` to `full_width` or `commentary`. The latter requires a `commentary` list of one to three objects with nonempty `heading` and `body` strings. The list also selects the split automatically. Both modes accept `chart_heading` and `chart_subheading`. Omit layout and commentary for legacy behavior. See [sizing and limits](experimental.md#adaptive-chart-sizing) and [matched examples](../lab/adaptive.json).
+For `line_chart`, `waterfall` and bar-only `chart_table`, set slide-level `chart_layout` to `full_width` or `commentary`. The latter requires a `commentary` list of one to three objects with nonempty `heading` and `body` strings. The list also selects the split automatically. Both modes accept `chart_heading` and `chart_subheading`. Omit layout and commentary for legacy behavior. See [sizing and limits](chart-design.md#adaptive-chart-sizing) and [matched examples](../examples/charts/adaptive.json).
+
+### Time series and evidence
+
+Use [the chart guide](chart-design.md) for `line_chart`, `line_panels`, `time_matrix`, optional deck-level `evidence_checks` and the `storyboard` workflow. Keep `forecast_from` as the last actual index in existing specs. For new specs, supply `first_forecast` as the first projected index. Use zero-based indices and only one cutoff. Use `null` for missing observations and zero for measured zero.
 
 ## Optional decision review
 

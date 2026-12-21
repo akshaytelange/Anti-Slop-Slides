@@ -8,15 +8,14 @@ from pptx import Presentation
 from pptx.oxml.ns import qn
 import build_deck as b
 import critic_storyline as critic
-import evidence_lab as checks
-import series_lab as lab
+import evidence_checks as checks
 import storyboard as story
 
-LAB = Path(__file__).resolve().parents[1] / "lab"
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "charts"
 
 
 def spec(name):
-    return json.loads((LAB / (name + ".json")).read_text(encoding="utf8"))
+    return json.loads((EXAMPLES / (name + ".json")).read_text(encoding="utf8"))
 
 
 def line(vals, **extra):
@@ -53,7 +52,7 @@ def test_bad_numbers(data):
 @pytest.mark.parametrize("cut", [0, -1, 3, True, "1", 1.5])
 def test_bad_cutoff(cut):
     with pytest.raises(ValueError):
-        shapes(line([1, 2, 3], forecast_from=cut))
+        shapes(line([1, 2, 3], first_forecast=cut))
 
 
 def test_length():
@@ -74,14 +73,14 @@ def test_missing_is_not_zero(data):
 @pytest.mark.parametrize("cut", [1, 2, 3])
 def test_first_prediction_is_dashed(cut):
     data = [4, 8, 12, 16][: cut + 1]
-    c = chart(line(data, forecast_from=cut))
+    c = chart(line(data, first_forecast=cut))
     assert list(c.series[0].values) == data[:-1] + [None]
     assert list(c.series[1].values) == [None] * (cut - 1) + data[-2:]
     assert c.series[1]._element.find(".//" + qn("a:prstDash")).get("val") == "dash"
 
 
 def test_gap_before_estimate():
-    c = chart(line([0, None, 7], forecast_from=2))
+    c = chart(line([0, None, 7], first_forecast=2))
     assert list(c.series[1].values) == [None, None, 7]
 
 
@@ -115,7 +114,7 @@ def test_panels_and_matrix():
 
 def test_saved_chart_workbooks(tmp_path):
     p = tmp_path / "x.pptx"
-    b.build_from_spec(LAB / "visuals.json", p, None)
+    b.build_from_spec(EXAMPLES / "visuals.json", p, None)
     with ZipFile(p) as z:
         assert len([x for x in z.namelist() if x.endswith(".xlsx")]) == 8
     assert len(Presentation(str(p)).slides) == 5
@@ -290,10 +289,10 @@ def test_no_negated_decision():
 
 def test_unsubstantiated_projection():
     with pytest.raises(ValueError, match="actual"):
-        chart(line([None, 1, 2], forecast_from=1))
+        chart(line([None, 1, 2], first_forecast=1))
     with pytest.raises(ValueError, match="forecast"):
         checks.check_claim(
-            line([1, 2, 3], forecast_from=2),
+            line([1, 2, 3], first_forecast=2),
             dict(kind="change", points=[0, 2], series="Units", display="2"),
         )
 
@@ -303,3 +302,39 @@ def test_read_version_preserves_shared_story():
     assert a["slides"][0] is not b["slides"][0]
     assert len(b["slides"][2]["series"][0]["label_points"]) == 3
     assert b["slides"][2]["note"] != a["slides"][4]["note"]
+
+
+@pytest.mark.parametrize("options", [{}, {"gridlines": False}])
+def test_existing_forecast_keeps_last_observed_point(options):
+    s = line([4, 5, 8, 10], forecast_from=2, **options)
+    c = chart(s)
+    assert list(c.series[0].values) == [4, 5, 8, None]
+    assert list(c.series[1].values) == [None, None, 8, 10]
+    s["note"] = "The measured change was 4 units."
+    checks.check_claim(s, dict(kind="change", series="Units", points=[0, 2], display="4"))
+    with pytest.raises(ValueError, match="forecast"):
+        checks.check_claim(s, dict(kind="change", series="Units", points=[0, 3], display="6"))
+
+
+def test_ambiguous_cutoff():
+    with pytest.raises(ValueError, match="either"):
+        chart(line([1, 3, 4], forecast_from=1, first_forecast=2))
+
+
+def test_evidence_can_be_in_commentary():
+    s = line([3, 19], commentary=[{"heading": "Net gain", "body": "We added 16 units."}])
+    checks.check_claim(s, dict(kind="change", series="Units", points=[0, 1], display="16"))
+
+
+def test_month_name_and_conditional_hold_are_not_false_alarms(tmp_path):
+    live, _, _ = story.compile_pair(spec("rollout"))
+    path = tmp_path / "story.json"
+
+    def findings():
+        path.write_text(json.dumps(live), encoding="utf8")
+        return {i["check"] for i in critic.critique_storyline(path)["issues"]}
+
+    assert not {"Hedged claim", "Weak closing ask"} & findings()
+    live["slides"][3]["title"] = "In May the teams may have qualified 60 staff"
+    live["slides"][-1]["title"] = "A hold is one option"
+    assert {"Hedged claim", "Weak closing ask"} <= findings()

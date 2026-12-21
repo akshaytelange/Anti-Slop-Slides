@@ -1,7 +1,3 @@
-# Phase 4 experimental copy
-
-Start with [experimental instructions](references/experimental.md) and [SKILL.md](SKILL.md). The original README below describes the inherited base. Keep this folder isolated. Do not follow installation directions during evaluation.
-
 ﻿# anti-slop-slides
 
 A portable, consulting-grade PowerPoint skill, automated auditor, and JSON-to-PPTX build pipeline that eliminates repetitive AI slide defaults. Built for business/work reports and executive decks.
@@ -44,8 +40,18 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
 - **`templates/DECK.md`** — Locks audience, **surface mode** (`Decide`, `Deep-Dive`, `Read`), palette, font, sources, and the ghost-deck storyline (full-sentence action titles in order) once so Slide 18 matches Slide 2.
 - **`"The brief wins"`** — Official firm brand guidelines (e.g., approved corporate colors/fonts) always override generic anti-slop warnings.
 
-### 4. JSON-to-PPTX Builder (22 Flat Layouts + Firm Templates)
-- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 22 consulting layouts:
+### Chart sizing and evidence
+
+Choose a full-width exhibit or a 70/30 chart and commentary layout for a line chart, waterfall or bar ranking. The builder accounts for the space taken by headings, notes and labels. [Compare the six examples](examples/charts/adaptive.json) or read the [chart design guide](references/chart-design.md) for optional evidence checks and live and standalone versions of the same story.
+
+```bash
+python scripts/build_deck.py examples/charts/adaptive.json --out out/adaptive.pptx
+```
+
+Existing charts keep their layout when the new fields are omitted. For existing projections, `forecast_from` is the last actual index. For new specs, use `first_forecast` for the first projected index. Both count from zero.
+
+### 4. JSON-to-PPTX Builder (24 Flat Layouts + Firm Templates)
+- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 24 consulting layouts:
   1. `cover` — Minimal cover (title + short metadata line)
   2. `exec_summary` — Numbered sentence-takeaway overview, optional `ask` band at the foot
   3. `chart_table` — Sorted horizontal bar chart (`native_chart: true` for editable PowerPoint chart, or omit table for a clean single-bar exhibit) + matching-order padded table
@@ -55,7 +61,7 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
   7. `timeline` — Flat milestone sequence with dates and owners; drawn to scale as a Gantt when steps carry `start`/`end`; `trigger` lines for undated steps
   8. `decision_ask` — Closing slide with concrete actions, owners, right-aligned **Due date** column, the ask under the actions, and optional `facts` or `criteria`
   9. `waterfall` — Native editable waterfall/bridge chart (plus signed negative-crossing fallback with `0` baseline & dashed step connectors), optional total-change `bracket` and disclosed broken axis (`axis_from`)
-  10. `line_chart` — Native editable multi-series line chart (`direct_labels: true` + optional `forecast_from` shaded dashed projection zone)
+  10. `line_chart` — Native editable multi-series line chart with gaps, event labels and an optional `first_forecast` index
   11. `matrix_2x2` — Flat 2×2 prioritization matrix with smart non-overlapping labels
   12. `rag_matrix` — Flat status matrix with meaningful status words (`Ready`, `Follow-up`, `Blocked`) inside muted tinted cells
   13. `grouped_column` — Before-vs-After grouped vertical columns with direct labels and magnitude-shaded `% change` row
@@ -68,6 +74,8 @@ Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–1
   20. `driver_tree` — Flat horizontal value-driver / issue decomposition tree (`Root → L1 → L2`) with orthogonal connectors
   21. `agenda` — Numbered agenda with optional questions and page references; repeat with `current` as a section divider (decks of 8+ slides)
   22. `raci` — Activities × roles with R/A/C/I letters; the builder refuses any row without exactly one accountable person
+  23. `line_panels` — Compare two to six trends with the same axes
+  24. `time_matrix` — Look up exact values by period, with optional column highlights
 
 - **Page furniture and exhibit craft (all optional):** a section tracker (`sections` + `section`), a status `sticker` such as "Preliminary", a one-line `lead` under the title, a `footnote`, on-chart `callouts`, and largest-first bar sorting by default. Every optional field is listed in **[`references/spec-fields.md`](references/spec-fields.md)**.
 
@@ -199,7 +207,7 @@ Anti-Slop-Slides/
 │   ├── checklist.md                  # Before-you-present QA checklist
 │   └── copilot-prompt.md             # Copy-paste prompt for Copilot / ChatGPT / Claude
 ├── scripts/
-│   ├── build_deck.py                 # 22-layout JSON -> PPTX builder (native charts)
+│   ├── build_deck.py                 # 24-layout JSON -> PPTX builder (native charts)
 │   ├── audit_deck.py                 # 0-100 scorer, ship gates & math verifier
 │   ├── fix_deck.py                   # Shadow, font & edge-strip sanitizer
 │   ├── render_slides.py              # PowerPoint COM / LibreOffice / Pillow renderer

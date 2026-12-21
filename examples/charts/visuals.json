@@ -80,7 +80,7 @@
           "highlight": true
         }
       ],
-      "forecast_from": 6,
+      "first_forecast": 6,
       "min_value": 60,
       "max_value": 105,
       "unit": "k",

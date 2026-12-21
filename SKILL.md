@@ -1,21 +1,11 @@
 ---
-name: anti-slop-slides-experimental
-description: Use only when explicitly testing the Phase 4 experiment. Build, rewrite, and audit consulting-grade PowerPoint decks and slide storylines without AI slop. 
+name: anti-slop-slides
+description: Build, rewrite, and audit consulting-grade PowerPoint decks and slide storylines without AI slop. Use whenever creating, reviewing, auditing, or refactoring business presentations, work reports, executive decks, or .pptx files.
 ---
 
-# Anti-Slop Slides · Phase 4 experiment
+# Anti-Slop Slides
 
 Create clear, human-made, consulting-grade presentations that avoid repetitive AI design and writing defaults. Grounded in Analyst Academy's 100 AI vs 100 real consulting slides analysis (31 tells), structured with tiered quality gates (`FLOOR` / `REFLEX` / `FINISH`), explicit command modes, and per-project `DECK.md` persistence.
-
-## Experimental operating rules
-
-Use this copy’s scripts and references together. Read [the experiment guide](references/experimental.md) for chart, evidence and storyboard requests. These narrow exceptions override conflicting defaults below.
-
-1. Before design, verify comparable windows, eligibility, quantities and denominators. Check disaggregated flows and horizons. Test a competing explanation. Use JSON evidence_checks when the supplied data supports a deterministic check. Never infer a cause or rate from shape alone.
-2. Sketch two views when the comparison is ambiguous. For a line with selected labels, keep enough scale for unexpected lookups. Set gridlines independently. Use null for missing periods. forecast_from identifies the first projected observation. Anchor supplied events to chart points. Use line_panels for one shared trend question and time_matrix for an exact region-by-period lookup. Keep independent claims separate.
-3. For a complex presentation, plan the audience, objection, mechanism, conditional decision and handoff. Use scripts/storyboard.py with the schema in lab/rollout.json for live and read versions. A live frame may retain an exhibit only when its new evidence changes the explanation. Review the compressed version without notes. A requested monitoring report may end with the relevant exception or lookup instead of an invented ask.
-4. Choose the chart layout by what the reader needs. For a single trend, bridge or ranking, use `chart_layout: "full_width"` when the exhibit carries the message. Use `chart_layout: "commentary"` and one to three short heading/body pairs when a mechanism, caveat or next action needs space alongside it. The [adaptive sizing guide](references/experimental.md#adaptive-chart-sizing) covers the 70/30 split and supported fields. Preserve the existing layout on a cleanup unless asked to change it.
-5. Audit and render each version. Check the missing period, observation status, focal value, grayscale identity and a surprise lookup. Test comprehension separately from the auditor. Keep everything experimental until approved.
 
 ## Core Principles
 
@@ -78,7 +68,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Ranking by impact on the goal, not only by size.
    - What-if: the result if the top 1, 2 or 3 items are fixed (for example, the network rate after fixing the worst sites).
    - Cost, saving, payback, or share of budget for any ask.
-   - Check that every total, share and difference adds up.
+   - Check that every total, share and difference adds up. Verify the population, denominator and elapsed period before comparing results. Show counts alongside rates when the two rankings disagree. Test the competing explanation. Use optional [evidence checks](references/chart-design.md) for declared claims in JSON. These are separate from the visual audit.
 
    If the brief gives no data, say in the title or lead slide that the deck is a hypothesis, put no precise numbers on slides, and list the data that would test each claim.
 
@@ -91,7 +81,8 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 3. **Write the storyline before the slides.** Write the governing thought (one sentence: the answer and the ask), then every slide title in order. Rules:
    - If there is an engagement plan, start with its decision. Group workstream findings by the questions the audience needs answered. Bring outstanding review points and conditions into the closing ask.
    - Reading only the titles gives the whole argument.
-   - One new idea per slide. No slide restates another slide.
+   - One new idea per slide. For a live presentation, a repeated chart must reveal new evidence and advance the explanation. Use [storyboards](references/chart-design.md#c-plan-a-sequence-and-test-the-handoff) when live and standalone versions need different pacing. Check the standalone version without speaker notes.
+   - A monitoring report can end on a named exception or lookup. Set `purpose` to `monitor` only for a report with no decision, ask or action list.
    - Titles are full-sentence takeaways of at most 15 words. No labels (`"Overview"`), colon titles or em-dash pivots.
    - Every recommendation has a slide with the evidence on the criteria that decide it (for example, "Thailand first" needs a slide that compares the countries on those criteria). If the data is missing, that slide shows the criteria and marks the gaps.
    - The ask says exactly what is approved: scope, cost, owner and date.
@@ -99,6 +90,8 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Run `scripts/critic_storyline.py spec.json` and fix every `HIGH` issue, except missing owners or dates that are already open items.
 
 4. **Build.** Write the JSON spec and run `scripts/build_deck.py`. Chart rules:
+   - Choose [adaptive sizing](references/chart-design.md#adaptive-chart-sizing) for a new line chart, waterfall or bar-only ranking. Use `"chart_layout": "full_width"` when the chart carries the message. Use `"chart_layout": "commentary"` with one to three short heading/body pairs to explain a mechanism, constraint or action alongside it. Keep existing layouts during cleanup.
+   - Keep a readable scale when labeling selected points. Omit unnecessary gridlines and duplicate rows of values below the axis. Use `null` for missing observations and 0 for measured zero. Distinguish pending periods from missing records. Use `first_forecast` for the first projected index in new specs. Preserve existing `forecast_from` boundaries.
    - Bars are sorted largest first by default. Set `"sort": false` only for a natural order such as time.
    - Accent only the bar, point or row that the title talks about. Everything else stays gray.
    - One number format per chart: use the same unit and decimals as the title (`prefix`, `suffix`, `decimals` on `waterfall`).
@@ -109,11 +102,11 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 6. **Render and look at every slide.** Run `scripts/render_slides.py deck.pptx --sheet` and open each PNG. Check:
    1. The title is the takeaway, and the accented element is the one the title names.
-   2. The title rule sits at the same height on every slide; nothing sits above the title.
+   2. Keep titles aligned. Adaptive charts omit decorative title and footer rules.
    3. No text overlaps, is clipped, or crosses a line.
    4. Bars are sorted, labels sit at the bar ends, and only one element uses the accent.
    5. Every number in the title appears on the exhibit in the same unit and format.
-   6. The exhibit fills its space; no empty bottom third.
+   6. Check the proportions, text wrapping and data labels at presentation size. Check one supporting value, gaps and forecast boundaries. Shorten or split crowded pages.
    7. No slide repeats another slide's message.
    8. Every content slide has a source line.
 
@@ -126,9 +119,10 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 Rotate layouts to fit the content instead of repeating one template:
 - **Minimal cover:** Title + short metadata line (audience, date) or nothing. Never a full-sentence subtitle.
 - **Executive summary:** Plain numbered list of sentence takeaways (no cards, no eyebrows).
-- **Chart + Data Table (recommended):** Sorted exhibit on the left (only #1/key series accented; context in light gray) + right-aligned table on the right matching the **exact same sort order**, plus a plain-text note below.
+- **Chart with commentary** uses 70% of the usable width for the exhibit and 30% for the explanation after the gutter. Use a table instead when the reader needs exact supporting values.
+- **Chart + Data Table:** Sorted exhibit on the left (only #1/key series accented; context in light gray) + right-aligned table on the right matching the **exact same sort order**, plus a plain-text note below.
 - **Dual ranked comparison:** Two sorted bar charts with a target reference line when comparing rank flips (e.g., count vs. rate).
-- **Asymmetric 2-column:** One dominant element (60–65% width) + concise context column (35–40%).
+- **Other asymmetric layouts:** One dominant element (60–65% width) + concise context column (35–40%).
 - **Plain horizontal-rule table:** Thin gray horizontal lines only, zero row shadows, right-aligned numbers.
 - **Decision / Ask closing:** Clear action, owner, and deadline.
 
@@ -149,8 +143,9 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | Launch/program status by workstream (`Ready` / `Follow-up` / `Blocked`) | `rag_matrix` |
 | Phased milestones with dates and owners (3–5 steps) | `timeline` |
 | Starting value → +/- drivers → ending total | `waterfall` |
-| Several comparable paths with the same dates and units | `line_panels` for direction or `time_matrix` for exact values |
-| Time trend (add `forecast_from` for labeled dashed projections; index to 100 for unequal sizes) | `line_chart` |
+| Time trend with optional projections, selected labels or events | `line_chart` |
+| Multiple paths cross too often to follow one series | `line_panels` on a shared scale |
+| Exact lookup by series and period | `time_matrix` |
 | 5–8 categories compared Before vs After with `% change` row | `grouped_column` |
 | 1 group's 2-part composition over time + CAGR split | `stacked_column` |
 | 5–12 categories comparing Before → After delta cleanly | `dumbbell` |
@@ -194,7 +189,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `scripts/csv_to_spec.py` — One-step CSV → JSON deck spec profiler (auto-computes ranks, totals, top-2 share, volume-weighted rates, picks layouts, `--target` for a target line, marks `[DATA NEEDED]` for missing owners).
 - `scripts/extract_theme.py` — Extracts real font, ink, and primary accent color from any reference `.pptx` (e.g., your firm's sample deck) straight into `themes.json`.
 - `scripts/critic_storyline.py` — Partner-level storyline critic for JSON specs or `.pptx` files (scores argument strength `0–100`, flags hedged/unquantified/label/compound titles, layout pacing, repeated exhibits or messages, unsupported recommendations, a missing overall status, and missing closing owners/deadlines; never asks for numbers on `[DATA NEEDED]` slides or hypothesis decks).
-- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**24 flat consulting layouts**: `cover`, `agenda`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart` with `forecast_from`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, `harvey_matrix`, `swimlane`, `driver_tree`, `raci`, `line_panels` and `time_matrix`) + `--theme` switcher + **`--template firm.pptx`** Slide Master support. Optional fields are listed in `references/spec-fields.md`.
+- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**24 flat consulting layouts**: `cover`, `agenda`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, `harvey_matrix`, `swimlane`, `driver_tree`, `raci`, `line_panels` and `time_matrix`) + `--theme` switcher + **`--template firm.pptx`** Slide Master support. Optional fields are listed in `references/spec-fields.md`.
 - `scripts/render_slides.py` — Multi-backend slide-to-PNG renderer (PowerPoint COM → LibreOffice → Pillow wireframe QA fallback) with `--sheet` contact sheet export for fast visual inspection.
 - `scripts/audit_deck.py` — Automated `.pptx` auditor returning a **0–100 Anti-Slop Score**, top 3 priority fixes, storyline printout, **title-vs-data math cross-check**, and chart/density/color/shadow checks.
 - `scripts/fix_deck.py` — Safe non-destructive `.pptx` sanitizer (strips drop shadows, normalizes fonts, removes full-height edge strips).

@@ -1,14 +1,14 @@
-"""Experimental JSON-only evidence checks. No change to the PPTX audit."""
+"""JSON-only evidence checks. No change to the PPTX audit."""
 
 from datetime import date
 from decimal import Decimal, DecimalException, ROUND_HALF_UP
 import re
 
 if __package__:
-    from . import series_lab
+    from . import time_series
     from .decision_review import number, issue
 else:
-    import series_lab
+    import time_series
     from decision_review import number, issue
 
 
@@ -55,11 +55,8 @@ def check_claim(s, c):
         if kind in ("period", "yoy") and s.get("period_months") is not None:
             if [s["period_months"][k] for k in (i, j)] != [p[1] for p in c["periods"]]:
                 raise ValueError("Date windows disagree with plotted dates")
-        if (
-            s.get("forecast_from") is not None
-            and j >= s["forecast_from"]
-            and not c.get("projected")
-        ):
+        first = time_series.forecast_index(s)
+        if first is not None and j >= first and not c.get("projected"):
             raise ValueError("Claim includes a forecast. Mark it as projected.")
         if c.get("relative"):
             if a <= 0:
@@ -90,6 +87,9 @@ def check_claim(s, c):
     visible = " ".join(
         str(s.get(k, "")) for k in ("title", "chart_heading", "note", "ask")
     )
+    for block in s.get("commentary") or []:
+        if isinstance(block, dict):
+            visible += " " + " ".join(str(block.get(k, "")) for k in ("heading", "body"))
     if "phrase" in c:
         phrase = c["phrase"]
         if shown not in phrase or phrase.casefold() not in visible.casefold():
@@ -99,7 +99,7 @@ def check_claim(s, c):
         visible = phrase
     if not re.search(r"(?<![\d.,+\-−])" + token + r"(?!\d|[.,]\d)", visible):
         raise ValueError(
-            f"Expected displayed figure {shown} in the title, heading, note or ask"
+            f"Expected displayed figure {shown} in the title, heading, note, commentary or ask"
         )
     raw = shown.replace("−", "-").rstrip("%")
     target = number(raw)
@@ -145,6 +145,7 @@ def transitions(spec):
                     "min_value",
                     "max_value",
                     "forecast_from",
+                    "first_forecast",
                     "unit",
                     "show_scale",
                     "gridlines",
@@ -173,7 +174,7 @@ def checks(spec):
     for page, s in enumerate(slides, 1):
         if s.get("type") in {"line_chart", "time_matrix", "line_panels"}:
             try:
-                series_lab.validate(s)
+                time_series.validate(s)
                 dates = s.get("period_months")
                 if dates is not None:
                     months = list(map(month, dates))

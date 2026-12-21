@@ -53,7 +53,7 @@ Pick the exhibit that matches the **comparison**, never the prettiest visual.
 | How did a metric move from A to B? | **Waterfall / bridge** | Gray start/end bars, dashed step connectors, accent only on key drivers. |
 | How did composition shift over time for one group? | **Stacked column + CAGR callout** | Gray base + single accent segment, totals above every bar. Never cram 3 small-multiples onto one slide—split into 2 focused slides. |
 | How did sentiment / Likert survey answers split? | **Diverging stacked bar (`diverging_bar`)** | Center on positive/negative boundary, sort best→worst, outer totals on both ends, dashed box around focal row. |
-| What changed over time (momentum / forecast)? | **Simple line chart (`index = 100` for unequal sizes)** | Direct-label lines at the end; drop floating legend. Use `forecast_from` to shade projections and draw dashed/dotted lines. |
+| What changed over time (momentum / forecast)? | **Simple line chart (`index = 100` for unequal sizes)** | Direct-label lines at the end; drop floating legend. Mark the first projection with `first_forecast`. Keep the original cutoff on existing charts. See [chart design](chart-design.md). |
 | How do 15–40 categories compare without clutter? | **Dot plot / lollipop / dumbbell / slope chart** | Replaces dense bars with minimal ink; dumbbells highlight 2-period deltas, slope charts highlight rank/rate shifts. |
 | How are we performing against a target? | **Bullet chart (bars + target line)** | Show actual, target line, and performance context in one compact visual. |
 | Where should we focus? | **2x2 or plain comparison table** | No decorative bubbles or rounded card grids. Plain thin gray rules. |

@@ -18,6 +18,24 @@ def finite(v):
     raise ValueError(f"Expected a finite number or explicit null, got {v!r}")
 
 
+def forecast_index(s):
+    """Resolve both supported cutoffs to the first projected category."""
+    first, last = s.get("first_forecast"), s.get("forecast_from")
+    if last is not None:
+        if first is not None:
+            raise ValueError("Choose either first_forecast or forecast_from")
+        # The original builder accepted strings from spreadsheet exports.
+        if isinstance(last, str) and last.isdecimal():
+            last = int(last)
+        if type(last) is not int or not 0 < last < len(s["categories"]) - 1:
+            raise ValueError("forecast_from needs an interior last actual index. "
+                             "Use first_forecast for the first projection")
+        return last + 1
+    if first is not None and (type(first) is not int or not 1 <= first < len(s["categories"])):
+        raise ValueError("first_forecast must index the first forecast after an actual period")
+    return first
+
+
 def validate(s):
     cats, series = s.get("categories"), s.get("series")
     if (
@@ -29,11 +47,7 @@ def validate(s):
     if not isinstance(series, list) or not series:
         raise ValueError("Supply at least one series")
     n = len(cats)
-    f = s.get("forecast_from")
-    if f is not None and (type(f) is not int or not 1 <= f < n):
-        raise ValueError(
-            "forecast_from must index the first forecast after an actual period"
-        )
+    f = forecast_index(s)
     names = set()
     values = []
     for item in series:
@@ -118,7 +132,7 @@ def fmt(x):
 
 def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels, adaptive=False):
     data = CategoryChartData()
-    f = s.get("forecast_from")
+    f = forecast_index(s)
     cats = s["categories"]
     data.categories = [
         str(c) + (" (F)" if f is not None and i >= f else "")
@@ -257,7 +271,7 @@ def matrix(api, slide, theme, s, values):
     table.columns[0].width = Inches(1.8)
     for c in range(1, nc):
         table.columns[c].width = int((api.CONTENT_W - Inches(1.8)) / (nc - 1))
-    f = s.get("forecast_from")
+    f = forecast_index(s)
     for r in range(nr):
         for c in range(nc):
             cell = table.cell(r, c)
@@ -302,7 +316,7 @@ def render(api, slide, theme, s, page, source):
     api.add_chrome(slide, theme, s["title"], s.get("source", source), page)
     heading = s.get("chart_heading", "")
     keys = []
-    if s.get("forecast_from") is not None:
+    if forecast_index(s) is not None:
         keys.append("F = forecast")
     if any(None in v for v in values):
         keys.append(
