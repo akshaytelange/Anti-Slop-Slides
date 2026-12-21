@@ -45,7 +45,7 @@ def fields(obj):
     elif isinstance(obj, dict):
         for key, value in sorted(obj.items()):
             if key not in {"type", "section", "source", "notes", "sticker", "id",
-                            "width", "align", "highlight_row", "color", "decimals"}:
+                            "chart_layout", "width", "align", "highlight_row", "color", "decimals"}:
                 if isinstance(value, (dict, list)):
                     yield from fields(value)
                 elif value is not None:

@@ -36,9 +36,10 @@ from typing import Any
 from pptx import Presentation
 
 if __package__:
-    from . import decision_review, long_storyline
+    from . import decision_review, evidence_checks, long_storyline
 else:
     import decision_review
+    import evidence_checks
     import long_storyline
 
 HEDGE_RE = re.compile(r"\b(may|might|could|potentially|explore|consider|possibly|somewhat|various|several)\b", re.IGNORECASE)
@@ -160,17 +161,29 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     issues: list[dict[str, Any]] = []
     n = len(slides)
     hypothesis_deck = _is_hypothesis_deck(spec, slides)
+    monitoring = bool(
+        spec and spec.get("purpose") == "monitor" and "decision" not in spec
+        and not any(s.get("actions") or s.get("ask") or s.get("type") == "decision_ask"
+                    for s in spec.get("slides", []))
+    )
     if spec is not None:
         issues.extend(decision_review.action_and_repeat_checks(spec.get("slides", [])))
         if "decision" in spec:
             issues.extend(decision_review.decision_checks(spec))
-        issues.extend(long_storyline.long_checks(spec))
+        for finding in long_storyline.long_checks(spec):
+            if not monitoring or finding["check"] not in ("Closing decision", "Closing exception"):
+                issues.append(finding)
+        issues.extend(evidence_checks.checks(spec))
 
+    live_pairs = evidence_checks.transitions(spec or {})
     # Check consecutive layout repetition (for JSON specs with explicit type)
     run_len = 1
     for i in range(1, n):
         t_cur = slides[i]["type"]
         t_prev = slides[i - 1]["type"]
+        if (i, i + 1) in live_pairs:
+            run_len = 1
+            continue
         if t_cur not in ("cover", "slide", "unknown") and t_cur == t_prev:
             run_len += 1
             if run_len == 3:
@@ -322,7 +335,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         stype = s["type"]
         title = s["title"]
         is_cover = idx == 1 and n > 1 and stype == "cover"
-        is_closing = idx == n and n >= 3
+        is_closing = idx == n and n >= 3 and not monitoring
         if is_cover:
             continue
 
@@ -340,8 +353,10 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             issues.append({"slide": idx, "severity": "MEDIUM", "check": "Colon/dash title", "message": f'Rewrite "{title}" as one plain active sentence.'})
         if wc > 16:
             issues.append({"slide": idx, "severity": "LOW", "check": "Long title", "message": f"Title has {wc} words (target 8–15 for instant scanning)."})
-        if HEDGE_RE.search(title):
-            m = HEDGE_RE.search(title)
+        # Keep genuine hedges even when a title also mentions the month of May.
+        claim = re.sub(r"(?i:\b(?:in|by|through|during|from|since|until|to))\s+May\b", "", title)
+        m = HEDGE_RE.search(claim)
+        if m:
             issues.append({"slide": idx, "severity": "MEDIUM", "check": "Hedged claim", "message": f'Avoid hedging ("{m.group(0)}") in title: take a clear point of view.'})
         if COMPOUND_RE.search(title) and stype not in ("dual_ranked", "dumbbell", "bullet", "grouped_column"):
             m = COMPOUND_RE.search(title)
@@ -351,7 +366,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             issues.append({"slide": idx, "severity": "LOW", "check": "Unquantified title", "message": f'Title lacks a specific number ($, %, count): "{title}". Quantify the "so what?".'})
 
         if is_closing:
-            if not DECISION_RE.search(title):
+            if not DECISION_RE.search(title) and not re.match(r"^hold\b.+\buntil\b", low):
                 issues.append({"slide": idx, "severity": "MEDIUM", "check": "Weak closing ask", "message": f'Closing title lacks a decisive verb (approve/assign/fund/stop): "{title}".'})
             if not s["has_owner"]:
                 issues.append({"slide": idx, "severity": "HIGH", "check": "Missing owner", "message": "Closing slide is missing confirmed action owner(s)."})

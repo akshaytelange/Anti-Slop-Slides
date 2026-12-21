@@ -1,0 +1,390 @@
+{
+  "default_source": "Source: Synthetic visual benchmark",
+  "slides": [
+    {
+      "type": "line_chart",
+      "title": "Tickets rose this month but fell over the year",
+      "chart_heading": "Service tickets, thousands",
+      "categories": [
+        "Sep 24",
+        "Oct",
+        "Nov",
+        "Dec",
+        "Jan 25",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep 25"
+      ],
+      "series": [
+        {
+          "name": "Tickets",
+          "values": [
+            58.2,
+            60.1,
+            61,
+            56.5,
+            53,
+            57,
+            57.6,
+            66.8,
+            58,
+            52,
+            60,
+            55.1,
+            55.6
+          ],
+          "highlight": true,
+          "label_points": [
+            0,
+            11
+          ]
+        }
+      ],
+      "min_value": 50,
+      "max_value": 70,
+      "gridlines": false,
+      "show_scale": true,
+      "unit": "k",
+      "note": "September added 500 tickets since August and remained 2,600 below last September."
+    },
+    {
+      "type": "line_chart",
+      "title": "December recovery remains a forecast",
+      "chart_heading": "Completed orders, thousands",
+      "categories": [
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec"
+      ],
+      "series": [
+        {
+          "name": "Orders",
+          "values": [
+            72,
+            76,
+            null,
+            81,
+            79,
+            84,
+            93
+          ],
+          "highlight": true
+        }
+      ],
+      "first_forecast": 6,
+      "min_value": 60,
+      "max_value": 105,
+      "unit": "k",
+      "gridlines": false,
+      "note": "November is the last actual month. August was not recorded."
+    },
+    {
+      "type": "line_chart",
+      "title": "The recording outage distorts apparent call demand",
+      "chart_heading": "Calls logged on Monday per minute     |     Blue = recorded     \u2022     Grey = typical",
+      "categories": [
+        "09:40",
+        "09:50",
+        "10:00",
+        "10:10",
+        "10:20",
+        "10:30",
+        "10:40",
+        "10:50"
+      ],
+      "series": [
+        {
+          "name": "Calls",
+          "values": [
+            6,
+            7,
+            0,
+            0,
+            28,
+            9,
+            8,
+            7
+          ],
+          "highlight": true
+        },
+        {
+          "name": "Typical",
+          "values": [
+            6,
+            7,
+            8,
+            8,
+            9,
+            9,
+            8,
+            7
+          ],
+          "label_points": [
+            4
+          ]
+        }
+      ],
+      "min_value": 0,
+      "max_value": 38,
+      "events": [
+        {
+          "series": "Calls",
+          "index": 4,
+          "text": "Logging restarted"
+        }
+      ],
+      "note": "The system batched calls on restart at 10:20. Investigate logging before adding staff.",
+      "end_labels": false
+    },
+    {
+      "type": "line_panels",
+      "title": "North finishes first as the regions converge",
+      "chart_heading": "Orders delivered on time, %",
+      "categories": [
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec"
+      ],
+      "series": [
+        {
+          "name": "North",
+          "values": [
+            81,
+            85,
+            84,
+            87,
+            88,
+            90,
+            89,
+            85,
+            86,
+            92
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": false
+        },
+        {
+          "name": "South",
+          "values": [
+            72,
+            75,
+            71,
+            80,
+            84,
+            77,
+            89,
+            91,
+            83,
+            91
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": false
+        },
+        {
+          "name": "West",
+          "values": [
+            73,
+            76,
+            72,
+            81,
+            85,
+            78,
+            88,
+            90,
+            84,
+            90
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": false
+        },
+        {
+          "name": "East",
+          "values": [
+            74,
+            78,
+            80,
+            77,
+            86,
+            88,
+            87,
+            89,
+            85,
+            89
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": true
+        },
+        {
+          "name": "Central",
+          "values": [
+            75,
+            78,
+            74,
+            83,
+            87,
+            80,
+            86,
+            88,
+            86,
+            88
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": false
+        }
+      ],
+      "min_value": 65,
+      "max_value": 100,
+      "unit": "%",
+      "note": "Check East in June and compare its December result with West."
+    },
+    {
+      "type": "time_matrix",
+      "title": "North finishes first as the regions converge",
+      "chart_heading": "Orders delivered on time, %",
+      "categories": [
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec"
+      ],
+      "series": [
+        {
+          "name": "North",
+          "values": [
+            81,
+            85,
+            84,
+            87,
+            88,
+            90,
+            89,
+            85,
+            86,
+            92
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": false
+        },
+        {
+          "name": "South",
+          "values": [
+            72,
+            75,
+            71,
+            80,
+            84,
+            77,
+            89,
+            91,
+            83,
+            91
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": false
+        },
+        {
+          "name": "West",
+          "values": [
+            73,
+            76,
+            72,
+            81,
+            85,
+            78,
+            88,
+            90,
+            84,
+            90
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": false
+        },
+        {
+          "name": "East",
+          "values": [
+            74,
+            78,
+            80,
+            77,
+            86,
+            88,
+            87,
+            89,
+            85,
+            89
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": true
+        },
+        {
+          "name": "Central",
+          "values": [
+            75,
+            78,
+            74,
+            83,
+            87,
+            80,
+            86,
+            88,
+            86,
+            88
+          ],
+          "label_points": [
+            3
+          ],
+          "highlight": false
+        }
+      ],
+      "min_value": 65,
+      "max_value": 100,
+      "unit": "%",
+      "note": "Check East in June and compare its December result with West.",
+      "focus_columns": [
+        3,
+        9
+      ],
+      "row_label": "Region"
+    }
+  ]
+}
