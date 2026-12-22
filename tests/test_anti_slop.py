@@ -1011,13 +1011,13 @@ class TestAntiSlopSlides(unittest.TestCase):
             for expected in ("$48.0M", "-$3.0M", "-$2.2M", "-$1.3M", "$41.5M"):
                 self.assertIn(expected, lbls)
 
-            # Title rule at the same height on every content slide (1.16 in)
+            # Title rule at the same height on every content slide
             rule_tops = set()
             for slide in list(prs.slides)[1:]:
                 rules = [sh for sh in slide.shapes if not sh.has_text_frame or not sh.text_frame.text.strip()]
                 thin = [sh for sh in rules if sh.height <= Pt(2) and sh.width > Inches(10)]
                 rule_tops.add(min(sh.top for sh in thin))
-            self.assertEqual(rule_tops, {Inches(1.16)})
+            self.assertEqual(rule_tops, {build_deck.TITLE_RULE_Y})
 
             # Draft vs final audit
             rep = audit_deck.audit_pptx(out)

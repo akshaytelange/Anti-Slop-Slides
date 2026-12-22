@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import functools
 import json
 import sys
 from pathlib import Path
@@ -236,7 +237,8 @@ def _estimate_lines(text: str, box_w_in: float, font_pt: float, em: float = 0.54
     return max(1, total)
 
 
-TITLE_RULE_Y = Inches(1.16)
+TITLE_RULE_Y = Inches(1.02)
+BODY_TOP = TITLE_RULE_Y + Inches(0.28)  # every layout's content starts here (see lift_body)
 CONTENT_BOTTOM = Inches(6.98)  # everything between the title rule and this line is the exhibit area
 
 # Per-slide page furniture, set by build_from_spec before each renderer runs.
@@ -246,17 +248,55 @@ _PAGE: dict[str, Any] = {"furniture": False}
 FURNITURE_Y = Inches(0.10)
 
 
+@functools.lru_cache(maxsize=8)
+def _bold_font(family: str):
+    """The bold face of the theme font, or its metric-compatible stand-in, if installed."""
+    from PIL import ImageFont
+    names = {"calibri": ("calibrib.ttf", "Carlito-Bold.ttf"), "arial": ("arialbd.ttf", "LiberationSans-Bold.ttf")}
+    for name in names.get(family.lower(), ()):
+        for folder in ("", "/usr/share/fonts/truetype/crosextra/", "/usr/share/fonts/truetype/liberation/",
+                       "C:/Windows/Fonts/", "/Library/Fonts/", "/System/Library/Fonts/Supplemental/"):
+            try:
+                return ImageFont.truetype(folder + name, 240)
+            except OSError:
+                continue
+    return None
+
+
+def _title_lines(title: str, family: str, width_in: float, size_pt: float = 24.0) -> int:
+    """Lines a bold title wraps to: measured with the font when installed, else estimated."""
+    font = _bold_font(family)
+    if font is None:
+        return _estimate_lines(title, width_in, size_pt, em=0.46)
+    limit = width_in * 72.0 * 0.97  # small allowance for renderer differences
+    total = 0
+    for para in title.splitlines() or [""]:
+        line, lines = "", 1
+        for word in para.split():
+            trial = (line + " " + word).strip()
+            if line and font.getlength(trial) / 240 * size_pt > limit:
+                lines, line = lines + 1, word
+            else:
+                line = trial
+        total += lines
+    return max(1, total)
+
+
 def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
     """Fixed title band: the rule sits at the same height on every slide.
 
     The title is bottom-anchored just above the rule, so a two-line title grows
-    upward instead of pushing the rule (and the page grid) down. Only a title
-    that would need three lines at 24 pt drops to 20 pt. When the slide carries
-    a tracker or sticker in the top margin, the title box starts below that row.
+    upward instead of pushing the rule (and the page grid) down. A title that
+    needs three lines drops to 20 pt. When the slide carries a tracker or sticker
+    in the top margin, the title box starts below that row and a two-line title
+    takes 20 pt (18 pt for three).
     """
     set_bg(slide, theme["bg"])
-    title_top = Inches(0.36) if _PAGE.get("furniture") else Inches(0.18)
-    size = SZ_TITLE if _estimate_lines(title, CONTENT_W / 914400.0, 24.0, em=0.50) <= 2 else Pt(18 if _PAGE.get("furniture") else 20)
+    furniture = _PAGE.get("furniture")
+    title_top = Inches(0.32) if furniture else Inches(0.12)
+    lines = _title_lines(title, theme["font"], CONTENT_W / 914400.0)
+    # Under a tracker row a two-line title steps down to 20 pt so it clears the row
+    size = SZ_TITLE if lines == 1 or (lines == 2 and not furniture) else Pt(18 if furniture and lines > 2 else 20)
     add_text(slide, theme, M_LEFT, title_top, CONTENT_W, TITLE_RULE_Y - Inches(0.06) - title_top, title,
              size=size, bold=True, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.04)
     add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
@@ -299,6 +339,19 @@ def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom
             continue  # text keeps its box height so nothing new overflows
         nb = m(min(bottom, old_bottom)) + max(0, bottom - old_bottom)
         sh.height = max(1, nb - nt)
+
+
+def lift_body(slide) -> None:
+    """Start every layout's content just under the title rule.
+
+    Layouts place their first element at their own height (1.4 to 1.9 in). This
+    maps the exhibit area onto [BODY_TOP, CONTENT_BOTTOM] so the gap under the
+    rule is the same on every page and the exhibit gains the height.
+    """
+    tops = [sh.top for sh in slide.shapes
+            if sh.top is not None and TITLE_RULE_Y + Inches(0.04) <= sh.top < CONTENT_BOTTOM]
+    if tops and min(tops) > BODY_TOP:
+        _move_content(slide, min(tops), BODY_TOP, CONTENT_BOTTOM, CONTENT_BOTTOM)
 
 
 def apply_page_furniture(slide, theme: dict[str, Any], slide_spec: dict[str, Any], deck: dict[str, Any]) -> None:
@@ -2687,6 +2740,8 @@ def build_from_spec(
                 furniture = dict(slide_spec, lead=None, footnote=None)
             else:
                 RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
+                if stype not in ("cover", "hero_metric"):  # a hero number is centred on purpose
+                    lift_body(slide)
                 furniture = slide_spec
             apply_page_furniture(slide, theme, furniture, spec)
         finally:
