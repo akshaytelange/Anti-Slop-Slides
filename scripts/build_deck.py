@@ -1191,7 +1191,6 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
 
     # Column headers for scannable "who / what / by when" reading
     hdr_y = Inches(1.68)
-    add_text(slide, theme, act_x, hdr_y, act_w, Inches(0.24), "Action & owner", size=SZ_FOOTER, color=theme["muted"], bold=True)
     add_text(slide, theme, due_x, hdr_y, due_w, Inches(0.24), "Due date", size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.RIGHT)
     add_rule(slide, M_LEFT, hdr_y + Inches(0.28), CONTENT_W, theme["ink"], height_pt=1.0)
 
@@ -1202,25 +1201,48 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
         facts = criteria
     facts_top = CONTENT_BOTTOM - Inches(1.38)
     rows_avail = 3.75
+    rows = None  # compact mode: row height in inches per action, with the owner in its own column
+    owner_w = Inches(2.35)
     if facts:
         # Actions (and the ask row) must end above the facts strip
         rows_avail = (facts_top - Inches(0.40) - (Inches(0.45) if spec.get("ask") else 0) - (hdr_y + Inches(0.46))) / 914400.0 + 0.26
         if rows_avail / max(len(actions), 1) < 0.80:
-            print(f"warning: slide {page_num}: no room for '{strip_kind}' under {len(actions)} actions; not drawn", file=sys.stderr)
-            facts, rows_avail = [], 3.75
+            act_w -= owner_w + Inches(0.2)
+            act_in, own_in = act_w / 914400.0, owner_w / 914400.0
+            rows = [max(_title_lines(str(a["action"]), theme["font"], act_in, 15) * 0.25,
+                        _estimate_lines(str(a.get("owner", "[DATA NEEDED]")), own_in, 12.5, em=0.50) * 0.21) + 0.26 for a in actions]
+            rows_avail -= 0.12  # the ask keeps clear of the last rule
+            if max(rows) * len(rows) <= rows_avail:
+                rows = [max(rows)] * len(rows)  # even rows when they fit
+            if sum(rows) > rows_avail:
+                raise ValueError(f"slide {page_num}: '{strip_kind}' do not fit under {len(actions)} actions. "
+                                 f"Shorten the actions, move some to the next slide, or remove '{strip_kind}'")
+            spare = min(0.20, (rows_avail - sum(rows)) / len(rows))
+            rows = [r + spare for r in rows]
+    if rows:
+        add_text(slide, theme, act_x + act_w + Inches(0.2), hdr_y, owner_w, Inches(0.24), "Owner", size=SZ_FOOTER, color=theme["muted"], bold=True)
+    add_text(slide, theme, act_x, hdr_y, act_w, Inches(0.24), "Action" if rows else "Action & owner", size=SZ_FOOTER, color=theme["muted"], bold=True)
     step = Inches(min(1.10, rows_avail / max(len(actions), 1)))
     dy = hdr_y + Inches(0.46)
     for i, act in enumerate(actions, start=1):
-        add_text(slide, theme, M_LEFT, dy, Inches(1.35), Inches(0.35), act.get("tag", f"Action {i}"), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True)
-        add_text(slide, theme, act_x, dy, act_w, Inches(0.42), act["action"], size=SZ_HEADER, bold=True)
-        add_text(slide, theme, act_x, dy + Inches(0.42), act_w, Inches(0.30), f"Owner: {act.get('owner', '[DATA NEEDED]')}", color=theme["muted"])
+        if rows:
+            step = Inches(rows[i - 1])
+        ls = 1.0 if rows else 1.18
+        add_text(slide, theme, M_LEFT, dy, Inches(1.35), Inches(0.35), act.get("tag", f"Action {i}"), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True, line_spacing=ls)
+        owner = str(act.get("owner", "[DATA NEEDED]"))
+        if rows:
+            add_text(slide, theme, act_x, dy, act_w, step - Inches(0.20), act["action"], size=SZ_HEADER, bold=True, line_spacing=1.0)
+            add_text(slide, theme, act_x + act_w + Inches(0.2), dy + Inches(0.03), owner_w, step - Inches(0.20), owner, color=theme["muted"], line_spacing=1.0)
+        else:
+            add_text(slide, theme, act_x, dy, act_w, Inches(0.42), act["action"], size=SZ_HEADER, bold=True)
+            add_text(slide, theme, act_x, dy + Inches(0.42), act_w, Inches(0.30), f"Owner: {owner}", color=theme["muted"])
         due_str = str(act.get("due", "[DATA NEEDED]"))
-        add_text(slide, theme, due_x, dy, due_w, Inches(0.38), due_str, size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["ink"], bold=(i == 1), align=PP_ALIGN.RIGHT)
-        add_rule(slide, M_LEFT, dy + step - Inches(0.26), CONTENT_W, theme["rule"], height_pt=0.5)
+        add_text(slide, theme, due_x, dy, due_w, Inches(0.38), due_str, size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["ink"], bold=(i == 1), align=PP_ALIGN.RIGHT, line_spacing=ls)
+        add_rule(slide, M_LEFT, dy + step - (Inches(0.12) if rows else Inches(0.26)), CONTENT_W, theme["rule"], height_pt=0.5)
         dy += step
     if spec.get("ask"):
         # The ask sits directly under the actions it summarises, not adrift at the slide foot
-        ask_y = dy - Inches(0.10)
+        ask_y = dy + (Inches(0.02) if rows else -Inches(0.10))
         add_text(slide, theme, M_LEFT, ask_y, Inches(1.35), Inches(0.35), "Ask", size=SZ_HEADER, color=theme["accent"], bold=True)
         add_text(slide, theme, act_x, ask_y, CONTENT_W - Inches(1.45), Inches(0.45), spec["ask"], size=SZ_HEADER, bold=True)
     if facts and strip_kind == "criteria":
