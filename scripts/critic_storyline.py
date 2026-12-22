@@ -155,6 +155,47 @@ def _load_slides(path: Path, data) -> list[dict[str, Any]]:
     return slides
 
 
+_STOP = {"the", "a", "an", "and", "or", "of", "for", "to", "in", "on", "at", "by", "with", "is", "are", "its", "it"}
+
+
+def _content_words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9$%]+", str(text).casefold()) if w not in _STOP}
+
+
+def summary_checks(spec_slides: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Ledger rules for executive summaries in JSON specs."""
+    out = []
+    for page, s in enumerate(spec_slides, 1):
+        if s.get("type") != "exec_summary":
+            continue
+        items = s.get("items") or []
+        if not items:
+            continue
+        title_w = _content_words(s.get("title", ""))
+        first_w = _content_words(items[0].get("headline", ""))
+        if title_w and first_w and len(title_w & first_w) / len(first_w) >= 0.6:
+            out.append({"slide": page, "severity": "MEDIUM", "check": "Summary repeats title",
+                        "message": "The first summary row restates the title. Use the row for the first reason instead."})
+        labels = [str(it.get("question") or "").strip() for it in items]
+        asked = [l for l in labels if l]
+        if asked and (len(asked) != len(labels) or len({l.endswith("?") for l in asked}) > 1):
+            out.append({"slide": page, "severity": "MEDIUM", "check": "Mixed summary labels",
+                        "message": "Give every row a label of the same kind: all questions (preferred) or all claims."})
+        for i, it in enumerate(items, 1):
+            num = it.get("number")
+            if not num:
+                continue
+            row = f"{it.get('headline', '')} {it.get('detail', '')}"
+            digits = re.findall(r"\d+(?:\.\d+)?", str(num))
+            if digits and not all(re.search(r"(?<![\d.])" + re.escape(d) + r"(?![\d])", row) for d in digits):
+                out.append({"slide": page, "severity": "MEDIUM", "check": "Unsupported summary number",
+                            "message": f"Row {i} pulls out {num}, which its claim and evidence never state."})
+        if len(items) > 5:
+            out.append({"slide": page, "severity": "LOW", "check": "Long summary",
+                        "message": f"{len(items)} rows. Keep 3 to 5 and move the rest to a second summary page."})
+    return out
+
+
 def critique_storyline(path: Path) -> dict[str, Any]:
     spec = json.loads(path.read_text(encoding="utf-8")) if path.suffix.lower() == ".json" else None
     slides = _load_slides(path, spec)
@@ -168,6 +209,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     )
     if spec is not None:
         issues.extend(decision_review.action_and_repeat_checks(spec.get("slides", [])))
+        issues.extend(summary_checks(spec.get("slides", [])))
         if "decision" in spec:
             issues.extend(decision_review.decision_checks(spec))
         for finding in long_storyline.long_checks(spec):

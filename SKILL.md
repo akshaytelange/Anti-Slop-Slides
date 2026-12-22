@@ -118,7 +118,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 Rotate layouts to fit the content instead of repeating one template:
 - **Minimal cover:** Title + short metadata line (audience, date) or nothing. Never a full-sentence subtitle.
-- **Executive summary:** Plain numbered list of sentence takeaways (no cards, no eyebrows).
+- **Executive summary (argument ledger):** Each row answers one reader question (`question`, e.g. "Why not the alternative?"), states one claim (`headline`) and its evidence (`detail`), and may pull out the one `number` that proves it. Order the rows why → why not the alternative → what could change the answer, keep 3–5, and never restate the title in row 1. The `ask` closes the page in its own decision zone. Use `layout: "pillars"` only for exactly three short parallel reasons. Without questions the rows are numbered (no cards, no eyebrows).
 - **Chart with commentary** uses 70% of the usable width for the exhibit and 30% for the explanation after the gutter. Use a table instead when the reader needs exact supporting values.
 - **Chart + Data Table:** Sorted exhibit on the left (only #1/key series accented; context in light gray) + right-aligned table on the right matching the **exact same sort order**, plus a plain-text note below.
 - **Dual ranked comparison:** Two sorted bar charts with a target reference line when comparing rank flips (e.g., count vs. rate).
@@ -134,7 +134,7 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 |---|---|
 | Deck title, audience, date | `cover` |
 | A long deck (8+ slides) or a workshop with 3–7 named parts; repeat with `current` as a section divider | `agenda` (items come from deck `sections` if omitted; a sentence title, never "Agenda") |
-| 3–4 top-level takeaways / agenda-free summary | `exec_summary` |
+| 3–5 top-level takeaways / the answer and why | `exec_summary` (ledger: `question`, `headline`, `detail`, optional `number`; `pillars` for exactly three reasons) |
 | Ranked single metric (`%` or count); omit table if it only repeats share | `chart_table` (table-free or paired) |
 | Count + rate where top rank flips | `dual_ranked` |
 | One headline stat + 2 short implications, with known parts or evidence behind it | `hero_metric` |

@@ -53,7 +53,7 @@ Existing charts keep their layout when the new fields are omitted. For existing 
 ### 4. JSON-to-PPTX Builder (24 Flat Layouts + Firm Templates)
 - **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 24 consulting layouts:
   1. `cover` — Minimal cover (title + short metadata line)
-  2. `exec_summary` — Numbered sentence-takeaway overview, optional `ask` band at the foot
+  2. `exec_summary` — Argument ledger (question, claim, evidence, pulled-out number) with a decision zone at the foot; `pillars` for three parallel reasons
   3. `chart_table` — Sorted horizontal bar chart (`native_chart: true` for editable PowerPoint chart, or omit table for a clean single-bar exhibit) + matching-order padded table
   4. `dual_ranked` — Two independently sorted horizontal bar charts + optional target reference line
   5. `hero_metric` — Single dominant metric + asymmetric context column, optional `metric_bar` showing what the number is part of
