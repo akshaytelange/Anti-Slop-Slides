@@ -35,6 +35,7 @@ from pptx import Presentation
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.enum.dml import MSO_COLOR_TYPE, MSO_FILL_TYPE
 from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
+from pptx.enum.text import MSO_ANCHOR
 from pptx.oxml.ns import qn
 
 BANNED_WORDS = [
@@ -444,6 +445,9 @@ def collect_slide_evidence_numbers(slide, title_shape) -> set[float]:
         if sh.has_chart:
             try:
                 series_list = list(sh.chart.series)
+                # A number in a category or series name ("Pilot rate 52%") is on the page too
+                for name in [*(str(c) for c in sh.chart.plots[0].categories), *(ser.name or "" for ser in series_list)]:
+                    evidence.update(extract_numbers(name))
                 for ser in series_list:
                     s_vals = [float(v) for v in ser.values if v is not None]
                     evidence.update(s_vals)
@@ -486,6 +490,35 @@ def number_is_supported(target: float, evidence: set[float]) -> bool:
         if abs(target - e) <= max(0.51, abs(target) * 0.005):
             return True
     return False
+
+
+def empty_foot_share(slide, slide_h: float, title_shape) -> float:
+    """Share of the area between the title and the footer that is empty below the last content.
+
+    Text counts to its last line, not to the bottom of its box. 0.0 for a page led by one
+    very large number (centred on purpose) and for a page with only a title (a divider).
+    """
+    foot = slide_h * 0.93
+    top = emu_to_in(title_shape.top + title_shape.height) if title_shape is not None else slide_h * 0.15
+    last = top
+    for sh in slide.shapes:
+        if sh == title_shape or sh.top is None:
+            continue
+        y, h = emu_to_in(sh.top), emu_to_in(sh.height)
+        if y >= foot or y + h <= top:
+            continue
+        end = y + h
+        txt = shape_text(sh)
+        if sh.has_text_frame and txt:
+            pt = max((r.font.size.pt for p in sh.text_frame.paragraphs for r in p.runs if r.font.size), default=12.0)
+            if pt >= 40:
+                return 0.0
+            if not has_visible_fill(sh):
+                ink = min(h, estimate_wrapped_lines(txt, emu_to_in(sh.width), pt) * pt / 72.0 * 1.2)
+                anchor = sh.text_frame.vertical_anchor
+                end = y + (h + ink) / 2 if anchor == MSO_ANCHOR.MIDDLE else y + h if anchor == MSO_ANCHOR.BOTTOM else y + ink
+        last = max(last, min(end, foot))
+    return (foot - last) / max(foot - top, 1e-9) if last > top else 0.0
 
 
 NUM_IN_TILE_RE = re.compile(r"\d")
@@ -904,6 +937,17 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
                     "severity": "WEAK",
                     "tell": "#28 Dashboard stat tiles",
                     "detail": f"Row of {n_tiles} equal filled boxes holding numbers. Show the one proving number large or in a chart; move the rest to a table.",
+                })
+
+        # A short closing ask is good practice; asking for more there would only invite padding
+        if not is_cover and not (is_closing and total_slides > 1):
+            empty = empty_foot_share(slide, slide_h, title_entry[0] if title_entry else None)
+            if empty >= 0.40:
+                findings.append({
+                    "severity": "WEAK",
+                    "tell": "#29 Empty lower area",
+                    "detail": f"The bottom {empty:.0%} of the page is empty. Add evidence you have, use a layout that suits this few items, "
+                              "or merge the page into another. Never pad it with invented content.",
                 })
 
         findings.extend(_shape_collisions(slide.shapes))

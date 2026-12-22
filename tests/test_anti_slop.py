@@ -150,6 +150,7 @@ class TestAntiSlopSlides(unittest.TestCase):
                     "items": [
                         {"headline": "EBITDA fell $5.7M from $42.5M to $36.8M.", "detail": "Discounting (-$9.4M) and AI compute (-$3.2M) erased gains."},
                         {"headline": "Core NRR dropped 7.8 pp since Q1 2025.", "detail": "Moved from 109.0% to 101.2%."},
+                        {"headline": "Expansion and support savings returned $6.9M.", "detail": "Expansion $5.1M and support $1.8M."},
                     ],
                 },
                 {

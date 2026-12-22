@@ -287,7 +287,7 @@
     [
      "Where the answer flips",
      "Loses once a wrong order costs more than $5.54",
-     "Wins at any error cost above that"
+     "Wins above that, if the bot's own errors stay low (not measured)"
     ],
     [
      "Re-keying one order",
@@ -296,6 +296,12 @@
     ]
    ],
    "highlight_row": 3,
+   "claim_basis": [
+    {
+     "claim": "Not applicable",
+     "basis": "BRIEF.md: the invoice bot handles supplier invoices only; orders belong to the email agent"
+    }
+   ],
    "note": "The $11.7k NPV gap divided by the 2.486852 discount factor and 850 wrong orders a year gives $5.54 per order.",
    "source": "Source: Q1 business cases; AP pilot, Nov 2026 (1,000 invoices); order agent pilot (600 emails); synthetic data  |  NPV: 3 years at 10%, USD 35 per staff hour (Finance standard)"
   },
@@ -339,6 +345,16 @@
    ],
    "min_value": 0,
    "max_value": 300,
+   "marks": [
+    {
+     "x": "26.2%",
+     "label": "Break-even at 26%"
+    },
+    {
+     "x": "80%",
+     "label": "Team estimate, 80%: $241k"
+    }
+   ],
    "note": "The lines cross at 26.2%. The cleanup team estimates 80%, which gives $241k; at 0% the pair falls to $118k.",
    "source": "Source: Q1 business cases; AP pilot, Nov 2026 (1,000 invoices); order agent pilot (600 emails); synthetic data  |  NPV: 3 years at 10%, USD 35 per staff hour (Finance standard)"
   },

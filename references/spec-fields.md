@@ -60,6 +60,7 @@ Repeat `decision.recommendation` and each phrase in `decision.conditions` in the
 | `section` | slide | Which entry of `sections` this slide belongs to. |
 | `sticker` | deck or slide | Short status label such as `"Preliminary"` or `"Hypothesis"`, outlined, never filled, next to the tracker. A slide value overrides the deck value. A `"Hypothesis"` sticker tells the critic the deck is a hypothesis deck. |
 | `hypothesis` | deck | `true` marks a hypothesis deck: the critic does not ask its titles for numbers. |
+| `claim_basis` | slide | `[{"claim": "None", "basis": "ap_pilot.csv, error column"}]`: where a claim made in words comes from. The critic lists absences, absolutes, rankings and ratings that have no basis. The list costs no points until a slide uses `claim_basis`; then each slide with an open claim does. A basis that is a judgement or an estimate must also be labelled as one on the slide. |
 | `lead` | slide | One sentence (15 pt) under the title rule. The exhibit moves down to make room. |
 | `footnote` | slide | One 10 pt line above the source line. |
 
@@ -77,6 +78,8 @@ The tracker and sticker sit in the top margin, outside the title band. The audit
 | `takeaways` | `chart_table` (no table) | One to three `{"heading", "body"}` blocks in a right-hand column beside the chart (about one third of the width). Use them for the "so what" of the exhibit. Not with `table_*` fields. Distinct from `commentary`, which switches the slide to the adaptive layout. |
 | `prefix`, `suffix`, `decimals` | `waterfall` | One number format for every label, matching the title (e.g. `"$"`, `"M"`, `1`). |
 | `bracket` | `waterfall` | `true`, or `{"label": "..."}`: a bracket from the start level to the end bar, labelled with the change and its share. |
+| `highlight` | `waterfall` | The step the title names (one label, or a list). Only that step takes the accent. Without it, every decrease does. |
+| `marks` | `line_chart` | Up to 3 `{"x", "label"}` points the reader must find, such as a breakpoint: `{"x": "26.2%", "label": "Break-even at 26%"}`. `x` is a category, or a number between two numeric categories. The dot sits on the highlighted line (or on `series`), at the value read off that line, with a drop line to the axis. Between categories the value assumes a straight line, so mark a computed breakpoint only where the relation is linear. |
 | `axis_from` | `waterfall` | Starts the value axis above zero. Adds break marks and the note "Value axis starts at X, not zero." The builder raises an error if a lever bar would be cut. |
 | `highlight_quadrant` | `matrix_2x2` | `top_left`, `top_right`, `bottom_left` or `bottom_right` (default `top_right`): the only quadrant label in the accent. |
 
@@ -99,7 +102,7 @@ The tracker and sticker sit in the top margin, outside the title band. The audit
 | item `number`, `number_label` | `exec_summary` | The one figure that proves the row, pulled out on the right with a short label. The critic checks that the row's `headline` or `detail` states it. `highlight` (row index) puts one number in the accent. |
 | `layout: "pillars"` | `exec_summary` | Three columns instead of rows, each with a `question` label, a `headline` claim and up to 2 `points`. Exactly three items. Use it when the reasons are parallel and short; the ledger holds more evidence. |
 | `metric_bar` | `hero_metric` | `{"heading": "Budget, $M", "parts": [{"label": "Spent", "value": 2.9, "value_label": "$2.9M"}, ...], "highlight": "Left"}`: a 100% bar under the number. Only the highlighted part (a label, or a list of labels) takes the accent. Use it only when the parts are known. |
-| `facts` | `decision_ask` | Up to 4 `{"value", "label"}` pairs under "What the decision rests on" (`facts_heading`). If they do not fit under the actions, they are left out and a warning is printed. |
+| `facts` | `decision_ask` | Up to 4 `{"value", "label"}` pairs under "What the decision rests on" (`facts_heading`). With four or more actions the owners move to their own column to make room. If the facts still do not fit, the build stops and says so. |
 | `criteria` | `decision_ask` | Up to 3 `{"heading", "text"}` columns under "What the next step must show" (`criteria_heading`). Use them when there is no data to restate, e.g. what a pilot must measure. `facts` win if both are given. |
 
 Without a `metric_bar`, the hero number is centred in the exhibit area.

@@ -88,15 +88,17 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - The ask says exactly what is approved: scope, cost, owner and date.
    - For **12 or more slides**, map the evidence sections to their actual page ranges in the executive summary. Give each section a question and a short answer supported by a title in that section. Check the ranges after reordering slides. Close with the same decision and every exception, for example “Reserve A unless a crew is lost”. See the long-deck example in `references/spec-fields.md`.
    - Run `scripts/critic_storyline.py spec.json` and fix every `HIGH` issue, except missing owners or dates that are already open items.
+   - Go through its **Claims to trace** list: absences ("None"), absolutes, rankings and ratings. Find each one in the data or the brief and record it in the slide's `claim_basis`. If nobody measured it, write "Not measured" or remove it. The critic finds wording, not truth, so also read for invented claims it cannot spot.
 
 4. **Build.** Write the JSON spec and run `scripts/build_deck.py`. Chart rules:
    - Choose [adaptive sizing](references/chart-design.md#adaptive-chart-sizing) for a new line chart, waterfall or bar-only ranking. Use `"chart_layout": "full_width"` when the chart carries the message. Use `"chart_layout": "commentary"` with one to three short heading/body pairs to explain a mechanism, constraint or action alongside it. Keep existing layouts during cleanup.
    - Keep a readable scale when labeling selected points. Omit unnecessary gridlines and duplicate rows of values below the axis. Use `null` for missing observations and 0 for measured zero. Distinguish pending periods from missing records. Use `first_forecast` for the first projected index in new specs. Preserve existing `forecast_from` boundaries.
    - Bars are sorted largest first by default. Set `"sort": false` only for a natural order such as time.
-   - Accent only the bar, point or row that the title talks about. Everything else stays gray.
+   - Accent only the bar, point or row that the title talks about. Everything else stays gray. On a `waterfall`, set `highlight` to the step the title names.
+   - When the title states a breakpoint or threshold on a `line_chart`, put it on the line with `marks`.
    - One number format per chart: use the same unit and decimals as the title (`prefix`, `suffix`, `decimals` on `waterfall`).
    - Page furniture: deck `sections` + slide `section` for the tracker, and `sticker: "Preliminary"` (or `"Hypothesis"`) until the numbers are final.
-   - Fill empty lower areas with content you have, never with invented content: exec summary `ask`, hero `metric_bar` (only when the parts are known), decision `facts` or `criteria`, timeline `trigger`. All optional fields: `references/spec-fields.md`.
+   - Pages with few rows open up to fill the page. If the audit still reports an empty lower area, fill it with content you have, never with invented content: exec summary `ask`, hero `metric_bar` (only when the parts are known), decision `facts` or `criteria`, timeline `trigger`. All optional fields: `references/spec-fields.md`.
 
 5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented. Use `[XX]` for an unfilled value only in a draft. For conventions required by the brief, record the reason in `DECK.md` and repeat the corresponding `--allow` flags from `references/gates.md` on every audit. Check every geometric overlap against the render.
 

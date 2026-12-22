@@ -27,6 +27,7 @@ from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_MARKER_STYLE, XL_TICK_MARK
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.dml import MSO_FILL
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement
@@ -336,7 +337,7 @@ def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom
     span_old = max(old_bottom - old_top, 1)
     span_new = new_bottom - new_top
 
-    def m(y: int) -> int:
+    def m(y: float) -> int:
         return int(round(new_top + (y - old_top) * span_new / span_old))
 
     for sh in slide.shapes:
@@ -344,12 +345,28 @@ def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom
         if top is None or top < old_top or top >= old_bottom:
             continue
         bottom = top + sh.height
-        nt = m(top)
-        sh.top = nt
-        if sh.has_text_frame and not getattr(sh, "has_chart", False):
-            continue  # text keeps its box height so nothing new overflows
-        nb = m(min(bottom, old_bottom)) + max(0, bottom - old_bottom)
-        sh.height = max(1, nb - nt)
+        fixed = _keeps_height(sh)
+        if fixed:
+            # Same size, moved by the point it is aligned on, so labels stay level with their marks
+            at = {"top": 0.0, "middle": 0.5, "bottom": 1.0}[fixed]
+            sh.top = int(round(m(top + at * sh.height) - at * sh.height))
+            continue
+        # Drawn data and rules: both ends move, so a bar still reaches the value it is drawn for
+        sh.top = m(top)
+        sh.height = max(1, m(min(bottom, old_bottom)) + max(0, bottom - old_bottom) - sh.top)
+
+
+def _keeps_height(sh) -> str | None:
+    """How a shape is aligned if its height must not change ("top", "middle", "bottom"), else None."""
+    if getattr(sh, "has_chart", False) or not sh.has_text_frame:
+        return None
+    if sh.text_frame.text.strip():
+        if sh.fill.type is not None and sh.fill.type != MSO_FILL.BACKGROUND:
+            return None  # a filled box carries its text
+        return {MSO_ANCHOR.MIDDLE: "middle", MSO_ANCHOR.BOTTOM: "bottom"}.get(sh.text_frame.vertical_anchor, "top")
+    # Dots and square markers keep their shape
+    small = max(sh.width, sh.height) <= Inches(0.45)
+    return "middle" if small and abs(sh.width - sh.height) <= Inches(0.02) else None
 
 
 def lift_body(slide) -> None:
@@ -363,6 +380,58 @@ def lift_body(slide) -> None:
             if sh.top is not None and TITLE_RULE_Y + Inches(0.04) <= sh.top < CONTENT_BOTTOM]
     if tops and min(tops) > BODY_TOP:
         _move_content(slide, min(tops), BODY_TOP, CONTENT_BOTTOM, CONTENT_BOTTOM)
+
+
+FILL_TO = Inches(6.62)  # where the last line of a filled page should end
+FILL_MAX = 1.4  # a page may grow to this multiple of its natural height; beyond that it is just sparse
+# How each layout uses spare height. Exhibits grow as a whole (thicker bars, taller rows). Text rows
+# move apart but keep their own lines together. Other layouts already fill the page, or, like a
+# milestone timeline, would only pull a headline away from its detail: the audit reports those when sparse.
+FILL_GROW = {"chart_table", "dual_ranked", "comparison_table", "dumbbell", "bullet", "diverging_bar", "driver_tree", "rag_matrix", "gantt"}
+FILL_SPREAD = {"decision_ask", "agenda", "exec_summary"}
+
+
+def _ink_span(sh) -> tuple[int, int]:
+    """Top and bottom of what is visible: text boxes are often taller than their text."""
+    top, bottom = sh.top, sh.top + sh.height
+    if _keeps_height(sh) is None or not sh.text_frame.text.strip():
+        return top, bottom
+    tf = sh.text_frame
+    pt = max((r.font.size.pt for p in tf.paragraphs for r in p.runs if r.font.size), default=12.0)
+    ink = Inches(_estimate_lines(tf.text, sh.width / 914400.0, pt, em=0.50) * pt / 72.0 * 1.2)
+    at = {"top": 0.0, "middle": 0.5, "bottom": 1.0}[_keeps_height(sh)]
+    start = int(top + at * (sh.height - ink))
+    return start, start + ink
+
+
+def fill_body(slide, stype: str) -> None:
+    """Use spare space at the foot of a page with few rows (see FILL_GROW and FILL_SPREAD)."""
+    if stype not in FILL_GROW | FILL_SPREAD:
+        return
+    items = sorted(((*_ink_span(sh), sh) for sh in slide.shapes
+                    if sh.top is not None and TITLE_RULE_Y + Inches(0.04) <= sh.top < CONTENT_BOTTOM), key=lambda t: t[:2])
+    if not items:
+        return
+    start, end = items[0][0], max(t[1] for t in items)
+    if FILL_TO - end < Inches(0.35):
+        return
+    new_end = min(FILL_TO, start + FILL_MAX * (end - start))
+    if stype in FILL_GROW:
+        _move_content(slide, start, start, end, int(new_end))
+        return
+    bands: list[list] = []  # [top, bottom, shapes]: lines that sit close together move together
+    for top, bottom, sh in items:
+        if bands and top <= bands[-1][1] + Inches(0.22):
+            bands[-1][1] = max(bands[-1][1], bottom)
+            bands[-1][2].append(sh)
+        else:
+            bands.append([top, bottom, [sh]])
+    if len(bands) < 2:
+        return
+    step = min(Inches(0.30), (new_end - end) / (len(bands) - 1))  # an ask must stay near its actions
+    for k, band in enumerate(bands):
+        for sh in band[2]:
+            sh.top = int(round(sh.top + k * step))
 
 
 def apply_page_furniture(slide, theme: dict[str, Any], slide_spec: dict[str, Any], deck: dict[str, Any]) -> None:
@@ -1174,7 +1243,6 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
 
     # Column headers for scannable "who / what / by when" reading
     hdr_y = Inches(1.68)
-    add_text(slide, theme, act_x, hdr_y, act_w, Inches(0.24), "Action & owner", size=SZ_FOOTER, color=theme["muted"], bold=True)
     add_text(slide, theme, due_x, hdr_y, due_w, Inches(0.24), "Due date", size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.RIGHT)
     add_rule(slide, M_LEFT, hdr_y + Inches(0.28), CONTENT_W, theme["ink"], height_pt=1.0)
 
@@ -1185,25 +1253,48 @@ def render_decision_ask(slide, theme, spec, page_num, default_source):
         facts = criteria
     facts_top = CONTENT_BOTTOM - Inches(1.38)
     rows_avail = 3.75
+    rows = None  # compact mode: row height in inches per action, with the owner in its own column
+    owner_w = Inches(2.35)
     if facts:
         # Actions (and the ask row) must end above the facts strip
         rows_avail = (facts_top - Inches(0.40) - (Inches(0.45) if spec.get("ask") else 0) - (hdr_y + Inches(0.46))) / 914400.0 + 0.26
         if rows_avail / max(len(actions), 1) < 0.80:
-            print(f"warning: slide {page_num}: no room for '{strip_kind}' under {len(actions)} actions; not drawn", file=sys.stderr)
-            facts, rows_avail = [], 3.75
+            act_w -= owner_w + Inches(0.2)
+            act_in, own_in = act_w / 914400.0, owner_w / 914400.0
+            rows = [max(_title_lines(str(a["action"]), theme["font"], act_in, 15) * 0.25,
+                        _estimate_lines(str(a.get("owner", "[DATA NEEDED]")), own_in, 12.5, em=0.50) * 0.21) + 0.26 for a in actions]
+            rows_avail -= 0.12  # the ask keeps clear of the last rule
+            if max(rows) * len(rows) <= rows_avail:
+                rows = [max(rows)] * len(rows)  # even rows when they fit
+            if sum(rows) > rows_avail:
+                raise ValueError(f"slide {page_num}: '{strip_kind}' do not fit under {len(actions)} actions. "
+                                 f"Shorten the actions, move some to the next slide, or remove '{strip_kind}'")
+            spare = min(0.20, (rows_avail - sum(rows)) / len(rows))
+            rows = [r + spare for r in rows]
+    if rows:
+        add_text(slide, theme, act_x + act_w + Inches(0.2), hdr_y, owner_w, Inches(0.24), "Owner", size=SZ_FOOTER, color=theme["muted"], bold=True)
+    add_text(slide, theme, act_x, hdr_y, act_w, Inches(0.24), "Action" if rows else "Action & owner", size=SZ_FOOTER, color=theme["muted"], bold=True)
     step = Inches(min(1.10, rows_avail / max(len(actions), 1)))
     dy = hdr_y + Inches(0.46)
     for i, act in enumerate(actions, start=1):
-        add_text(slide, theme, M_LEFT, dy, Inches(1.35), Inches(0.35), act.get("tag", f"Action {i}"), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True)
-        add_text(slide, theme, act_x, dy, act_w, Inches(0.42), act["action"], size=SZ_HEADER, bold=True)
-        add_text(slide, theme, act_x, dy + Inches(0.42), act_w, Inches(0.30), f"Owner: {act.get('owner', '[DATA NEEDED]')}", color=theme["muted"])
+        if rows:
+            step = Inches(rows[i - 1])
+        ls = 1.0 if rows else 1.18
+        add_text(slide, theme, M_LEFT, dy, Inches(1.35), Inches(0.35), act.get("tag", f"Action {i}"), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True, line_spacing=ls)
+        owner = str(act.get("owner", "[DATA NEEDED]"))
+        if rows:
+            add_text(slide, theme, act_x, dy, act_w, step - Inches(0.20), act["action"], size=SZ_HEADER, bold=True, line_spacing=1.0)
+            add_text(slide, theme, act_x + act_w + Inches(0.2), dy + Inches(0.03), owner_w, step - Inches(0.20), owner, color=theme["muted"], line_spacing=1.0)
+        else:
+            add_text(slide, theme, act_x, dy, act_w, Inches(0.42), act["action"], size=SZ_HEADER, bold=True)
+            add_text(slide, theme, act_x, dy + Inches(0.42), act_w, Inches(0.30), f"Owner: {owner}", color=theme["muted"])
         due_str = str(act.get("due", "[DATA NEEDED]"))
-        add_text(slide, theme, due_x, dy, due_w, Inches(0.38), due_str, size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["ink"], bold=(i == 1), align=PP_ALIGN.RIGHT)
-        add_rule(slide, M_LEFT, dy + step - Inches(0.26), CONTENT_W, theme["rule"], height_pt=0.5)
+        add_text(slide, theme, due_x, dy, due_w, Inches(0.38), due_str, size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["ink"], bold=(i == 1), align=PP_ALIGN.RIGHT, line_spacing=ls)
+        add_rule(slide, M_LEFT, dy + step - (Inches(0.12) if rows else Inches(0.26)), CONTENT_W, theme["rule"], height_pt=0.5)
         dy += step
     if spec.get("ask"):
         # The ask sits directly under the actions it summarises, not adrift at the slide foot
-        ask_y = dy - Inches(0.10)
+        ask_y = dy + (Inches(0.02) if rows else -Inches(0.10))
         add_text(slide, theme, M_LEFT, ask_y, Inches(1.35), Inches(0.35), "Ask", size=SZ_HEADER, color=theme["accent"], bold=True)
         add_text(slide, theme, act_x, ask_y, CONTENT_W - Inches(1.45), Inches(0.45), spec["ask"], size=SZ_HEADER, bold=True)
     if facts and strip_kind == "criteria":
@@ -1313,6 +1404,23 @@ def add_native_bar_chart(slide, theme, x, y, w, h, rows: list[tuple[str, float, 
     return gframe
 
 
+def waterfall_highlights(spec) -> set[str]:
+    """Step labels named in `highlight` (one label or a list). Empty when the field is absent."""
+    named = spec.get("highlight") or []
+    named = {named} if isinstance(named, str) else {str(n) for n in named}
+    steps = {str(st["label"]) for st in spec["steps"] if st.get("kind", "delta") == "delta"}
+    if named - steps:
+        raise ValueError(f"waterfall highlight {sorted(named - steps)} is not a delta step. Choose from {sorted(steps)}")
+    return named
+
+
+def _delta_color(theme, named: set[str], label: str, val: float):
+    """With `highlight`, only the named steps take the accent. Without it, every decrease does."""
+    if named:
+        return theme["accent"] if label in named else theme["muted"]
+    return theme["muted"] if val >= 0 else theme["accent"]
+
+
 def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
     """Native editable Waterfall / Bridge chart (stacked column with transparent base)."""
     if frame is None:
@@ -1322,6 +1430,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
 
     steps = spec["steps"]  # [{"label": ..., "value": ..., "kind": "start|delta|total"}]
     wf_dec = label_decimals([float(st["value"]) for st in steps], spec)
+    named = waterfall_highlights(spec)
     # Detect if the bridge crosses below zero (native stacked column hides negative segments)
     running = 0.0
     min_y = 0.0
@@ -1370,7 +1479,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
             by_top = y_of(hi)
             by_bot = y_of(lo)
             bh = max(Inches(0.04), by_bot - by_top)
-            bcol = theme["bar_total"] if kind in ("start", "total") else (theme["muted"] if val >= 0 else theme["accent"])
+            bcol = theme["bar_total"] if kind in ("start", "total") else _delta_color(theme, named, str(lbl), val)
             add_rect(slide, int(round(bx)), int(round(by_top)), int(round(bar_w)), int(round(bh)), bcol)
             val_txt = format_value(val, spec, wf_dec, signed=(kind == "delta"))
             if bh >= Inches(0.36):
@@ -1468,7 +1577,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
     s_base.format.fill.background()
     s_base.format.line.fill.background()
 
-    # Series styling: Total=charcoal, Increase=muted gray, Decrease=accent
+    # Series styling: Total=charcoal, Increase=muted gray, Decrease=accent (unless `highlight` names the steps)
     styles = [
         (1, theme["bar_total"]),
         (2, theme["muted"]),
@@ -1483,6 +1592,10 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
         ser.has_data_labels = False
         vals = list(ser.values)
         for p_idx, v in enumerate(vals):
+            if v and named and s_idx in (2, 3):
+                fill = ser.points[p_idx].format.fill
+                fill.solid()
+                fill.fore_color.rgb = _delta_color(theme, named, str(cats[p_idx]), v)
             if v == 0 or p_idx in thin_idx:
                 continue
             _waterfall_label(ser.points[p_idx], v, s_idx, theme, RGBColor(0xFF, 0xFF, 0xFF), spec, wf_dec, Pt(17) if frame else SZ_BODY)
@@ -1721,11 +1834,17 @@ def _render_classic_line(slide, theme, spec, page_num, default_source):
                     except Exception:
                         pass
 
+    if spec.get("marks"):
+        values, low, high = time_series.validate(spec)
+        time_series.draw_marks(sys.modules[__name__], slide, theme, spec, gframe, values, low, high, 10, 12.5)
+
     # Right-side clean direct labels positioned vertically near actual final values
     lx = M_LEFT + chart_w + Inches(0.18)
     lw = SLIDE_W - M_RIGHT - lx
     y_min = float(spec.get("min_value", 0))
     y_max = float(spec.get("max_value", max(float(v) for s in series_list for v in s["values"])))
+    if spec.get("marks"):
+        y_min, y_max = low, high  # marks pin the axis to these limits
     y_span = max(y_max - y_min, 1e-9)
     plot_top = Inches(2.08)
     plot_bot = Inches(2.0) + chart_h - Inches(0.55)
@@ -2209,13 +2328,13 @@ def render_dumbbell(slide, theme, spec, page_num, default_source):
     b_dot.fill.fore_color.rgb = theme["muted"]
     b_dot.line.fill.background()
     disable_shadow(b_dot)
-    add_text(slide, theme, leg_x + Inches(0.21), leg_y, Inches(1.05), Inches(0.24), before_lbl, size=SZ_FOOTER, color=theme["muted"])
+    add_text(slide, theme, leg_x + Inches(0.21), leg_y, Inches(1.05), Inches(0.24), before_lbl, size=SZ_FOOTER, color=theme["muted"], valign=MSO_ANCHOR.MIDDLE)
     a_dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, leg_x + Inches(1.28), leg_y + Inches(0.05), Inches(0.15), Inches(0.15))
     a_dot.fill.solid()
     a_dot.fill.fore_color.rgb = theme["accent"]
     a_dot.line.fill.background()
     disable_shadow(a_dot)
-    add_text(slide, theme, leg_x + Inches(1.49), leg_y, Inches(1.10), Inches(0.24), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True)
+    add_text(slide, theme, leg_x + Inches(1.49), leg_y, Inches(1.10), Inches(0.24), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True, valign=MSO_ANCHOR.MIDDLE)
 
     all_vals = [float(r["before"]) for r in rows] + [float(r["after"]) for r in rows]
     min_v = float(spec.get("min_value", 0.0))
@@ -2911,6 +3030,9 @@ def build_from_spec(
                 RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
                 if stype not in ("cover", "hero_metric"):  # a hero number is centred on purpose
                     lift_body(slide)
+                    steps = slide_spec.get("steps") or []
+                    is_gantt = stype == "timeline" and steps and all("start" in st and "end" in st for st in steps)
+                    fill_body(slide, "gantt" if is_gantt else stype)
                 furniture = slide_spec
             apply_page_furniture(slide, theme, furniture, spec)
         finally:

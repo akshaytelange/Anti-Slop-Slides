@@ -13,6 +13,7 @@ to pressure-test argument strength before or after building slides:
   - Unsupported recommendation (the closing slide's subject leads no evidence slide)
   - Overall status missing from titles on a status (RAG) deck
   - Agenda page in a deck shorter than 8 slides (an agenda before the exec summary is fine)
+  - Qualitative claims to trace: absences, absolutes, rankings and ratings (JSON specs only)
 
 "Unquantified title" stays quiet on slides that carry [DATA NEEDED] / [SOURCE NEEDED]
 and on decks marked as hypotheses ("hypothesis": true, or a "Hypothesis" sticker),
@@ -36,8 +37,9 @@ from typing import Any
 from pptx import Presentation
 
 if __package__:
-    from . import decision_review, evidence_checks, long_storyline
+    from . import claim_checks, decision_review, evidence_checks, long_storyline
 else:
+    import claim_checks
     import decision_review
     import evidence_checks
     import long_storyline
@@ -202,6 +204,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     issues: list[dict[str, Any]] = []
     n = len(slides)
     hypothesis_deck = _is_hypothesis_deck(spec, slides)
+    to_trace: list[dict[str, Any]] = []
     monitoring = bool(
         spec and spec.get("purpose") == "monitor" and "decision" not in spec
         and not any(s.get("actions") or s.get("ask") or s.get("type") == "decision_ask"
@@ -216,6 +219,8 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             if not monitoring or finding["check"] not in ("Closing decision", "Closing exception"):
                 issues.append(finding)
         issues.extend(evidence_checks.checks(spec))
+        to_trace, claim_issues = claim_checks.review(spec)
+        issues.extend(claim_issues)
 
     live_pairs = evidence_checks.transitions(spec or {})
     # Check consecutive layout repetition (for JSON specs with explicit type)
@@ -436,6 +441,7 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         "verdict": verdict,
         "storyline": [{"slide": s["slide"], "type": s["type"], "title": s["title"]} for s in slides],
         "issues": issues,
+        "claims_to_trace": to_trace,
     }
 
 
@@ -452,6 +458,11 @@ def print_report(rep: dict[str, Any]) -> None:
             print(f"  [{i['severity']}] Slide {i['slide']} · {i['check']}: {i['message']}")
     else:
         print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. Ready to build/present.")
+    if rep["claims_to_trace"]:
+        print("\n--- CLAIMS TO TRACE (words, not numbers: where does each come from?) ---")
+        for c in rep["claims_to_trace"]:
+            print(f"  Slide {c['slide']} · {c['kind']}: {c['claim'][:110]}")
+        print("  Record each basis in the slide's claim_basis, or reword it (e.g. \"Not measured\").")
 
 
 def _safe_console() -> None:

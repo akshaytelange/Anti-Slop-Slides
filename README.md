@@ -85,6 +85,7 @@ Existing charts keep their layout when the new fields are omitted. For existing 
   - Scores argument strength `0–100` (`Partner-Ready` / `Tighten Storyline` / `Rewrite Argument First`).
   - Flags hedged verbs, unquantified titles, generic labels, compound two-claim titles, numeric-range-safe dash checks, layout pacing, missing pyramid openings, orphan Exec Summary figures, mixed currencies without FX notes, and missing closing owners/deadlines.
   - Flags redundancy and weak support: the same chart data on two slides, the same message in three titles, a recommendation that no evidence slide leads with, an overall status (on a RAG deck) that no title states, and an agenda page in a deck under 8 slides.
+  - Lists the **claims to trace**: absences ("None"), absolutes, rankings and ratings made in words, which no number check can catch. Record where each comes from in the slide's `claim_basis`. It finds wording; it cannot judge whether a claim is true.
   - Never pushes an agent to invent numbers: titles on slides marked `[DATA NEEDED]`, on hypothesis decks, and on agenda/RACI pages are not asked for a number.
 - **`scripts/audit_deck.py`** scans any `.pptx` and prints:
   - **`0–100` Anti-Slop Score** (`Consulting-Grade` / `Needs Polish` / `AI Slop Risk`)
@@ -96,6 +97,7 @@ Existing charts keep their layout when the new fields are omitted. For existing 
   - Use `--no-cover` when slide 1 is a content slide (a one-slide deck is always audited as content).
   - **Storyline printout** (all slide titles in order)
   - **Top 3 priority fixes**
+  - **Empty lower area** check: flags a page whose bottom 40% or more is empty (closing asks, dividers and hero numbers are exempt)
   - **Title-vs-data math verifier** (flags numbers in slide titles not supported by body text, tables, or native chart series/sums)
   - Native chart hygiene, bullet walls, slide density, dashboard stat-tile rows, saturated accent-color sprawl, font/size sprawl, drop shadows (explicit or theme-inherited), and banned AI wording.
   - Edge strips and bottom banners are caught even when the shape uses the default theme fill (no explicit color).

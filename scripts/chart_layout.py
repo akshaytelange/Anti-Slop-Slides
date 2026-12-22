@@ -272,12 +272,16 @@ def signed_bridge(api, slide, theme, spec, frame, spans, decimals, low, high):
     bar_width = min(slot * .63, frame.height * .40)
     scale = (frame.height - 95) / (high - low)
 
+    named = api.waterfall_highlights(spec)
+
     def y(value):
         return frame.y + 44 + (high - value) * scale
 
     for i, (label, bottom, top, value, kind) in enumerate(spans):
         x = frame.x + 30 + slot * i
         color = "accent" if value >= 0 else "ink"
+        if named:
+            color = "ink" if kind != "delta" else "accent" if str(label) in named else "muted"
         if top > bottom:
             api.add_rect(slide, Pt(x+(slot-bar_width)/2), Pt(y(top)),
                          Pt(bar_width), Pt(y(bottom)-y(top)), theme[color])
