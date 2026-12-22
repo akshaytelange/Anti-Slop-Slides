@@ -437,17 +437,23 @@ def add_bars(
     ref_line: dict[str, Any] | None = None,
     show_tracks: bool = False,
     callouts: list[dict[str, Any]] | None = None,
+    sublabels: dict[str, str] | None = None,
+    bracket: dict[str, Any] | None = None,
 ) -> None:
+    sublabels = {k: v for k, v in (sublabels or {}).items() if v}
     if value_w is None:
         longest_val = max((len(str(r[2])) for r in rows), default=3)
         value_w = Inches(min(1.55, max(0.75, longest_val * 0.105 + 0.15)))
     longest_lbl = max((len(str(r[0])) for r in rows), default=6)
-    if label_w == Inches(1.2) and longest_lbl > 10:
-        label_w = Inches(min(2.3, max(1.2, longest_lbl * 0.095 + 0.15)))
+    longest_sub = max((len(v) for v in sublabels.values()), default=0)
+    if label_w == Inches(1.2) and max(longest_lbl, longest_sub * 0.95) > 10:
+        label_w = Inches(min(3.2 if sublabels else 2.3, max(1.2, max(longest_lbl, longest_sub * 0.95) * 0.095 + 0.15)))
     callout_by_label = {str(c["target"]): str(c["text"]) for c in (callouts or [])}
     callout_w = Inches(min(2.3, (w / 914400.0) * 0.34)) if callout_by_label else 0
     track_x = x + label_w
-    track_w = w - label_w - value_w - Inches(0.15) - callout_w
+    bracket_w = Inches(1.75) if bracket else 0
+    track_w = w - label_w - value_w - Inches(0.15) - callout_w - bracket_w
+    ends: dict[str, tuple[int, int]] = {}
     # Bars thicken with the row so a short list still fills its exhibit area
     bar_h = int(max(Inches(0.26), min(Inches(0.40), row_h * 0.42)))
     floor = min(0.0, min((r[1] for r in rows), default=0.0))
@@ -461,7 +467,13 @@ def add_bars(
     for i, (label, val, val_str) in enumerate(rows):
         ry = y + i * row_h
         is_hi = highlight is not None and label == highlight
-        add_text(slide, theme, x, ry, label_w - Inches(0.12), bar_h, label, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        if label in sublabels:
+            # Label plus a muted second line (e.g. cost and payback), centred on the bar
+            lh = Inches(0.52)
+            add_paras(slide, theme, x, ry + bar_h // 2 - lh // 2, label_w - Inches(0.12), lh,
+                      [(label, SZ_BODY, is_hi, theme["ink"], 0), (sublabels[label], SZ_BODY, False, theme["muted"], 0)])
+        else:
+            add_text(slide, theme, x, ry, label_w - Inches(0.12), bar_h, label, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
         if show_tracks:
             add_rect(slide, track_x, ry, track_w, bar_h, theme["track"])
         end_x = min(track_x + track_w, zero_x + val * scale)
@@ -475,8 +487,10 @@ def add_bars(
             lx = ref_x + Inches(0.08)  # never print a label across the reference line
         has_callout = label in callout_by_label
         # A callout row sizes the value box to its text so the callout never sits on top of it
-        lbl_w = est_w + Inches(0.12) if has_callout else value_w
+        in_bracket = bool(bracket) and label in (str(bracket.get("from")), str(bracket.get("to")))
+        lbl_w = est_w + Inches(0.12) if has_callout or in_bracket else value_w
         add_text(slide, theme, lx, ry, lbl_w, bar_h, val_str, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        ends[label] = (lx + est_w, ry + bar_h // 2)
         if has_callout:
             # Callout: a short leader from the value label to one line of plain text
             cx0 = lx + lbl_w + Inches(0.04)
@@ -486,6 +500,21 @@ def add_bars(
             c_w = (x + w) - c_x
             add_text(slide, theme, c_x, ry - Inches(0.06), c_w, bar_h + Inches(0.12), callout_by_label[label],
                      size=SZ_BODY, color=theme["accent"], valign=MSO_ANCHOR.MIDDLE, line_spacing=1.0)
+
+    if bracket:
+        # The gap between two bars, drawn: ticks from both value labels to a vertical accent line, label beside it
+        a, b = str(bracket["from"]), str(bracket["to"])
+        if a not in ends or b not in ends:
+            raise ValueError(f"bracket from/to must name two bar labels; got {a!r} and {b!r}")
+        bx = max(ends[a][0], ends[b][0]) + Inches(0.22)
+        for end_x, mid in (ends[a], ends[b]):
+            add_line(slide, end_x + Inches(0.10), mid, bx, mid, theme["accent"], width_pt=1.0)
+        y0, y1 = sorted((ends[a][1], ends[b][1]))
+        add_line(slide, bx, y0, bx, y1, theme["accent"], width_pt=1.0)
+        parts = str(bracket["label"]).split("\n")
+        lh = Inches(0.30 * len(parts))
+        add_paras(slide, theme, bx + Inches(0.12), (y0 + y1) // 2 - lh // 2, (x + w) - bx - Inches(0.12), lh,
+                  [(t, SZ_BODY, i == 0, theme["accent"], 0) for i, t in enumerate(parts)])
 
     # Subtle left baseline axis grounds bars cleanly when background tracks are omitted
     if not show_tracks and rows:
@@ -688,6 +717,23 @@ def _ranked_rows(spec):
     return sort_bar_rows(rows, spec)
 
 
+def _takeaway_column(slide, theme, blocks, x, bottom):
+    """Right-hand column beside a chart: a hairline divider, then accent headings with short bodies."""
+    top = Inches(1.62)
+    w = SLIDE_W - M_RIGHT - x
+    add_line(slide, x - Inches(0.35), top, x - Inches(0.35), bottom, theme["rule"], width_pt=0.75)
+    w_in = w / 914400.0
+    sized = [(b["heading"], b["body"], _block_h(str(b["heading"]), w_in, SZ_HEADER, True), _block_h(str(b["body"]), w_in, SZ_BODY))
+             for b in blocks]
+    used = sum(hh + 0.08 + bh for _, _, hh, bh in sized)
+    gap = Inches(min(0.9, max(0.3, ((bottom - top) / 914400.0 - used) / max(1, len(sized) - 1))))
+    y = top
+    for head, body, hh, bh in sized:
+        add_paras(slide, theme, x, y, w, Inches(hh + 0.08 + bh),
+                  [(str(head), SZ_HEADER, True, theme["accent"], 0), (str(body), SZ_BODY, False, theme["ink"], 6)])
+        y += Inches(hh + 0.08 + bh) + gap
+
+
 def render_chart_table(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     has_table = bool(spec.get("table_columns")) and bool(spec.get("table_rows"))
@@ -696,7 +742,17 @@ def render_chart_table(slide, theme, spec, page_num, default_source):
     show_tracks = bool(spec.get("show_tracks", False))
     num_fmt = spec.get("number_format")
 
-    chart_w = Inches(6.25) if has_table else CONTENT_W
+    takeaways = spec.get("takeaways")
+    if takeaways is not None:
+        if has_table:
+            raise ValueError("chart_table takes either a table or takeaways, not both")
+        if not isinstance(takeaways, list) or not 1 <= len(takeaways) <= 3 or not all(
+                isinstance(t, dict) and str(t.get("heading", "")).strip() and str(t.get("body", "")).strip() for t in takeaways):
+            raise ValueError("takeaways needs one to three {heading, body} blocks")
+    chart_w = Inches(6.25) if has_table else (int(CONTENT_W * 0.66) if takeaways else CONTENT_W)
+    if takeaways:
+        _takeaway_column(slide, theme, takeaways, M_LEFT + chart_w + Inches(0.35),
+                         Inches(6.22) if spec.get("note") else Inches(6.9))
     add_text(slide, theme, M_LEFT, Inches(1.62), chart_w, Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
     if spec.get("native_chart", False):
         add_native_bar_chart(
@@ -712,6 +768,8 @@ def render_chart_table(slide, theme, spec, page_num, default_source):
             slide, theme, M_LEFT, bars_y, chart_w, rows, max_val,
             spec.get("highlight"), row_h=row_h, ref_line=spec.get("ref_line"),
             show_tracks=show_tracks, callouts=spec.get("callouts"),
+            sublabels={str(b["label"]): str(b.get("sublabel") or "") for b in spec["bars"]},
+            bracket=spec.get("bracket"),
         )
 
     if not has_table:

@@ -136,6 +136,7 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | A long deck (8+ slides) or a workshop with 3–7 named parts; repeat with `current` as a section divider | `agenda` (items come from deck `sections` if omitted; a sentence title, never "Agenda") |
 | 3–5 top-level takeaways / the answer and why | `exec_summary` (ledger: `question`, `headline`, `detail`, optional `number`; `pillars` for exactly three reasons) |
 | Ranked single metric (`%` or count); omit table if it only repeats share | `chart_table` (table-free or paired) |
+| Options compared on one value (NPV, cost), with a gap the title quotes | `chart_table` with bar `sublabel` (cost, payback), a `bracket` on the gap and 2–3 `takeaways` |
 | Count + rate where top rank flips | `dual_ranked` |
 | One headline stat + 2 short implications, with known parts or evidence behind it | `hero_metric` |
 | A headline total whose breakdown is not given (e.g. a budget with no split) | `chart_table`: chart the facts you have (headcount, scope or phases), and put the unknown split in the table as `[DATA NEEDED]` cells beside the known total. A bare number on its own is not an exhibit. |

@@ -72,6 +72,9 @@ The tracker and sticker sit in the top margin, outside the title band. The audit
 | `sort` | `chart_table`, `dual_ranked` sides | Bars are sorted largest first by default ("Other" rows stay last). `false` keeps the spec order (use it for time or another natural order). |
 | `callouts` | `chart_table`, `dual_ranked` (`left` / `right`) | `[{"target": "North", "text": "..."}]`: a thin leader and one line of accent text after that bar's value. |
 | `ref_line` | `chart_table`, `dual_ranked` sides | `{"value": 5, "label": "5% target"}`: a vertical reference line. |
+| bar `sublabel` | `chart_table` | A muted second line under the bar label, e.g. `"$250k build, 1.3-yr payback"`. Use it for the one or two facts a reader needs to compare the options, instead of a table that repeats the bars. |
+| `bracket` | `chart_table` | `{"from": "A + cleanup", "to": "A alone", "label": "+$83k\nfrom cleanup"}`: draws the gap between two bars with an accent bracket. Use it when the title quotes that gap. The first label line is bold. |
+| `takeaways` | `chart_table` (no table) | One to three `{"heading", "body"}` blocks in a right-hand column beside the chart (about one third of the width). Use them for the "so what" of the exhibit. Not with `table_*` fields. Distinct from `commentary`, which switches the slide to the adaptive layout. |
 | `prefix`, `suffix`, `decimals` | `waterfall` | One number format for every label, matching the title (e.g. `"$"`, `"M"`, `1`). |
 | `bracket` | `waterfall` | `true`, or `{"label": "..."}`: a bracket from the start level to the end bar, labelled with the change and its share. |
 | `axis_from` | `waterfall` | Starts the value axis above zero. Adds break marks and the note "Value axis starts at X, not zero." The builder raises an error if a lever bar would be cut. |
