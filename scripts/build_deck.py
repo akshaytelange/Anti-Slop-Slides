@@ -382,6 +382,58 @@ def lift_body(slide) -> None:
         _move_content(slide, min(tops), BODY_TOP, CONTENT_BOTTOM, CONTENT_BOTTOM)
 
 
+FILL_TO = Inches(6.62)  # where the last line of a filled page should end
+FILL_MAX = 1.4  # a page may grow to this multiple of its natural height; beyond that it is just sparse
+# How each layout uses spare height. Exhibits grow as a whole (thicker bars, taller rows). Text rows
+# move apart but keep their own lines together. Other layouts already fill the page, or, like a
+# milestone timeline, would only pull a headline away from its detail: the audit reports those when sparse.
+FILL_GROW = {"chart_table", "dual_ranked", "comparison_table", "dumbbell", "bullet", "diverging_bar", "driver_tree", "rag_matrix", "gantt"}
+FILL_SPREAD = {"decision_ask", "agenda", "exec_summary"}
+
+
+def _ink_span(sh) -> tuple[int, int]:
+    """Top and bottom of what is visible: text boxes are often taller than their text."""
+    top, bottom = sh.top, sh.top + sh.height
+    if _keeps_height(sh) is None or not sh.text_frame.text.strip():
+        return top, bottom
+    tf = sh.text_frame
+    pt = max((r.font.size.pt for p in tf.paragraphs for r in p.runs if r.font.size), default=12.0)
+    ink = Inches(_estimate_lines(tf.text, sh.width / 914400.0, pt, em=0.50) * pt / 72.0 * 1.2)
+    at = {"top": 0.0, "middle": 0.5, "bottom": 1.0}[_keeps_height(sh)]
+    start = int(top + at * (sh.height - ink))
+    return start, start + ink
+
+
+def fill_body(slide, stype: str) -> None:
+    """Use spare space at the foot of a page with few rows (see FILL_GROW and FILL_SPREAD)."""
+    if stype not in FILL_GROW | FILL_SPREAD:
+        return
+    items = sorted(((*_ink_span(sh), sh) for sh in slide.shapes
+                    if sh.top is not None and TITLE_RULE_Y + Inches(0.04) <= sh.top < CONTENT_BOTTOM), key=lambda t: t[:2])
+    if not items:
+        return
+    start, end = items[0][0], max(t[1] for t in items)
+    if FILL_TO - end < Inches(0.35):
+        return
+    new_end = min(FILL_TO, start + FILL_MAX * (end - start))
+    if stype in FILL_GROW:
+        _move_content(slide, start, start, end, int(new_end))
+        return
+    bands: list[list] = []  # [top, bottom, shapes]: lines that sit close together move together
+    for top, bottom, sh in items:
+        if bands and top <= bands[-1][1] + Inches(0.22):
+            bands[-1][1] = max(bands[-1][1], bottom)
+            bands[-1][2].append(sh)
+        else:
+            bands.append([top, bottom, [sh]])
+    if len(bands) < 2:
+        return
+    step = min(Inches(0.30), (new_end - end) / (len(bands) - 1))  # an ask must stay near its actions
+    for k, band in enumerate(bands):
+        for sh in band[2]:
+            sh.top = int(round(sh.top + k * step))
+
+
 def apply_page_furniture(slide, theme: dict[str, Any], slide_spec: dict[str, Any], deck: dict[str, Any]) -> None:
     if slide_spec.get("type") == "cover":
         return
@@ -2276,13 +2328,13 @@ def render_dumbbell(slide, theme, spec, page_num, default_source):
     b_dot.fill.fore_color.rgb = theme["muted"]
     b_dot.line.fill.background()
     disable_shadow(b_dot)
-    add_text(slide, theme, leg_x + Inches(0.21), leg_y, Inches(1.05), Inches(0.24), before_lbl, size=SZ_FOOTER, color=theme["muted"])
+    add_text(slide, theme, leg_x + Inches(0.21), leg_y, Inches(1.05), Inches(0.24), before_lbl, size=SZ_FOOTER, color=theme["muted"], valign=MSO_ANCHOR.MIDDLE)
     a_dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, leg_x + Inches(1.28), leg_y + Inches(0.05), Inches(0.15), Inches(0.15))
     a_dot.fill.solid()
     a_dot.fill.fore_color.rgb = theme["accent"]
     a_dot.line.fill.background()
     disable_shadow(a_dot)
-    add_text(slide, theme, leg_x + Inches(1.49), leg_y, Inches(1.10), Inches(0.24), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True)
+    add_text(slide, theme, leg_x + Inches(1.49), leg_y, Inches(1.10), Inches(0.24), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True, valign=MSO_ANCHOR.MIDDLE)
 
     all_vals = [float(r["before"]) for r in rows] + [float(r["after"]) for r in rows]
     min_v = float(spec.get("min_value", 0.0))
@@ -2978,6 +3030,9 @@ def build_from_spec(
                 RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
                 if stype not in ("cover", "hero_metric"):  # a hero number is centred on purpose
                     lift_body(slide)
+                    steps = slide_spec.get("steps") or []
+                    is_gantt = stype == "timeline" and steps and all("start" in st and "end" in st for st in steps)
+                    fill_body(slide, "gantt" if is_gantt else stype)
                 furniture = slide_spec
             apply_page_furniture(slide, theme, furniture, spec)
         finally:
