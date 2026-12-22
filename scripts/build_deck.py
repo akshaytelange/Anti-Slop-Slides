@@ -1,10 +1,11 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 24 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 25 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
   comparison_table, timeline, decision_ask, waterfall, line_chart,
   matrix_2x2, rag_matrix, grouped_column, stacked_column,
-  dumbbell, bullet, diverging_bar, harvey_matrix, swimlane, driver_tree, agenda, raci, line_panels, time_matrix
+  dumbbell, bullet, diverging_bar, harvey_matrix, swimlane, driver_tree, agenda, raci, line_panels, time_matrix,
+  diagram (a diagram-design export placed in the standard page)
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
@@ -17,6 +18,7 @@ import argparse
 import datetime
 import functools
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -732,6 +734,104 @@ def _takeaway_column(slide, theme, blocks, x, bottom):
         add_paras(slide, theme, x, y, w, Inches(hh + 0.08 + bh),
                   [(str(head), SZ_HEADER, True, theme["accent"], 0), (str(body), SZ_BODY, False, theme["ink"], 6)])
         y += Inches(hh + 0.08 + bh) + gap
+
+
+DIAGRAM_DPI = 96  # one diagram-design viewBox unit = 1/96 in on the slide = 0.75 pt
+
+
+def _diagram_frame(spec) -> tuple[int, int, int, int]:
+    """Exhibit area for a diagram: (left, top, width, height) in EMU."""
+    width = int(CONTENT_W * 0.66) if spec.get("takeaways") else CONTENT_W
+    bottom = CONTENT_BOTTOM - (Inches(0.45) if spec.get("note") else 0)
+    return M_LEFT, BODY_TOP, width, bottom - BODY_TOP
+
+
+def diagram_viewbox(spec) -> tuple[int, int]:
+    """The viewBox size diagram-design should draw at so the figure fills its frame exactly."""
+    _, _, w, h = _diagram_frame(spec)
+    return int(w / 914400 * DIAGRAM_DPI) // 4 * 4, int(h / 914400 * DIAGRAM_DPI) // 4 * 4
+
+
+def _svg_facts(svg_path: Path) -> dict[str, Any]:
+    """viewBox, title, desc and the font sizes used, from an SVG exported by diagram-design."""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(svg_path).getroot()
+    ns = "{http://www.w3.org/2000/svg}"
+    vb = [float(v) for v in re.split(r"[\s,]+", root.get("viewBox", "").strip()) if v]
+    if len(vb) != 4 or vb[2] <= 0 or vb[3] <= 0:
+        raise ValueError(f"{svg_path.name} has no usable viewBox")
+    title = root.find(ns + "title")
+    desc = root.find(ns + "desc")
+    sizes = []
+    for el in root.iter():
+        fs = el.get("font-size")
+        if fs and re.fullmatch(r"[\d.]+(px)?", fs.strip()):
+            sizes.append(float(fs.strip().rstrip("px")))
+        st = el.get("style") or ""
+        sizes += [float(m) for m in re.findall(r"font-size\s*:\s*([\d.]+)px", st)]
+        if el.tag == ns + "style" and el.text:
+            css = el.text
+            sizes += [float(m) for m in re.findall(r"font-size\s*:\s*([\d.]+)px", css)]
+            sizes += [float(m) for m in re.findall(r"font\s*:[^;{}]*?([\d.]+)px", css)]
+    return {"viewbox": (vb[2], vb[3]), "title": (title.text or "").strip() if title is not None else "",
+            "desc": (desc.text or "").strip() if desc is not None else "", "sizes": sizes}
+
+
+def render_diagram(slide, theme, spec, page_num, default_source):
+    """A diagram drawn with diagram-design, placed in the exhibit area under the standard header.
+
+    `image` is the PNG export (2x); `svg` is the SVG export of the same diagram. The
+    SVG gives the alt text (its <title> and <desc>), checks the frame and checks
+    that labels print large enough. Optional `takeaways` sit in a right-hand column.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    base = _PAGE.get("base") or Path(".")
+    image = (base / spec["image"]).resolve()
+    if not image.is_file():
+        raise ValueError(f"diagram image not found: {spec['image']}")
+    left, top, fw, fh = _diagram_frame(spec)
+    want = diagram_viewbox(spec)
+    from PIL import Image as _Image
+    with _Image.open(image) as im:
+        px_w, px_h = im.size
+    alt_title, alt_desc = "", ""
+    if spec.get("svg"):
+        facts = _svg_facts((base / spec["svg"]).resolve())
+        vw, vh = facts["viewbox"]
+        if abs((vw / vh) / (want[0] / want[1]) - 1) > 0.03:
+            where = "beside takeaways" if spec.get("takeaways") else "full width"
+            raise ValueError(f"diagram viewBox {vw:g}x{vh:g} does not fit the {where} frame"
+                             f"{' with a note' if spec.get('note') else ''}; draw it at viewBox 0 0 {want[0]} {want[1]}")
+        if abs((px_w / px_h) / (vw / vh) - 1) > 0.02:
+            raise ValueError("diagram image and svg have different shapes; export both from the same file")
+        pt_per_unit = (fw / 914400 * 72) / vw
+        if facts["sizes"]:
+            big, small = max(facts["sizes"]) * pt_per_unit, min(facts["sizes"]) * pt_per_unit
+            if big < 11.5:
+                raise ValueError(f"the largest diagram label prints at {big:.1f} pt; use diagram-design's presentation "
+                                 "type ramp (16 px node names) so labels print at 12 pt")
+            if small < 5.5:
+                raise ValueError(f"a diagram label prints at {small:.1f} pt; nothing below 8 px in the viewBox")
+        alt_title, alt_desc = facts["title"], facts["desc"]
+    elif abs((px_w / px_h) / (want[0] / want[1]) - 1) > 0.03:
+        raise ValueError(f"diagram image is {px_w}x{px_h}; draw it at viewBox 0 0 {want[0]} {want[1]} and export at 2x")
+    scale = min(fw / px_w, fh / px_h)
+    w, h = int(px_w * scale), int(px_h * scale)
+    if px_w / (w / 914400) < 150:
+        raise ValueError(f"diagram image is {px_w / (w / 914400):.0f} dpi on the slide; export the PNG at 2x")
+    pic = slide.shapes.add_picture(str(image), left + (fw - w) // 2, top, w, h)
+    cnv = pic._element.find(qn("p:nvPicPr")).find(qn("p:cNvPr"))
+    alt = spec.get("alt") or ". ".join(t for t in (alt_title, alt_desc) if t)
+    cnv.set("descr", alt)  # blank rather than python-pptx's file name, so the audit can tell
+    if alt_title:
+        cnv.set("title", alt_title)
+    if spec.get("takeaways"):
+        tk = spec["takeaways"]
+        if not isinstance(tk, list) or not 1 <= len(tk) <= 3:
+            raise ValueError("takeaways needs one to three {heading, body} blocks")
+        _takeaway_column(slide, theme, tk, left + fw + Inches(0.35), top + fh)
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, CONTENT_BOTTOM - Inches(0.32), CONTENT_W, Inches(0.3), spec["note"], color=theme["muted"])
 
 
 def render_chart_table(slide, theme, spec, page_num, default_source):
@@ -2713,6 +2813,7 @@ def render_raci(slide, theme, spec, page_num, default_source):
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
+    "diagram": render_diagram,
     "chart_table": render_chart_table,
     "dual_ranked": render_dual_ranked,
     "hero_metric": render_hero_metric,
@@ -2788,6 +2889,7 @@ def build_from_spec(
         slide = prs.slides.add_slide(blank)
         _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, spec)
         _PAGE["deck"] = spec
+        _PAGE["base"] = spec_path.resolve().parent
         try:
             if chart_layout.enabled(slide_spec):
                 try:
@@ -2805,6 +2907,7 @@ def build_from_spec(
         finally:
             _PAGE["furniture"] = False
             _PAGE.pop("deck", None)
+            _PAGE.pop("base", None)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))

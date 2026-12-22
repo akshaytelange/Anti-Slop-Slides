@@ -50,8 +50,8 @@ python scripts/build_deck.py examples/charts/adaptive.json --out out/adaptive.pp
 
 Existing charts keep their layout when the new fields are omitted. For existing projections, `forecast_from` is the last actual index. For new specs, use `first_forecast` for the first projected index. Both count from zero.
 
-### 4. JSON-to-PPTX Builder (24 Flat Layouts + Firm Templates)
-- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 24 consulting layouts:
+### 4. JSON-to-PPTX Builder (25 Flat Layouts + Firm Templates)
+- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 25 consulting layouts:
   1. `cover` — Minimal cover (title + short metadata line)
   2. `exec_summary` — Argument ledger (question, claim, evidence, pulled-out number) with a decision zone at the foot; `pillars` for three parallel reasons
   3. `chart_table` — Sorted horizontal bar chart (`native_chart: true` for editable PowerPoint chart, or omit table for a clean single-bar exhibit) + matching-order padded table
@@ -70,12 +70,13 @@ Existing charts keep their layout when the new fields are omitted. For existing 
   16. `bullet` — Compact actual-vs-target scorecard with muted performance bands and auto-expanding scale
   17. `diverging_bar` — Centered Likert/sentiment stacked bar chart with outer totals and dashed focal-row highlight
   18. `harvey_matrix` — Flat vendor/option comparison matrix using vector Harvey balls (`0/25/50/75/100`)
-  19. `swimlane` — Flat horizontal operating-model / process-flow swimlanes (for complex cross-lane flows, prefer [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design))
+  19. `swimlane` — Flat horizontal operating-model / process-flow swimlanes (up to 5 lanes and 8 steps, no branches)
   20. `driver_tree` — Flat horizontal value-driver / issue decomposition tree (`Root → L1 → L2`) with orthogonal connectors
   21. `agenda` — Numbered agenda with optional questions and page references; repeat with `current` as a section divider (decks of 8+ slides)
   22. `raci` — Activities × roles with R/A/C/I letters; the builder refuses any row without exactly one accountable person
   23. `line_panels` — Compare two to six trends with the same axes
   24. `time_matrix` — Look up exact values by period, with optional column highlights
+  25. `diagram` — A flowchart, architecture or other diagram drawn with [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) in the deck's look (`scripts/diagram_profile.py`), placed under the standard header with alt text
 
 - **Page furniture and exhibit craft (all optional):** a section tracker (`sections` + `section`), a status `sticker` such as "Preliminary", a one-line `lead` under the title, a `footnote`, on-chart `callouts`, and largest-first bar sorting by default. Every optional field is listed in **[`references/spec-fields.md`](references/spec-fields.md)**.
 
@@ -207,7 +208,7 @@ Anti-Slop-Slides/
 │   ├── checklist.md                  # Before-you-present QA checklist
 │   └── copilot-prompt.md             # Copy-paste prompt for Copilot / ChatGPT / Claude
 ├── scripts/
-│   ├── build_deck.py                 # 24-layout JSON -> PPTX builder (native charts)
+│   ├── build_deck.py                 # 25-layout JSON -> PPTX builder (native charts)
 │   ├── audit_deck.py                 # 0-100 scorer, ship gates & math verifier
 │   ├── fix_deck.py                   # Shadow, font & edge-strip sanitizer
 │   ├── render_slides.py              # PowerPoint COM / LibreOffice / Pillow renderer

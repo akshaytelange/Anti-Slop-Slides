@@ -35,6 +35,7 @@ from pptx import Presentation
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.enum.dml import MSO_COLOR_TYPE, MSO_FILL_TYPE
 from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
+from pptx.oxml.ns import qn
 
 BANNED_WORDS = [
     r"\bunlock(?:s|ed|ing)?\b",
@@ -688,6 +689,31 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
                     "severity": "STRONG",
                     "tell": "#12 Em/en-dash pivot in title",
                     "detail": f'Dash pivot found in title: "{title_text}"',
+                })
+
+        # Pictures (diagrams): alt text for screen readers, and enough pixels to print sharply
+        for sh in slide.shapes:
+            if sh.shape_type != MSO_SHAPE_TYPE.PICTURE:
+                continue
+            cnv = sh._element.find(qn("p:nvPicPr")).find(qn("p:cNvPr"))
+            descr = (cnv.get("descr") or "").strip()
+            # python-pptx writes the file name as the description; that is not alt text.
+            if not descr or re.fullmatch(r"[\w.\- ]+\.(png|jpe?g|gif|bmp|tiff?|svg|emf|wmf)", descr, re.I):
+                findings.append({
+                    "severity": "SOME",
+                    "tell": "#29 Picture without alt text",
+                    "detail": "A picture has no alt text. Export the diagram's SVG with its <title> and <desc>, or give the slide an 'alt'.",
+                })
+            try:
+                px_w = sh.image.size[0]
+            except Exception:
+                px_w = 0
+            dpi = px_w / (sh.width / 914400) if sh.width else 0
+            if px_w and dpi < 150:
+                findings.append({
+                    "severity": "SOME",
+                    "tell": "#29 Low-resolution picture",
+                    "detail": f"A picture prints at {dpi:.0f} dpi; export it at 2x (about 190 dpi) so lines stay sharp when projected.",
                 })
 
         # Cover subtitle length check (#21)

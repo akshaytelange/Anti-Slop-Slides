@@ -134,6 +134,20 @@ Without a `metric_bar`, the hero number is centred in the exhibit area.
 - A legend line explains the letters.
 - Use only roles the source names. Never invent owners.
 
+### `diagram`
+
+```json
+{"type": "diagram", "title": "Vendor record mismatches send 210 of 1,000 pilot invoices to staff",
+ "image": "invoice-exceptions.png", "svg": "invoice-exceptions.svg",
+ "note": "The check order is illustrative.", "source": "Source: AP pilot file"}
+```
+
+- `image` is diagram-design's 2x PNG export; `svg` is the SVG export of the same file. Paths are relative to the spec.
+- Draw at the viewBox `build_deck.diagram_viewbox(spec)` gives: 1152×544 full width, 1152×500 with a `note`, 760×544 beside `takeaways`. The builder refuses another shape and names the size to use.
+- The builder reads the SVG: `<title>` and `<desc>` become the alt text (or set `alt`), and it refuses labels that would print under 12 pt or a PNG under 150 dpi.
+- `takeaways` (1–3 `{heading, body}`) sit in a right-hand column, as in `chart_table`.
+- Without `svg` the builder still checks the PNG's shape and resolution, but cannot check label size; give `alt` or the audit flags a picture without alt text.
+
 ## CSV converter (`scripts/csv_to_spec.py`)
 
 - `--target 5` draws a 5% target line on the rate chart instead of average lines.
