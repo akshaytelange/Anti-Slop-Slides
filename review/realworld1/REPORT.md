@@ -55,3 +55,26 @@ Slide 2 now uses the ledger, which became the builder's default `exec_summary`. 
 - On the first build, the new critic rule "Unsupported summary number" flagged row 2, which showed +$83k without stating it. The evidence line now says it.
 - Audit for this deck went from 100 to 97: one WEAK dense-slide warning (about 200 words on slide 2). Critic is unchanged at 85 (only the three open due dates).
 - `deck.pptx` is rebuilt with the ledger; `render_r1/` and `render_r3/` are the earlier rounds.
+
+## Follow-up: tight header and options exhibit
+Slide 5 now uses the options exhibit: build and payback under each bar, a bracket on the $83k gap the title quotes, and three takeaways in place of the table. Every standard layout now starts its content 0.28 in under a title rule that sits 0.14 in higher. Before/after renders are in `header/`.
+
+- Regression: 18 decks built on main and on this branch, covering all 24 layouts (six through `header/probe_six_layouts.json`, taken from the test fixtures). Audit scores are identical.
+- This deck's audit is 94 (main 97 with the table version of slide 5): the exhibit slide carries about 144 words, a WEAK dense-slide warning. Critic is unchanged at 85.
+- Pages with little content (timeline, short decision pages) now show their spare space at the bottom. That is the open "empty lower area" gap above, not new.
+
+## Follow-up: diagrams through diagram-design
+
+The skill pointed to [diagram-design](https://github.com/cathrynlavery/diagram-design) for complex flows but gave no way to use its output. Placing two of its shipped examples on our page showed the gaps: a grey dotted box on the white slide, a frame that did not match the exhibit area, a different accent and fonts, labels near 8 pt, and no alt text.
+
+What changed:
+- `scripts/diagram_profile.py` writes a diagram-design profile from a deck theme (white background, deck ink, muted and accent, deck font, offline fonts) and the `.diagram-design` marker that skips the skill's first-run style question. All four themes pass diagram-design's 4.5:1 text contrast rule.
+- A `diagram` layout places the 2x PNG export under the standard header, full width or beside `takeaways`. It reads the SVG for alt text, refuses a viewBox that does not match the frame (and names the right size), a 1x export, and labels under 12 pt on the slide.
+- The audit flags a picture with no alt text (python-pptx's default file name counts as none) or under 150 dpi.
+- `SKILL.md` says when to stay with the builder's own layouts and when to hand off, with the steps.
+
+Evidence (`diagram/`): the invoice exception flow from `data/ap_pilot_invoices.csv`, drawn by `make_flowchart.py`, checked with diagram-design's `self_check.py` (OK) and exported with its own `export_png.py` and `export_svg.py`. `ba_diagram.png` compares it with the best the `swimlane` layout can do. Both slides audit 100 READY. The note on the slide says what the picture leaves out: 60 "other" exceptions, and the check order, which the pilot file does not record.
+
+Regression: 40 existing specs built on this branch and on the header branch give identical audit scores and ship status. 193 tests pass.
+
+Environment: diagram-design's exporters need Python Playwright. Pin it to the version of any Node Playwright already installed (here 1.63.0) so both use the same browser; the newest release asked for a browser build this container does not have.

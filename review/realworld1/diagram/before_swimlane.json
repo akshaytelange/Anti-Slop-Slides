@@ -1,0 +1,62 @@
+{
+  "slides": [
+    {
+      "type": "swimlane",
+      "title": "Vendor record mismatches send 210 of 1,000 pilot invoices to staff, the largest exception",
+      "note": "60 other exceptions are not shown. The check order is illustrative; the pilot file records only each exception's reason.",
+      "source": "Source: AP pilot file, 1,000 invoices (synthetic)",
+      "stages": [
+        "Arrives",
+        "Scan check",
+        "PO check",
+        "Vendor check",
+        "Result"
+      ],
+      "lanes": [
+        {
+          "name": "Bot",
+          "steps": [
+            {
+              "col": 0,
+              "text": "Invoice arrives (1,000)"
+            },
+            {
+              "col": 1,
+              "text": "Scan readable?"
+            },
+            {
+              "col": 2,
+              "text": "PO found?"
+            },
+            {
+              "col": 3,
+              "text": "Vendor record matches?"
+            },
+            {
+              "col": 4,
+              "text": "Posted, no touch (520)"
+            }
+          ]
+        },
+        {
+          "name": "Staff",
+          "steps": [
+            {
+              "col": 1,
+              "text": "Request a rescan (90)"
+            },
+            {
+              "col": 2,
+              "text": "Chase the buyer (120)"
+            },
+            {
+              "col": 3,
+              "text": "Fix vendor record (210)",
+              "highlight": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

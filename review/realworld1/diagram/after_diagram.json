@@ -1,0 +1,12 @@
+{
+  "slides": [
+    {
+      "type": "diagram",
+      "title": "Vendor record mismatches send 210 of 1,000 pilot invoices to staff, the largest exception",
+      "note": "60 other exceptions are not shown. The check order is illustrative; the pilot file records only each exception's reason.",
+      "source": "Source: AP pilot file, 1,000 invoices (synthetic)",
+      "image": "invoice-exceptions.png",
+      "svg": "invoice-exceptions.svg"
+    }
+  ]
+}

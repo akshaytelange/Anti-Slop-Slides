@@ -136,6 +136,7 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | A long deck (8+ slides) or a workshop with 3–7 named parts; repeat with `current` as a section divider | `agenda` (items come from deck `sections` if omitted; a sentence title, never "Agenda") |
 | 3–5 top-level takeaways / the answer and why | `exec_summary` (ledger: `question`, `headline`, `detail`, optional `number`; `pillars` for exactly three reasons) |
 | Ranked single metric (`%` or count); omit table if it only repeats share | `chart_table` (table-free or paired) |
+| Options compared on one value (NPV, cost), with a gap the title quotes | `chart_table` with bar `sublabel` (cost, payback), a `bracket` on the gap and 2–3 `takeaways` |
 | Count + rate where top rank flips | `dual_ranked` |
 | One headline stat + 2 short implications, with known parts or evidence behind it | `hero_metric` |
 | A headline total whose breakdown is not given (e.g. a budget with no split) | `chart_table`: chart the facts you have (headcount, scope or phases), and put the unknown split in the table as `[DATA NEEDED]` cells beside the known total. A bare number on its own is not an exhibit. |
@@ -153,10 +154,23 @@ Match the **shape of the data in the raw notes** to one layout (rotate layouts�
 | Survey / Likert sentiment (positive vs negative scale) | `diverging_bar` |
 | Initiatives scored on 2 axes (Impact vs Ease) | `matrix_2x2` |
 | Vendors/options scored qualitatively (`Full`/`High`/`Partial`/`Low`) | `harvey_matrix` |
-| Operating model / cross-team workflow across stages | `swimlane` (for complex cross-lane process flows, hand off to [diagram-design](https://github.com/cathrynlavery/diagram-design)) |
+| Operating model / cross-team workflow across stages | `swimlane` (up to 5 lanes and 8 steps, no branches or loops) |
+| Process with decisions, branches or loops; architecture; sequence; state; data model; org chart; journey | `diagram`: draw it with [diagram-design](https://github.com/cathrynlavery/diagram-design), then place its export (see Diagrams below) |
 | Metric decomposition (Root KPI → drivers → root causes) | `driver_tree` |
 | Who does, signs off, is consulted on or informed about each task (governance, hand-offs, "who owns this?") | `raci` (2–6 roles, up to 8 tasks, exactly one `A` per row; use only roles the notes name, never invent owners) |
 | Final ask, owners, and due dates | `decision_ask` (add `facts` for the numbers it rests on, or `criteria` for what a no-data next step must show) |
+
+## Diagrams (flowcharts, architecture and other box-and-arrow pictures)
+
+Use the builder's own layouts when they fit: `swimlane`, `driver_tree`, `timeline`, `matrix_2x2`, `raci`. They stay editable in PowerPoint and the audit can read them. Hand off to [diagram-design](https://github.com/cathrynlavery/diagram-design) when the picture needs any of these: decision diamonds, branches or loops, more than about 8 steps, or a type the builder lacks (architecture, sequence, state, data model, org chart, journey, fishbone, flywheel).
+
+1. Once per project, make the diagram use the deck's look: `python3 scripts/diagram_profile.py --theme <theme> --skill-dir <diagram-design skill folder> --marker-dir .`. This writes a profile with the deck's colours and font, a white background and offline fonts, and a `.diagram-design` marker so the skill skips its first-run style question.
+2. Draw at the exhibit size, which is the viewBox `build_deck.diagram_viewbox(spec)` returns: 1152×544 full width, 1152×500 with a `note`, 760×544 beside `takeaways`. Use diagram-design's presentation type ramp (16 px node names, 12 px sublabels). Leave out its eyebrow, H1 and dotted paper; the slide's action title says what the picture shows.
+3. Write the SVG `<title>` and `<desc>`; the builder turns them into the picture's alt text.
+4. Run its `self_check.py`, then export with its own scripts: `export_png.py file.html file.png 2` and `export_svg.py file.html file.svg --system-fonts`. They need Python Playwright (`pip install playwright` at the same version as any Node Playwright already installed, so both use the same browser).
+5. Place it: `{"type": "diagram", "title": "...", "image": "file.png", "svg": "file.svg", "note": "...", "source": "..."}`. The builder refuses a frame that does not match, a 1x export, and labels that would print under 12 pt.
+
+The diagram follows the same rules as any exhibit: one accent on the one thing the title is about, every number from the data, and a `note` for anything the picture simplifies (for example, a check order the data does not record).
 
 ## Top 5 Diagnostic AI Tells (Fix First)
 
@@ -189,7 +203,8 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `scripts/csv_to_spec.py` — One-step CSV → JSON deck spec profiler (auto-computes ranks, totals, top-2 share, volume-weighted rates, picks layouts, `--target` for a target line, marks `[DATA NEEDED]` for missing owners).
 - `scripts/extract_theme.py` — Extracts real font, ink, and primary accent color from any reference `.pptx` (e.g., your firm's sample deck) straight into `themes.json`.
 - `scripts/critic_storyline.py` — Partner-level storyline critic for JSON specs or `.pptx` files (scores argument strength `0–100`, flags hedged/unquantified/label/compound titles, layout pacing, repeated exhibits or messages, unsupported recommendations, a missing overall status, and missing closing owners/deadlines; never asks for numbers on `[DATA NEEDED]` slides or hypothesis decks).
-- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**24 flat consulting layouts**: `cover`, `agenda`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, `harvey_matrix`, `swimlane`, `driver_tree`, `raci`, `line_panels` and `time_matrix`) + `--theme` switcher + **`--template firm.pptx`** Slide Master support. Optional fields are listed in `references/spec-fields.md`.
+- `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**25 flat consulting layouts**: `cover`, `agenda`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, `harvey_matrix`, `swimlane`, `driver_tree`, `raci`, `line_panels`, `time_matrix` and `diagram`) + `--theme` switcher + **`--template firm.pptx`** Slide Master support. Optional fields are listed in `references/spec-fields.md`.
+- `scripts/diagram_profile.py` — Writes a diagram-design profile from a deck theme, so flowcharts and other diagrams match the deck.
 - `scripts/render_slides.py` — Multi-backend slide-to-PNG renderer (PowerPoint COM → LibreOffice → Pillow wireframe QA fallback) with `--sheet` contact sheet export for fast visual inspection.
 - `scripts/audit_deck.py` — Automated `.pptx` auditor returning a **0–100 Anti-Slop Score**, top 3 priority fixes, storyline printout, **title-vs-data math cross-check**, and chart/density/color/shadow checks.
 - `scripts/fix_deck.py` — Safe non-destructive `.pptx` sanitizer (strips drop shadows, normalizes fonts, removes full-height edge strips).

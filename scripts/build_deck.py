@@ -1,10 +1,11 @@
 """General-purpose, JSON-driven Anti-Slop consulting deck builder.
 
-Supports 24 flat, zero-shadow layouts and swappable themes from ../themes.json:
+Supports 25 flat, zero-shadow layouts and swappable themes from ../themes.json:
   cover, exec_summary, chart_table, dual_ranked, hero_metric,
   comparison_table, timeline, decision_ask, waterfall, line_chart,
   matrix_2x2, rag_matrix, grouped_column, stacked_column,
-  dumbbell, bullet, diverging_bar, harvey_matrix, swimlane, driver_tree, agenda, raci, line_panels, time_matrix
+  dumbbell, bullet, diverging_bar, harvey_matrix, swimlane, driver_tree, agenda, raci, line_panels, time_matrix,
+  diagram (a diagram-design export placed in the standard page)
 
 Usage:
     python build_deck.py spec.json --out deck.pptx --theme neutral_slate
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -236,7 +238,8 @@ def _estimate_lines(text: str, box_w_in: float, font_pt: float, em: float = 0.54
     return max(1, total)
 
 
-TITLE_RULE_Y = Inches(1.16)
+TITLE_RULE_Y = Inches(1.02)
+BODY_TOP = TITLE_RULE_Y + Inches(0.28)  # every layout's content starts here (see lift_body)
 CONTENT_BOTTOM = Inches(6.98)  # everything between the title rule and this line is the exhibit area
 
 # Per-slide page furniture, set by build_from_spec before each renderer runs.
@@ -246,17 +249,65 @@ _PAGE: dict[str, Any] = {"furniture": False}
 FURNITURE_Y = Inches(0.10)
 
 
+# Advance widths of the bold title faces in thousandths of an em, for the characters in
+# _WIDTH_CHARS. Stored here so a title gets the same size on every machine, with or without
+# the font. Read from the metric-compatible open fonts (Carlito Bold, Liberation Sans Bold).
+_WIDTH_CHARS = "".join(map(chr, range(32, 127))) + "–—‘’“”•…€£₹×→≥≤°"
+_BOLD_WIDTHS = {
+    family: dict(zip(_WIDTH_CHARS, map(int, widths.split())))
+    for family, widths in {
+        "calibri": (
+            "226 326 438 498 507 729 705 233 312 312 498 498 258 306 267 430 507 507 507 507 507 507 507 507 507 "
+            "507 276 276 498 498 498 463 898 606 561 529 630 488 459 637 631 267 331 547 423 874 659 676 532 686 "
+            "563 473 495 653 591 906 551 520 478 325 430 325 498 498 300 494 537 418 537 503 316 474 537 246 255 "
+            "480 246 813 537 538 537 537 355 399 347 537 473 745 459 474 397 344 475 344 498 498 905 258 258 435 "
+            "435 498 711 507 507 507 498 905 498 498 342 "
+        ),
+        "arial": (
+            "278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 "
+            "556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 "
+            "722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 "
+            "556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584 556 1000 278 278 500 "
+            "500 350 1000 556 556 600 584 1000 549 549 400 "
+        ),
+    }.items()
+}
+
+
+def _title_lines(title: str, family: str, width_in: float, size_pt: float = 24.0) -> int:
+    """Lines a bold title wraps to: from stored letter widths when known, else estimated."""
+    widths = _BOLD_WIDTHS.get(family.lower())
+    if widths is None:
+        return _estimate_lines(title, width_in, size_pt, em=0.46)
+    limit = width_in * 72.0 * 0.97  # small allowance for renderer differences
+    total = 0
+    for para in title.splitlines() or [""]:
+        line, lines = "", 1
+        for word in para.split():
+            trial = (line + " " + word).strip()
+            if line and sum(widths.get(c, 600) for c in trial) / 1000 * size_pt > limit:
+                lines, line = lines + 1, word
+            else:
+                line = trial
+        total += lines
+    return max(1, total)
+
+
 def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
     """Fixed title band: the rule sits at the same height on every slide.
 
     The title is bottom-anchored just above the rule, so a two-line title grows
-    upward instead of pushing the rule (and the page grid) down. Only a title
-    that would need three lines at 24 pt drops to 20 pt. When the slide carries
-    a tracker or sticker in the top margin, the title box starts below that row.
+    upward instead of pushing the rule (and the page grid) down. A title that
+    needs three lines drops to 20 pt. When the slide carries a tracker or sticker
+    in the top margin, the title box starts below that row and a two-line title
+    takes 20 pt (18 pt for three).
     """
     set_bg(slide, theme["bg"])
-    title_top = Inches(0.36) if _PAGE.get("furniture") else Inches(0.18)
-    size = SZ_TITLE if _estimate_lines(title, CONTENT_W / 914400.0, 24.0, em=0.50) <= 2 else Pt(18 if _PAGE.get("furniture") else 20)
+    furniture = _PAGE.get("furniture")
+    title_top = Inches(0.32) if furniture else Inches(0.12)
+    lines = _title_lines(title, theme["font"], CONTENT_W / 914400.0)
+    # Under a tracker row a two-line title steps down to 20 pt so it clears the row
+    size = SZ_TITLE if lines == 1 or (lines == 2 and not furniture) else Pt(18 if furniture and lines > 2 else 20)
     add_text(slide, theme, M_LEFT, title_top, CONTENT_W, TITLE_RULE_Y - Inches(0.06) - title_top, title,
              size=size, bold=True, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.04)
     add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
@@ -299,6 +350,19 @@ def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom
             continue  # text keeps its box height so nothing new overflows
         nb = m(min(bottom, old_bottom)) + max(0, bottom - old_bottom)
         sh.height = max(1, nb - nt)
+
+
+def lift_body(slide) -> None:
+    """Start every layout's content just under the title rule.
+
+    Layouts place their first element at their own height (1.4 to 1.9 in). This
+    maps the exhibit area onto [BODY_TOP, CONTENT_BOTTOM] so the gap under the
+    rule is the same on every page and the exhibit gains the height.
+    """
+    tops = [sh.top for sh in slide.shapes
+            if sh.top is not None and TITLE_RULE_Y + Inches(0.04) <= sh.top < CONTENT_BOTTOM]
+    if tops and min(tops) > BODY_TOP:
+        _move_content(slide, min(tops), BODY_TOP, CONTENT_BOTTOM, CONTENT_BOTTOM)
 
 
 def apply_page_furniture(slide, theme: dict[str, Any], slide_spec: dict[str, Any], deck: dict[str, Any]) -> None:
@@ -384,17 +448,23 @@ def add_bars(
     ref_line: dict[str, Any] | None = None,
     show_tracks: bool = False,
     callouts: list[dict[str, Any]] | None = None,
+    sublabels: dict[str, str] | None = None,
+    bracket: dict[str, Any] | None = None,
 ) -> None:
+    sublabels = {k: v for k, v in (sublabels or {}).items() if v}
     if value_w is None:
         longest_val = max((len(str(r[2])) for r in rows), default=3)
         value_w = Inches(min(1.55, max(0.75, longest_val * 0.105 + 0.15)))
     longest_lbl = max((len(str(r[0])) for r in rows), default=6)
-    if label_w == Inches(1.2) and longest_lbl > 10:
-        label_w = Inches(min(2.3, max(1.2, longest_lbl * 0.095 + 0.15)))
+    longest_sub = max((len(v) for v in sublabels.values()), default=0)
+    if label_w == Inches(1.2) and max(longest_lbl, longest_sub * 0.95) > 10:
+        label_w = Inches(min(3.2 if sublabels else 2.3, max(1.2, max(longest_lbl, longest_sub * 0.95) * 0.095 + 0.15)))
     callout_by_label = {str(c["target"]): str(c["text"]) for c in (callouts or [])}
     callout_w = Inches(min(2.3, (w / 914400.0) * 0.34)) if callout_by_label else 0
     track_x = x + label_w
-    track_w = w - label_w - value_w - Inches(0.15) - callout_w
+    bracket_w = Inches(1.75) if bracket else 0
+    track_w = w - label_w - value_w - Inches(0.15) - callout_w - bracket_w
+    ends: dict[str, tuple[int, int]] = {}
     # Bars thicken with the row so a short list still fills its exhibit area
     bar_h = int(max(Inches(0.26), min(Inches(0.40), row_h * 0.42)))
     floor = min(0.0, min((r[1] for r in rows), default=0.0))
@@ -408,7 +478,13 @@ def add_bars(
     for i, (label, val, val_str) in enumerate(rows):
         ry = y + i * row_h
         is_hi = highlight is not None and label == highlight
-        add_text(slide, theme, x, ry, label_w - Inches(0.12), bar_h, label, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        if label in sublabels:
+            # Label plus a muted second line (e.g. cost and payback), centred on the bar
+            lh = Inches(0.52)
+            add_paras(slide, theme, x, ry + bar_h // 2 - lh // 2, label_w - Inches(0.12), lh,
+                      [(label, SZ_BODY, is_hi, theme["ink"], 0), (sublabels[label], SZ_BODY, False, theme["muted"], 0)])
+        else:
+            add_text(slide, theme, x, ry, label_w - Inches(0.12), bar_h, label, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
         if show_tracks:
             add_rect(slide, track_x, ry, track_w, bar_h, theme["track"])
         end_x = min(track_x + track_w, zero_x + val * scale)
@@ -422,8 +498,10 @@ def add_bars(
             lx = ref_x + Inches(0.08)  # never print a label across the reference line
         has_callout = label in callout_by_label
         # A callout row sizes the value box to its text so the callout never sits on top of it
-        lbl_w = est_w + Inches(0.12) if has_callout else value_w
+        in_bracket = bool(bracket) and label in (str(bracket.get("from")), str(bracket.get("to")))
+        lbl_w = est_w + Inches(0.12) if has_callout or in_bracket else value_w
         add_text(slide, theme, lx, ry, lbl_w, bar_h, val_str, bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
+        ends[label] = (lx + est_w, ry + bar_h // 2)
         if has_callout:
             # Callout: a short leader from the value label to one line of plain text
             cx0 = lx + lbl_w + Inches(0.04)
@@ -433,6 +511,21 @@ def add_bars(
             c_w = (x + w) - c_x
             add_text(slide, theme, c_x, ry - Inches(0.06), c_w, bar_h + Inches(0.12), callout_by_label[label],
                      size=SZ_BODY, color=theme["accent"], valign=MSO_ANCHOR.MIDDLE, line_spacing=1.0)
+
+    if bracket:
+        # The gap between two bars, drawn: ticks from both value labels to a vertical accent line, label beside it
+        a, b = str(bracket["from"]), str(bracket["to"])
+        if a not in ends or b not in ends:
+            raise ValueError(f"bracket from/to must name two bar labels; got {a!r} and {b!r}")
+        bx = max(ends[a][0], ends[b][0]) + Inches(0.22)
+        for end_x, mid in (ends[a], ends[b]):
+            add_line(slide, end_x + Inches(0.10), mid, bx, mid, theme["accent"], width_pt=1.0)
+        y0, y1 = sorted((ends[a][1], ends[b][1]))
+        add_line(slide, bx, y0, bx, y1, theme["accent"], width_pt=1.0)
+        parts = str(bracket["label"]).split("\n")
+        lh = Inches(0.30 * len(parts))
+        add_paras(slide, theme, bx + Inches(0.12), (y0 + y1) // 2 - lh // 2, (x + w) - bx - Inches(0.12), lh,
+                  [(t, SZ_BODY, i == 0, theme["accent"], 0) for i, t in enumerate(parts)])
 
     # Subtle left baseline axis grounds bars cleanly when background tracks are omitted
     if not show_tracks and rows:
@@ -635,6 +728,121 @@ def _ranked_rows(spec):
     return sort_bar_rows(rows, spec)
 
 
+def _takeaway_column(slide, theme, blocks, x, bottom):
+    """Right-hand column beside a chart: a hairline divider, then accent headings with short bodies."""
+    top = Inches(1.62)
+    w = SLIDE_W - M_RIGHT - x
+    add_line(slide, x - Inches(0.35), top, x - Inches(0.35), bottom, theme["rule"], width_pt=0.75)
+    w_in = w / 914400.0
+    sized = [(b["heading"], b["body"], _block_h(str(b["heading"]), w_in, SZ_HEADER, True), _block_h(str(b["body"]), w_in, SZ_BODY))
+             for b in blocks]
+    used = sum(hh + 0.08 + bh for _, _, hh, bh in sized)
+    gap = Inches(min(0.9, max(0.3, ((bottom - top) / 914400.0 - used) / max(1, len(sized) - 1))))
+    y = top
+    for head, body, hh, bh in sized:
+        add_paras(slide, theme, x, y, w, Inches(hh + 0.08 + bh),
+                  [(str(head), SZ_HEADER, True, theme["accent"], 0), (str(body), SZ_BODY, False, theme["ink"], 6)])
+        y += Inches(hh + 0.08 + bh) + gap
+
+
+DIAGRAM_DPI = 96  # one diagram-design viewBox unit = 1/96 in on the slide = 0.75 pt
+
+
+def _diagram_frame(spec) -> tuple[int, int, int, int]:
+    """Exhibit area for a diagram: (left, top, width, height) in EMU."""
+    width = int(CONTENT_W * 0.66) if spec.get("takeaways") else CONTENT_W
+    bottom = CONTENT_BOTTOM - (Inches(0.45) if spec.get("note") else 0)
+    return M_LEFT, BODY_TOP, width, bottom - BODY_TOP
+
+
+def diagram_viewbox(spec) -> tuple[int, int]:
+    """The viewBox size diagram-design should draw at so the figure fills its frame exactly."""
+    _, _, w, h = _diagram_frame(spec)
+    return int(w / 914400 * DIAGRAM_DPI) // 4 * 4, int(h / 914400 * DIAGRAM_DPI) // 4 * 4
+
+
+def _svg_facts(svg_path: Path) -> dict[str, Any]:
+    """viewBox, title, desc and the font sizes used, from an SVG exported by diagram-design."""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(svg_path).getroot()
+    ns = "{http://www.w3.org/2000/svg}"
+    vb = [float(v) for v in re.split(r"[\s,]+", root.get("viewBox", "").strip()) if v]
+    if len(vb) != 4 or vb[2] <= 0 or vb[3] <= 0:
+        raise ValueError(f"{svg_path.name} has no usable viewBox")
+    title = root.find(ns + "title")
+    desc = root.find(ns + "desc")
+    sizes = []
+    for el in root.iter():
+        fs = el.get("font-size")
+        if fs and re.fullmatch(r"[\d.]+(px)?", fs.strip()):
+            sizes.append(float(fs.strip().rstrip("px")))
+        st = el.get("style") or ""
+        sizes += [float(m) for m in re.findall(r"font-size\s*:\s*([\d.]+)px", st)]
+        if el.tag == ns + "style" and el.text:
+            css = el.text
+            sizes += [float(m) for m in re.findall(r"font-size\s*:\s*([\d.]+)px", css)]
+            sizes += [float(m) for m in re.findall(r"font\s*:[^;{}]*?([\d.]+)px", css)]
+    return {"viewbox": (vb[2], vb[3]), "title": (title.text or "").strip() if title is not None else "",
+            "desc": (desc.text or "").strip() if desc is not None else "", "sizes": sizes}
+
+
+def render_diagram(slide, theme, spec, page_num, default_source):
+    """A diagram drawn with diagram-design, placed in the exhibit area under the standard header.
+
+    `image` is the PNG export (2x); `svg` is the SVG export of the same diagram. The
+    SVG gives the alt text (its <title> and <desc>), checks the frame and checks
+    that labels print large enough. Optional `takeaways` sit in a right-hand column.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    base = _PAGE.get("base") or Path(".")
+    image = (base / spec["image"]).resolve()
+    if not image.is_file():
+        raise ValueError(f"diagram image not found: {spec['image']}")
+    left, top, fw, fh = _diagram_frame(spec)
+    want = diagram_viewbox(spec)
+    from PIL import Image as _Image
+    with _Image.open(image) as im:
+        px_w, px_h = im.size
+    alt_title, alt_desc = "", ""
+    if spec.get("svg"):
+        facts = _svg_facts((base / spec["svg"]).resolve())
+        vw, vh = facts["viewbox"]
+        if abs((vw / vh) / (want[0] / want[1]) - 1) > 0.03:
+            where = "beside takeaways" if spec.get("takeaways") else "full width"
+            raise ValueError(f"diagram viewBox {vw:g}x{vh:g} does not fit the {where} frame"
+                             f"{' with a note' if spec.get('note') else ''}; draw it at viewBox 0 0 {want[0]} {want[1]}")
+        if abs((px_w / px_h) / (vw / vh) - 1) > 0.02:
+            raise ValueError("diagram image and svg have different shapes; export both from the same file")
+        pt_per_unit = (fw / 914400 * 72) / vw
+        if facts["sizes"]:
+            big, small = max(facts["sizes"]) * pt_per_unit, min(facts["sizes"]) * pt_per_unit
+            if big < 11.5:
+                raise ValueError(f"the largest diagram label prints at {big:.1f} pt; use diagram-design's presentation "
+                                 "type ramp (16 px node names) so labels print at 12 pt")
+            if small < 5.5:
+                raise ValueError(f"a diagram label prints at {small:.1f} pt; nothing below 8 px in the viewBox")
+        alt_title, alt_desc = facts["title"], facts["desc"]
+    elif abs((px_w / px_h) / (want[0] / want[1]) - 1) > 0.03:
+        raise ValueError(f"diagram image is {px_w}x{px_h}; draw it at viewBox 0 0 {want[0]} {want[1]} and export at 2x")
+    scale = min(fw / px_w, fh / px_h)
+    w, h = int(px_w * scale), int(px_h * scale)
+    if px_w / (w / 914400) < 150:
+        raise ValueError(f"diagram image is {px_w / (w / 914400):.0f} dpi on the slide; export the PNG at 2x")
+    pic = slide.shapes.add_picture(str(image), left + (fw - w) // 2, top, w, h)
+    cnv = pic._element.find(qn("p:nvPicPr")).find(qn("p:cNvPr"))
+    alt = spec.get("alt") or ". ".join(t for t in (alt_title, alt_desc) if t)
+    cnv.set("descr", alt)  # blank rather than python-pptx's file name, so the audit can tell
+    if alt_title:
+        cnv.set("title", alt_title)
+    if spec.get("takeaways"):
+        tk = spec["takeaways"]
+        if not isinstance(tk, list) or not 1 <= len(tk) <= 3:
+            raise ValueError("takeaways needs one to three {heading, body} blocks")
+        _takeaway_column(slide, theme, tk, left + fw + Inches(0.35), top + fh)
+    if spec.get("note"):
+        add_text(slide, theme, M_LEFT, CONTENT_BOTTOM - Inches(0.32), CONTENT_W, Inches(0.3), spec["note"], color=theme["muted"])
+
+
 def render_chart_table(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     has_table = bool(spec.get("table_columns")) and bool(spec.get("table_rows"))
@@ -643,7 +851,17 @@ def render_chart_table(slide, theme, spec, page_num, default_source):
     show_tracks = bool(spec.get("show_tracks", False))
     num_fmt = spec.get("number_format")
 
-    chart_w = Inches(6.25) if has_table else CONTENT_W
+    takeaways = spec.get("takeaways")
+    if takeaways is not None:
+        if has_table:
+            raise ValueError("chart_table takes either a table or takeaways, not both")
+        if not isinstance(takeaways, list) or not 1 <= len(takeaways) <= 3 or not all(
+                isinstance(t, dict) and str(t.get("heading", "")).strip() and str(t.get("body", "")).strip() for t in takeaways):
+            raise ValueError("takeaways needs one to three {heading, body} blocks")
+    chart_w = Inches(6.25) if has_table else (int(CONTENT_W * 0.66) if takeaways else CONTENT_W)
+    if takeaways:
+        _takeaway_column(slide, theme, takeaways, M_LEFT + chart_w + Inches(0.35),
+                         Inches(6.22) if spec.get("note") else Inches(6.9))
     add_text(slide, theme, M_LEFT, Inches(1.62), chart_w, Inches(0.3), spec["chart_heading"], size=SZ_HEADER, bold=True)
     if spec.get("native_chart", False):
         add_native_bar_chart(
@@ -659,6 +877,8 @@ def render_chart_table(slide, theme, spec, page_num, default_source):
             slide, theme, M_LEFT, bars_y, chart_w, rows, max_val,
             spec.get("highlight"), row_h=row_h, ref_line=spec.get("ref_line"),
             show_tracks=show_tracks, callouts=spec.get("callouts"),
+            sublabels={str(b["label"]): str(b.get("sublabel") or "") for b in spec["bars"]},
+            bracket=spec.get("bracket"),
         )
 
     if not has_table:
@@ -2602,6 +2822,7 @@ def render_raci(slide, theme, spec, page_num, default_source):
 RENDERERS = {
     "cover": lambda s, t, sp, n, ds: render_cover(s, t, sp),
     "exec_summary": render_exec_summary,
+    "diagram": render_diagram,
     "chart_table": render_chart_table,
     "dual_ranked": render_dual_ranked,
     "hero_metric": render_hero_metric,
@@ -2677,6 +2898,7 @@ def build_from_spec(
         slide = prs.slides.add_slide(blank)
         _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, spec)
         _PAGE["deck"] = spec
+        _PAGE["base"] = spec_path.resolve().parent
         try:
             if chart_layout.enabled(slide_spec):
                 try:
@@ -2687,11 +2909,14 @@ def build_from_spec(
                 furniture = dict(slide_spec, lead=None, footnote=None)
             else:
                 RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
+                if stype not in ("cover", "hero_metric"):  # a hero number is centred on purpose
+                    lift_body(slide)
                 furniture = slide_spec
             apply_page_furniture(slide, theme, furniture, spec)
         finally:
             _PAGE["furniture"] = False
             _PAGE.pop("deck", None)
+            _PAGE.pop("base", None)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))

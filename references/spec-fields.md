@@ -72,6 +72,9 @@ The tracker and sticker sit in the top margin, outside the title band. The audit
 | `sort` | `chart_table`, `dual_ranked` sides | Bars are sorted largest first by default ("Other" rows stay last). `false` keeps the spec order (use it for time or another natural order). |
 | `callouts` | `chart_table`, `dual_ranked` (`left` / `right`) | `[{"target": "North", "text": "..."}]`: a thin leader and one line of accent text after that bar's value. |
 | `ref_line` | `chart_table`, `dual_ranked` sides | `{"value": 5, "label": "5% target"}`: a vertical reference line. |
+| bar `sublabel` | `chart_table` | A muted second line under the bar label, e.g. `"$250k build, 1.3-yr payback"`. Use it for the one or two facts a reader needs to compare the options, instead of a table that repeats the bars. |
+| `bracket` | `chart_table` | `{"from": "A + cleanup", "to": "A alone", "label": "+$83k\nfrom cleanup"}`: draws the gap between two bars with an accent bracket. Use it when the title quotes that gap. The first label line is bold. |
+| `takeaways` | `chart_table` (no table) | One to three `{"heading", "body"}` blocks in a right-hand column beside the chart (about one third of the width). Use them for the "so what" of the exhibit. Not with `table_*` fields. Distinct from `commentary`, which switches the slide to the adaptive layout. |
 | `prefix`, `suffix`, `decimals` | `waterfall` | One number format for every label, matching the title (e.g. `"$"`, `"M"`, `1`). |
 | `bracket` | `waterfall` | `true`, or `{"label": "..."}`: a bracket from the start level to the end bar, labelled with the change and its share. |
 | `axis_from` | `waterfall` | Starts the value axis above zero. Adds break marks and the note "Value axis starts at X, not zero." The builder raises an error if a lever bar would be cut. |
@@ -130,6 +133,20 @@ Without a `metric_bar`, the hero number is centred in the exhibit area.
 - Every row needs exactly one `A`. The builder refuses a row with no `A`, two `A`s, an unknown code or a missing cell.
 - A legend line explains the letters.
 - Use only roles the source names. Never invent owners.
+
+### `diagram`
+
+```json
+{"type": "diagram", "title": "Vendor record mismatches send 210 of 1,000 pilot invoices to staff",
+ "image": "invoice-exceptions.png", "svg": "invoice-exceptions.svg",
+ "note": "The check order is illustrative.", "source": "Source: AP pilot file"}
+```
+
+- `image` is diagram-design's 2x PNG export; `svg` is the SVG export of the same file. Paths are relative to the spec.
+- Draw at the viewBox `build_deck.diagram_viewbox(spec)` gives: 1152×544 full width, 1152×500 with a `note`, 760×544 beside `takeaways`. The builder refuses another shape and names the size to use.
+- The builder reads the SVG: `<title>` and `<desc>` become the alt text (or set `alt`), and it refuses labels that would print under 12 pt or a PNG under 150 dpi.
+- `takeaways` (1–3 `{heading, body}`) sit in a right-hand column, as in `chart_table`.
+- Without `svg` the builder still checks the PNG's shape and resolution, but cannot check label size; give `alt` or the audit flags a picture without alt text.
 
 ## CSV converter (`scripts/csv_to_spec.py`)
 
