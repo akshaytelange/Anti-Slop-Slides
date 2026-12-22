@@ -1,8 +1,10 @@
 """Native editable time series, comparable panels and an exact-value matrix."""
 
 import math
+import re
 from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_MARKER_STYLE
+from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.oxml.ns import qn
@@ -110,7 +112,124 @@ def validate(s):
     high = finite(s.get("max_value", max(nums) + span * 0.25))
     if low > min(nums) or high < max(nums) or low >= high:
         raise ValueError("Scale must contain every displayed value")
+    if s.get("marks"):
+        if s.get("type") != "line_chart":
+            raise ValueError("Marks need a line_chart")
+        resolve_marks(s, values)
     return values, low, high
+
+
+def _axis_number(text):
+    """A category or mark position as a number ("26.2%" -> 26.2), or None if it is not one."""
+    m = re.fullmatch(r"\s*[$€£₹]?\s*([-+−]?\d[\d,]*(?:\.\d+)?)\s*(?:%|[A-Za-z]{0,3})\s*", str(text))
+    return float(m.group(1).replace(",", "").replace("−", "-")) if m else None
+
+
+def resolve_marks(s, values):
+    """[(position in category slots, value, label)] for `marks`: points the reader must find.
+
+    `x` is a category name, or a number between two numeric categories (a breakpoint between
+    "20%" and "40%"). The value is read off the named line, so a mark cannot sit off its data.
+    """
+    marks = s.get("marks") or []
+    if not isinstance(marks, list) or len(marks) > 3:
+        raise ValueError("Supply a list of one to three marks")
+    cats = [str(c) for c in s["categories"]]
+    names = [row["name"] for row in s["series"]]
+    default = next((row["name"] for row in s["series"] if row.get("highlight")), names[0])
+    out = []
+    for mark in marks:
+        if not isinstance(mark, dict) or "x" not in mark or not str(mark.get("label") or "").strip():
+            raise ValueError("Each mark needs an x and a label")
+        name, x = mark.get("series", default), str(mark["x"])
+        if name not in names:
+            raise ValueError(f"Mark names an unknown series: {name}")
+        row = values[names.index(name)]
+        if x in cats:
+            i, share = cats.index(x), 0.0
+        else:
+            at, scale = _axis_number(x), [_axis_number(c) for c in cats]
+            if at is None or None in scale or any(b <= a for a, b in zip(scale, scale[1:])):
+                raise ValueError(f"Mark x {x!r} is not a category, and the categories are not rising numbers")
+            i = next((k for k in range(len(scale) - 1) if scale[k] <= at <= scale[k + 1]), None)
+            if i is None:
+                raise ValueError(f"Mark x {x!r} is outside the axis")
+            share = (at - scale[i]) / (scale[i + 1] - scale[i])
+        ends = row[i], row[i + 1] if share else row[i]
+        if None in ends:
+            raise ValueError("Cannot mark missing data")
+        out.append((i + share, ends[0] + share * (ends[1] - ends[0]), str(mark["label"])))
+    return out
+
+
+def draw_marks(api, slide, theme, s, gframe, values, low, high, axis_pt, label_pt):
+    """Draw `marks` over a native line chart: a dot on the line, a drop line to the axis, a label.
+
+    The plot area is pinned first, so the overlay lands on the same point in PowerPoint and
+    LibreOffice. The dot, line and label are ordinary editable shapes.
+    """
+    marks = resolve_marks(s, values)
+    if not marks:
+        return
+    chart, n = gframe.chart, len(s["categories"])
+    chart.value_axis.minimum_scale, chart.value_axis.maximum_scale = low, high
+    fx, fy, fw, fh = (v / 12700 for v in (gframe.left, gframe.top, gframe.width, gframe.height))
+    left = axis_pt * 3.2 if chart.value_axis.visible else 8
+    px, py, pw, ph = left, 8, fw - left - 10, fh - 8 - axis_pt * 2.1
+    area = chart._chartSpace.find(qn("c:chart")).find(qn("c:plotArea"))
+    old = area.find(qn("c:layout"))
+    if old is not None:
+        area.remove(old)
+    layout, manual = OxmlElement("c:layout"), OxmlElement("c:manualLayout")
+    for tag, val in (("layoutTarget", "inner"), ("xMode", "edge"), ("yMode", "edge"),
+                     ("x", px / fw), ("y", py / fh), ("w", pw / fw), ("h", ph / fh)):
+        el = OxmlElement("c:" + tag)
+        el.set("val", val if isinstance(val, str) else f"{val:.5f}")
+        manual.append(el)
+    layout.append(manual)
+    area.insert(0, layout)
+
+    def at(slot, value):
+        return fx + px + pw * (slot + 0.5) / n, fy + py + ph * (high - value) / (high - low)
+
+    # Points along every line, so a label can choose the side with the clearest background
+    ink = []
+    for row in values:
+        for i in range(n - 1):
+            if row[i] is not None and row[i + 1] is not None:
+                ink += [at(i + t / 12, row[i] + t / 12 * (row[i + 1] - row[i])) for t in range(13)]
+    spots = [at(slot, value) for slot, value, _ in marks]
+    taken = []
+    base = fy + py + ph
+    for (x, y), (_, _, label) in zip(spots, marks):
+        lines = label.splitlines()
+        w = min(230.0, max(len(t) for t in lines) * label_pt * 0.55 + 6)
+        h = sum(api._estimate_lines(t, w / 72, label_pt, em=0.52) for t in lines) * label_pt * 1.22
+        best = None
+        for bx, by, align in ((x - w - 9, y - h - 7, PP_ALIGN.RIGHT), (x + 9, y + 7, PP_ALIGN.LEFT),
+                              (x + 9, y - h - 7, PP_ALIGN.LEFT), (x - w - 9, y + 7, PP_ALIGN.RIGHT)):
+            if bx < fx + px or bx + w > fx + px + pw + 8 or by < fy or by + h > base - 3:
+                continue
+            hits = sum(bx - 4 <= u <= bx + w + 4 and by - 3 <= v <= by + h + 3 for u, v in ink)
+            hits += 50 * sum(bx < c and a < bx + w and by < d and b < by + h for a, b, c, d in taken)
+            hits += 20 * sum(bx - 3 <= u <= bx + w + 3 and v < by + h for u, v in spots if (u, v) != (x, y))  # drop lines
+            if best is None or hits < best[0]:
+                best = (hits, bx, by, align)
+        if best is None:
+            raise ValueError(f"No room for the mark label {label!r}. Shorten it")
+        _, bx, by, align = best
+        taken.append((bx, by, bx + w, by + h))
+        if base - y > 8:
+            api.add_line(slide, Pt(x), Pt(y), Pt(x), Pt(base), theme["muted"], width_pt=0.75, dashed=True)
+        d = 9
+        dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, Pt(x - d / 2), Pt(y - d / 2), Pt(d), Pt(d))
+        dot.fill.solid()
+        dot.fill.fore_color.rgb = theme["ink"]
+        dot.line.color.rgb = theme["bg"]
+        dot.line.width = Pt(1.25)
+        api.disable_shadow(dot)
+        api.add_text(slide, theme, Pt(bx), Pt(by), Pt(w), Pt(h), label, size=Pt(label_pt), bold=True,
+                     color=theme["ink"], align=align, line_spacing=1.0)
 
 
 def parts(v, f):
@@ -144,9 +263,10 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
         for dashed, v in parts(values[j], f):
             data.add_series(name + (" forecast" if dashed else ""), v)
             lines.append((j, dashed, v))
-    chart = slide.shapes.add_chart(
+    gframe = slide.shapes.add_chart(
         XL_CHART_TYPE.LINE, *map(Inches, (x, y, w, h)), data
-    ).chart
+    )
+    chart = gframe.chart
     api._clean_chart_chrome(chart, theme)
     element = chart._chartSpace.find(qn("c:chart"))
     blank = element.find(qn("c:dispBlanksAs"))
@@ -259,6 +379,8 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
                 True,
                 color,
             )
+    if s.get("marks"):
+        draw_marks(api, slide, theme, s, gframe, values, low, high, 16 if adaptive else 12, 17 if adaptive else 12.5)
 
 
 def matrix(api, slide, theme, s, values):

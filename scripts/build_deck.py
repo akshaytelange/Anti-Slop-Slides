@@ -1782,11 +1782,17 @@ def _render_classic_line(slide, theme, spec, page_num, default_source):
                     except Exception:
                         pass
 
+    if spec.get("marks"):
+        values, low, high = time_series.validate(spec)
+        time_series.draw_marks(sys.modules[__name__], slide, theme, spec, gframe, values, low, high, 10, 12.5)
+
     # Right-side clean direct labels positioned vertically near actual final values
     lx = M_LEFT + chart_w + Inches(0.18)
     lw = SLIDE_W - M_RIGHT - lx
     y_min = float(spec.get("min_value", 0))
     y_max = float(spec.get("max_value", max(float(v) for s in series_list for v in s["values"])))
+    if spec.get("marks"):
+        y_min, y_max = low, high  # marks pin the axis to these limits
     y_span = max(y_max - y_min, 1e-9)
     plot_top = Inches(2.08)
     plot_bot = Inches(2.0) + chart_h - Inches(0.55)
