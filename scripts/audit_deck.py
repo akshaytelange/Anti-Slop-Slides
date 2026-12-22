@@ -444,6 +444,9 @@ def collect_slide_evidence_numbers(slide, title_shape) -> set[float]:
         if sh.has_chart:
             try:
                 series_list = list(sh.chart.series)
+                # A number in a category or series name ("Pilot rate 52%") is on the page too
+                for name in [*(str(c) for c in sh.chart.plots[0].categories), *(ser.name or "" for ser in series_list)]:
+                    evidence.update(extract_numbers(name))
                 for ser in series_list:
                     s_vals = [float(v) for v in ser.values if v is not None]
                     evidence.update(s_vals)
