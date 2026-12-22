@@ -27,6 +27,7 @@ from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_MARKER_STYLE, XL_TICK_MARK
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.dml import MSO_FILL
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement
@@ -336,7 +337,7 @@ def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom
     span_old = max(old_bottom - old_top, 1)
     span_new = new_bottom - new_top
 
-    def m(y: int) -> int:
+    def m(y: float) -> int:
         return int(round(new_top + (y - old_top) * span_new / span_old))
 
     for sh in slide.shapes:
@@ -344,12 +345,28 @@ def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom
         if top is None or top < old_top or top >= old_bottom:
             continue
         bottom = top + sh.height
-        nt = m(top)
-        sh.top = nt
-        if sh.has_text_frame and not getattr(sh, "has_chart", False):
-            continue  # text keeps its box height so nothing new overflows
-        nb = m(min(bottom, old_bottom)) + max(0, bottom - old_bottom)
-        sh.height = max(1, nb - nt)
+        fixed = _keeps_height(sh)
+        if fixed:
+            # Same size, moved by the point it is aligned on, so labels stay level with their marks
+            at = {"top": 0.0, "middle": 0.5, "bottom": 1.0}[fixed]
+            sh.top = int(round(m(top + at * sh.height) - at * sh.height))
+            continue
+        # Drawn data and rules: both ends move, so a bar still reaches the value it is drawn for
+        sh.top = m(top)
+        sh.height = max(1, m(min(bottom, old_bottom)) + max(0, bottom - old_bottom) - sh.top)
+
+
+def _keeps_height(sh) -> str | None:
+    """How a shape is aligned if its height must not change ("top", "middle", "bottom"), else None."""
+    if getattr(sh, "has_chart", False) or not sh.has_text_frame:
+        return None
+    if sh.text_frame.text.strip():
+        if sh.fill.type is not None and sh.fill.type != MSO_FILL.BACKGROUND:
+            return None  # a filled box carries its text
+        return {MSO_ANCHOR.MIDDLE: "middle", MSO_ANCHOR.BOTTOM: "bottom"}.get(sh.text_frame.vertical_anchor, "top")
+    # Dots and square markers keep their shape
+    small = max(sh.width, sh.height) <= Inches(0.45)
+    return "middle" if small and abs(sh.width - sh.height) <= Inches(0.02) else None
 
 
 def lift_body(slide) -> None:
