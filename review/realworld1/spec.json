@@ -190,94 +190,63 @@
   },
   {
    "type": "chart_table",
-   "title": "Invoice bot plus cleanup returns $241k over three years, the best feasible option",
-   "chart_heading": "3-year NPV of options that fit $400k and 15 developer-months (USD k)",
+   "title": "Invoice bot plus cleanup returns $241k over three years, $83k more than the bot alone",
+   "chart_heading": "3-year NPV of options that fit $400k and 15 developer-months, USD k",
    "highlight": "Invoice bot + cleanup",
    "max_value": 260,
    "bars": [
     {
      "label": "Invoice bot + cleanup",
      "value": 240.6,
-     "value_label": "241"
+     "value_label": "241",
+     "sublabel": "$250k build, 1.3-yr payback"
     },
     {
-     "label": "Invoice bot",
+     "label": "Invoice bot alone",
      "value": 158.0,
-     "value_label": "158"
+     "value_label": "158",
+     "sublabel": "$160k build, 1.3-yr payback"
     },
     {
-     "label": "Email agent",
+     "label": "Email agent alone",
      "value": 94.3,
-     "value_label": "94"
+     "value_label": "94",
+     "sublabel": "$220k build, 1.7-yr payback"
     },
     {
      "label": "Email agent + cleanup",
      "value": 54.0,
-     "value_label": "54"
+     "value_label": "54",
+     "sublabel": "$310k build, 2.1-yr payback"
     },
     {
      "label": "Cleanup alone",
      "value": -40.3,
-     "value_label": "-40"
+     "value_label": "-40",
+     "sublabel": "$90k build, 4.5-yr payback"
     }
    ],
-   "table_heading": "What each option uses",
-   "table_columns": [
+   "bracket": {
+    "from": "Invoice bot + cleanup",
+    "to": "Invoice bot alone",
+    "label": "+$83k\nfrom cleanup"
+   },
+   "takeaways": [
     {
-     "label": "Option",
-     "width": 2.0,
-     "align": "left"
+     "heading": "Cleanup pays for itself through the bot",
+     "body": "Alone it loses $40k. With the bot it adds $83k by lifting straight-through from 52% to 69%."
     },
     {
-     "label": "Build",
-     "width": 0.8,
-     "align": "right"
+     "heading": "It fits with room to spare",
+     "body": "$250k of $400k and 11 of 15 developer-months, paying back in 1.3 years."
     },
     {
-     "label": "Dev-months",
-     "width": 1.0,
-     "align": "right"
-    },
-    {
-     "label": "Payback",
-     "width": 0.9,
-     "align": "right"
+     "heading": "The margin holds on the estimate",
+     "body": "Cleanup still beats the bot alone if it fixes more than 26% of vendor mismatches; the team estimates 80%."
     }
    ],
-   "table_rows": [
-    [
-     "Invoice bot + cleanup",
-     "$250k",
-     "11",
-     "1.3 yrs"
-    ],
-    [
-     "Invoice bot",
-     "$160k",
-     "7",
-     "1.3 yrs"
-    ],
-    [
-     "Email agent",
-     "$220k",
-     "9",
-     "1.7 yrs"
-    ],
-    [
-     "Email agent + cleanup",
-     "$310k",
-     "13",
-     "2.1 yrs"
-    ],
-    [
-     "Cleanup alone",
-     "$90k",
-     "4",
-     "4.5 yrs"
-    ]
-   ],
-   "note": "Not shown: invoice bot + email agent ($252k) needs 16 developer-months, and all three need $470k and 20. Email agent figures exclude wrong-order costs.",
-   "source": "Source: Q1 business cases; AP pilot, Nov 2026 (1,000 invoices); order agent pilot (600 emails); synthetic data  |  NPV: 3 years at 10%, USD 35 per staff hour (Finance standard)"
+   "note": "Bot plus email agent ($252k) is excluded: it needs 16 developer-months. Email agent values exclude the cost of wrong orders.",
+   "source": "Source: Q1 business cases; AP pilot, Nov 2026 (1,000 invoices); order agent pilot (600 emails); synthetic data; NPV: 3 years at 10%, USD 35 per staff hour (Finance standard)"
   },
   {
    "type": "comparison_table",

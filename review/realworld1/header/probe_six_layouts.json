@@ -1,0 +1,308 @@
+{
+ "title": "Probe",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Layout probe"
+  },
+  {
+   "type": "bullet",
+   "title": "Support SLA and value perception lag targets entering Q4",
+   "chart_heading": "Q3 performance against target",
+   "unit": "%",
+   "max_value": 100,
+   "ranges": [
+    60,
+    80,
+    100
+   ],
+   "rows": [
+    {
+     "label": "Order accuracy",
+     "actual": 96,
+     "target": 95
+    },
+    {
+     "label": "On-time delivery",
+     "actual": 92,
+     "target": 90
+    },
+    {
+     "label": "Customer support SLA",
+     "actual": 74,
+     "target": 88,
+     "highlight": true
+    },
+    {
+     "label": "Value for money score",
+     "actual": 66,
+     "target": 78,
+     "highlight": true
+    }
+   ]
+  },
+  {
+   "type": "diverging_bar",
+   "title": "Mining trails all sectors in attracting young talent",
+   "chart_heading": "Share of respondents (ages 15-30) who would consider each sector (%)",
+   "pos_labels": [
+    "Definitely would",
+    "Probably would",
+    "Might consider"
+   ],
+   "neg_labels": [
+    "Probably would not",
+    "Definitely would not"
+   ],
+   "rows": [
+    {
+     "label": "Healthcare",
+     "pos": [
+      16,
+      19,
+      31
+     ],
+     "neg": [
+      21,
+      13
+     ]
+    },
+    {
+     "label": "High tech",
+     "pos": [
+      13,
+      22,
+      31
+     ],
+     "neg": [
+      21,
+      13
+     ]
+    },
+    {
+     "label": "Manufacturing",
+     "pos": [
+      5,
+      14,
+      31
+     ],
+     "neg": [
+      32,
+      18
+     ]
+    },
+    {
+     "label": "Oil and gas",
+     "pos": [
+      5,
+      9,
+      20
+     ],
+     "neg": [
+      29,
+      37
+     ]
+    },
+    {
+     "label": "Mining",
+     "pos": [
+      4,
+      7,
+      19
+     ],
+     "neg": [
+      28,
+      42
+     ],
+     "highlight": true
+    }
+   ]
+  },
+  {
+   "type": "driver_tree",
+   "title": "Discounting drives $9.4M of the $12.6M Q3 EBITDA leakage",
+   "root": {
+    "label": "Q3 Margin Leakage",
+    "value": "-$12.6M"
+   },
+   "branches": [
+    {
+     "label": "Price & Discounting",
+     "value": "-$9.4M",
+     "highlight": true,
+     "leaves": [
+      {
+       "label": "Renewal cap overrides",
+       "value": "-$6.1M",
+       "highlight": true
+      },
+      {
+       "label": "Multi-year concessions",
+       "value": "-$3.3M"
+      }
+     ]
+    },
+    {
+     "label": "Cloud COGS",
+     "value": "-$3.2M",
+     "leaves": [
+      {
+       "label": "Unmetered AI tokens",
+       "value": "-$2.4M"
+      },
+      {
+       "label": "Idle staging GPU",
+       "value": "-$0.8M"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "harvey_matrix",
+   "title": "Vendor A leads 3 of 4 evaluation criteria at competitive pricing",
+   "criteria": [
+    "Cost",
+    "Speed",
+    "Security",
+    "API"
+   ],
+   "options": [
+    {
+     "name": "Vendor A",
+     "scores": [
+      75,
+      100,
+      100,
+      100
+     ],
+     "note": "Recommended; 22% lower TCO",
+     "highlight": true
+    },
+    {
+     "name": "Vendor B",
+     "scores": [
+      100,
+      50,
+      75,
+      50
+     ],
+     "note": "Lowest price; slower rollout"
+    },
+    {
+     "name": "Vendor C",
+     "scores": [
+      25,
+      75,
+      75,
+      100
+     ],
+     "note": "Strong API; highest cost"
+    }
+   ]
+  },
+  {
+   "type": "stacked_column",
+   "title": "Japan-based firms used overseas growth to offset domestic losses",
+   "chart_heading": "Japan-based consumer products companies (n=21)",
+   "chart_subheading": "Yearly revenue ($B), 2012-2021",
+   "base_label": "Domestic",
+   "top_label": "Overseas",
+   "accent_color": "#CC0000",
+   "categories": [
+    "2012",
+    "2013",
+    "2014",
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020",
+    "2021"
+   ],
+   "base_values": [
+    146,
+    128,
+    118,
+    116,
+    117,
+    117,
+    123,
+    120,
+    114,
+    107
+   ],
+   "top_values": [
+    39,
+    37,
+    38,
+    39,
+    40,
+    42,
+    47,
+    48,
+    49,
+    53
+   ],
+   "cagr": {
+    "label": "CAGR\n(2012-21)",
+    "total": "-1%",
+    "top": "6%",
+    "base": "-4%"
+   }
+  },
+  {
+   "type": "swimlane",
+   "title": "Target workflow cuts 4 handoffs across Sales, Finance, and Legal",
+   "stages": [
+    "Intake",
+    "Review",
+    "Approve",
+    "Execute"
+   ],
+   "lanes": [
+    {
+     "name": "Sales",
+     "steps": [
+      {
+       "col": 0,
+       "text": "Submit quote"
+      },
+      {
+       "col": 3,
+       "text": "Close deal"
+      }
+     ]
+    },
+    {
+     "name": "Finance",
+     "steps": [
+      {
+       "col": 1,
+       "text": "Check margin >20%"
+      },
+      {
+       "col": 2,
+       "text": "Approve exception",
+       "highlight": true
+      }
+     ]
+    },
+    {
+     "name": "Legal",
+     "steps": [
+      {
+       "col": 1,
+       "text": "Standard MSA"
+      },
+      {
+       "col": 2,
+       "text": "Sign-off"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

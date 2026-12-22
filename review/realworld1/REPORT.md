@@ -55,3 +55,10 @@ Slide 2 now uses the ledger, which became the builder's default `exec_summary`. 
 - On the first build, the new critic rule "Unsupported summary number" flagged row 2, which showed +$83k without stating it. The evidence line now says it.
 - Audit for this deck went from 100 to 97: one WEAK dense-slide warning (about 200 words on slide 2). Critic is unchanged at 85 (only the three open due dates).
 - `deck.pptx` is rebuilt with the ledger; `render_r1/` and `render_r3/` are the earlier rounds.
+
+## Follow-up: tight header and options exhibit
+Slide 5 now uses the options exhibit: build and payback under each bar, a bracket on the $83k gap the title quotes, and three takeaways in place of the table. Every standard layout now starts its content 0.28 in under a title rule that sits 0.14 in higher. Before/after renders are in `header/`.
+
+- Regression: 18 decks built on main and on this branch, covering all 24 layouts (six through `header/probe_six_layouts.json`, taken from the test fixtures). Audit scores are identical.
+- This deck's audit is 94 (main 97 with the table version of slide 5): the exhibit slide carries about 144 words, a WEAK dense-slide warning. Critic is unchanged at 85.
+- Pages with little content (timeline, short decision pages) now show their spare space at the bottom. That is the open "empty lower area" gap above, not new.
