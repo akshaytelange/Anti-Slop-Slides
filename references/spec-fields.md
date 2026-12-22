@@ -91,7 +91,10 @@ The tracker and sticker sit in the top margin, outside the title band. The audit
 
 | Field | Layout | What it does |
 |---|---|---|
-| `ask` | `exec_summary` | The ask, at the foot of the page under a rule and a "Decision needed" label (`ask_label` changes the label). Keep the numbered items for findings. |
+| `ask` | `exec_summary` | The ask, in its own decision zone at the foot under an ink rule and a "Decision needed" label (`ask_label` changes the label). `ask_detail` adds one muted line under it, e.g. the next steps. |
+| item `question` | `exec_summary` | The reader's question the row answers, shown in a left column ("Why not the business cases?"). Give every row one, or none; end each with "?". Without questions the rows are numbered. |
+| item `number`, `number_label` | `exec_summary` | The one figure that proves the row, pulled out on the right with a short label. The critic checks that the row's `headline` or `detail` states it. `highlight` (row index) puts one number in the accent. |
+| `layout: "pillars"` | `exec_summary` | Three columns instead of rows, each with a `question` label, a `headline` claim and up to 2 `points`. Exactly three items. Use it when the reasons are parallel and short; the ledger holds more evidence. |
 | `metric_bar` | `hero_metric` | `{"heading": "Budget, $M", "parts": [{"label": "Spent", "value": 2.9, "value_label": "$2.9M"}, ...], "highlight": "Left"}`: a 100% bar under the number. Only the highlighted part (a label, or a list of labels) takes the accent. Use it only when the parts are known. |
 | `facts` | `decision_ask` | Up to 4 `{"value", "label"}` pairs under "What the decision rests on" (`facts_heading`). If they do not fit under the actions, they are left out and a warning is printed. |
 | `criteria` | `decision_ask` | Up to 3 `{"heading", "text"}` columns under "What the next step must show" (`criteria_heading`). Use them when there is no data to restate, e.g. what a pilot must measure. `facts` win if both are given. |

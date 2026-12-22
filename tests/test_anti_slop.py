@@ -1249,7 +1249,8 @@ class TestAntiSlopSlides(unittest.TestCase):
             accent = build_deck.load_theme("neutral_slate")["accent"]
             s2 = prs.slides[1]
             ask = self._find(s2, "Approve phase 1 in Q1.")
-            last_item = self._find(s2, "Freight $3.0M first.")
+            # Claim and evidence share one box in the ledger
+            last_item = self._find(s2, "Three levers save $6.5M a year.\nFreight $3.0M first.")
             self.assertGreater(ask.top, last_item.top + last_item.height)
             self.assertIn("Decision needed", [sh.text_frame.text for sh in self._texts(s2)])
             s3 = prs.slides[2]

@@ -1,0 +1,45 @@
+{
+ "theme": "neutral_slate",
+ "default_source": "Source: Q1 business cases; AP pilot, Nov 2026 (1,000 invoices); order agent pilot (600 emails); synthetic data",
+ "slides": [
+  {
+   "type": "cover",
+   "title": "Q1 automation funding",
+   "subtitle": "Automation steering committee  |  7 January 2027"
+  },
+  {
+   "type": "exec_summary",
+   "title": "Fund the invoice bot and vendor cleanup for $250k and defer the email agent",
+   "layout": "pillars",
+   "source": "Q1 business cases; AP and order agent pilots; synthetic data",
+   "ask_label": "Decision today",
+   "ask": "Approve $250k and 11 of 15 developer-months for the invoice bot and vendor cleanup, 3-year NPV of $241k.",
+   "items": [
+    {
+     "question": "Why these two",
+     "headline": "Bot plus cleanup returns $241k, the best plan that fits",
+     "points": [
+      "Pilots halved both savings claims: the bot clears 52% of invoices, not 85%.",
+      "The cleanup lifts that to 69% and adds $83k of NPV."
+     ]
+    },
+    {
+     "question": "Why not the email agent",
+     "headline": "It needs a 16th developer-month and loses on errors",
+     "points": [
+      "Bot plus agent needs 16 of the 15 months available.",
+      "It loses once a wrong order costs over $5.54; re-keying one costs $8.75."
+     ]
+    },
+    {
+     "question": "What could change it",
+     "headline": "A cleanup that fixes under 26% of mismatches",
+     "points": [
+      "Then fund the bot alone, at $158k NPV.",
+      "The team estimates 80%; check it on the first sample."
+     ]
+    }
+   ]
+  }
+ ]
+}

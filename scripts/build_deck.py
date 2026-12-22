@@ -462,29 +462,166 @@ def render_cover(slide, theme, spec):
         add_text(slide, theme, M_LEFT, Inches(rule_y + 0.26), Inches(8.5), Inches(0.45), spec["subtitle"], size=SZ_HEADER, color=theme["muted"])
 
 
-def render_exec_summary(slide, theme, spec, page_num, default_source):
-    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
-    items = spec["items"]
-    ask = spec.get("ask")
-    # With an ask band at the foot, the items share the space above it
-    ask_top = CONTENT_BOTTOM - Inches(0.95)
-    avail = (ask_top - Inches(0.25) - Inches(1.78)) / 914400.0 if ask else 4.9
-    step = Inches(min(1.22, avail / max(len(items), 1)))
-    py = Inches(1.78)
-    for i, item in enumerate(items, start=1):
-        add_text(slide, theme, M_LEFT, py, Inches(0.55), Inches(0.45), str(i), size=SZ_HEADER, color=theme["accent"] if i == 1 else theme["muted"], bold=True)
-        add_text(slide, theme, M_LEFT + Inches(0.65), py, CONTENT_W - Inches(0.65), Inches(0.34), item["headline"], size=SZ_HEADER, bold=True)
-        if item.get("detail"):
-            add_text(slide, theme, M_LEFT + Inches(0.65), py + Inches(0.35), CONTENT_W - Inches(0.65), Inches(0.35), item["detail"], color=theme["muted"])
-        if i < len(items):
-            add_rule(slide, M_LEFT + Inches(0.65), py + step - Inches(0.28), CONTENT_W - Inches(0.65), theme["rule"], height_pt=0.75)
-        py += step
-    if ask:
-        # The answer the reader must act on, closing the page: ink rule, label, one bold line
-        add_rule(slide, M_LEFT, ask_top, CONTENT_W, theme["ink"], height_pt=1.0)
-        add_text(slide, theme, M_LEFT, ask_top + Inches(0.18), Inches(2.4), Inches(0.30), str(spec.get("ask_label", "Decision needed")),
+def _line_h(size) -> float:
+    """Rendered height in inches of one wrapped line at add_text's 1.18 spacing.
+
+    Calibri/Carlito lines are about 1.2 em tall before spacing, so a line takes
+    about 1.42 x the font size in both PowerPoint and LibreOffice.
+    """
+    return size.pt * 1.42 / 72.0
+
+
+def add_paras(slide, theme, x, y, w, h, paras):
+    """One text box holding paragraphs of different styles, so they flow without gaps.
+
+    paras: [(text, size, bold, color, space_before_pt)]
+    """
+    tb = slide.shapes.add_textbox(x, y, w, h)
+    disable_shadow(tb)
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.TOP
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0)
+    for i, (txt, size, bold, color, before) in enumerate(paras):
+        p_ = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p_.line_spacing = 1.18
+        p_.space_before = Pt(before)
+        r = p_.add_run()
+        r.text = txt
+        r.font.name = theme["font"]
+        r.font.size = size
+        r.font.bold = bold
+        r.font.color.rgb = color or theme["ink"]
+    return tb
+
+
+def _block_h(text: str, width_in: float, size, bold: bool = False) -> float:
+    return _estimate_lines(text, width_in, size.pt, em=0.52 if bold else 0.48) * _line_h(size)
+
+
+def _summary_ask(slide, theme, spec, label_w):
+    """Decision zone at the foot: heavier ink rule, accent label, bold ask, optional muted detail."""
+    ask, detail = str(spec["ask"]), spec.get("ask_detail")
+    text_x, text_w = M_LEFT + label_w, CONTENT_W - label_w
+    w_in = text_w / 914400.0
+    h = _block_h(ask, w_in, SZ_HEADER, True) + (0.06 + _block_h(str(detail), w_in, SZ_BODY) if detail else 0)
+    narrow = label_w < Inches(1.5)
+    top = CONTENT_BOTTOM - Inches(h + 0.32 + (0.26 if narrow else 0))
+    add_rule(slide, M_LEFT, top, CONTENT_W, theme["ink"], height_pt=1.0)
+    label = str(spec.get("ask_label", "Decision needed"))
+    if not narrow:
+        add_text(slide, theme, M_LEFT, top + Inches(0.16), label_w - Inches(0.25), Inches(0.5), label,
+                 size=SZ_BODY, color=theme["accent"], bold=True)
+        y = top + Inches(0.14)
+    else:  # narrow label column: the label sits on its own line above the ask
+        add_text(slide, theme, M_LEFT, top + Inches(0.14), CONTENT_W, Inches(0.25), label,
                  size=SZ_FOOTER, color=theme["accent"], bold=True)
-        add_text(slide, theme, M_LEFT, ask_top + Inches(0.44), CONTENT_W, Inches(0.42), str(ask), size=SZ_HEADER, bold=True)
+        text_x, text_w = M_LEFT, CONTENT_W
+        y = top + Inches(0.40)
+    paras = [(ask, SZ_HEADER, True, theme["ink"], 0)]
+    if detail:
+        paras.append((str(detail), SZ_BODY, False, theme["muted"], 4))
+    add_paras(slide, theme, text_x, y, text_w, Inches(h + 0.05), paras)
+    return top
+
+
+def render_exec_summary(slide, theme, spec, page_num, default_source):
+    """Argument ledger (default) or three pillars (`layout: "pillars"`).
+
+    Ledger rows: an optional `question` (the reader's question, in argument order), the
+    `headline` claim, the `detail` evidence and an optional pulled-out `number` with
+    `number_label`. Without questions the rows are numbered. Rows take height in
+    proportion to their text, so the page fills without air at the end of every row.
+    The `ask` (and optional `ask_detail`) closes the page in its own decision zone.
+    """
+    add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
+    items = spec.get("items") or []
+    if spec.get("layout") == "pillars":
+        return _render_pillars(slide, theme, spec, items)
+    if spec.get("layout") not in (None, "ledger"):
+        raise ValueError("exec_summary layout must be 'ledger' or 'pillars'")
+    asked = any(it.get("question") for it in items)
+    numbered = any(it.get("number") for it in items)
+    label_w = Inches(2.45) if asked else Inches(0.65)
+    num_w = Inches(2.1) if numbered else 0
+    text_x = M_LEFT + label_w
+    text_w = CONTENT_W - label_w - (num_w + Inches(0.4) if numbered else 0)
+    w_in = text_w / 914400.0
+    top = TITLE_RULE_Y + Inches(0.32)
+    bottom = (_summary_ask(slide, theme, spec, label_w) - Inches(0.18)) if spec.get("ask") else CONTENT_BOTTOM - Inches(0.1)
+    needs = []
+    for it in items:
+        h = _block_h(it["headline"], w_in, SZ_HEADER, True)
+        if it.get("detail"):
+            h += 0.05 + _block_h(it["detail"], w_in, SZ_BODY)
+        if asked:
+            h = max(h, _block_h(str(it.get("question", "")), label_w / 914400.0 - 0.25, SZ_BODY, True))
+        if numbered and it.get("number"):
+            h = max(h, _line_h(SZ_TITLE) + 2 * _line_h(SZ_FOOTER))
+        needs.append(h)
+    avail = (bottom - top) / 914400.0
+    pad = max(0.18, min(0.9, (avail - sum(needs)) / max(len(items), 1)))
+    hi = spec.get("highlight")
+    y = top
+    for i, (it, need) in enumerate(zip(items, needs), start=1):
+        lead = Inches(pad * 0.5)
+        if asked:
+            add_text(slide, theme, M_LEFT, y + lead, label_w - Inches(0.25), Inches(need), str(it.get("question", "")),
+                     color=theme["muted"], bold=True)
+        else:
+            add_text(slide, theme, M_LEFT, y + lead, Inches(0.5), Inches(0.4), str(i), size=SZ_HEADER,
+                     color=theme["accent"] if i == 1 else theme["muted"], bold=True)
+        paras = [(it["headline"], SZ_HEADER, True, theme["ink"], 0)]
+        if it.get("detail"):
+            paras.append((it["detail"], SZ_BODY, False, theme["muted"], 3))
+        add_paras(slide, theme, text_x, y + lead, text_w, Inches(need), paras)
+        if numbered and it.get("number"):
+            nx = SLIDE_W - M_RIGHT - num_w
+            add_text(slide, theme, nx, y + lead - Inches(0.04), num_w, Inches(_line_h(SZ_TITLE)), str(it["number"]),
+                     size=SZ_TITLE, bold=True, color=theme["accent"] if hi == i - 1 else theme["ink"], align=PP_ALIGN.RIGHT)
+            if it.get("number_label"):
+                add_text(slide, theme, nx, y + lead + Inches(_line_h(SZ_TITLE) - 0.02), num_w,
+                         Inches(2 * _line_h(SZ_FOOTER)), str(it["number_label"]),
+                         size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
+        y += Inches(need + pad)
+        if i < len(items):
+            add_rule(slide, M_LEFT if asked else text_x, y, CONTENT_W - (0 if asked else label_w),
+                     theme["rule"], height_pt=0.75)
+
+
+def _render_pillars(slide, theme, spec, items):
+    """Exactly three reasons side by side: label, bold claim, short evidence lines."""
+    if len(items) != 3:
+        raise ValueError("The pillars layout needs exactly three items; use the default ledger otherwise")
+    gap = Inches(0.4)
+    pw = int((CONTENT_W - 2 * gap) / 3)
+    pw_in = pw / 914400.0
+    top = TITLE_RULE_Y + Inches(0.32)
+    bottom = (_summary_ask(slide, theme, spec, Inches(2.45)) - Inches(0.25)) if spec.get("ask") else CONTENT_BOTTOM - Inches(0.1)
+    blocks = []
+    for it in items:
+        pts = it.get("points") or ([it["detail"]] if it.get("detail") else [])
+        lab_h = _block_h(str(it.get("question", "")), pw_in, SZ_BODY, True)
+        claim_h = _block_h(it["headline"], pw_in, SZ_HEADER, True)
+        pts_h = [_block_h(pt, pw_in, SZ_BODY) for pt in pts]
+        blocks.append((it, pts, lab_h, claim_h, pts_h, 0.2 + lab_h + 0.14 + claim_h + 0.2 + sum(pts_h) + 0.12 * len(pts)))
+    tallest = max(b[-1] for b in blocks)
+    # Top-aligned like every other page; spare height opens the spacing a little, the rest sits above the decision
+    extra = max(0.0, (bottom - top) / 914400.0 - tallest)
+    gap_pts = 0.12 + min(0.06, extra / 20)
+    y0 = top + Inches(min(0.25, extra / 6))
+    for i, (it, pts, lab_h, claim_h, pts_h, _) in enumerate(blocks):
+        x = M_LEFT + i * (pw + gap)
+        first = i == 0
+        add_rule(slide, x, y0, pw, theme["accent"] if first else theme["ink"], height_pt=2.0 if first else 1.0)
+        y = y0 + Inches(0.2)
+        add_text(slide, theme, x, y, pw, Inches(lab_h), str(it.get("question", "")), color=theme["accent"] if first else theme["muted"], bold=True)
+        y += Inches(lab_h + 0.14)
+        add_text(slide, theme, x, y, pw, Inches(claim_h), it["headline"], size=SZ_HEADER, bold=True)
+        y += Inches(claim_h + 0.2)
+        if pts:
+            add_paras(slide, theme, x, y, pw, Inches(sum(pts_h) + gap_pts * len(pts)),
+                      [(pt, SZ_BODY, False, theme["ink"], 0 if j == 0 else gap_pts * 72) for j, pt in enumerate(pts)])
 
 
 def _ranked_rows(spec):

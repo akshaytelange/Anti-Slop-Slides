@@ -1,0 +1,4 @@
+project,name,sponsor,build_cost_usd_k,run_cost_usd_k_per_year,dev_months,claimed_annual_savings_usd_k,claim_basis
+A,Invoice processing bot,Finance,160,25,7,357,"60,000 invoices x 85% straight-through x 12 min x USD 35/hr (vendor brochure rate)"
+B,Order-entry email agent,Head of Sales,220,60,9,262.5,"30,000 order emails x 100% automated x 15 min x USD 35/hr"
+C,Vendor master cleanup,Procurement,90,10,4,30,"Duplicate payments avoided, 3-year average; cleanup team estimates it fixes about 80% of vendor mismatches"
