@@ -1,0 +1,1001 @@
+invoice_id,vendor_id,outcome,exception_reason
+INV-100001,V1341,exception,poor scan quality
+INV-100002,V1217,exception,poor scan quality
+INV-100003,V1189,straight_through,
+INV-100004,V1116,straight_through,
+INV-100005,V1252,straight_through,
+INV-100006,V1017,exception,poor scan quality
+INV-100007,V1356,exception,poor scan quality
+INV-100008,V1173,straight_through,
+INV-100009,V1367,straight_through,
+INV-100010,V1215,exception,other
+INV-100011,V1185,exception,poor scan quality
+INV-100012,V1349,straight_through,
+INV-100013,V1202,straight_through,
+INV-100014,V1101,straight_through,
+INV-100015,V1003,exception,vendor master mismatch
+INV-100016,V1149,exception,other
+INV-100017,V1378,straight_through,
+INV-100018,V1258,straight_through,
+INV-100019,V1034,straight_through,
+INV-100020,V1105,straight_through,
+INV-100021,V1253,straight_through,
+INV-100022,V1102,exception,vendor master mismatch
+INV-100023,V1159,straight_through,
+INV-100024,V1392,straight_through,
+INV-100025,V1099,straight_through,
+INV-100026,V1118,exception,vendor master mismatch
+INV-100027,V1238,exception,missing purchase order
+INV-100028,V1113,straight_through,
+INV-100029,V1135,exception,other
+INV-100030,V1389,exception,other
+INV-100031,V1151,straight_through,
+INV-100032,V1055,exception,vendor master mismatch
+INV-100033,V1319,exception,missing purchase order
+INV-100034,V1253,straight_through,
+INV-100035,V1312,exception,other
+INV-100036,V1095,straight_through,
+INV-100037,V1114,straight_through,
+INV-100038,V1248,exception,other
+INV-100039,V1213,exception,vendor master mismatch
+INV-100040,V1340,exception,vendor master mismatch
+INV-100041,V1028,straight_through,
+INV-100042,V1304,exception,poor scan quality
+INV-100043,V1074,exception,missing purchase order
+INV-100044,V1201,straight_through,
+INV-100045,V1027,exception,vendor master mismatch
+INV-100046,V1109,straight_through,
+INV-100047,V1012,straight_through,
+INV-100048,V1305,straight_through,
+INV-100049,V1072,exception,missing purchase order
+INV-100050,V1212,exception,missing purchase order
+INV-100051,V1026,straight_through,
+INV-100052,V1363,exception,missing purchase order
+INV-100053,V1030,exception,vendor master mismatch
+INV-100054,V1094,exception,poor scan quality
+INV-100055,V1201,straight_through,
+INV-100056,V1230,straight_through,
+INV-100057,V1364,straight_through,
+INV-100058,V1160,straight_through,
+INV-100059,V1375,exception,other
+INV-100060,V1057,exception,vendor master mismatch
+INV-100061,V1040,straight_through,
+INV-100062,V1084,straight_through,
+INV-100063,V1168,exception,other
+INV-100064,V1097,straight_through,
+INV-100065,V1094,straight_through,
+INV-100066,V1334,straight_through,
+INV-100067,V1268,straight_through,
+INV-100068,V1382,straight_through,
+INV-100069,V1239,straight_through,
+INV-100070,V1016,exception,missing purchase order
+INV-100071,V1159,straight_through,
+INV-100072,V1340,exception,poor scan quality
+INV-100073,V1371,exception,missing purchase order
+INV-100074,V1193,exception,vendor master mismatch
+INV-100075,V1191,exception,missing purchase order
+INV-100076,V1169,straight_through,
+INV-100077,V1226,exception,missing purchase order
+INV-100078,V1086,straight_through,
+INV-100079,V1055,exception,missing purchase order
+INV-100080,V1001,straight_through,
+INV-100081,V1040,straight_through,
+INV-100082,V1143,exception,vendor master mismatch
+INV-100083,V1041,straight_through,
+INV-100084,V1179,straight_through,
+INV-100085,V1215,straight_through,
+INV-100086,V1063,exception,other
+INV-100087,V1287,exception,vendor master mismatch
+INV-100088,V1388,exception,vendor master mismatch
+INV-100089,V1106,exception,poor scan quality
+INV-100090,V1194,exception,vendor master mismatch
+INV-100091,V1182,straight_through,
+INV-100092,V1393,straight_through,
+INV-100093,V1158,straight_through,
+INV-100094,V1221,straight_through,
+INV-100095,V1044,exception,missing purchase order
+INV-100096,V1025,straight_through,
+INV-100097,V1361,straight_through,
+INV-100098,V1242,straight_through,
+INV-100099,V1100,straight_through,
+INV-100100,V1190,straight_through,
+INV-100101,V1277,straight_through,
+INV-100102,V1228,exception,poor scan quality
+INV-100103,V1098,exception,vendor master mismatch
+INV-100104,V1165,straight_through,
+INV-100105,V1186,exception,other
+INV-100106,V1377,straight_through,
+INV-100107,V1242,exception,missing purchase order
+INV-100108,V1015,exception,missing purchase order
+INV-100109,V1323,straight_through,
+INV-100110,V1210,exception,other
+INV-100111,V1126,straight_through,
+INV-100112,V1320,straight_through,
+INV-100113,V1392,straight_through,
+INV-100114,V1207,exception,other
+INV-100115,V1020,exception,vendor master mismatch
+INV-100116,V1192,straight_through,
+INV-100117,V1017,exception,missing purchase order
+INV-100118,V1237,exception,vendor master mismatch
+INV-100119,V1032,straight_through,
+INV-100120,V1031,exception,poor scan quality
+INV-100121,V1131,exception,missing purchase order
+INV-100122,V1099,straight_through,
+INV-100123,V1382,straight_through,
+INV-100124,V1032,straight_through,
+INV-100125,V1310,exception,vendor master mismatch
+INV-100126,V1173,straight_through,
+INV-100127,V1185,exception,vendor master mismatch
+INV-100128,V1139,straight_through,
+INV-100129,V1171,exception,vendor master mismatch
+INV-100130,V1315,exception,missing purchase order
+INV-100131,V1022,straight_through,
+INV-100132,V1134,exception,missing purchase order
+INV-100133,V1382,straight_through,
+INV-100134,V1366,exception,poor scan quality
+INV-100135,V1353,straight_through,
+INV-100136,V1162,straight_through,
+INV-100137,V1141,straight_through,
+INV-100138,V1152,straight_through,
+INV-100139,V1001,exception,missing purchase order
+INV-100140,V1369,straight_through,
+INV-100141,V1386,exception,poor scan quality
+INV-100142,V1304,exception,missing purchase order
+INV-100143,V1324,exception,missing purchase order
+INV-100144,V1033,exception,vendor master mismatch
+INV-100145,V1012,straight_through,
+INV-100146,V1119,exception,missing purchase order
+INV-100147,V1054,exception,missing purchase order
+INV-100148,V1243,straight_through,
+INV-100149,V1366,exception,poor scan quality
+INV-100150,V1238,straight_through,
+INV-100151,V1397,straight_through,
+INV-100152,V1197,straight_through,
+INV-100153,V1128,exception,missing purchase order
+INV-100154,V1220,exception,vendor master mismatch
+INV-100155,V1252,exception,vendor master mismatch
+INV-100156,V1067,straight_through,
+INV-100157,V1254,exception,missing purchase order
+INV-100158,V1093,straight_through,
+INV-100159,V1004,straight_through,
+INV-100160,V1378,straight_through,
+INV-100161,V1155,straight_through,
+INV-100162,V1354,exception,missing purchase order
+INV-100163,V1395,straight_through,
+INV-100164,V1077,straight_through,
+INV-100165,V1310,straight_through,
+INV-100166,V1120,straight_through,
+INV-100167,V1167,straight_through,
+INV-100168,V1163,straight_through,
+INV-100169,V1235,straight_through,
+INV-100170,V1185,straight_through,
+INV-100171,V1305,straight_through,
+INV-100172,V1040,exception,vendor master mismatch
+INV-100173,V1262,straight_through,
+INV-100174,V1101,exception,vendor master mismatch
+INV-100175,V1200,straight_through,
+INV-100176,V1385,exception,vendor master mismatch
+INV-100177,V1081,exception,poor scan quality
+INV-100178,V1126,straight_through,
+INV-100179,V1208,straight_through,
+INV-100180,V1033,exception,missing purchase order
+INV-100181,V1332,exception,other
+INV-100182,V1017,exception,poor scan quality
+INV-100183,V1246,exception,poor scan quality
+INV-100184,V1282,straight_through,
+INV-100185,V1278,straight_through,
+INV-100186,V1166,exception,vendor master mismatch
+INV-100187,V1082,exception,missing purchase order
+INV-100188,V1218,straight_through,
+INV-100189,V1053,exception,poor scan quality
+INV-100190,V1036,straight_through,
+INV-100191,V1135,exception,poor scan quality
+INV-100192,V1319,exception,vendor master mismatch
+INV-100193,V1043,straight_through,
+INV-100194,V1106,straight_through,
+INV-100195,V1049,straight_through,
+INV-100196,V1215,straight_through,
+INV-100197,V1255,straight_through,
+INV-100198,V1363,exception,missing purchase order
+INV-100199,V1228,straight_through,
+INV-100200,V1088,straight_through,
+INV-100201,V1119,straight_through,
+INV-100202,V1068,straight_through,
+INV-100203,V1213,exception,vendor master mismatch
+INV-100204,V1235,exception,missing purchase order
+INV-100205,V1317,straight_through,
+INV-100206,V1345,exception,poor scan quality
+INV-100207,V1120,exception,vendor master mismatch
+INV-100208,V1382,exception,vendor master mismatch
+INV-100209,V1275,exception,missing purchase order
+INV-100210,V1396,exception,missing purchase order
+INV-100211,V1340,straight_through,
+INV-100212,V1388,straight_through,
+INV-100213,V1062,straight_through,
+INV-100214,V1399,exception,missing purchase order
+INV-100215,V1150,exception,missing purchase order
+INV-100216,V1150,straight_through,
+INV-100217,V1143,straight_through,
+INV-100218,V1290,straight_through,
+INV-100219,V1137,exception,vendor master mismatch
+INV-100220,V1190,exception,poor scan quality
+INV-100221,V1130,straight_through,
+INV-100222,V1377,exception,vendor master mismatch
+INV-100223,V1133,exception,other
+INV-100224,V1101,exception,missing purchase order
+INV-100225,V1224,exception,missing purchase order
+INV-100226,V1126,exception,poor scan quality
+INV-100227,V1095,straight_through,
+INV-100228,V1125,exception,other
+INV-100229,V1120,straight_through,
+INV-100230,V1078,exception,missing purchase order
+INV-100231,V1144,exception,vendor master mismatch
+INV-100232,V1296,straight_through,
+INV-100233,V1096,straight_through,
+INV-100234,V1167,straight_through,
+INV-100235,V1033,straight_through,
+INV-100236,V1202,straight_through,
+INV-100237,V1128,exception,missing purchase order
+INV-100238,V1125,straight_through,
+INV-100239,V1259,exception,vendor master mismatch
+INV-100240,V1269,exception,poor scan quality
+INV-100241,V1118,exception,vendor master mismatch
+INV-100242,V1332,straight_through,
+INV-100243,V1051,exception,vendor master mismatch
+INV-100244,V1334,exception,vendor master mismatch
+INV-100245,V1237,exception,poor scan quality
+INV-100246,V1018,straight_through,
+INV-100247,V1052,exception,vendor master mismatch
+INV-100248,V1002,exception,missing purchase order
+INV-100249,V1243,exception,vendor master mismatch
+INV-100250,V1118,exception,poor scan quality
+INV-100251,V1229,straight_through,
+INV-100252,V1191,straight_through,
+INV-100253,V1020,exception,poor scan quality
+INV-100254,V1150,straight_through,
+INV-100255,V1119,straight_through,
+INV-100256,V1061,exception,other
+INV-100257,V1025,exception,vendor master mismatch
+INV-100258,V1097,straight_through,
+INV-100259,V1307,exception,other
+INV-100260,V1298,straight_through,
+INV-100261,V1099,exception,missing purchase order
+INV-100262,V1038,exception,poor scan quality
+INV-100263,V1190,exception,vendor master mismatch
+INV-100264,V1262,straight_through,
+INV-100265,V1091,exception,vendor master mismatch
+INV-100266,V1229,straight_through,
+INV-100267,V1308,exception,other
+INV-100268,V1133,straight_through,
+INV-100269,V1396,straight_through,
+INV-100270,V1398,straight_through,
+INV-100271,V1340,exception,vendor master mismatch
+INV-100272,V1003,straight_through,
+INV-100273,V1054,straight_through,
+INV-100274,V1326,exception,vendor master mismatch
+INV-100275,V1305,straight_through,
+INV-100276,V1363,straight_through,
+INV-100277,V1317,straight_through,
+INV-100278,V1179,straight_through,
+INV-100279,V1111,exception,missing purchase order
+INV-100280,V1019,straight_through,
+INV-100281,V1188,exception,missing purchase order
+INV-100282,V1174,exception,poor scan quality
+INV-100283,V1072,straight_through,
+INV-100284,V1022,exception,vendor master mismatch
+INV-100285,V1104,straight_through,
+INV-100286,V1130,straight_through,
+INV-100287,V1019,exception,missing purchase order
+INV-100288,V1306,straight_through,
+INV-100289,V1374,exception,poor scan quality
+INV-100290,V1333,straight_through,
+INV-100291,V1104,exception,other
+INV-100292,V1005,straight_through,
+INV-100293,V1167,straight_through,
+INV-100294,V1209,straight_through,
+INV-100295,V1347,straight_through,
+INV-100296,V1190,exception,other
+INV-100297,V1094,straight_through,
+INV-100298,V1317,straight_through,
+INV-100299,V1159,straight_through,
+INV-100300,V1039,straight_through,
+INV-100301,V1104,exception,missing purchase order
+INV-100302,V1016,straight_through,
+INV-100303,V1253,straight_through,
+INV-100304,V1280,exception,missing purchase order
+INV-100305,V1247,straight_through,
+INV-100306,V1032,straight_through,
+INV-100307,V1208,exception,poor scan quality
+INV-100308,V1051,exception,missing purchase order
+INV-100309,V1202,straight_through,
+INV-100310,V1339,exception,other
+INV-100311,V1281,exception,missing purchase order
+INV-100312,V1079,exception,poor scan quality
+INV-100313,V1327,exception,missing purchase order
+INV-100314,V1273,exception,missing purchase order
+INV-100315,V1046,straight_through,
+INV-100316,V1334,straight_through,
+INV-100317,V1083,exception,vendor master mismatch
+INV-100318,V1203,exception,vendor master mismatch
+INV-100319,V1356,exception,poor scan quality
+INV-100320,V1138,exception,poor scan quality
+INV-100321,V1209,exception,other
+INV-100322,V1145,straight_through,
+INV-100323,V1341,exception,poor scan quality
+INV-100324,V1157,straight_through,
+INV-100325,V1213,exception,other
+INV-100326,V1026,exception,missing purchase order
+INV-100327,V1159,straight_through,
+INV-100328,V1381,exception,vendor master mismatch
+INV-100329,V1290,exception,other
+INV-100330,V1182,straight_through,
+INV-100331,V1212,straight_through,
+INV-100332,V1213,straight_through,
+INV-100333,V1009,straight_through,
+INV-100334,V1392,straight_through,
+INV-100335,V1186,exception,vendor master mismatch
+INV-100336,V1329,exception,vendor master mismatch
+INV-100337,V1100,exception,vendor master mismatch
+INV-100338,V1200,straight_through,
+INV-100339,V1372,exception,poor scan quality
+INV-100340,V1207,straight_through,
+INV-100341,V1104,exception,missing purchase order
+INV-100342,V1003,straight_through,
+INV-100343,V1222,exception,missing purchase order
+INV-100344,V1080,straight_through,
+INV-100345,V1216,exception,vendor master mismatch
+INV-100346,V1058,exception,vendor master mismatch
+INV-100347,V1046,straight_through,
+INV-100348,V1207,straight_through,
+INV-100349,V1295,exception,vendor master mismatch
+INV-100350,V1186,straight_through,
+INV-100351,V1235,exception,vendor master mismatch
+INV-100352,V1395,straight_through,
+INV-100353,V1083,straight_through,
+INV-100354,V1066,exception,poor scan quality
+INV-100355,V1007,straight_through,
+INV-100356,V1026,straight_through,
+INV-100357,V1282,straight_through,
+INV-100358,V1072,straight_through,
+INV-100359,V1328,straight_through,
+INV-100360,V1203,straight_through,
+INV-100361,V1045,exception,vendor master mismatch
+INV-100362,V1293,exception,other
+INV-100363,V1318,exception,missing purchase order
+INV-100364,V1189,straight_through,
+INV-100365,V1377,straight_through,
+INV-100366,V1258,exception,poor scan quality
+INV-100367,V1087,exception,missing purchase order
+INV-100368,V1074,exception,vendor master mismatch
+INV-100369,V1178,exception,vendor master mismatch
+INV-100370,V1145,straight_through,
+INV-100371,V1082,exception,other
+INV-100372,V1266,straight_through,
+INV-100373,V1087,exception,poor scan quality
+INV-100374,V1034,exception,vendor master mismatch
+INV-100375,V1055,straight_through,
+INV-100376,V1196,exception,poor scan quality
+INV-100377,V1251,exception,missing purchase order
+INV-100378,V1385,exception,missing purchase order
+INV-100379,V1101,exception,vendor master mismatch
+INV-100380,V1154,straight_through,
+INV-100381,V1064,straight_through,
+INV-100382,V1022,straight_through,
+INV-100383,V1247,exception,vendor master mismatch
+INV-100384,V1161,straight_through,
+INV-100385,V1027,exception,missing purchase order
+INV-100386,V1311,exception,missing purchase order
+INV-100387,V1325,straight_through,
+INV-100388,V1198,exception,other
+INV-100389,V1044,exception,poor scan quality
+INV-100390,V1364,exception,vendor master mismatch
+INV-100391,V1317,straight_through,
+INV-100392,V1352,straight_through,
+INV-100393,V1082,exception,poor scan quality
+INV-100394,V1327,exception,vendor master mismatch
+INV-100395,V1113,exception,vendor master mismatch
+INV-100396,V1317,exception,other
+INV-100397,V1207,exception,poor scan quality
+INV-100398,V1314,straight_through,
+INV-100399,V1100,exception,vendor master mismatch
+INV-100400,V1242,straight_through,
+INV-100401,V1093,straight_through,
+INV-100402,V1289,straight_through,
+INV-100403,V1111,straight_through,
+INV-100404,V1021,exception,poor scan quality
+INV-100405,V1204,exception,vendor master mismatch
+INV-100406,V1265,straight_through,
+INV-100407,V1080,exception,vendor master mismatch
+INV-100408,V1196,exception,other
+INV-100409,V1183,straight_through,
+INV-100410,V1063,exception,vendor master mismatch
+INV-100411,V1076,straight_through,
+INV-100412,V1126,straight_through,
+INV-100413,V1371,straight_through,
+INV-100414,V1098,straight_through,
+INV-100415,V1021,straight_through,
+INV-100416,V1287,exception,poor scan quality
+INV-100417,V1387,straight_through,
+INV-100418,V1344,exception,vendor master mismatch
+INV-100419,V1019,exception,poor scan quality
+INV-100420,V1341,straight_through,
+INV-100421,V1165,exception,missing purchase order
+INV-100422,V1060,straight_through,
+INV-100423,V1199,straight_through,
+INV-100424,V1306,straight_through,
+INV-100425,V1233,straight_through,
+INV-100426,V1281,exception,vendor master mismatch
+INV-100427,V1321,straight_through,
+INV-100428,V1398,straight_through,
+INV-100429,V1156,exception,vendor master mismatch
+INV-100430,V1332,straight_through,
+INV-100431,V1215,exception,poor scan quality
+INV-100432,V1157,straight_through,
+INV-100433,V1298,straight_through,
+INV-100434,V1127,exception,missing purchase order
+INV-100435,V1217,exception,vendor master mismatch
+INV-100436,V1199,straight_through,
+INV-100437,V1337,straight_through,
+INV-100438,V1188,exception,vendor master mismatch
+INV-100439,V1228,exception,missing purchase order
+INV-100440,V1257,straight_through,
+INV-100441,V1224,exception,vendor master mismatch
+INV-100442,V1091,straight_through,
+INV-100443,V1011,straight_through,
+INV-100444,V1001,straight_through,
+INV-100445,V1316,straight_through,
+INV-100446,V1250,straight_through,
+INV-100447,V1238,exception,vendor master mismatch
+INV-100448,V1120,straight_through,
+INV-100449,V1228,exception,vendor master mismatch
+INV-100450,V1390,straight_through,
+INV-100451,V1316,exception,missing purchase order
+INV-100452,V1399,straight_through,
+INV-100453,V1234,exception,poor scan quality
+INV-100454,V1091,exception,vendor master mismatch
+INV-100455,V1242,exception,missing purchase order
+INV-100456,V1204,exception,other
+INV-100457,V1054,straight_through,
+INV-100458,V1034,exception,vendor master mismatch
+INV-100459,V1065,exception,vendor master mismatch
+INV-100460,V1183,straight_through,
+INV-100461,V1220,exception,vendor master mismatch
+INV-100462,V1187,exception,poor scan quality
+INV-100463,V1046,exception,missing purchase order
+INV-100464,V1226,straight_through,
+INV-100465,V1258,exception,poor scan quality
+INV-100466,V1261,straight_through,
+INV-100467,V1336,straight_through,
+INV-100468,V1020,exception,missing purchase order
+INV-100469,V1020,exception,poor scan quality
+INV-100470,V1325,straight_through,
+INV-100471,V1066,straight_through,
+INV-100472,V1042,exception,vendor master mismatch
+INV-100473,V1375,exception,poor scan quality
+INV-100474,V1160,exception,vendor master mismatch
+INV-100475,V1398,straight_through,
+INV-100476,V1368,straight_through,
+INV-100477,V1261,straight_through,
+INV-100478,V1040,exception,vendor master mismatch
+INV-100479,V1027,straight_through,
+INV-100480,V1385,straight_through,
+INV-100481,V1258,exception,missing purchase order
+INV-100482,V1193,exception,poor scan quality
+INV-100483,V1334,exception,missing purchase order
+INV-100484,V1069,straight_through,
+INV-100485,V1013,straight_through,
+INV-100486,V1033,straight_through,
+INV-100487,V1314,straight_through,
+INV-100488,V1374,straight_through,
+INV-100489,V1354,exception,vendor master mismatch
+INV-100490,V1056,exception,vendor master mismatch
+INV-100491,V1099,exception,missing purchase order
+INV-100492,V1067,exception,vendor master mismatch
+INV-100493,V1251,straight_through,
+INV-100494,V1147,exception,vendor master mismatch
+INV-100495,V1084,exception,poor scan quality
+INV-100496,V1351,straight_through,
+INV-100497,V1369,straight_through,
+INV-100498,V1113,exception,vendor master mismatch
+INV-100499,V1033,exception,poor scan quality
+INV-100500,V1179,straight_through,
+INV-100501,V1312,straight_through,
+INV-100502,V1387,straight_through,
+INV-100503,V1129,straight_through,
+INV-100504,V1081,straight_through,
+INV-100505,V1165,exception,vendor master mismatch
+INV-100506,V1314,straight_through,
+INV-100507,V1140,exception,other
+INV-100508,V1233,straight_through,
+INV-100509,V1073,exception,vendor master mismatch
+INV-100510,V1130,straight_through,
+INV-100511,V1257,exception,other
+INV-100512,V1245,straight_through,
+INV-100513,V1106,exception,missing purchase order
+INV-100514,V1303,exception,poor scan quality
+INV-100515,V1134,exception,other
+INV-100516,V1315,exception,poor scan quality
+INV-100517,V1259,straight_through,
+INV-100518,V1121,exception,missing purchase order
+INV-100519,V1163,exception,vendor master mismatch
+INV-100520,V1190,straight_through,
+INV-100521,V1018,straight_through,
+INV-100522,V1101,straight_through,
+INV-100523,V1093,straight_through,
+INV-100524,V1206,straight_through,
+INV-100525,V1082,straight_through,
+INV-100526,V1325,straight_through,
+INV-100527,V1142,straight_through,
+INV-100528,V1347,exception,missing purchase order
+INV-100529,V1167,exception,vendor master mismatch
+INV-100530,V1192,straight_through,
+INV-100531,V1086,exception,vendor master mismatch
+INV-100532,V1135,exception,vendor master mismatch
+INV-100533,V1058,straight_through,
+INV-100534,V1393,exception,missing purchase order
+INV-100535,V1271,straight_through,
+INV-100536,V1024,straight_through,
+INV-100537,V1325,exception,poor scan quality
+INV-100538,V1184,straight_through,
+INV-100539,V1231,straight_through,
+INV-100540,V1284,exception,missing purchase order
+INV-100541,V1266,straight_through,
+INV-100542,V1296,exception,missing purchase order
+INV-100543,V1352,straight_through,
+INV-100544,V1053,exception,poor scan quality
+INV-100545,V1129,straight_through,
+INV-100546,V1274,exception,missing purchase order
+INV-100547,V1322,exception,other
+INV-100548,V1201,straight_through,
+INV-100549,V1377,straight_through,
+INV-100550,V1190,exception,vendor master mismatch
+INV-100551,V1135,straight_through,
+INV-100552,V1192,straight_through,
+INV-100553,V1188,exception,other
+INV-100554,V1295,straight_through,
+INV-100555,V1074,exception,missing purchase order
+INV-100556,V1184,straight_through,
+INV-100557,V1169,exception,poor scan quality
+INV-100558,V1391,exception,poor scan quality
+INV-100559,V1041,straight_through,
+INV-100560,V1226,exception,vendor master mismatch
+INV-100561,V1117,exception,poor scan quality
+INV-100562,V1090,straight_through,
+INV-100563,V1315,straight_through,
+INV-100564,V1380,exception,missing purchase order
+INV-100565,V1024,straight_through,
+INV-100566,V1151,straight_through,
+INV-100567,V1264,exception,missing purchase order
+INV-100568,V1129,straight_through,
+INV-100569,V1158,straight_through,
+INV-100570,V1327,exception,vendor master mismatch
+INV-100571,V1299,exception,vendor master mismatch
+INV-100572,V1339,exception,other
+INV-100573,V1160,exception,vendor master mismatch
+INV-100574,V1375,exception,vendor master mismatch
+INV-100575,V1000,exception,vendor master mismatch
+INV-100576,V1382,exception,vendor master mismatch
+INV-100577,V1017,exception,poor scan quality
+INV-100578,V1113,exception,other
+INV-100579,V1076,exception,poor scan quality
+INV-100580,V1148,exception,poor scan quality
+INV-100581,V1315,straight_through,
+INV-100582,V1320,exception,vendor master mismatch
+INV-100583,V1221,straight_through,
+INV-100584,V1213,exception,poor scan quality
+INV-100585,V1262,exception,vendor master mismatch
+INV-100586,V1186,exception,vendor master mismatch
+INV-100587,V1024,straight_through,
+INV-100588,V1067,exception,other
+INV-100589,V1250,straight_through,
+INV-100590,V1116,straight_through,
+INV-100591,V1313,straight_through,
+INV-100592,V1334,exception,missing purchase order
+INV-100593,V1023,exception,poor scan quality
+INV-100594,V1011,straight_through,
+INV-100595,V1027,exception,other
+INV-100596,V1001,straight_through,
+INV-100597,V1290,exception,vendor master mismatch
+INV-100598,V1181,exception,vendor master mismatch
+INV-100599,V1155,exception,vendor master mismatch
+INV-100600,V1054,exception,vendor master mismatch
+INV-100601,V1267,exception,missing purchase order
+INV-100602,V1182,exception,missing purchase order
+INV-100603,V1273,exception,vendor master mismatch
+INV-100604,V1114,straight_through,
+INV-100605,V1211,straight_through,
+INV-100606,V1298,straight_through,
+INV-100607,V1154,straight_through,
+INV-100608,V1301,straight_through,
+INV-100609,V1068,exception,missing purchase order
+INV-100610,V1104,straight_through,
+INV-100611,V1187,straight_through,
+INV-100612,V1319,straight_through,
+INV-100613,V1243,exception,vendor master mismatch
+INV-100614,V1081,exception,vendor master mismatch
+INV-100615,V1068,exception,poor scan quality
+INV-100616,V1007,exception,poor scan quality
+INV-100617,V1124,straight_through,
+INV-100618,V1362,exception,vendor master mismatch
+INV-100619,V1076,straight_through,
+INV-100620,V1230,exception,vendor master mismatch
+INV-100621,V1049,exception,vendor master mismatch
+INV-100622,V1032,straight_through,
+INV-100623,V1326,straight_through,
+INV-100624,V1074,exception,poor scan quality
+INV-100625,V1340,exception,vendor master mismatch
+INV-100626,V1138,exception,missing purchase order
+INV-100627,V1205,exception,vendor master mismatch
+INV-100628,V1135,exception,missing purchase order
+INV-100629,V1005,straight_through,
+INV-100630,V1028,exception,vendor master mismatch
+INV-100631,V1330,exception,other
+INV-100632,V1287,straight_through,
+INV-100633,V1179,straight_through,
+INV-100634,V1304,straight_through,
+INV-100635,V1330,straight_through,
+INV-100636,V1296,exception,vendor master mismatch
+INV-100637,V1227,straight_through,
+INV-100638,V1308,exception,missing purchase order
+INV-100639,V1265,exception,vendor master mismatch
+INV-100640,V1375,straight_through,
+INV-100641,V1252,exception,vendor master mismatch
+INV-100642,V1127,exception,other
+INV-100643,V1084,straight_through,
+INV-100644,V1000,straight_through,
+INV-100645,V1022,straight_through,
+INV-100646,V1031,exception,vendor master mismatch
+INV-100647,V1272,exception,vendor master mismatch
+INV-100648,V1012,straight_through,
+INV-100649,V1207,exception,poor scan quality
+INV-100650,V1095,exception,missing purchase order
+INV-100651,V1121,exception,vendor master mismatch
+INV-100652,V1081,exception,vendor master mismatch
+INV-100653,V1029,exception,missing purchase order
+INV-100654,V1398,exception,poor scan quality
+INV-100655,V1053,exception,vendor master mismatch
+INV-100656,V1006,exception,missing purchase order
+INV-100657,V1313,exception,missing purchase order
+INV-100658,V1282,straight_through,
+INV-100659,V1336,straight_through,
+INV-100660,V1100,straight_through,
+INV-100661,V1072,exception,vendor master mismatch
+INV-100662,V1211,exception,missing purchase order
+INV-100663,V1102,straight_through,
+INV-100664,V1265,straight_through,
+INV-100665,V1311,exception,other
+INV-100666,V1329,straight_through,
+INV-100667,V1259,exception,poor scan quality
+INV-100668,V1331,exception,other
+INV-100669,V1328,straight_through,
+INV-100670,V1212,straight_through,
+INV-100671,V1313,exception,vendor master mismatch
+INV-100672,V1089,straight_through,
+INV-100673,V1260,straight_through,
+INV-100674,V1158,straight_through,
+INV-100675,V1032,exception,vendor master mismatch
+INV-100676,V1153,exception,vendor master mismatch
+INV-100677,V1320,exception,vendor master mismatch
+INV-100678,V1024,exception,missing purchase order
+INV-100679,V1370,straight_through,
+INV-100680,V1244,exception,missing purchase order
+INV-100681,V1366,exception,vendor master mismatch
+INV-100682,V1275,straight_through,
+INV-100683,V1003,straight_through,
+INV-100684,V1192,straight_through,
+INV-100685,V1223,straight_through,
+INV-100686,V1381,straight_through,
+INV-100687,V1238,exception,vendor master mismatch
+INV-100688,V1041,exception,missing purchase order
+INV-100689,V1379,straight_through,
+INV-100690,V1335,exception,missing purchase order
+INV-100691,V1231,straight_through,
+INV-100692,V1089,straight_through,
+INV-100693,V1115,straight_through,
+INV-100694,V1053,straight_through,
+INV-100695,V1133,exception,vendor master mismatch
+INV-100696,V1118,straight_through,
+INV-100697,V1329,straight_through,
+INV-100698,V1019,straight_through,
+INV-100699,V1063,straight_through,
+INV-100700,V1171,straight_through,
+INV-100701,V1383,straight_through,
+INV-100702,V1355,exception,vendor master mismatch
+INV-100703,V1134,straight_through,
+INV-100704,V1364,exception,vendor master mismatch
+INV-100705,V1026,straight_through,
+INV-100706,V1136,straight_through,
+INV-100707,V1325,exception,missing purchase order
+INV-100708,V1283,straight_through,
+INV-100709,V1347,straight_through,
+INV-100710,V1223,exception,vendor master mismatch
+INV-100711,V1351,exception,vendor master mismatch
+INV-100712,V1267,exception,vendor master mismatch
+INV-100713,V1135,straight_through,
+INV-100714,V1151,straight_through,
+INV-100715,V1328,exception,vendor master mismatch
+INV-100716,V1111,exception,vendor master mismatch
+INV-100717,V1043,exception,other
+INV-100718,V1259,straight_through,
+INV-100719,V1007,straight_through,
+INV-100720,V1086,straight_through,
+INV-100721,V1133,exception,vendor master mismatch
+INV-100722,V1120,straight_through,
+INV-100723,V1380,exception,vendor master mismatch
+INV-100724,V1103,straight_through,
+INV-100725,V1081,exception,vendor master mismatch
+INV-100726,V1382,straight_through,
+INV-100727,V1167,exception,missing purchase order
+INV-100728,V1098,straight_through,
+INV-100729,V1199,exception,vendor master mismatch
+INV-100730,V1168,exception,vendor master mismatch
+INV-100731,V1307,straight_through,
+INV-100732,V1122,exception,poor scan quality
+INV-100733,V1194,exception,vendor master mismatch
+INV-100734,V1322,exception,other
+INV-100735,V1354,exception,poor scan quality
+INV-100736,V1340,exception,vendor master mismatch
+INV-100737,V1274,straight_through,
+INV-100738,V1240,exception,vendor master mismatch
+INV-100739,V1241,straight_through,
+INV-100740,V1271,straight_through,
+INV-100741,V1357,exception,poor scan quality
+INV-100742,V1003,exception,missing purchase order
+INV-100743,V1013,exception,other
+INV-100744,V1223,straight_through,
+INV-100745,V1371,straight_through,
+INV-100746,V1119,straight_through,
+INV-100747,V1292,straight_through,
+INV-100748,V1157,straight_through,
+INV-100749,V1108,straight_through,
+INV-100750,V1200,straight_through,
+INV-100751,V1318,straight_through,
+INV-100752,V1299,exception,poor scan quality
+INV-100753,V1039,exception,missing purchase order
+INV-100754,V1289,exception,vendor master mismatch
+INV-100755,V1087,exception,poor scan quality
+INV-100756,V1074,straight_through,
+INV-100757,V1016,exception,poor scan quality
+INV-100758,V1013,straight_through,
+INV-100759,V1057,straight_through,
+INV-100760,V1054,exception,missing purchase order
+INV-100761,V1318,straight_through,
+INV-100762,V1082,straight_through,
+INV-100763,V1176,straight_through,
+INV-100764,V1072,exception,vendor master mismatch
+INV-100765,V1358,straight_through,
+INV-100766,V1014,straight_through,
+INV-100767,V1015,exception,vendor master mismatch
+INV-100768,V1021,exception,missing purchase order
+INV-100769,V1070,exception,vendor master mismatch
+INV-100770,V1354,straight_through,
+INV-100771,V1329,straight_through,
+INV-100772,V1324,straight_through,
+INV-100773,V1021,exception,vendor master mismatch
+INV-100774,V1356,exception,poor scan quality
+INV-100775,V1034,straight_through,
+INV-100776,V1377,straight_through,
+INV-100777,V1023,straight_through,
+INV-100778,V1033,straight_through,
+INV-100779,V1302,straight_through,
+INV-100780,V1390,straight_through,
+INV-100781,V1186,exception,other
+INV-100782,V1102,straight_through,
+INV-100783,V1273,exception,vendor master mismatch
+INV-100784,V1340,straight_through,
+INV-100785,V1033,straight_through,
+INV-100786,V1386,straight_through,
+INV-100787,V1364,straight_through,
+INV-100788,V1196,exception,missing purchase order
+INV-100789,V1054,straight_through,
+INV-100790,V1126,exception,vendor master mismatch
+INV-100791,V1105,exception,poor scan quality
+INV-100792,V1104,exception,poor scan quality
+INV-100793,V1057,straight_through,
+INV-100794,V1017,exception,missing purchase order
+INV-100795,V1017,exception,vendor master mismatch
+INV-100796,V1385,exception,vendor master mismatch
+INV-100797,V1324,exception,vendor master mismatch
+INV-100798,V1044,exception,vendor master mismatch
+INV-100799,V1384,exception,vendor master mismatch
+INV-100800,V1323,straight_through,
+INV-100801,V1323,straight_through,
+INV-100802,V1147,exception,other
+INV-100803,V1244,exception,vendor master mismatch
+INV-100804,V1051,straight_through,
+INV-100805,V1067,exception,vendor master mismatch
+INV-100806,V1050,exception,other
+INV-100807,V1387,straight_through,
+INV-100808,V1330,straight_through,
+INV-100809,V1104,straight_through,
+INV-100810,V1150,straight_through,
+INV-100811,V1163,straight_through,
+INV-100812,V1172,exception,vendor master mismatch
+INV-100813,V1216,straight_through,
+INV-100814,V1133,straight_through,
+INV-100815,V1010,straight_through,
+INV-100816,V1179,exception,vendor master mismatch
+INV-100817,V1131,straight_through,
+INV-100818,V1144,exception,missing purchase order
+INV-100819,V1024,straight_through,
+INV-100820,V1366,straight_through,
+INV-100821,V1389,exception,other
+INV-100822,V1188,straight_through,
+INV-100823,V1164,straight_through,
+INV-100824,V1393,exception,vendor master mismatch
+INV-100825,V1308,straight_through,
+INV-100826,V1257,straight_through,
+INV-100827,V1243,exception,vendor master mismatch
+INV-100828,V1147,straight_through,
+INV-100829,V1316,exception,vendor master mismatch
+INV-100830,V1381,straight_through,
+INV-100831,V1015,straight_through,
+INV-100832,V1211,straight_through,
+INV-100833,V1015,exception,vendor master mismatch
+INV-100834,V1223,straight_through,
+INV-100835,V1265,exception,poor scan quality
+INV-100836,V1395,straight_through,
+INV-100837,V1050,straight_through,
+INV-100838,V1177,exception,other
+INV-100839,V1240,straight_through,
+INV-100840,V1360,straight_through,
+INV-100841,V1024,straight_through,
+INV-100842,V1275,exception,missing purchase order
+INV-100843,V1289,straight_through,
+INV-100844,V1110,exception,poor scan quality
+INV-100845,V1365,exception,missing purchase order
+INV-100846,V1046,straight_through,
+INV-100847,V1294,exception,other
+INV-100848,V1147,straight_through,
+INV-100849,V1087,straight_through,
+INV-100850,V1223,exception,vendor master mismatch
+INV-100851,V1000,straight_through,
+INV-100852,V1268,straight_through,
+INV-100853,V1103,straight_through,
+INV-100854,V1147,straight_through,
+INV-100855,V1390,straight_through,
+INV-100856,V1384,exception,poor scan quality
+INV-100857,V1027,straight_through,
+INV-100858,V1002,exception,missing purchase order
+INV-100859,V1178,straight_through,
+INV-100860,V1251,straight_through,
+INV-100861,V1048,exception,missing purchase order
+INV-100862,V1251,exception,vendor master mismatch
+INV-100863,V1355,exception,vendor master mismatch
+INV-100864,V1094,exception,vendor master mismatch
+INV-100865,V1253,straight_through,
+INV-100866,V1303,exception,vendor master mismatch
+INV-100867,V1177,exception,missing purchase order
+INV-100868,V1263,straight_through,
+INV-100869,V1133,straight_through,
+INV-100870,V1295,exception,vendor master mismatch
+INV-100871,V1081,exception,vendor master mismatch
+INV-100872,V1145,straight_through,
+INV-100873,V1109,straight_through,
+INV-100874,V1358,straight_through,
+INV-100875,V1118,exception,poor scan quality
+INV-100876,V1255,straight_through,
+INV-100877,V1084,straight_through,
+INV-100878,V1056,exception,missing purchase order
+INV-100879,V1325,exception,vendor master mismatch
+INV-100880,V1392,exception,poor scan quality
+INV-100881,V1041,exception,vendor master mismatch
+INV-100882,V1251,straight_through,
+INV-100883,V1356,exception,vendor master mismatch
+INV-100884,V1287,straight_through,
+INV-100885,V1053,exception,poor scan quality
+INV-100886,V1321,exception,missing purchase order
+INV-100887,V1167,exception,missing purchase order
+INV-100888,V1182,exception,vendor master mismatch
+INV-100889,V1048,exception,vendor master mismatch
+INV-100890,V1205,exception,missing purchase order
+INV-100891,V1202,straight_through,
+INV-100892,V1381,exception,vendor master mismatch
+INV-100893,V1044,straight_through,
+INV-100894,V1216,straight_through,
+INV-100895,V1330,straight_through,
+INV-100896,V1012,straight_through,
+INV-100897,V1190,straight_through,
+INV-100898,V1105,exception,missing purchase order
+INV-100899,V1155,straight_through,
+INV-100900,V1134,exception,other
+INV-100901,V1219,exception,vendor master mismatch
+INV-100902,V1279,exception,other
+INV-100903,V1256,exception,other
+INV-100904,V1087,exception,vendor master mismatch
+INV-100905,V1194,straight_through,
+INV-100906,V1322,straight_through,
+INV-100907,V1119,exception,missing purchase order
+INV-100908,V1235,straight_through,
+INV-100909,V1064,exception,poor scan quality
+INV-100910,V1272,straight_through,
+INV-100911,V1304,exception,vendor master mismatch
+INV-100912,V1386,straight_through,
+INV-100913,V1352,exception,vendor master mismatch
+INV-100914,V1385,straight_through,
+INV-100915,V1309,straight_through,
+INV-100916,V1330,exception,missing purchase order
+INV-100917,V1017,exception,vendor master mismatch
+INV-100918,V1178,straight_through,
+INV-100919,V1297,exception,missing purchase order
+INV-100920,V1167,straight_through,
+INV-100921,V1267,straight_through,
+INV-100922,V1079,straight_through,
+INV-100923,V1230,straight_through,
+INV-100924,V1338,exception,other
+INV-100925,V1283,straight_through,
+INV-100926,V1379,straight_through,
+INV-100927,V1165,exception,missing purchase order
+INV-100928,V1086,straight_through,
+INV-100929,V1237,exception,vendor master mismatch
+INV-100930,V1224,exception,vendor master mismatch
+INV-100931,V1352,straight_through,
+INV-100932,V1395,straight_through,
+INV-100933,V1131,exception,vendor master mismatch
+INV-100934,V1296,straight_through,
+INV-100935,V1118,exception,vendor master mismatch
+INV-100936,V1064,straight_through,
+INV-100937,V1171,exception,vendor master mismatch
+INV-100938,V1236,exception,vendor master mismatch
+INV-100939,V1329,straight_through,
+INV-100940,V1356,straight_through,
+INV-100941,V1121,straight_through,
+INV-100942,V1259,exception,vendor master mismatch
+INV-100943,V1098,exception,other
+INV-100944,V1136,exception,vendor master mismatch
+INV-100945,V1154,straight_through,
+INV-100946,V1386,straight_through,
+INV-100947,V1360,exception,vendor master mismatch
+INV-100948,V1316,exception,missing purchase order
+INV-100949,V1079,exception,vendor master mismatch
+INV-100950,V1370,straight_through,
+INV-100951,V1079,exception,vendor master mismatch
+INV-100952,V1126,straight_through,
+INV-100953,V1370,exception,vendor master mismatch
+INV-100954,V1167,straight_through,
+INV-100955,V1308,straight_through,
+INV-100956,V1267,straight_through,
+INV-100957,V1178,straight_through,
+INV-100958,V1082,exception,poor scan quality
+INV-100959,V1120,exception,vendor master mismatch
+INV-100960,V1167,straight_through,
+INV-100961,V1096,straight_through,
+INV-100962,V1132,straight_through,
+INV-100963,V1373,straight_through,
+INV-100964,V1052,exception,vendor master mismatch
+INV-100965,V1084,exception,vendor master mismatch
+INV-100966,V1336,straight_through,
+INV-100967,V1052,exception,other
+INV-100968,V1100,exception,vendor master mismatch
+INV-100969,V1196,exception,vendor master mismatch
+INV-100970,V1077,straight_through,
+INV-100971,V1075,exception,other
+INV-100972,V1154,straight_through,
+INV-100973,V1375,exception,vendor master mismatch
+INV-100974,V1152,exception,missing purchase order
+INV-100975,V1222,straight_through,
+INV-100976,V1140,straight_through,
+INV-100977,V1100,exception,vendor master mismatch
+INV-100978,V1055,straight_through,
+INV-100979,V1326,straight_through,
+INV-100980,V1054,straight_through,
+INV-100981,V1143,straight_through,
+INV-100982,V1105,straight_through,
+INV-100983,V1198,straight_through,
+INV-100984,V1237,straight_through,
+INV-100985,V1017,straight_through,
+INV-100986,V1006,straight_through,
+INV-100987,V1204,exception,poor scan quality
+INV-100988,V1223,straight_through,
+INV-100989,V1355,exception,vendor master mismatch
+INV-100990,V1113,straight_through,
+INV-100991,V1256,straight_through,
+INV-100992,V1323,exception,vendor master mismatch
+INV-100993,V1151,exception,missing purchase order
+INV-100994,V1237,straight_through,
+INV-100995,V1011,straight_through,
+INV-100996,V1072,exception,vendor master mismatch
+INV-100997,V1131,straight_through,
+INV-100998,V1309,straight_through,
+INV-100999,V1377,exception,other
+INV-101000,V1207,straight_through,
