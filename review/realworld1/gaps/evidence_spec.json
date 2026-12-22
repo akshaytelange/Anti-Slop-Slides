@@ -1,0 +1,318 @@
+{
+ "title": "Gap evidence",
+ "default_source": "Source: synthetic",
+ "slides": [
+  {
+   "type": "dumbbell",
+   "title": "Pilots cut both business cases, the invoice bot from $357k to $153k a year",
+   "chart_heading": "Annual gross savings, business case vs pilot result (USD k)",
+   "before_label": "Business case",
+   "after_label": "Pilot result",
+   "rows": [
+    {
+     "label": "Invoice bot",
+     "before": 357,
+     "after": 152.9,
+     "highlight": true,
+     "delta_label": "-204"
+    },
+    {
+     "label": "Order email agent",
+     "before": 262.5,
+     "after": 186.4,
+     "delta_label": "-76"
+    }
+   ],
+   "note": "Invoice bot: 42,000 ERP-posted invoices x 52% straight-through, not 60,000 x 85%. AP's 60,000 adds credit notes the bot may not process. Email agent: 30,000 emails x 71% automated, before the cost of wrong orders.",
+   "source": "Source: synthetic"
+  },
+  {
+   "type": "chart_table",
+   "title": "Freight is $22M, nearly half of the $48M logistics cost base",
+   "chart_heading": "Annual logistics cost by category ($M)",
+   "highlight": "Freight",
+   "max_value": 22,
+   "bars": [
+    {
+     "label": "Freight",
+     "value": 22,
+     "value_label": "$22M"
+    },
+    {
+     "label": "Warehousing",
+     "value": 14,
+     "value_label": "$14M"
+    },
+    {
+     "label": "Labour",
+     "value": 8,
+     "value_label": "$8M"
+    },
+    {
+     "label": "Other",
+     "value": 4,
+     "value_label": "$4M"
+    }
+   ],
+   "table_heading": "Cost category detail",
+   "table_columns": [
+    {
+     "label": "Category",
+     "width": 1.4,
+     "align": "left"
+    },
+    {
+     "label": "Cost",
+     "width": 1.0,
+     "align": "right"
+    },
+    {
+     "label": "Share",
+     "width": 1.0,
+     "align": "right"
+    }
+   ],
+   "table_rows": [
+    [
+     "Freight",
+     "$22M",
+     "46%"
+    ],
+    [
+     "Warehousing",
+     "$14M",
+     "29%"
+    ],
+    [
+     "Labour",
+     "$8M",
+     "17%"
+    ],
+    [
+     "Other",
+     "$4M",
+     "8%"
+    ]
+   ],
+   "note": "Freight and warehousing together are $36M, 75% of the base."
+  },
+  {
+   "type": "comparison_table",
+   "title": "Freight renegotiation is the largest lever; one-off costs will decide phase 1 scope",
+   "columns": [
+    {
+     "label": "Lever",
+     "width": 2.1,
+     "align": "left"
+    },
+    {
+     "label": "Annual saving",
+     "width": 1.1,
+     "align": "right"
+    },
+    {
+     "label": "Share of savings",
+     "width": 1.1,
+     "align": "right"
+    },
+    {
+     "label": "Saving as share of its cost",
+     "width": 1.4,
+     "align": "right"
+    },
+    {
+     "label": "One-off cost",
+     "width": 1.1,
+     "align": "right"
+    }
+   ],
+   "rows": [
+    [
+     "Freight renegotiation",
+     "$3.0M",
+     "46%",
+     "14% of freight",
+     "[DATA NEEDED]"
+    ],
+    [
+     "Warehouses 5 to 3 sites",
+     "$2.2M",
+     "34%",
+     "16% of warehousing",
+     "[DATA NEEDED]"
+    ],
+    [
+     "Route optimisation",
+     "$1.3M",
+     "20%",
+     "Not mapped",
+     "[DATA NEEDED]"
+    ]
+   ],
+   "highlight_row": 0,
+   "note": "Timing per lever is also not yet confirmed.",
+   "section": "Phase 1",
+   "lead": "Savings are known; what phase 1 costs to deliver is not, and that decides its scope."
+  },
+  {
+   "type": "waterfall",
+   "title": "The 52% pilot rate alone takes $97k off the invoice case",
+   "chart_heading": "Invoice bot annual gross savings, business case to pilot result (USD k)",
+   "prefix": "$",
+   "suffix": "k",
+   "decimals": 0,
+   "steps": [
+    {
+     "label": "Finance case",
+     "value": 357,
+     "kind": "start"
+    },
+    {
+     "label": "ERP volume 42,000",
+     "value": -107.1,
+     "kind": "delta"
+    },
+    {
+     "label": "Pilot rate 52%",
+     "value": -97.0,
+     "kind": "delta"
+    },
+    {
+     "label": "Pilot result",
+     "value": 152.9,
+     "kind": "total"
+    }
+   ],
+   "highlight": "Pilot rate 52%",
+   "note": "ERP volume of 42,000 invoices takes a further $107k off."
+  },
+  {
+   "type": "line_chart",
+   "title": "Cleanup earns its place if it fixes more than 26% of vendor mismatches",
+   "chart_heading": "3-year NPV by share of vendor mismatches the cleanup fixes (USD k)",
+   "categories": [
+    "0%",
+    "20%",
+    "40%",
+    "60%",
+    "80%",
+    "100%"
+   ],
+   "series": [
+    {
+     "name": "Invoice bot + cleanup",
+     "values": [
+      117.8,
+      148.5,
+      179.2,
+      209.9,
+      240.6,
+      271.3
+     ],
+     "highlight": true
+    },
+    {
+     "name": "Invoice bot alone",
+     "values": [
+      158.0,
+      158.0,
+      158.0,
+      158.0,
+      158.0,
+      158.0
+     ],
+     "highlight": false
+    }
+   ],
+   "min_value": 0,
+   "max_value": 300,
+   "marks": [
+    {
+     "x": "26.2%",
+     "label": "Break-even at 26%"
+    },
+    {
+     "x": "80%",
+     "label": "Team estimate, 80%: $241k"
+    }
+   ],
+   "note": "The lines cross at 26.2%. The cleanup team estimates 80%, which gives $241k; at 0% the pair falls to $118k.",
+   "source": "Source: Q1 business cases; AP pilot, Nov 2026 (1,000 invoices); order agent pilot (600 emails); synthetic data  |  NPV: 3 years at 10%, USD 35 per staff hour (Finance standard)"
+  },
+  {
+   "type": "decision_ask",
+   "title": "Approve $250k and 11 developer-months for the invoice bot and cleanup",
+   "actions": [
+    {
+     "tag": "Decision",
+     "action": "Fund the invoice bot and vendor cleanup; defer the email agent",
+     "owner": "Steering committee",
+     "due": "7 January 2027"
+    },
+    {
+     "tag": "Next",
+     "action": "Name an owner for the vendor master before the cleanup starts",
+     "owner": "Head of Shared Services",
+     "due": "[DATA NEEDED]"
+    },
+    {
+     "tag": "Next",
+     "action": "Confirm whether the bot can process credit notes",
+     "owner": "CoE Delivery Lead",
+     "due": "[DATA NEEDED]"
+    },
+    {
+     "tag": "Next",
+     "action": "Cost one wrong order before any new email agent case",
+     "owner": "Head of Sales",
+     "due": "[DATA NEEDED]"
+    }
+   ],
+   "ask": "Fund the invoice bot and vendor cleanup at a 3-year NPV of $241k, unless its first sample fixes under 26% of mismatches.",
+   "facts": [
+    {
+     "value": "$250k",
+     "label": "of the $400k budget"
+    },
+    {
+     "value": "11 of 15",
+     "label": "developer-months"
+    },
+    {
+     "value": "52% to 69%",
+     "label": "invoice straight-through with cleanup"
+    }
+   ],
+   "source": "Source: Q1 business cases; AP pilot, Nov 2026 (1,000 invoices); order agent pilot (600 emails); synthetic data"
+  },
+  {
+   "type": "waterfall",
+   "title": "One-off costs push the year to a $50k loss before savings recover it",
+   "chart_heading": "Annual result, USD k",
+   "prefix": "$",
+   "suffix": "k",
+   "decimals": 0,
+   "steps": [
+    {
+     "label": "Start",
+     "value": 100,
+     "kind": "start"
+    },
+    {
+     "label": "One-off costs",
+     "value": -150
+    },
+    {
+     "label": "Savings",
+     "value": 80
+    },
+    {
+     "label": "End",
+     "value": 30,
+     "kind": "total"
+    }
+   ],
+   "note": "One-off costs fall in the first quarter."
+  }
+ ]
+}

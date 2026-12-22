@@ -78,3 +78,22 @@ Evidence (`diagram/`): the invoice exception flow from `data/ap_pilot_invoices.c
 Regression: 40 existing specs built on this branch and on the header branch give identical audit scores and ship status. 193 tests pass.
 
 Environment: diagram-design's exporters need Python Playwright. Pin it to the version of any Node Playwright already installed (here 1.63.0) so both use the same browser; the newest release asked for a browser build this container does not have.
+
+## Follow-up: the six skill gaps
+
+All six gaps in the table above are addressed. Before/after renders are in `gaps/`, built from `gaps/evidence_spec.json` on main and on this branch.
+
+| Gap | What changed | Limit |
+|---|---|---|
+| Invented qualitative claim | The critic lists claims made in words (absences, absolutes, rankings, ratings) for the author to trace. `claim_basis` records the source; once a deck uses it, open claims cost points | Finds wording, not truth. It caught round 2's "None" and "Wins at any error cost", but a false claim in plain words passes |
+| Empty lower area | Rows, bars and tables grow to use the page (up to 1.4 times). The audit flags a page whose bottom 40% or more is empty | Milestone timelines are flagged, not stretched (Gantt charts do grow). Closing asks, dividers and hero numbers are exempt |
+| Line chart breakpoint | `marks` puts a dot, a drop line and a label on the line, at a category or between numeric categories | Between categories it assumes a straight line |
+| Waterfall accent | `highlight` names the step that takes the accent | Without it, every decrease still does. Slide 3 keeps both because its title names both |
+| Dropped decision facts | With four or more actions the owners move to a column, so the facts fit. If they cannot fit, the build stops | A spec that used to build with a warning can now fail |
+| Title-number false alarm | Cause: the audit never read chart category names. It now does | |
+
+**Bug found and fixed on the way.** The tight header (PR 12) moved drawn bars without rescaling them, so in a waterfall that crosses zero the bars stopped about 0.1 in short of the zero line. No repository spec used that layout, so the regression check missed it. A test now covers it. Adaptive waterfalls and native charts were not affected.
+
+**This deck.** Slide 6's claim now carries its condition, slide 7 shows the break-even and the estimate, and slide 8 has its facts back. Audit 94 (two dense-slide warnings) and critic 85 (three open due dates) are unchanged.
+
+**Regression.** 50 specs were built on main and on this branch. Critic scores are identical. Four audit scores drop by 3: a near-empty timeline in three versions of the generative AI brief (55% to 59% empty) and a two-row Gantt chart in one test brief (44%). One test fixture gained a row because it was sparse enough to be flagged.
