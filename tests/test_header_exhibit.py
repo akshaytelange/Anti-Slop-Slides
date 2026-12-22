@@ -94,3 +94,17 @@ def test_exhibit_rejects_bad_options(tmp_path):
         build(tmp_path, exhibit(table_heading="T", table_columns=[{"label": "A", "width": 1}], table_rows=[["1"]]))
     with pytest.raises(ValueError, match="one to three"):
         build(tmp_path, exhibit(takeaways=TAKEAWAYS * 2))
+
+
+def test_title_size_does_not_depend_on_installed_fonts(monkeypatch):
+    # CI and many laptops have neither Calibri nor Carlito: the line count must not change there
+    from PIL import ImageFont
+
+    def no_font(*_a, **_k):
+        raise OSError("font not installed")
+    monkeypatch.setattr(ImageFont, "truetype", no_font)
+    one = "Fixing the four late sites takes the network from 7.4% to 4.9%, starting with North"
+    for family in ("Calibri", "Arial"):
+        assert len(build_deck._BOLD_WIDTHS[family.lower()]) == len(build_deck._WIDTH_CHARS)
+    assert build_deck._title_lines(one, "Calibri", 12.0) == 1
+    assert build_deck._title_lines(one + ", then the two sites in the South", "Calibri", 12.0) == 2

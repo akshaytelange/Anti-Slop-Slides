@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import functools
 import json
 import re
 import sys
@@ -250,25 +249,35 @@ _PAGE: dict[str, Any] = {"furniture": False}
 FURNITURE_Y = Inches(0.10)
 
 
-@functools.lru_cache(maxsize=8)
-def _bold_font(family: str):
-    """The bold face of the theme font, or its metric-compatible stand-in, if installed."""
-    from PIL import ImageFont
-    names = {"calibri": ("calibrib.ttf", "Carlito-Bold.ttf"), "arial": ("arialbd.ttf", "LiberationSans-Bold.ttf")}
-    for name in names.get(family.lower(), ()):
-        for folder in ("", "/usr/share/fonts/truetype/crosextra/", "/usr/share/fonts/truetype/liberation/",
-                       "C:/Windows/Fonts/", "/Library/Fonts/", "/System/Library/Fonts/Supplemental/"):
-            try:
-                return ImageFont.truetype(folder + name, 240)
-            except OSError:
-                continue
-    return None
+# Advance widths of the bold title faces in thousandths of an em, for the characters in
+# _WIDTH_CHARS. Stored here so a title gets the same size on every machine, with or without
+# the font. Read from the metric-compatible open fonts (Carlito Bold, Liberation Sans Bold).
+_WIDTH_CHARS = "".join(map(chr, range(32, 127))) + "–—‘’“”•…€£₹×→≥≤°"
+_BOLD_WIDTHS = {
+    family: dict(zip(_WIDTH_CHARS, map(int, widths.split())))
+    for family, widths in {
+        "calibri": (
+            "226 326 438 498 507 729 705 233 312 312 498 498 258 306 267 430 507 507 507 507 507 507 507 507 507 "
+            "507 276 276 498 498 498 463 898 606 561 529 630 488 459 637 631 267 331 547 423 874 659 676 532 686 "
+            "563 473 495 653 591 906 551 520 478 325 430 325 498 498 300 494 537 418 537 503 316 474 537 246 255 "
+            "480 246 813 537 538 537 537 355 399 347 537 473 745 459 474 397 344 475 344 498 498 905 258 258 435 "
+            "435 498 711 507 507 507 498 905 498 498 342 "
+        ),
+        "arial": (
+            "278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 "
+            "556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 "
+            "722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 "
+            "556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584 556 1000 278 278 500 "
+            "500 350 1000 556 556 600 584 1000 549 549 400 "
+        ),
+    }.items()
+}
 
 
 def _title_lines(title: str, family: str, width_in: float, size_pt: float = 24.0) -> int:
-    """Lines a bold title wraps to: measured with the font when installed, else estimated."""
-    font = _bold_font(family)
-    if font is None:
+    """Lines a bold title wraps to: from stored letter widths when known, else estimated."""
+    widths = _BOLD_WIDTHS.get(family.lower())
+    if widths is None:
         return _estimate_lines(title, width_in, size_pt, em=0.46)
     limit = width_in * 72.0 * 0.97  # small allowance for renderer differences
     total = 0
@@ -276,7 +285,7 @@ def _title_lines(title: str, family: str, width_in: float, size_pt: float = 24.0
         line, lines = "", 1
         for word in para.split():
             trial = (line + " " + word).strip()
-            if line and font.getlength(trial) / 240 * size_pt > limit:
+            if line and sum(widths.get(c, 600) for c in trial) / 1000 * size_pt > limit:
                 lines, line = lines + 1, word
             else:
                 line = trial
