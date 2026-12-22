@@ -1330,6 +1330,23 @@ def add_native_bar_chart(slide, theme, x, y, w, h, rows: list[tuple[str, float, 
     return gframe
 
 
+def waterfall_highlights(spec) -> set[str]:
+    """Step labels named in `highlight` (one label or a list). Empty when the field is absent."""
+    named = spec.get("highlight") or []
+    named = {named} if isinstance(named, str) else {str(n) for n in named}
+    steps = {str(st["label"]) for st in spec["steps"] if st.get("kind", "delta") == "delta"}
+    if named - steps:
+        raise ValueError(f"waterfall highlight {sorted(named - steps)} is not a delta step. Choose from {sorted(steps)}")
+    return named
+
+
+def _delta_color(theme, named: set[str], label: str, val: float):
+    """With `highlight`, only the named steps take the accent. Without it, every decrease does."""
+    if named:
+        return theme["accent"] if label in named else theme["muted"]
+    return theme["muted"] if val >= 0 else theme["accent"]
+
+
 def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
     """Native editable Waterfall / Bridge chart (stacked column with transparent base)."""
     if frame is None:
@@ -1339,6 +1356,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
 
     steps = spec["steps"]  # [{"label": ..., "value": ..., "kind": "start|delta|total"}]
     wf_dec = label_decimals([float(st["value"]) for st in steps], spec)
+    named = waterfall_highlights(spec)
     # Detect if the bridge crosses below zero (native stacked column hides negative segments)
     running = 0.0
     min_y = 0.0
@@ -1387,7 +1405,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
             by_top = y_of(hi)
             by_bot = y_of(lo)
             bh = max(Inches(0.04), by_bot - by_top)
-            bcol = theme["bar_total"] if kind in ("start", "total") else (theme["muted"] if val >= 0 else theme["accent"])
+            bcol = theme["bar_total"] if kind in ("start", "total") else _delta_color(theme, named, str(lbl), val)
             add_rect(slide, int(round(bx)), int(round(by_top)), int(round(bar_w)), int(round(bh)), bcol)
             val_txt = format_value(val, spec, wf_dec, signed=(kind == "delta"))
             if bh >= Inches(0.36):
@@ -1485,7 +1503,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
     s_base.format.fill.background()
     s_base.format.line.fill.background()
 
-    # Series styling: Total=charcoal, Increase=muted gray, Decrease=accent
+    # Series styling: Total=charcoal, Increase=muted gray, Decrease=accent (unless `highlight` names the steps)
     styles = [
         (1, theme["bar_total"]),
         (2, theme["muted"]),
@@ -1500,6 +1518,10 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
         ser.has_data_labels = False
         vals = list(ser.values)
         for p_idx, v in enumerate(vals):
+            if v and named and s_idx in (2, 3):
+                fill = ser.points[p_idx].format.fill
+                fill.solid()
+                fill.fore_color.rgb = _delta_color(theme, named, str(cats[p_idx]), v)
             if v == 0 or p_idx in thin_idx:
                 continue
             _waterfall_label(ser.points[p_idx], v, s_idx, theme, RGBColor(0xFF, 0xFF, 0xFF), spec, wf_dec, Pt(17) if frame else SZ_BODY)
