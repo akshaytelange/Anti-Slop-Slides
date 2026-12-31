@@ -13,7 +13,7 @@ A check of every chart type against the six lessons of *Storytelling with Data*.
 - **Diverging bars use one accent.** One side is gray, the other is steps of the accent (`focus_side`). The fixed red ramp is gone, so the chart follows PowerPoint's Colors menu.
 - **Dumbbell:** with a highlighted row, the other rows' dots are gray.
 - **Lookup table (`time_matrix`):** plain header over a thin rule instead of a dark header block.
-- Skill steps: one more intake question (live or read-alone, level of detail), recompute every number, and a three-second eyes test on every render.
+- Skill steps: one more intake question (live or read-alone, level of detail), and recompute every number that goes on a slide.
 
 ## Unreleased: layout library (2026-12-31)
 

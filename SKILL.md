@@ -107,7 +107,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented. Use `[XX]` for an unfilled value only in a draft. For conventions required by the brief, record the reason in `DECK.md` and repeat the corresponding `--allow` flags from `references/gates.md` on every audit. Check every geometric overlap against the render.
 
 6. **Render and look at every slide.** Run `scripts/render_slides.py deck.pptx --sheet` and open each PNG. Check:
-   1. The title is the takeaway, and the accented element is the one the title names. Do the eyes test: look for three seconds and note the first two things you see. They must be the title and the mark it names; if not, gray out or remove whatever won.
+   1. The title is the takeaway, and the accented element is the one the title names.
    2. Keep titles aligned. Adaptive charts omit decorative title and footer rules.
    3. No text overlaps, is clipped, or crosses a line.
    4. Bars are sorted, labels sit at the bar ends, and only one element uses the accent.

@@ -43,7 +43,7 @@ In the skill: the builder strips chart borders, gridlines and shadows. Series ar
 - Size, bold and position also pull the eye. Use them on the same element, not on competing ones.
 - **Where-do-the-eyes-go test.** Look at the rendered slide for three seconds and note the first two things you see. They should be the title and the mark the title names. If they are anything else, fix the slide.
 
-In the skill: `highlight` on bars, rows, series and waterfall steps. In a dumbbell with a highlighted row, the other rows' dots turn grey. A diverging (survey) bar shows one side in greys and the side the title is about (`focus_side`) in steps of the accent, with no second colour. Step 6 of the Deck Loop includes the eyes test.
+In the skill: `highlight` on bars, rows, series and waterfall steps. In a dumbbell with a highlighted row, the other rows' dots turn grey. A diverging (survey) bar shows one side in greys and the side the title is about (`focus_side`) in steps of the accent, with no second colour. Do the eyes test when you look at the render in step 6 of the Deck Loop.
 
 ## 5. Think like a designer
 
