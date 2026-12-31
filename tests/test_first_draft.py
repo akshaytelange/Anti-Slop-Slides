@@ -215,3 +215,9 @@ def test_storyline_lists_what_the_person_gave_as_a_guess(tmp_path):
     brief = "We need maybe 150 depots next year. About 40 were surveyed, and 12 or so failed."
     text = dc.storyline({"slides": []}, brief, {})
     assert "You gave these as a guess; confirm before they are shown as fact: 12, 150" in text
+
+
+def test_notes_to_the_author_stay_off_the_slides():
+    c = {"layout": "big_number", "title": "Next year needs 150 lakh surveyed", "number": "150", "note": "Target as given in the brief; roles are our draft."}
+    assert any("note to the person" in p for p in dc.author_note_notes(c, 4))
+    assert not dc.author_note_notes({**c, "note": "Surveyed means a signed floor plan."}, 4)

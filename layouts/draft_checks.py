@@ -484,5 +484,24 @@ def summary_title_notes(c: dict, n: int) -> list[str]:
     return []
 
 
+AUTHOR_NOTE = re.compile(r"\b(?:in|from|by|per) the brief\b|\bthe brief (?:says|gives|names|asks)\b|\b(?:deck )?spec\b(?=[ .,;])|\bto be confirmed\b"
+                         r"|\b(?:is|are) (?:our|my) draft\b|\bproject lead'?s? (?:estimate|reply)\b|\bis a sketch\b", re.I)
+
+
+def author_note_notes(c: dict, n: int) -> list[str]:
+    """The reader never saw the brief or the spec. A line that says where the author got something
+    ("as given in the brief", "our draft, to be confirmed") is a note to the person who asked for
+    the deck; it goes in the covering message, and the slide carries only sources and definitions."""
+    if (c.get("layout") or c.get("type")) in ("cover", "cover_split", "cover_hero"):
+        return []
+    hits = [m.group(0) for t in strings(c, skip=("layout", "type", "present", "assumed", "claim_basis", "no_picture", "brief_points",
+                                                  "compares_periods", "one_measure_ok", "reader_asks"))
+            for m in AUTHOR_NOTE.finditer(PLACEHOLDER.sub(" ", t))]
+    if not hits:
+        return []
+    return [f"slide {n}: \"{hits[0]}\" is a note to the person who asked for the deck, and the reader has never seen the brief or the spec. "
+            "Take it off the slide and put it in your message to the person. A footer carries the source and definitions only."]
+
+
 def content_notes(c: dict, n: int) -> list[str]:
-    return period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)
+    return author_note_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)
