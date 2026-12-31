@@ -175,6 +175,15 @@ PRESENT: dict[str, dict] = {
              "overlap_text": {"max_chars": 100}},
     "tile_map": {"tiles": {"max_items": 40}, "scale_note": {"max_chars": 60}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}}},
     "team": {"members": {"max_items": 4, "fields": {"role": 30}, "sub": {"points": (1, 40)}}},
+    "org_chart": {"top": {"fields": {"role": 40}}, "reports": {"max_items": 4, "fields": {"name": 18, "role": 22}, "sub": {"team": (0, 0)}}},
+    "hub_spoke": {"centre": {"max_chars": 40}, "parts": {"max_items": 6, "fields": {"text": 50}}},
+    "journey_map": {"stages": {"max_items": 5, "fields": {"name": 14, "what": 40, "feel": 0}},
+                    "touchpoints": {"max_items": 12, "fields": {"label": 20}}},
+    "waffle": {"groups": {"max_items": 3, "fields": {"label": 44, "note": 0}}},
+    "nine_box": {"reading": {"drop": True}, "items": {"max_items": 9}, "x_levels": {"item_chars": 10}, "y_levels": {"item_chars": 10}},
+    "strategy_house": {"goal": {"max_chars": 60}, "base": {"drop": True}, "base_name": {"max_chars": 28},
+                       "pillars": {"max_items": 4, "sub": {"points": (1, 44)}}},
+    "value_chain": {"support": {"fields": {"text": 0}}, "primary": {"max_items": 5, "fields": {"figure": 10, "text": 0}}},
 }
 
 

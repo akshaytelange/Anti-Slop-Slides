@@ -181,3 +181,48 @@ def test_flow_bands_refuses_more_than_five_destinations(tmp_path):
     flows = [{"from": "A", "to": f"T{i}", "value": 1} for i in range(6)]
     with pytest.raises(ValueError, match="at most five"):
         _one("flow_bands", tmp_path, flows=flows)
+
+
+FRAMES = ["org_chart", "hub_spoke", "journey_map", "waffle", "nine_box", "strategy_house", "value_chain"]
+
+
+@pytest.mark.parametrize("lid", FRAMES)
+def test_suggest_finds_the_structure_layouts(lid):
+    assert bl.suggest(REGISTRY[lid]["answers"])[0][1]["id"] == lid
+
+
+@pytest.mark.parametrize("mode", ["read", "present"])
+def test_the_structure_layouts_pass_the_audit_gates_and_the_exact_design_rules(mode, tmp_path):
+    slides = [bl.gallery_slide(lid) for lid in FRAMES]
+    out, problems = bl.build_mode({"slides": slides}, tmp_path / "frames.pptx", mode)
+    assert problems == []
+    report = audit_deck.audit_pptx(out)
+    assert report["gate_counts"]["FLOOR"] == 0 and report["gate_counts"]["REFLEX"] == 0
+
+
+def test_journey_map_marks_the_lowest_touchpoint_and_refuses_a_bad_score(tmp_path):
+    slide = _one("journey_map", tmp_path)
+    assert "Repeat request" in "".join(sh.text_frame.text for sh in slide.shapes if sh.has_text_frame)
+    bad = [dict(t, score=9) if i == 0 else t for i, t in enumerate(REGISTRY["journey_map"]["example"]["touchpoints"])]
+    with pytest.raises(ValueError):
+        _one("journey_map", tmp_path, touchpoints=bad)
+
+
+def test_hub_spoke_takes_four_five_or_six_parts(tmp_path):
+    parts = REGISTRY["hub_spoke"]["example"]["parts"]
+    extra = [{"name": "Contract", "text": "Standard terms accepted"}, {"name": "System access", "text": "Granted last"}]
+    for n in (4, 5, 6):
+        _one("hub_spoke", tmp_path, parts=(parts + extra)[:n])
+
+
+def test_nine_box_refuses_a_crowded_cell(tmp_path):
+    items = [{"name": f"Unit {i}", "x": 3, "y": 3} for i in range(5)]
+    with pytest.raises(ValueError):
+        _one("nine_box", tmp_path, items=items)
+
+
+def test_org_chart_presentation_keeps_the_teams_in_the_notes(tmp_path):
+    out, _ = bl.build_mode({"slides": [bl.gallery_slide("org_chart")]}, tmp_path / "o.pptx", "present")
+    slide = Presentation(str(out)).slides[0]
+    shown = "".join(sh.text_frame.text for sh in slide.shapes if sh.has_text_frame)
+    assert "Audit team" not in shown and "Audit team" in slide.notes_slide.notes_text_frame.text

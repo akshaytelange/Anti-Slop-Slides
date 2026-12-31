@@ -9,7 +9,7 @@ Sources:
 - Ocor (formerly Deckary), guide to slide types. https://ocor.ai/blog/pillar-slide-types-guide
 - StrategyU, slide layouts. https://strategyu.co/slide-layouts
 
-## Covered (72 layouts, six of them presentation layouts)
+## Covered (79 layouts, six of them presentation layouts)
 
 | What consulting decks use | Layout here |
 |---|---|
@@ -33,7 +33,8 @@ Sources:
 | Linear process, phases, steps | `chevron_flow` |
 | Circular process, flywheel | `cycle_loop` (added) |
 | Timeline, roadmap, Gantt, workplan | `roadmap`, `timeline` |
-| Swimlane, flowchart, org chart, architecture | `swimlane`, `diagram` |
+| Swimlane, flowchart, architecture | `swimlane`, `diagram` |
+| Organisation chart | `org_chart` |
 | Issue tree, hypothesis tree, decision tree | `issue_tree` (added) |
 | Driver tree, profitability tree | `driver_tree` |
 | Funnel | `funnel` |
@@ -68,6 +69,20 @@ Sources:
 | Team and biography slide | `team` | Cards with a round photo, or the person's initials when there is no photo |
 | Geographic map | `tile_map` | A schematic map: one equal tile per region, placed where it roughly lies |
 
+## Added after a review of a consulting template
+
+A 230-slide public template for consultants was reviewed slide by slide on 31 December 2026. Most of its slides were already covered, and the decorative ones (gears, honeycombs, 3-D shapes) were skipped. Seven structures were missing here. Each was drawn from scratch with the kit; no slide, icon or text of the template is stored in this repository.
+
+| Type | Layout here | How it is drawn |
+|---|---|---|
+| Organisation chart | `org_chart` | One head, up to five direct reports, up to four teams under each; the presentation shows two levels and keeps the teams in the notes |
+| Forces or parts around a centre (Five Forces, 7-S, Star Model, mind map) | `hub_spoke` | Four to six large panels with one ring laid over the place where they meet |
+| Customer or employee journey | `journey_map` | Stages across, three bands from easy to hard, a smooth line through scored touchpoints, the lowest one marked |
+| Share shown as units (dot matrix, pictogram) | `waffle` | One to three grids of a hundred squares under the figure |
+| 3x3 matrix (GE-McKinsey, talent grid) | `nine_box` | Named items in nine cells, the strong corner tinted |
+| Strategy house | `strategy_house` | Goal as the roof, three to five pillars, one foundation |
+| Value chain | `value_chain` | Support activities as bars over the primary steps as arrows, one figure per step |
+
 ## Still missing
 
 | Type | Why | Until then |
@@ -75,7 +90,6 @@ Sources:
 | Geographic map with true borders (choropleth, bubble map) | No border file is stored here. The public-domain sets draw disputed borders in ways that are not accepted in every country, so the choice of map belongs to the user | `tile_map`, or the user's own map picture in `image_callouts` |
 | Box plot | Quartiles from raw data | `histogram`, `dumbbell` |
 | Sankey with more than two levels | Needs automatic routing of flows | `flow_bands` for two levels, `diagram` for more |
-| Organisation chart | Reporting lines between boxes | `team`, `issue_tree` |
 | Appendix divider, question slide | Only a title | `section_divider` |
 
 If a brief needs one of these, compose it as a custom layout (see [layout-library.md](layout-library.md), section 2) and tell the user.

@@ -31,6 +31,7 @@ import library  # noqa: E402
 from library import REGISTRY  # noqa: E402
 import library_more  # noqa: E402,F401  (registers the added layouts)
 import library_extra  # noqa: E402,F401  (registers the seven layouts added last)
+import library_frames  # noqa: E402,F401  (registers the seven structure layouts)
 import library_present  # noqa: E402,F401  (registers the presentation layouts)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)
