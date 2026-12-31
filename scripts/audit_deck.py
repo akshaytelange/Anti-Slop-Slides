@@ -587,6 +587,7 @@ def find_stat_tile_rows(slide) -> list[int]:
 
 
 FLOOR_TELLS = {
+    "#32 Same body on two slides",
     "#29 Out-of-bounds shape",
     "#29 Overlapping text boxes",
     "#29 Text overlaps shape",
@@ -614,6 +615,63 @@ def compute_score(counts: dict[str, int]) -> tuple[int, str]:
     else:
         tier = "AI Slop Risk"
     return score, tier
+
+
+_QUIET = set("the and for with that this from have has are was were will its our their into over under than then each every "
+             "one two three four five more most less only also not but per between about after before while which where there these those "
+             "across would could should still being when what does make made need needs must them they your".split())
+
+
+def _stems(text: str) -> set[str]:
+    """Meaningful words of a text, cut to four letters so "review" meets "reviews"."""
+    return {w[:4] for w in re.findall(r"[a-z]{4,}", str(text).casefold()) if w not in _QUIET}
+
+
+EMPTY_SHARE = 0.5   # share of the body area left empty under the content before a slide is reported
+
+
+def story_checks(prs, slide_h: float, slide_w: float, first_slide_is_cover: bool = True) -> list[dict]:
+    """Faults a clean-looking deck can still carry: the body of one slide pasted onto another,
+    a body that is about something else than its title, and a slide left half empty."""
+    import difflib
+    out, bodies = [], []
+    for idx, slide in enumerate(prs.slides, start=1):
+        is_cover = idx == 1 and first_slide_is_cover
+        title_entry, _ = detect_title_and_eyebrow(slide, slide_h, is_cover=is_cover, slide_w=slide_w)
+        title = title_entry[1] if title_entry else ""
+        parts, low = [], 0.0
+        for sh in slide.shapes:
+            if sh.top is None or (title_entry and sh == title_entry[0]):
+                continue
+            top, bottom = emu_to_in(sh.top), emu_to_in(sh.top + sh.height)
+            if top >= slide_h - 0.65:        # footer line and page number
+                continue
+            if emu_to_in(sh.width) < slide_w * 0.98 or bottom < slide_h * 0.98:
+                low = max(low, min(bottom, slide_h - 0.65))
+            txt = shape_text(sh).strip() if sh.has_text_frame else ""
+            if txt:
+                parts.append(" ".join(txt.casefold().split()))
+        body = " | ".join(sorted(parts))
+        if is_cover or not title:
+            continue
+        if len(body) >= 80:
+            for other, text in bodies:
+                if body == text or difflib.SequenceMatcher(None, body, text).quick_ratio() >= 0.95 and \
+                        difflib.SequenceMatcher(None, body, text).ratio() >= 0.95:
+                    out.append({"severity": "STRONG", "tell": "#32 Same body on two slides",
+                                "detail": f"Slides {other} and {idx} carry the same body text under different titles. One of them was pasted; write the body its title promises."})
+                    break
+            bodies.append((idx, body))
+        words = sum(len(p.split()) for p in parts)
+        if words >= 25 and len(title.split()) >= 4 and not (_stems(title) & _stems(body)) and not (set(re.findall(r"\d+", title)) & set(re.findall(r"\d+", body))):
+            out.append({"severity": "WEAK", "tell": "#33 Body does not match title",
+                        "detail": f"Slide {idx}: the title and the body share no word or figure. Check the body belongs under \"{title[:60]}\"."})
+        body_top, body_bottom = slide_h * 0.22, slide_h - 0.65
+        if low and (body_bottom - low) / (body_bottom - body_top) >= EMPTY_SHARE:
+            out.append({"severity": "WEAK", "tell": "#34 Large empty area",
+                        "detail": f"Slide {idx}: the lower {round(100 * (body_bottom - low) / (body_bottom - body_top))}% of the body is empty. "
+                                  "Let the content fill the slide, add what is missing, or pick a layout with fewer, larger parts."})
+    return out
 
 
 ALLOWANCES = {"tracker", "sticker", "appendix", "rag", "dashboard"}
@@ -1219,6 +1277,8 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
             "tell": "#25 Accent color sprawl",
             "detail": f"Found {len(counted_colors)} distinct saturated fill colors: {', '.join(c for c in accent_colors if c in counted_colors)}. Aim for 1 accent.",
         })
+
+    deck_findings += story_checks(prs, slide_h, slide_w, first_slide_is_cover)
 
     counts = {"STRONG": 0, "SOME": 0, "WEAK": 0}
     gate_counts = {"FLOOR": 0, "REFLEX": 0, "FINISH": 0}

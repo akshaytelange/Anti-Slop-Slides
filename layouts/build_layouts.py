@@ -7,6 +7,7 @@
   build_layouts.py check spec.json            Check content against each layout's capacity, in both versions
   build_layouts.py limits LAYOUT              What each field holds in the pre-read and on screen, before you write
   build_layouts.py assumptions spec.json      List every figure the spec marks as assumed
+  build_layouts.py coverage spec.json         List every point of the brief with the slide it landed on
   build_layouts.py suggest "question the slide answers" [--items N]
   build_layouts.py gallery out.pptx           One example slide per layout
   build_layouts.py catalog                    Rewrite catalog.json and CATALOG.md
@@ -35,6 +36,7 @@ import library_more  # noqa: E402,F401  (registers the added layouts)
 import library_extra  # noqa: E402,F401  (registers the seven layouts added last)
 import library_frames  # noqa: E402,F401  (registers the seven structure layouts)
 import library_present  # noqa: E402,F401  (registers the presentation layouts)
+import library_screen  # noqa: E402,F401  (registers the five layouts drawn for a room)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)
 
@@ -140,6 +142,28 @@ def assumed_rows(spec: dict) -> list[tuple[int, str, str]]:
     return rows
 
 
+def brief_rows(spec: dict) -> list[tuple[str, list[int], list[str]]]:
+    """Every point of the brief with the slides it landed on: (point, slide numbers, their titles).
+    The spec lists them under "brief_points": [{"point": "...", "slides": [4, 9]}]."""
+    slides = spec.get("slides") or []
+    rows = []
+    for p in spec.get("brief_points") or []:
+        p = p if isinstance(p, dict) else {"point": str(p)}
+        nums = [n for n in p.get("slides") or [] if isinstance(n, int)]
+        rows.append((str(p.get("point", "")), nums, [str(slides[n - 1].get("title", "")) for n in nums if 1 <= n <= len(slides)]))
+    return rows
+
+
+def brief_problems(spec: dict) -> list[str]:
+    """A point the brief asked for must land on a slide before the deck is handed over."""
+    out, last = [], len(spec.get("slides") or [])
+    for point, nums, _ in brief_rows(spec):
+        if not nums:
+            out.append(f"brief point \"{point[:60]}\" is on no slide. Add a slide for it, or name the slide that covers it in \"brief_points\".")
+        out += [f"brief point \"{point[:60]}\" names slide {n}, and the deck has {last} slides." for n in nums if not 1 <= n <= last]
+    return out
+
+
 def assumed_problems(spec: dict) -> list[str]:
     """Assumed figures are allowed only when the person asked for them, and each must be named."""
     out = []
@@ -234,6 +258,15 @@ def accents(c: dict) -> list[str]:
         out += pick(c.get("stages") or [], c.get("highlight"), "label")
     elif lid == "stage_points":
         out += pick(c.get("points") or [], (c.get("highlight") or 0) - 1, "head")
+    elif lid == "flow_focus":
+        steps = c.get("steps") or []
+        hot = c.get("focus") if c.get("focus") and c.get("panel") else c.get("highlight")
+        out += pick(steps, hot - 1 if isinstance(hot, int) else None, "name")
+    elif lid == "hub_cadence":
+        out += pick(c.get("cadence") or [], c["highlight"] - 1 if isinstance(c.get("highlight"), int) else None, "when")
+    elif lid == "who_pays":
+        i = c.get("focus_payer")
+        out += [str(c["payers"][i - 1])] if isinstance(i, int) and 1 <= i <= len(c.get("payers") or []) else []
     elif lid == "org_chart" and c.get("highlight"):
         out.append(str(c["highlight"]))
     elif lid == "cause_chain":
@@ -299,12 +332,16 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
     """The presentation version of a pre-read spec: the new spec, the speaker
     notes for each of its slides, and anything that needs the author's attention."""
     slides, notes, problems = [], [], []
-    simple_all = spec.get("presentation") == "simple"   # the whole deck in the simpler screen layouts
+    # "presentation": "same" keeps every pre-read slide whole on screen; "simple" moves the whole
+    # deck to the simpler screen layouts; the default keeps each picture and cuts its words.
+    rule = spec.get("presentation") if spec.get("presentation") in ("same", "simple") else "cut"
+    simple_all = rule == "simple"
     for n, c in enumerate(spec["slides"], 1):
         full = modes.notes_for(c)
         said: list[str] = []
         over = c.get("present") if isinstance(c.get("present"), dict) else {}
-        kept = modes.keep_slide(c, said, simple_all) if ("type" in c or c.get("layout") in REGISTRY) else None
+        known = "type" in c or c.get("layout") in REGISTRY
+        kept = modes.keep_slide(c, said, simple_all) if known and (rule == "same" or over.get("simple") is False) else None
         if kept is not None:
             # The default: the pre-read slide itself, in larger type. Wording from a "present"
             # block is checked against the same capacity as the pre-read.
@@ -317,13 +354,15 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
                 lay = {"title": c.get("title"), "source": c.get("source"), **{k: v for k, v in over.items() if k != "simple"}}
                 made = [{k: v for k, v in lay.items() if v not in (None, "")}]
                 problems += [p.replace(f"slide {n} (", f"slide {n}, presentation version (") for p in validate(made[0], n)]
+            elif c["type"] == "exec_summary" and rule == "cut" and over.get("simple") is not True:
+                made = [{k: v for k, v in {**c, **over}.items() if k not in ("present", "simple")}]   # the summary keeps its rows
             elif c["type"] == "exec_summary" and not {k for k in over if k != "simple"} and modes.summary_slide(c):
                 made = modes.summary_slide(c)
             else:
                 made = [{k: v for k, v in {**c, **over}.items() if k not in ("present", "simple") and (k not in CHART_TALK or k in over)}]
             problems += [p for m in made if "layout" in m and m.get("layout", "").startswith("stage_") for p in validate(m, n, "present")]
         elif c.get("layout") in REGISTRY:
-            made = modes.to_present(c, REGISTRY[c["layout"]], said, simple=True)
+            made = modes.to_present(c, REGISTRY[c["layout"]], said, simple=simple_all or (rule == "same" and not modes.simple_asked(c)))
             problems += [p for m in made for p in validate(m, n, "present")]
         problems += [f"slide {n} {m}" for m in said]
         if kept is None and "type" not in c and c.get("layout") not in REGISTRY:
@@ -337,11 +376,25 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
     return {**spec, "slides": slides}, notes, problems
 
 
+def screen_titles(spec: dict) -> list[str]:
+    """Advice, not a fault: a screen title that will not stay on one line. Write a shorter one
+    in the slide's "present" block; a wrapped title still starts at the same place."""
+    out = []
+    for n, c in enumerate(spec.get("slides") or [], 1):
+        over = c.get("present")
+        titles = [o.get("title") or c.get("title") for o in (over if isinstance(over, list) else [over or {}])]
+        for t in titles:
+            if t and len(t) > modes.SCREEN_TITLE_CHARS:
+                out.append(f"slide {n}: the title has {len(t)} characters and wraps on screen (one line holds {modes.SCREEN_TITLE_CHARS}). "
+                           "Give a shorter \"title\" in its \"present\" block.")
+    return out
+
+
 def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     """Everything `check` reports: content against capacity in both versions, assumed figures,
     and what the layouts notice only when they draw (an area left empty, text that may not fit)."""
     import tempfile
-    probs = assumed_problems(spec)
+    probs = assumed_problems(spec) + brief_problems(spec)
     spec = with_assumed(spec)
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
@@ -632,6 +685,7 @@ def main():
     sub.add_parser("catalog")
     li = sub.add_parser("limits"); li.add_argument("layout")
     asm = sub.add_parser("assumptions"); asm.add_argument("spec")
+    cov = sub.add_parser("coverage"); cov.add_argument("spec")
     sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
     th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
     th.add_argument("--font", default="Calibri"); th.add_argument("--background", default="#FFFFFF")
@@ -645,6 +699,8 @@ def main():
         if a.cmd == "check":
             probs = check(spec, Path(a.spec).resolve().parent)
             print("\n".join(probs) or "All content fits, in the pre-read and in the presentation version.")
+            for line in screen_titles(spec):
+                print("advice:", line)
             sys.exit(1 if probs else 0)
         if a.theme:
             spec["theme"] = a.theme
@@ -668,6 +724,16 @@ def main():
         if a.layout not in REGISTRY:
             raise SystemExit(f"Unknown layout '{a.layout}'. Run 'suggest' or read layouts/CATALOG.md.")
         print(limits(a.layout))
+    elif a.cmd == "coverage":
+        spec = json.loads(Path(a.spec).read_text())
+        rows = brief_rows(spec)
+        if not rows:
+            print("The spec lists no brief points. Add \"brief_points\": [{\"point\": \"...\", \"slides\": [n]}] with every point the brief asked for.")
+            sys.exit(1)
+        for point, nums, titles in rows:
+            where = "; ".join(f"slide {n}: {t}" for n, t in zip(nums, titles)) or "ON NO SLIDE"
+            print(f"- {point}\n    {where}")
+        sys.exit(1 if brief_problems(spec) else 0)
     elif a.cmd == "assumptions":
         spec = json.loads(Path(a.spec).read_text())
         rows = assumed_rows(spec)

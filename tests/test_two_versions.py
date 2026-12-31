@@ -31,17 +31,24 @@ SIMPLE = {"presentation": "simple"}   # the whole deck in the simpler screen lay
 
 @pytest.mark.parametrize("lid", sorted(REGISTRY))
 def test_presentation_version_of_every_layout_fits(lid, tmp_path):
-    """By default the presentation is the pre-read slide in larger type: same layout, nothing dropped."""
-    slide = {"layout": lid, **REGISTRY[lid]["example"]}
-    spec = {"slides": [slide]}
+    """By default the presentation keeps the slide's own picture and cuts the words inside it."""
+    spec = {"slides": [bl.gallery_slide(lid)]}
     made, notes, problems = bl.present_spec(spec)
-    assert problems == [] and made["slides"] == [{k: v for k, v in slide.items() if v not in (None, "", [])}]
+    assert problems == [] and {m["layout"] for m in made["slides"]} == {lid}
     out, warnings = bl.build_mode(spec, tmp_path / "p.pptx", "present")
     assert warnings == []
     prs = Presentation(str(out))
-    assert min(sizes(out)) >= 12                       # nothing smaller than the projected source line
+    assert min(sizes(out)) >= modes.P_CAPTION          # nothing smaller than the projected source line
     assert not {10, 12.5, 15} & sizes(out)             # no reading sizes left
     assert prs.slides[0].notes_slide.notes_text_frame.text.strip() or lid in ("section_divider",)
+
+
+@pytest.mark.parametrize("lid", sorted(REGISTRY))
+def test_same_slide_on_screen_keeps_every_word(lid):
+    """A deck may ask for the pre-read slides whole: "presentation": "same"."""
+    slide = {"layout": lid, **REGISTRY[lid]["example"]}
+    made, _, _ = bl.present_spec({"presentation": "same", "slides": [slide]})
+    assert made["slides"] == [{k: v for k, v in slide.items() if v not in (None, "", [])}]
 
 
 @pytest.mark.parametrize("lid", sorted(REGISTRY))
@@ -123,7 +130,7 @@ def test_both_writes_two_files_that_pass_the_checks(tmp_path):
         report = audit_deck.audit_pptx(path)
         assert report["gate_counts"]["FLOOR"] == 0 and report["gate_counts"]["REFLEX"] == 0
     below_display = lambda p: {s for s in sizes(p) if s < 30}  # noqa: E731
-    assert below_display(present) <= {12, 14, 18, 24}
+    assert below_display(present) <= {modes.P_CAPTION, modes.P_BODY, modes.P_HEAD, modes.P_TITLE}
     assert max(below_display(read)) <= 24
     titles = lambda p: [min((sh for sh in s.shapes if sh.has_text_frame and sh.text_frame.text), key=lambda sh: sh.top).text_frame.text  # noqa: E731
                         for s in Presentation(str(p)).slides][1:]

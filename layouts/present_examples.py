@@ -9,6 +9,7 @@ import library_more  # noqa: F401  (the added layouts must be registered first)
 import library_extra  # noqa: F401
 import library_frames  # noqa: F401
 import library_present  # noqa: F401
+import library_screen  # noqa: F401
 from library import REGISTRY
 
 PRESENT_EXAMPLES = {
@@ -19,14 +20,18 @@ PRESENT_EXAMPLES = {
         {"head": "Check in parallel", "text": "All three reviews at once.", "proof": "31", "proof_label": "queue days removed"}]},
     "big_number": {"working": [{"label": "Suppliers a year", "value": "160"}, {"label": "Hours each, before", "value": "11.5"},
                                {"label": "Hours each, now", "value": "3.5"}]},
+    "one_page_case": {"how": {"heading": "How we got here", "items": ["Mapped every hand-off", "Tested with eight suppliers", "One owner per category"]},
+                      "what": {"heading": "What changed", "items": ["One form for all", "One named owner", "Checks in parallel"]}},
     "kpi_dashboard": {"tiles": [{"label": "Days to onboard", "value": "10", "delta": "Target 10", "good": True},
                                 {"label": "Repeat requests", "value": "0.4", "delta": "Target 0.2", "good": False},
-                                {"label": "Cases over 15 days", "value": "3", "delta": "Down from 19", "good": True}]},
-    "chevron_flow": {"steps": [{"name": "Submit form", "details": ["One online form"], "number": "1", "number_label": "form"},
-                               {"name": "Route", "details": ["Owner checks it is complete"]},
-                               {"name": "Check", "details": ["Three checks at once"], "number": "3", "number_label": "in parallel"},
-                               {"name": "Approve", "details": ["Category head signs"]},
-                               {"name": "First order", "details": ["Live in the system"], "number": "10", "number_label": "days median"}]},
+                                {"label": "Cases over 15 days", "value": "3", "delta": "Down from 19", "good": True}],
+                      "panels": [{"heading": "What is driving it", "points": ["Parallel checks removed queue time", "Two legal templates cause repeats"]},
+                                 {"heading": "What happens next", "points": ["Legal merges the templates by 15 April", "Third category joins in May"]}]},
+    "chevron_flow": {"steps": [{"name": "Submit form", "details": ["One online form", "Documents uploaded once"], "number": "1", "number_label": "form"},
+                               {"name": "Route", "details": ["Owner checks it is complete", "Missing items asked once"]},
+                               {"name": "Check", "details": ["Three checks at once", "Finance, quality, legal"], "number": "3", "number_label": "in parallel"},
+                               {"name": "Approve", "details": ["Category head signs", "Exceptions go to the review"]},
+                               {"name": "First order", "details": ["Live in the system", "Buyer told the same day"], "number": "10", "number_label": "days median"}]},
     "cause_chain": {"chain": [{"cause": "Five teams each asked for documents", "effects": ["Suppliers sent the same file several times"]},
                               {"cause": "Each team waited for the one before", "effects": ["First orders slipped past the season start"]},
                               {"cause": "No one owned the case end to end", "effects": ["Stalled cases surfaced only on complaint"]}]},
@@ -39,7 +44,11 @@ PRESENT_EXAMPLES = {
     "case_study": {"context": "Packaging had the longest onboarding, 51 days.",
                    "approach": ["One form, not five requests", "One named case owner", "Three checks at once"]},
     "image_callouts": {"image_need": "screenshot of the weekly review page"},
-    "next_steps": {"ask": "Approve the roll-out to three more categories from 1 May.", "ask_detail": "No new budget. Each category names one owner."},
+    "next_steps": {"ask": "Approve the roll-out to three more categories from 1 May.", "ask_detail": "No new budget. Each category names one owner.",
+                   "actions": [{"action": "Merge the two legal templates", "owner": "Head of Legal", "due": "15 Apr"},
+                               {"action": "Name a case owner in each category", "owner": "Category heads", "due": "22 Apr"},
+                               {"action": "Train the three owners", "owner": "Pilot lead", "due": "29 Apr"},
+                               {"action": "Report the wider pilot's results", "owner": "Pilot lead", "due": "30 Jun"}]},
     "risk_pairs": {"risks": [{"risk": "Case owners are pulled back to other work", "level": "High", "mitigation": "Heads confirm 30% of the owner's time"},
                              {"risk": "Legal templates are not merged in time", "level": "Medium", "mitigation": "Start on the older template, switch in June"},
                              {"risk": "Suppliers skip the form and email", "level": "Low", "mitigation": "Teams reply with the form link"}]},
