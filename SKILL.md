@@ -55,18 +55,18 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 
 Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3 times.
 
-1. **Intake: read the brief, ask once for what is missing, then go.** Briefs are often one line. Check the brief against the nine questions in [references/brief-and-structure.md](references/brief-and-structure.md) and ask, in one message, only those it leaves open and whose answer would change the deck. Give each a default so that "go with your defaults" is a full answer:
-   1. Who is the audience, and do they decide something or are they being informed? What is the one decision or ask?
-   2. Do they already support the idea (yes, no, not known)? This chooses the structure in step 3.
-   3. One slide or a deck, and how long is the slot?
-   4. Presented live, read alone, or both? How much detail should each chart show?
-   5. Which points must be covered? If a message refers to points that are not in it, say so and ask; do not guess them.
-   6. Which numbers do we have, and where do they come from?
-   7. What hurts today?
+1. **Intake: read the brief, ask at most five short questions, then go.** Briefs are often one line. Check the brief against the nine questions in [references/brief-and-structure.md](references/brief-and-structure.md), listed here by how much the answer changes the deck. Ask, in one message, at most five of those it leaves open, in this order, each as one line with a one-line default, so that "go with your defaults" is a full answer. Take the defaults for the rest and list them in one closing line ("I will also assume: ..."):
+   1. Does the audience decide something or are they being informed, and what is the one ask?
+   2. Which points must be covered? If a message refers to points that are not in it, say so and ask; do not guess them.
+   3. Which numbers do we have, and where do they come from?
+   4. Do they already support the idea (yes, no, not known)? This chooses the structure in step 3. Skip it when there is no decision.
+   5. What hurts today?
+   6. One slide or a deck, and how long is the slot?
+   7. Presented live, read alone, or both? How much detail should each chart show?
    8. Is this new, or an extension of something with a track record?
-   9. Who presents, who picks the final version, who owns each action and by when, and is there a brand template or reference deck?
+   9. Who presents, who picks the final version, and is there a brand template or reference deck?
 
-   Open the message with what you took from the brief. Add the two or three questions this brief raises by itself (a figure with no currency, a request inside or on top of the budget). If the brief does not say what the thing is, say that the first draft will be a frame with marked gaps.
+   Open the message with one or two lines on what you took from the brief. A gap that this brief raises by itself and that would change the answer (a figure with no currency, a request inside or on top of the budget) takes one of the five places. Never ask what the brief already answers. If the brief does not say what the thing is, say that the first draft will be a frame with marked gaps. Owners and dates are not asked up front; they stay open items in the text you show in step 3.
 
    If the user does not answer, or says to go ahead, take the defaults, list them as assumptions, and continue with what you have. If a message looks dictated or cut off, state the reading you took and carry on. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
 
@@ -146,13 +146,13 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 ### Pick each slide's layout from the library
 
-After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (79 layouts: 55 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (79 layouts: 55 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`, which also draws the plain `cover`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
 
 1. Write the question the slide answers. Run `python3 layouts/build_layouts.py suggest "<question>" --items <n>` and read the "use when" and "not when" of the top results.
 2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series. On `chevron_flow` and `roadmap` the last step takes the accent; when the title names another step, set `"highlight"` to its number (1 for the first) and keep every step. Never drop a step, or switch to another layout, only to move the accent.
 3. Check the fit with `python3 layouts/build_layouts.py check spec.json`. Over the limit means shorten or split, never shrink the type.
 4. **If no layout fits, create one.** `suggest` ranks by wording and always lists its nearest layouts, so judge the fit yourself: when every candidate's "not when" applies, or the content would have to be bent or cut to fit, nothing fits. Copy `layouts/custom/_template.py`, draw it with the kit, give it a catalog entry and placeholder example, run `build_layouts.py catalog`, and tell the user a new layout was added. It is then available to every later deck.
-5. Build with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. One spec can mix visual slides (`"layout": ...`) and chart or table slides (`"type": ...`). The default theme is `white_teal`; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
+5. Build with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. One spec can mix visual slides (`"layout": ...`) and chart or table slides (`"type": ...`). The default theme is `white_teal` for any deck built with `build_layouts.py` (use this command for every new deck; say "the teal default" to the user). `neutral_slate`, described under Default Palette above, is the default only when `scripts/build_deck.py` is run directly on a chart-only spec; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
 6. Colours and fonts are linked to the PowerPoint theme in every deck the skill builds without a firm template (visual, chart-only or mixed), so the user can recolour the finished deck in PowerPoint with Design > Variants > Colors. Tell them this when you hand over the deck. In a custom layout, name colours (`accent`, `ink`, `muted`, `panel`, `tint`, `line`, `card`); never write a colour code.
 
 ### Always deliver two versions: the pre-read and the presentation

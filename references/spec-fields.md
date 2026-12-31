@@ -18,7 +18,7 @@ Set `"structure"` at the top of the spec once the structure is chosen in Deck Lo
 |---|---|
 | `answer_first` | Expects the summary straight after the cover (the default) |
 | `story_arc` | Does not ask for the summary on slide 2; still requires the closing ask, owners and dates |
-| `exception_report` | Same checks as answer first: status opens, actions close |
+| `exception_report` | Same checks as answer first, and reports `No overall status` unless a title states the status (on track, at risk, delayed, red, amber, green) or a `[DATA NEEDED: overall status]` placeholder marks it |
 | `reference`, `teaching` | Does not ask for an opening summary; allows a close without an ask, but only when the deck holds no decision block, ask or action list (the same guard as `"purpose": "monitor"`) |
 
 Any other value is reported as `Unknown structure`.

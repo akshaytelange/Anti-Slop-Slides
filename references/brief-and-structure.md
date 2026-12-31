@@ -4,27 +4,35 @@ A brief is often one line: "Build a slide for the director on the new returns pr
 
 It covers Deck Loop steps 1 and 3 in `SKILL.md`. It adds a choice to the storyline step. It does not replace it: the governing thought, the title rules and `critic_storyline.py` apply to every structure.
 
-## 1. Read the brief first, then ask only what is open
+## 1. Read the brief first, then ask at most five short questions
 
-Go through the nine questions below against the brief and anything else the user has said. Write down the ones the brief already answers. Ask the rest **in one message**, each with its default, and end with "Reply 'go with your defaults' and I will carry on." Never ask a question the brief answers ("a slide" answers the length; "I present it live" answers the format), and never ask one whose answer would not change the deck. Open the message with what you took from the brief, so the user can correct a wrong reading.
+Go through the nine questions below against the brief and anything else the user has said. Write down the ones the brief already answers. The user may be answering on a phone, so:
+
+- **Ask at most five, in one message**, taking the open ones in the order of the table. That order is by how much the answer changes the deck.
+- **Keep each to two lines**: the question, then "Default: ...".
+- **Do not ask the rest.** Take their defaults and list them in one closing line ("I will also assume: ...") so the user can correct any of them.
+- Open with one or two lines on what you took from the brief, so a wrong reading is caught. End with "Reply 'go with your defaults' and I will carry on."
+- Never ask a question the brief answers ("a slide" answers the length; "I present it live" answers the format), and never ask one whose answer would not change the deck.
 
 | # | Question | What it changes | Default when there is no answer |
 |---|---|---|---|
-| 1 | Who is the audience, and do they decide something or are they being informed? | The last slide and the structure | Propose the most likely ask and mark it as an assumption on the summary slide |
-| 2 | Does the audience already support the idea? (yes, no, not known) | Answer first or story arc (section 3) | Not known: write both storylines as text (section 4) |
-| 3 | One slide or a deck, and how long is the slot? | Length and layouts | One summary slide that stands alone, with a short deck behind it |
-| 4 | Presented live, sent as a pre-read, or both? | Which version is built first | Both versions (`references/two-versions.md`) |
-| 5 | Which points must be covered? | The spine of the storyline | Cover why, what, how, how much, who and what next, each marked "added, not in the brief". If a message refers to points that are not in it, say so; do not guess them |
-| 6 | Which facts and numbers exist now, and where do they come from? | Real figures or placeholders | Never wait. Use `[DATA NEEDED: ...]` and list every one in the report |
-| 7 | What hurts today? One or two current problems. | The problem slide, and the reason to act now | Leave it open and say on the summary that the reason to act now is still to be supplied |
+| 1 | Does the audience decide something or are they being informed, and what is the one ask? | The last slide and the structure | Propose the most likely ask and mark it as an assumption on the summary slide |
+| 2 | Which points must be covered? | The spine of the storyline | Cover why, what, how, how much, who and what next, each marked "added, not in the brief". If a message refers to points that are not in it, say so; do not guess them |
+| 3 | Which facts and numbers exist now, and where do they come from? | Real figures or placeholders | Never wait. Use `[DATA NEEDED: ...]` and list every one in the report |
+| 4 | Does the audience already support the idea? (yes, no, not known) | Answer first or story arc (section 3) | Not known: write both storylines as text (section 4) |
+| 5 | What hurts today? One or two current problems. | The problem slide, and the reason to act now | Leave it open and say on the summary that the reason to act now is still to be supplied |
+| 6 | One slide or a deck, and how long is the slot? | Length and layouts | One summary slide that stands alone, with a short deck behind it |
+| 7 | Presented live, sent as a pre-read, or both? | Which version is built first | Both versions (`references/two-versions.md`) |
 | 8 | Is this new, or does it extend something with a track record? | The size of the ask and the proof on offer | Treat it as new and claim no results |
 | 9 | Who presents, and who picks the final version? Is there a template or a deck to match? | Speaker notes, and whether the text needs a guide for a reader who saw none of the discussion | The requester presents; default theme |
 
-Also ask who owns each action and by when if the brief leads to an ask. Missing owners and dates stay open items; never invent them.
+For a one-line brief this usually means asking 1 to 5 and assuming 6 to 9. Question 4 is skipped when there is no decision (a routine update, a reference document, training).
 
-**Ask about the brief's own gaps too.** The nine are the questions every brief raises. A brief with content raises its own: a figure with no currency, a request that may sit inside or on top of the budget, a delay with no new date. Ask the two or three that would change the answer, each with a default of "shown as written, marked open".
+Owners and dates for the actions are not asked up front. They stay open items in the text you show (section 5), where the user can fill them; never invent them.
 
-**Say so when the brief is too thin to draft from.** If the brief does not say what the thing is (questions 5 and 6 both empty), defaults cannot fill it. Tell the user in the first message that without those two answers the first draft will be a frame with marked gaps, and say it again at the top of the text you show in section 5.
+**Ask about the brief's own gaps too.** The nine are the questions every brief raises. A brief with content raises its own: a figure with no currency, a request that may sit inside or on top of the budget, a delay with no new date. The one or two that would change the answer take a place among the five, ahead of any general question that matters less for this brief. Their default is "shown as written, marked open". The others go in the closing assumptions line.
+
+**Say so when the brief is too thin to draft from.** If the brief does not say what the thing is (questions 2 and 3 both empty), defaults cannot fill it. Tell the user in the first message that without those two answers the first draft will be a frame with marked gaps, and say it again at the top of the text you show in section 5.
 
 If the user's message looks dictated or cut off, state the reading you took in one line and carry on. Do not stop for it.
 
@@ -43,7 +51,7 @@ Run these on the user's points before writing titles. Record the result in `DECK
 
 A story arc (setting, rising tension, peak, resolution) is one structure among four. It earns its place when the audience has to be brought to a view they do not hold yet. Most work decks are for people who already know the background, and those people want the answer first.
 
-Three questions decide it:
+Three things decide it:
 
 1. **Is there a decision or a change of mind at all?** If the deck only monitors, teaches or is looked things up in, it needs no argument shape.
 2. **Does the audience already know the background and feel the problem?** If yes, the setup is already done. Go to the answer.
@@ -73,7 +81,7 @@ Record it in the spec as `"structure": "answer_first"` (see `spec-fields.md`). T
 
 ## 4. When you do not know whether the audience agrees: write both
 
-This applies only when the choice lies between answer first and story arc, that is, when there is a decision or a change of mind. A steering committee update, a reference document and training keep their own order whatever the audience thinks; do not ask question 2 for them. Otherwise, if question 2 is "not known", do not pick. Write two storylines as text and let the presenter choose:
+This applies only when the choice lies between answer first and story arc, that is, when there is a decision or a change of mind. A steering committee update, a reference document and training keep their own order whatever the audience thinks; do not ask question 4 for them. Otherwise, if question 4 is "not known", do not pick. Write two storylines as text and let the presenter choose:
 
 - **Version A, answer first.** For an audience that supports the idea or asked for it.
 - **Version B, story arc.** For an audience that is undecided or doubtful.

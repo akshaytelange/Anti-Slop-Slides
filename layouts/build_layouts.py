@@ -322,16 +322,24 @@ def holds(e: dict) -> str:
 STOP = set("a an the is are was of to in on for and or what how who which do does did we it this that with by at be as from our us you i".split())
 
 
+SUMMARY_ASK = re.compile(r"\b(summary|summarise|summarize|one slide|single slide|one page|whole story|overview)\b", re.IGNORECASE)
+
+
 def words(t: str) -> set[str]:
     return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in STOP and len(w) > 1}
 
 
 def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[float, dict]]:
     q = words(query)
+    parts = len(re.findall(r"\b(?:what|why|how|who|when|which)\b", query.lower()))
     scored = []
     for e in all_entries():
         score = 3 * len(q & words(e["answers"])) + 2 * len(q & words(e["name"] + " " + e["id"].replace("_", " "))) \
             + len(q & words(e["use_when"])) - len(q & words(e["avoid_when"]))
+        # A question with several parts ("what is it, why, and what do you need?") or one that
+        # asks for the whole story on a page is a summary, whatever its nouns are
+        if e.get("family") == "Summary" and (parts >= 3 or SUMMARY_ASK.search(query)):
+            score += 4
         if items and e["engine"] == "layouts":
             caps = [(s.get("min_items") or 1, s["max_items"]) for s in e["slots"].values() if s.get("required") and s.get("max_items")]
             if caps and not any(lo <= items <= hi for lo, hi in caps):

@@ -63,6 +63,7 @@ LABEL_TITLES = {
     "thank you",
 }
 GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
+PLACEHOLDER_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED[^\]]*\]", re.IGNORECASE)
 # Layout-library slides ("layout") that play the same storyline role as a build_deck type.
 LAYOUT_ROLES = {"cover_split": "cover", "one_page_case": "exec_summary", "scr_summary": "exec_summary", "numbered_takeaways": "exec_summary", "section_divider": "agenda", "next_steps": "decision_ask", "roadmap": "timeline"}
 # The shape of the argument, chosen from the brief before titles are written
@@ -387,7 +388,9 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     for s in slides:
         if s["type"] != "rag_matrix":
             continue
-        m = re.search(r'"overall"\s*:\s*"([^"]+)"', s["raw_text"]) or re.search(r"overall[^.\"]{0,40}?" + STATUS_WORD_RE.pattern, s["raw_text"], re.IGNORECASE)
+        # A placeholder that lists the choices ("[DATA NEEDED: red, amber or green]") states no status
+        body = PLACEHOLDER_RE.sub(" ", s["raw_text"])
+        m = re.search(r'"overall"\s*:\s*"([^"]+)"', body) or re.search(r"overall[^.\"]{0,40}?" + STATUS_WORD_RE.pattern, body, re.IGNORECASE)
         if not m:
             continue
         stated = any(STATUS_SUBJECT_RE.search(t) and STATUS_WORD_RE.search(t) for t in titles_text)
@@ -443,6 +446,22 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             if not s["has_due"]:
                 issues.append({"slide": idx, "severity": "HIGH", "check": "Missing deadline", "message": "Closing slide is missing confirmed due date(s)."})
 
+    # A report by exception opens on the overall status. Ask for it, or for an
+    # open item that says it is missing; never accept silence, never suggest a rating.
+    if structure == "exception_report":
+        everything = " ".join(s["raw_text"] for s in slides)
+        stated = any(STATUS_WORD_RE.search(PLACEHOLDER_RE.sub(" ", t)) for t in titles_text)
+        marked = any(re.search(r"status|rating|red|amber|green", m_.group(0), re.IGNORECASE)
+                     for m_ in PLACEHOLDER_RE.finditer(everything))
+        if not stated and not marked:
+            issues.append({
+                "slide": 2 if n >= 2 else 1, "severity": "MEDIUM", "check": "No overall status",
+                "message": "A report by exception opens on the overall status (for example on track, at risk, delayed). "
+                           "State the one the user gave in a title, or mark it [DATA NEEDED: overall status]. Do not choose one for them.",
+            })
+
+    open_items = sum(len(PLACEHOLDER_RE.findall(s["raw_text"])) for s in slides)
+
     penalties = {"HIGH": 15, "MEDIUM": 8, "LOW": 4}
     # Keep every action finding visible, but charge once per field type on
     # each slide and at most 30 points across the deck for these two checks.
@@ -462,6 +481,8 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         "slides_count": n,
         "partner_score": score,
         "verdict": verdict,
+        "open_items": open_items,
+        "claims_checked": spec is not None,
         "structure": structure,
         "structure_stated": spec is None or structure is not None,
         "storyline": [{"slide": s["slide"], "type": s["type"], "title": s["title"]} for s in slides],
@@ -472,7 +493,12 @@ def critique_storyline(path: Path) -> dict[str, Any]:
 
 def print_report(rep: dict[str, Any]) -> None:
     print(f"=== PARTNER STORYLINE CRITIC: {Path(rep['file']).name} ===")
-    print(f"Score: {rep['partner_score']}/100 ({rep['verdict']}) | Slides: {rep['slides_count']} | Issues: {len(rep['issues'])}\n")
+    print(f"Score: {rep['partner_score']}/100 ({rep['verdict']}) | Slides: {rep['slides_count']} | Issues: {len(rep['issues'])}")
+    gaps = rep.get("open_items", 0)
+    if gaps:
+        print(f"Open items: {gaps} placeholder(s) still to fill. The score judges the wording only and exempts "
+              "these gaps, so it does not mean the deck is ready. Do not quote it to the user.")
+    print()
     if rep.get("structure"):
         print(f"Structure: {rep['structure']} ({STRUCTURES[rep['structure']]})\n")
     elif not rep.get("structure_stated", True):
@@ -486,12 +512,15 @@ def print_report(rep: dict[str, Any]) -> None:
         for i in rep["issues"]:
             print(f"  [{i['severity']}] Slide {i['slide']} · {i['check']}: {i['message']}")
     else:
-        print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. Ready to build/present.")
+        print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. "
+              + ("Fill the open items before presenting." if gaps else "Ready to build/present."))
     if rep["claims_to_trace"]:
         print("\n--- CLAIMS TO TRACE (words, not numbers: where does each come from?) ---")
         for c in rep["claims_to_trace"]:
             print(f"  Slide {c['slide']} · {c['kind']}: {c['claim'][:110]}")
         print("  Record each basis in the slide's claim_basis, or reword it (e.g. \"Not measured\").")
+    elif rep.get("claims_checked"):
+        print("\n--- CLAIMS TO TRACE ---\n  None found.")
 
 
 def _safe_console() -> None:

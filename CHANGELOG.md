@@ -4,11 +4,14 @@ All notable changes to this project. Dates are commit dates. All example data is
 
 ## Unreleased: ask what the brief leaves out, then choose the structure (2026-12-31)
 
-- **Intake asks only what is missing.** Step 1 checks a brief against nine questions (audience and decision, whether they already support the idea, one slide or a deck, live or pre-read, must-cover points, facts and numbers, what hurts today, new or an extension, who presents and who picks) and asks only the open ones, each with a default, so "go with your defaults" is a full answer.
+- **Intake asks at most five short questions.** Step 1 checks a brief against nine questions, ordered by how much the answer changes the deck (the ask, must-cover points, facts and numbers, whether the audience already supports the idea, what hurts today, then length, format, track record and presenter). It asks at most five of the open ones, each with a default, and lists the rest as assumptions, so "go with your defaults" is a full answer.
 - **Three checks on the user's points**, with no question needed: coverage (why, what, how, how much, who, what next), challenge (what the audience would push back on) and claims of practice (only what the user confirms).
 - **The structure is a choice, stated in one line.** Step 3 picks `answer_first` (the default), `story_arc`, `exception_report`, `reference` or `teaching` from the brief and says why, so the user can overrule it. A story arc is for an audience that has to be brought to a view; most work decks lead with the answer. When nobody knows whether the audience agrees, the skill writes both storylines.
 - **Titles are shown as text and approved before any slide is built**, with each must-cover point mapped to a slide.
 - `critic_storyline.py` reads the new deck-level `"structure"` field: a story arc may hold the summary back but still needs the closing ask, owners and dates; a reference or training deck may end without an ask only if it holds no actions. An unknown value is reported. Decks without the field are read as before.
+- **Critic fixes found by a cold test:** a `[DATA NEEDED: red, amber or green]` placeholder is no longer read as a status; a report by exception with no overall status and no open item for it is reported; the report says how many placeholders are open and that the score does not mean ready; the "Claims to trace" section always prints, with "None found" when empty.
+- `build_layouts.py suggest` offers summary layouts for a question in several parts or one that asks for the whole story on a page.
+- `SKILL.md` now states one default theme per build command and explains the 24 and 25 layout counts. `templates/DECK.md` type sizes match `SKILL.md`.
 - New page: `references/brief-and-structure.md`, with sources. `templates/DECK.md` records the answers, the assumptions, the structure and the approval.
 
 ## Unreleased: seven structure layouts (2026-12-31)

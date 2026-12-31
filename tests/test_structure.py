@@ -79,7 +79,55 @@ def test_skill_asks_then_waits_before_building():
     skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     step1 = skill[skill.index("1. **Intake"):skill.index("2. **Analyse")]
     step3 = skill[skill.index("3. **Choose the structure"):skill.index("4. **Build.**")]
-    assert "go with your defaults" in step1 and "only those it leaves open" in step1
+    assert "go with your defaults" in step1 and "at most five" in step1 and "I will also assume" in step1
     assert "two storylines" in step3 and "Build only after they approve" in step3
     page = (ROOT / "references/brief-and-structure.md").read_text(encoding="utf-8")
     assert len(re.findall(r"^\| \d \|", page, flags=re.M)) == 9
+    assert "Ask at most five" in page
+    # The guide lists the same nine in the same order as the reference
+    assert len(re.findall(r"^   \d\. ", step1, flags=re.M)) == 9
+
+
+def placeholder_report(tmp_path, **extra):
+    slides = [dict(type="cover", title="Rollout update"),
+              dict(type="rag_matrix", title="Site 2 is three weeks behind the plan",
+                   lead="Overall status: [DATA NEEDED: red, amber or green]", columns=["Scope"],
+                   rows=[dict(label="Site 2", cells=["Blocked"])]),
+              dict(type="comparison_table", title="Budget left is 0.5m of 1.2m")]
+    return run(dict(slides=slides, **extra), tmp_path)
+
+
+def test_a_placeholder_is_not_read_as_a_status(tmp_path):
+    found = {i["check"] for i in placeholder_report(tmp_path)["issues"]}
+    assert "Overall status not in a title" not in found
+
+
+def test_exception_report_needs_a_status_or_an_open_item_for_it(tmp_path):
+    marked = placeholder_report(tmp_path, structure="exception_report")
+    assert "No overall status" not in {i["check"] for i in marked["issues"]}
+    spec = dict(structure="exception_report", slides=[
+        dict(type="cover", title="Rollout update"),
+        dict(type="comparison_table", title="Site 2 is three weeks behind the plan"),
+        dict(type="comparison_table", title="Budget left is 0.5m of 1.2m")])
+    assert "No overall status" in checks(spec, tmp_path)
+    spec["slides"][1]["title"] = "The rollout is at risk because site 2 is three weeks behind"
+    assert "No overall status" not in checks(spec, tmp_path)
+
+
+def test_report_counts_open_items_and_always_shows_the_claims_section(tmp_path, capsys):
+    critic.print_report(placeholder_report(tmp_path))
+    out = capsys.readouterr().out
+    assert "Open items: 1 placeholder" in out and "CLAIMS TO TRACE" in out
+    critic.print_report(run(arc_deck(structure="story_arc"), tmp_path))
+    assert "Open items" not in capsys.readouterr().out
+
+
+def test_suggest_offers_a_summary_for_a_question_in_several_parts():
+    import sys
+    sys.path.insert(0, str(ROOT / "layouts"))
+    import build_layouts
+    build_layouts.load_custom()
+    top = build_layouts.suggest("What is the new process, why does it change, and what do you need from the director?")
+    assert sum(e["family"] == "Summary" for _, e in top) >= 3
+    plain = build_layouts.suggest("Which site has the most late orders?")
+    assert sum(e["family"] == "Summary" for _, e in plain) <= 1
