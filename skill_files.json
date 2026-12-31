@@ -1,6 +1,6 @@
 {
  "scripts/audit_deck.py": "d42e73b0bd849ecb",
- "scripts/build_deck.py": "8e555402a1bbc392",
+ "scripts/build_deck.py": "68d6f415598fb532",
  "scripts/build_starter_deck.py": "9cfed1e33391f165",
  "scripts/chart_layout.py": "9944f3ca9892f036",
  "scripts/check_skill_files.py": "4618c65105c23312",
@@ -17,13 +17,13 @@
  "scripts/render_slides.py": "cc8f58bca6d27643",
  "scripts/storyboard.py": "f3c52b0451eed716",
  "scripts/time_series.py": "8a4fcaa0a36a6db5",
- "layouts/build_layouts.py": "d6bba0b2826bd34f",
- "layouts/kit.py": "631d95883133f5e5",
- "layouts/library.py": "2d86c76cf62fad95",
+ "layouts/build_layouts.py": "230e2eb1433e99ec",
+ "layouts/kit.py": "a00d5c721e42258c",
+ "layouts/library.py": "e8a7dae81da5f8ef",
  "layouts/library_extra.py": "efac2b13113b79a8",
- "layouts/library_frames.py": "f672a757212d9edc",
+ "layouts/library_frames.py": "afce73dee3609a87",
  "layouts/library_more.py": "0af4fedca2f1368e",
- "layouts/library_present.py": "f49794e889612737",
- "layouts/modes.py": "f17444b957fcdc4d",
+ "layouts/library_present.py": "262f27ff17a26abd",
+ "layouts/modes.py": "99583c6ae92ebf1a",
  "layouts/present_examples.py": "fb84cdb7c7ea655b"
 }

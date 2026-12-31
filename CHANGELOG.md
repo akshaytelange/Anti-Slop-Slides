@@ -6,7 +6,11 @@ All notable changes to this project. Dates are commit dates. All example data is
 
 Four decks built from one brief (two storylines, each as pre-read and presentation) and a cold test of a steering deck showed about thirty faults. All four decks had passed the audit.
 
-- **Processes keep their shape on screen.** `chevron_flow` and `roadmap` become `stage_steps` with the arrows, and under each step its figure or first line, a second line and its dates. A roadmap no longer shows dates alone. Six steps make two slides titled "(1 of 2)" and "(2 of 2)", each with the whole row of steps above it.
+- **The presentation follows the pre-read.** By default a presentation slide is the pre-read slide itself in larger type (12, 14, 18 and 24 pt): same layout, structure and content. The simpler screen layouts are used only for a slide of more than 150 words, and the build says so, or when the author asks (`"present": {"simple": true}`, a `"present"` block that names a layout, or `"presentation": "simple"` for the deck).
+- **Titles start at the same place** on every slide in both versions: anchored at the top, 28 px down, 24 pt.
+- **Accent only where the title points.** No layout accents an element by default (last step, last milestone, a bar the title does not name). `cause_chain` takes `key_cause`. `check` names each accented element and warns when the title does not point to it or when two carry the accent.
+- **`funnel` is to scale.** The minimum bar width is gone; a bar too thin for its figure shows the figure beside it.
+- **Processes keep their shape in the simpler screen version.** `chevron_flow` and `roadmap` become `stage_steps` with the arrows, and under each step its figure or first line, a second line and its dates. A roadmap no longer shows dates alone. Six steps make two slides titled "(1 of 2)" and "(2 of 2)", each with the whole row of steps above it.
 - **`org_chart` on screen** keeps the teams: each report is one card down to the foot of the slide. In the pre-read the team boxes share the height they have.
 - **Short content fills the slide.** `chevron_flow` and `roadmap` set a short list one size larger and space it down the slide. `check` reports a slide whose lower 30% or more is empty.
 - **Arrows only where there is an order.** `cause_chain` needs `"linked": true` for arrows between causes; the `chevron_flow` branch row needs `"sequence": true`.
@@ -15,7 +19,7 @@ Four decks built from one brief (two storylines, each as pre-read and presentati
 - **New layouts:** `plain_table` (a grid of words with one column or row marked) and `separate_or_joined` (a choice drawn as the same parts apart and joined). The catalog has 81.
 - **Assumed figures**, only when the user asks: `"assumed_figures": true` on the deck and `"assumed"` on each slide. The slide's footer says "Illustrative figures: assumed, not measured." in both versions, a last slide lists them all, `build_layouts.py assumptions` prints the list, and the audit counts them as open items.
 - **`check` builds both versions** and reports `"present"` wording the screen does not draw, a title figure the screen dropped, and a deck where one look carries more than a third of the slides.
-- **`limits <layout>`** prints each field's capacity in the pre-read and on screen; the catalog has an "On screen" column.
+- **`limits <layout>`** prints each field's capacity and what the simpler screen version holds; the catalog has a "Simpler screen version" column.
 - **Audit:** open items in the speaker notes are counted; text overflow is measured paragraph by paragraph with a narrower glyph width, which removes a false warning on `next_steps` and on a figure above a label.
 - **`rag_matrix`** knows more status words ("Late", "Not started", "Behind"), accepts `"status_words"`, reports a status it cannot colour, and has fields and an example in the catalog. Speaker notes no longer carry a table's column widths.
 

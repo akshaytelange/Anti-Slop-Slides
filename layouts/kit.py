@@ -39,6 +39,8 @@ BODY_W, BODY_H = X1 - X0, BODY_Y1 - BODY_Y0
 T_TITLE, T_HEAD, T_BODY, T_CAPTION = 24, 15, 12.5, 10
 T_SMALL = FLOOR = T_BODY
 T_DISPLAY = (36, 48, 72, 96)
+TITLE_TOP = 28        # px from the top edge to the top of every slide title
+TITLE_LEADING = 1.04  # line spacing of a title; two lines end at about y = 95
 GRID = 4  # every edge sits on a 4 px lattice; gaps between boxes are multiples of 8
 
 THEMES_PATH = Path(__file__).resolve().parent.parent / "themes.json"
@@ -279,7 +281,7 @@ class Deck:
         return sh
 
     def text(self, s, x, y, w, h, paras, size=T_BODY, color="ink", bold=False, align="l", anchor="t",
-             shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True, wrap=True):
+             shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True, wrap=True, spacing=None):
         """paras: a string, or a list of paragraphs. A paragraph is a string or
         a list of (text, {bold, color, size}) runs. Shrinks to fit the box."""
         paras = paras if isinstance(paras, list) else [paras]
@@ -314,6 +316,8 @@ class Deck:
             p.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[align]
             if gap and i:
                 p.space_before = Pt(gap)
+            if spacing:
+                p.line_spacing = spacing
             for t, o in para:
                 r = p.add_run()
                 r.text = str(t)
@@ -413,12 +417,13 @@ class Deck:
     def header(self, s, c):
         """Every slide starts with its action title; an optional lead sits
         under it. Nothing goes above the title."""
-        # The title sits on the same baseline on every slide, chart slides
-        # included: bottom-anchored in a fixed box, so one line and two lines
-        # both end at y = 93 and the page does not jump between slides.
+        # Every title starts at the same place, on every slide and in both versions: anchored to
+        # the top of a fixed box, so a second line grows downward and the first line never moves.
+        # Chart slides from build_deck.py use the same start (TITLE_TOP).
         # A list that continues on a second slide keeps its title and says which part this is.
         title = c["title"] + (f" ({c['part']})" if c.get("part") else "")
-        self.text(s, X0, 12, BODY_W, 81, title, size=T_TITLE, bold=True, floor=T_TITLE, anchor="b", snap_grid=False)
+        self.text(s, X0, TITLE_TOP, BODY_W, 72, title, size=T_TITLE, bold=True, floor=T_TITLE, anchor="t", snap_grid=False,
+                  fit=False, spacing=TITLE_LEADING)
         if c.get("lead"):
             self.text(s, X0, 104, BODY_W, 40, c["lead"], size=T_BODY, color="muted")
         self.footer(s, c)
@@ -435,10 +440,10 @@ class Deck:
             paras.append(("  ".join(bits), {}))
         if paras:
             whole = "".join(t for t, _ in paras)
-            size = 14 if self.mode == "present" else T_CAPTION
+            size = 12 if self.mode == "present" else T_CAPTION
             two = est_lines(whole, BODY_W - 80, size) > 1
             # A second line grows upward into the gap under the body, never off the page.
-            y, h = (668, 46) if two and self.mode == "present" else ((672, 36) if two else (680, 28))
+            y, h = (668, 44) if two and self.mode == "present" else ((672, 36) if two else (680, 28))
             self.text(s, X0, y, BODY_W - 80, h, [paras], size=T_CAPTION, color="muted", floor=9, snap_grid=False)
         self.text(s, X1 - 60, 684, 60, 16, str(self._n), size=T_CAPTION, color="muted", align="r", fit=False)
 

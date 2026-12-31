@@ -89,7 +89,7 @@ def stage_number(d: Deck, s, c):
         "A longer process is shown a few steps at a time under a small row of all its steps.",
         "The audience needs the detail of every step in writing (use chevron_flow or roadmap in the pre-read).",
         {"steps": S("list", required=True, min_items=3, max_items=5, fields={"name": 18, "big": 6, "text": 48, "more": 60, "when": 22}),
-         "highlight": S("int", note="1-based number of the step the title names; it carries the accent. The last step if left out"),
+         "highlight": S("int", note="1-based number of the step the title is about; it carries the accent. Left out, the step the title names gets it, or none"),
          "all_steps": S("strings", max_items=8, item_chars=18, note="Names of every step of a longer process, when this slide shows only some of them"),
          "first": S("int", note="1-based place, in all_steps, of this slide's first step")},
         {"title": "A supplier now moves from form to first order in five steps",
@@ -194,7 +194,7 @@ def stage_points(d: Deck, s, c):
         if p.get("number"):
             x = X1 - nw
             d.line(s, x - 16, y + 16, x - 16, y + rh - 16)
-            colour = "accent" if on or (hi < 0 and i == 0) else "ink"
+            colour = "accent" if on else "ink"   # no point is coloured unless the title is about it
             if rh < 136:   # four rows: the figure and its label sit side by side
                 d.text(s, x, y + 8, fw, rh - 16, p["number"], size=36, bold=True, color=colour, anchor="m", fit=False)
                 d.text(s, x + fw + 8, y + 8, nw - fw - 32, rh - 16, p.get("number_label") or "", size=T_BODY, color="muted", anchor="m")

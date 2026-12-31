@@ -375,22 +375,23 @@ def _title_lines(title: str, family: str, width_in: float, size_pt: float = 24.0
 
 
 def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
-    """Fixed title band: the rule sits at the same height on every slide.
+    """Fixed title band: the rule sits at the same height on every slide, and every title
+    starts at the same height.
 
-    The title is bottom-anchored just above the rule, so a two-line title grows
-    upward instead of pushing the rule (and the page grid) down. A title that
-    needs three lines drops to 20 pt. When the slide carries a tracker or sticker
-    in the top margin, the title box starts below that row and a two-line title
-    takes 20 pt (18 pt for three).
+    The title is anchored to the top of its box (28 px from the top edge, the same start the
+    layout library uses), so a second line grows downward toward the rule and the first line
+    never moves from slide to slide. A title that needs three lines drops to 18 pt. When the
+    slide carries a tracker or sticker in the top margin, the title box starts below that row
+    and a two-line title takes 20 pt (18 pt for three).
     """
     set_bg(slide, theme["bg"])
     furniture = _PAGE.get("furniture")
-    title_top = Inches(0.32) if furniture else Inches(0.12)
+    title_top = Inches(0.32) if furniture else Inches(28 / 96)
     lines = _title_lines(title, theme["font"], CONTENT_W / 914400.0)
     # Under a tracker row a two-line title steps down to 20 pt so it clears the row
-    size = SZ_TITLE if lines == 1 or (lines == 2 and not furniture) else Pt(18 if furniture and lines > 2 else 20)
+    size = SZ_TITLE if lines == 1 or (lines == 2 and not furniture) else Pt(18 if lines > 2 else 20)
     add_text(slide, theme, M_LEFT, title_top, CONTENT_W, TITLE_RULE_Y - Inches(0.06) - title_top, title,
-             size=size, bold=True, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.04,
+             size=size, bold=True, valign=MSO_ANCHOR.TOP, line_spacing=1.04,
              accent_phrases=focus_phrases(_PAGE.get("spec"), title))
     add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
     add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.42), CONTENT_W - Inches(0.8), Inches(0.25), footer, size=SZ_FOOTER, color=theme["muted"])

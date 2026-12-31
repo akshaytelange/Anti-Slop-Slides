@@ -37,18 +37,40 @@ def S(type="text", required=False, **kw):
     return {"type": type, "required": required, **kw}
 
 
-HIGHLIGHT_STEP = S("int", note="1-based number of the step the title names; it carries the accent. The last step if left out")
+HIGHLIGHT_STEP = S("int", note="1-based number of the step the title is about; it carries the accent. Left out, the step "
+                   "the title names gets it, and no step when the title is about all of them")
 
 
 def on_screen(d: Deck) -> bool:
-    """True when the deck being drawn is the presentation version."""
-    return getattr(d, "mode", "read") == "present"
+    """True for a deck class that sets body type at 18 pt or more, where a layout needs wider
+    columns and fewer, larger boxes. The presentation version keeps the pre-read's geometry
+    (14 pt body), so this is False for both versions the skill builds today."""
+    return getattr(d, "big_type", False)
+
+
+QUIET_WORDS = set("the and for with from into that this each every one two three all our its are was has have not but than "
+                  "then when over under more most less first last step steps phase stage".split())
+
+
+def _stems(text) -> set[str]:
+    """Words of a label or a title, cut to their first four letters, so "Grade" meets "grading"."""
+    out = set()
+    for w in __import__("re").findall(r"[a-z]+|\d[\d.,]*", str(text).lower()):
+        if w[0].isdigit():
+            out.add(w.rstrip(".,"))
+        elif len(w) >= 4 and w not in QUIET_WORDS:
+            out.add(w[:4])
+    return out
+
+
+def points_to(title, name) -> bool:
+    """Does the title point to this element? True when it shares a meaningful word with its name."""
+    return bool(_stems(title) & _stems(name))
 
 
 def named_in(title: str, names: list) -> int | None:
-    """0-based index of the one item the title names, or None when it names none or several."""
-    low = str(title).lower()
-    hits = [i for i, n in enumerate(names) if str(n).strip() and str(n).strip().lower() in low]
+    """0-based index of the one item the title is about, or None when it points to none or to several."""
+    hits = [i for i, n in enumerate(names) if str(n).strip() and points_to(title, n)]
     return hits[0] if len(hits) == 1 else None
 
 
@@ -635,19 +657,22 @@ def _empty_below(d: Deck, used_to: float, fix: str):
 
 
 def _ramp(d: Deck, n: int, hot: int | None = None):
-    """Light grey steps that deepen a little from first to last. One step alone carries the accent:
-    the last one, or the step the title names (`hot`, 0-based)."""
-    hot = n - 1 if hot is None else hot
+    """Light grey steps that deepen a little from first to last. At most one step carries the
+    accent: the step the title is about (`hot`, 0-based). With hot = -1 no step does."""
+    hot = -1 if hot is None else hot
     return ["accent" if i == hot else ("grey", -0.08 - 0.14 * i / max(1, n - 1)) for i in range(n)]
 
 
 def _hot(c: dict, n: int) -> int:
-    """0-based index of the step that carries the accent: `highlight` (1-based), else the last.
-    A `highlight` of 0 marks no step (the second half of a split list)."""
+    """0-based index of the step that carries the accent, or -1 for none. Colour says "the title
+    is about this": `highlight` (1-based) when given, else the one step the title names. A title
+    about the whole set, and a `highlight` of 0, leave every step neutral."""
     h = c.get("highlight")
-    if h == 0 and not isinstance(h, bool):
-        return -1
-    return h - 1 if isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= n else n - 1
+    if isinstance(h, int) and not isinstance(h, bool):
+        return h - 1 if 1 <= h <= n else -1
+    names = [st.get("name") for st in (c.get("steps") or c.get("phases") or [])][:n]
+    hit = named_in(c.get("title", ""), names)
+    return -1 if hit is None else hit
 
 
 
@@ -655,10 +680,12 @@ def _hot(c: dict, n: int) -> int:
         "Why is this a problem? What causes what?",
         "Two or three linked causes on the left, each with one or two effects to the right; good for explaining why the old way failed.",
         "Causes are quantified drivers of one metric (use driver_tree or waterfall in build_deck.py).",
-        {"left_heading": S(max_chars=24), "right_heading": S(max_chars=24), "key_effect": S(max_chars=80),
+        {"left_heading": S(max_chars=24), "right_heading": S(max_chars=24),
+         "key_effect": S(max_chars=80, note="The one effect the title is about, word for word; it carries the accent"),
+         "key_cause": S(max_chars=90, note="The one cause the title is about, word for word; it carries the accent. Use key_effect or key_cause, not both"),
          "chain": S("list", required=True, min_items=2, max_items=3, fields={"cause": 90, "fact": 50}, sub={"effects": (2, 80)}),
          "linked": S("bool", note="true only when each cause leads to the next one down; an arrow is then drawn between them. Separate causes get none")},
-        {"title": "Asking in sequence made onboarding slow and frustrating for suppliers",
+        {"title": "Asking in sequence pushed first orders past the season start",
          "left_heading": "What happened", "right_heading": "What it led to",
          "key_effect": "First orders slipped past the season start",
          "chain": [{"cause": "Five teams each asked the supplier for documents", "fact": "3.1 repeat requests per supplier", "effects": ["Suppliers sent the same file several times", "Three suppliers withdrew last year"]},
@@ -676,8 +703,10 @@ def cause_chain(d: Deck, s, c):
     rh = (BODY_Y1 - top - gap * (len(chain) - 1)) / len(chain)
     for i, ch in enumerate(chain):
         y = top + i * (rh + gap)
-        paras = [[(ch["cause"], {"size": 15})]] + ([[(ch["fact"], {"bold": True, "color": "ink"})]] if ch.get("fact") else [])
-        d.tbox(s, X0, y, lw, rh, paras, fill="panel", line=None, size=T_BODY + 1, pad=20, gap=6)
+        main = ch["cause"] == c.get("key_cause")
+        paras = [[(ch["cause"], {"size": 15, "bold": main})]] + ([[(ch["fact"], {"bold": True, "color": "FFFFFF" if main else "ink"})]] if ch.get("fact") else [])
+        d.tbox(s, X0, y, lw, rh, paras, fill="accent" if main else "panel", line=None, size=T_BODY + 1, pad=20, gap=6,
+               color="FFFFFF" if main else "ink")
         if i < len(chain) - 1 and c.get("linked"):
             d.arrow(s, X0 + lw / 2, y + rh + 3, X0 + lw / 2, y + rh + gap - 3)
         effs = ch.get("effects") or []
@@ -741,7 +770,7 @@ def roadmap(d: Deck, s, c):
         step = (BODY_W - 24) / len(ms)
         for i, m in enumerate(ms):
             cx = X0 + 8 + step * (i + 0.5)
-            d.box(s, cx - 8, y - 8, 16, 16, fill="accent" if i == len(ms) - 1 else "muted", shape=MSO_SHAPE.DIAMOND)
+            d.box(s, cx - 8, y - 8, 16, 16, fill="muted", shape=MSO_SHAPE.DIAMOND)   # the accent belongs to the phase the title names
             d.text(s, cx - step / 2 + 6, y - 32, step - 12, 24, mid(m, "date"), size=T_SMALL, bold=True, color="ink", align="c")
             d.text(s, cx - step / 2 + 6, y + 16, step - 12, 40, m["label"], size=T_SMALL, align="c")
 
@@ -775,12 +804,15 @@ def funnel(d: Deck, s, c):
     for i, g in enumerate(st):
         y = BODY_Y0 + i * (rh + gap)
         v = float(g["value"])
-        w = max(70, max_w * v / top)
+        w = max(4, max_w * v / top)      # always to scale: a small stage is a thin bar, never a padded one
         on = hi is not None and i == int(hi)
         d.text(s, X0, y, lab_w, rh, g["label"], size=15, bold=on, anchor="m")
-        b = d.box(s, cx - w / 2, y, w, rh, fill="accent" if on else "grey", radius=4)
-        d.text(s, 0, 0, w, rh, f"{g['value']:,}" if isinstance(g["value"], (int, float)) else str(g["value"]), size=20, bold=True,
-               color="FFFFFF" if on else "ink", align="c", anchor="m", shape=b, fit=False)
+        b = d.box(s, cx - w / 2, y, w, rh, fill="accent" if on else "grey", radius=4 if w >= 16 else 0)
+        figure = f"{g['value']:,}" if isinstance(g["value"], (int, float)) else str(g["value"])
+        if w >= 28 + 14 * len(figure):
+            d.text(s, 0, 0, w, rh, figure, size=20, bold=True, color="FFFFFF" if on else "ink", align="c", anchor="m", shape=b, fit=False)
+        else:                            # too narrow to hold its figure: the figure sits beside the bar
+            d.text(s, cx + w / 2 + 8, y, 96, rh, figure, size=20, bold=True, color="accent" if on else "ink", anchor="m", fit=False, wrap=False)
         nx = cx + max_w / 2 + 24
         pw = 128 if on_screen(d) else 96   # "of previous" stays on one line at the projected size
         if i:

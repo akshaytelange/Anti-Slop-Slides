@@ -60,7 +60,9 @@ Quick guide by question:
 
 ### Before you write: limits, arrows, accents
 
-- `python3 layouts/build_layouts.py limits <layout>` prints what every field holds in the pre-read and on screen. `layouts/CATALOG.md` has an "On screen" column with the same information in short.
+- `python3 layouts/build_layouts.py limits <layout>` prints what every field holds, and what the simpler screen version holds. `layouts/CATALOG.md` has a "Simpler screen version" column with the same in short.
+- The accent goes only on the element the slide's title is about. No layout adds one by default; set `"highlight"` (or `key_effect` / `key_cause`) to choose it. `check` names each accented element and warns when the title does not point to it.
+- A `funnel` is drawn to scale: a stage of 3 after a stage of 6 is half as wide, and a bar too thin for its figure shows the figure beside it.
 - **Arrows mean order.** `cause_chain` draws an arrow from one cause to the next only with `"linked": true`; separate causes get none. The branch row of `chevron_flow` draws arrows between its items only with `"sequence": true` inside `branch`; parallel exceptions get none.
 - **The accent means "the title is about this".** `chart_callout` accents the bar whose category the title names, or the bar you give in `highlight`. If the title names no bar, every bar stays grey.
 - **A grid of words is `plain_table`** (who pays what, and how). Mark the column or row the title is about with `emphasis` or `highlight`.

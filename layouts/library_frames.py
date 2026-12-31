@@ -20,7 +20,7 @@ DARK = ("card", -0.46)   # the darkest neutral step, for parts that are context
 
 
 def _present(d: Deck) -> bool:
-    return getattr(d, "mode", "read") == "present"
+    return getattr(d, "big_type", False)   # see library.on_screen
 
 
 # ---------------------------------------------------------------- structure
@@ -474,7 +474,7 @@ def separate_or_joined(d: Deck, s, c):
         x, y0 = X0 + i * (w + gap), BODY_Y0
         d.box(s, x, y0, w, h, fill="tint" if on else "card", line="accent" if on else "line", lw=1.75 if on else 0.75)
         tag = c.get("chosen_label") or "Chosen"
-        pw = d.pill_w(tag, 128, size=14 if _present(d) else T_CAPTION)
+        pw = d.pill_w(tag, 128, size=12 if getattr(d, "mode", "read") == "present" else T_CAPTION)
         d.text(s, x + 24, y0 + 20, w - 48 - (pw + 8 if on else 0), 24, side["name"], size=T_HEAD, bold=True, anchor="m")
         if on:
             d.pill(s, x + w - 24 - pw, y0 + 20, tag, w=pw)

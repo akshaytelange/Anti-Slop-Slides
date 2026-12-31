@@ -26,22 +26,36 @@ def sizes(path):
     return out
 
 
+SIMPLE = {"presentation": "simple"}   # the whole deck in the simpler screen layouts
+
+
 @pytest.mark.parametrize("lid", sorted(REGISTRY))
 def test_presentation_version_of_every_layout_fits(lid, tmp_path):
-    spec = {"slides": [bl.gallery_slide(lid)]}
+    """By default the presentation is the pre-read slide in larger type: same layout, nothing dropped."""
+    slide = {"layout": lid, **REGISTRY[lid]["example"]}
+    spec = {"slides": [slide]}
     made, notes, problems = bl.present_spec(spec)
-    assert problems == []
+    assert problems == [] and made["slides"] == [{k: v for k, v in slide.items() if v not in (None, "", [])}]
     out, warnings = bl.build_mode(spec, tmp_path / "p.pptx", "present")
     assert warnings == []
     prs = Presentation(str(out))
-    assert min(sizes(out)) >= 14                       # nothing smaller than the projected source line
-    assert not {12.5, 15, 24} & sizes(out)             # no reading sizes left
+    assert min(sizes(out)) >= 12                       # nothing smaller than the projected source line
+    assert not {10, 12.5, 15} & sizes(out)             # no reading sizes left
     assert prs.slides[0].notes_slide.notes_text_frame.text.strip() or lid in ("section_divider",)
+
+
+@pytest.mark.parametrize("lid", sorted(REGISTRY))
+def test_simple_screen_version_of_every_layout_fits(lid, tmp_path):
+    """The simpler screen layouts stay available: asked for across a deck, they build clean."""
+    spec = {**SIMPLE, "slides": [bl.gallery_slide(lid)]}
+    assert bl.present_spec(spec)[2] == []
+    out, warnings = bl.build_mode(spec, tmp_path / "p.pptx", "present")
+    assert warnings == []
 
 
 def test_presentation_holds_less_and_keeps_the_rest_in_the_notes(tmp_path):
     slide = bl.gallery_slide("numbered_takeaways")
-    made = modes.to_present(slide, REGISTRY["numbered_takeaways"])[0]
+    made = modes.to_simple(slide, REGISTRY["numbered_takeaways"])[0]
     assert made["layout"] == "stage_points" and made["title"] == slide["title"] and "lead" not in made
     assert all("detail" not in p and "text" not in p for p in made["points"])
     out, _ = bl.build_mode({"slides": [slide]}, tmp_path / "p.pptx", "present")
@@ -53,26 +67,28 @@ def test_presentation_holds_less_and_keeps_the_rest_in_the_notes(tmp_path):
                                         ("roadmap", "stage_steps"), ("next_steps", "stage_statement"), ("quote_evidence", "stage_quote"),
                                         ("three_pillars", "stage_points"), ("option_cards", "stage_points")])
 def test_presentation_has_its_own_composition(lid, stage):
-    made = modes.to_present(bl.gallery_slide(lid), REGISTRY[lid])
+    made = modes.to_simple(bl.gallery_slide(lid), REGISTRY[lid])
     assert {m["layout"] for m in made} == {stage}
 
 
 def test_the_decision_slide_shows_only_the_decision():
-    made = modes.to_present(bl.gallery_slide("next_steps"), REGISTRY["next_steps"])[0]
+    made = modes.to_simple(bl.gallery_slide("next_steps"), REGISTRY["next_steps"])[0]
     assert "actions" not in made and made["statement"].startswith("Approve")
 
 
 def test_a_long_list_is_split_into_two_presentation_slides():
     slide = {"layout": "numbered_takeaways", "title": "Five points make the case for the roll-out",
              "points": [{"headline": f"Point number {i}"} for i in range(1, 6)]}
-    made, notes, problems = bl.present_spec({"slides": [slide]})
+    made, notes, problems = bl.present_spec({**SIMPLE, "slides": [slide]})
     assert [len(m["points"]) for m in made["slides"]] == [3, 2] and problems == []
     assert all(m["title"] == slide["title"] for m in made["slides"])
+    assert [m["part"] for m in made["slides"]] == ["1 of 2", "2 of 2"]
+    assert len(bl.present_spec({"slides": [slide]})[0]["slides"]) == 1      # by default the pre-read slide stays whole
 
 
 def test_the_author_can_choose_the_presentation_layout():
     slide = {**bl.gallery_slide("big_number"), "present": {"layout": "big_number"}}
-    assert modes.to_present(slide, REGISTRY["big_number"])[0]["layout"] == "big_number"
+    assert modes.to_simple(slide, REGISTRY["big_number"])[0]["layout"] == "big_number"
 
 
 def test_present_block_replaces_fields_and_can_split_a_slide():
@@ -107,7 +123,7 @@ def test_both_writes_two_files_that_pass_the_checks(tmp_path):
         report = audit_deck.audit_pptx(path)
         assert report["gate_counts"]["FLOOR"] == 0 and report["gate_counts"]["REFLEX"] == 0
     below_display = lambda p: {s for s in sizes(p) if s < 30}  # noqa: E731
-    assert below_display(present) <= {14, 16, 18, 20, 28}
+    assert below_display(present) <= {12, 14, 18, 24}
     assert max(below_display(read)) <= 24
     titles = lambda p: [min((sh for sh in s.shapes if sh.has_text_frame and sh.text_frame.text), key=lambda sh: sh.top).text_frame.text  # noqa: E731
                         for s in Presentation(str(p)).slides][1:]
@@ -238,12 +254,13 @@ def test_a_two_line_title_keeps_a_top_margin_on_the_projected_slide(tmp_path):
     out, _ = bl.build_mode({"slides": slides}, tmp_path / "t.pptx", "present")
     for slide in Presentation(str(out)).slides:
         title = max((sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text == long), key=lambda sh: sh.width)
-        assert title.text_frame.paragraphs[0].line_spacing == bl.TITLE_LEADING
-        assert design_review.title_text_top(title, 28) >= 36
-        assert round((title.top + title.height) / 9525) == 105
-    title.text_frame.paragraphs[0].line_spacing = 1.2      # as it was: the second line reaches the edge
-    title.top -= bl.TITLE_DROP * 9525
-    assert design_review.title_text_top(title, 28) < design_review.TOP_MARGIN
+        import kit
+        assert title.text_frame.paragraphs[0].line_spacing == kit.TITLE_LEADING
+        assert design_review.title_text_top(title, 24) == kit.TITLE_TOP >= design_review.TOP_MARGIN
+    read, _ = bl.build_mode({"slides": slides}, tmp_path / "r.pptx", "read")
+    tops = {round(sh.top / 9525) for path in (out, read) for s in Presentation(str(path)).slides
+            for sh in s.shapes if sh.has_text_frame and sh.text_frame.text == long and sh.width > 9525 * 1000}
+    assert tops == {kit.TITLE_TOP}                         # the same start in both versions
 
 
 EXAMPLE_SPECS = sorted((ROOT / "examples").glob("*_spec.json"))
@@ -263,6 +280,7 @@ def test_a_label_too_long_for_the_screen_is_named_and_the_deck_is_still_written(
     spec = json.loads((ROOT / "examples" / "layout_library_spec.json").read_text(encoding="utf-8"))
     number = next(sl for sl in spec["slides"] if sl.get("layout") == "big_number")
     number["present"]["working"][1]["label"] = "Staff hours per supplier, before"     # 32 characters, room for 30
+    spec["presentation"] = "simple"
     assert any("type" in sl for sl in spec["slides"])
     done = bl.build_both(spec, tmp_path / "long.pptx", spec_dir=tmp_path)
     out, notes = done["present"]
@@ -300,6 +318,11 @@ def _overlaps(slide):
 def test_the_summary_slide_has_a_screen_version_of_its_own(tmp_path):
     """The read ledger, enlarged, ran its rows into each other. On screen it is the claims, large."""
     spec = {"slides": [{"type": "cover", "title": "Cutting product returns"}, SUMMARY]}
+    kept = bl.present_spec(spec)[0]["slides"][1]
+    assert kept["type"] == "exec_summary"                  # by default the ledger stays, in larger type
+    out, problems = bl.build_mode(spec, tmp_path / "k.pptx", "present")
+    assert problems == [] and _overlaps(Presentation(out).slides[1]) == []
+    spec = {**SIMPLE, **spec}
     shown, notes, problems = bl.present_spec(spec)
     summary = shown["slides"][1]
     assert summary["layout"] == "stage_points" and len(summary["points"]) == 4
@@ -312,7 +335,7 @@ def test_the_summary_slide_has_a_screen_version_of_its_own(tmp_path):
 
 def test_a_long_summary_and_an_authors_choice(tmp_path):
     six = {**SUMMARY, "items": SUMMARY["items"] + [{"headline": "Fifth claim"}, {"headline": "Sixth claim"}]}
-    shown, _, _ = bl.present_spec({"slides": [six]})
+    shown, _, _ = bl.present_spec({**SIMPLE, "slides": [six]})
     assert [len(s["points"]) for s in shown["slides"]] == [3, 3]
     own = {**SUMMARY, "present": {"layout": "stage_statement", "statement": "Start packaging and swatches now."}}
     shown, _, problems = bl.present_spec({"slides": [own]})

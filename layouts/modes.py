@@ -1,15 +1,20 @@
 """Two versions of every deck from one spec.
 
   read     The pre-read: sent as an attachment and read alone, at the reader's
-           own pace. Full sentences, the lead under the title, every detail.
-  present  The presentation: shown on a screen while someone talks. Larger
-           type, fewer items, short phrases. Whatever leaves the slide goes
-           into the speaker notes, so nothing is lost and the two decks tell
-           the same story with the same numbers.
+           own pace.
+  present  The presentation: shown on a screen while someone talks. By default
+           it is the pre-read slide for slide: the same layout, the same
+           structure and the same content, set in larger type (12, 14, 18 and
+           24 pt where the pre-read uses 10, 12.5, 15 and 24). Nothing is
+           dropped, so the two decks cannot drift apart.
 
-The spec is written once, for the pre-read. A slide may carry a "present"
-block with shorter wording for the screen; without it the presentation slide
-is derived by rule (see to_present). See references/two-versions.md.
+A slide moves to a simpler screen composition (fewer items, short phrases, one
+of the stage layouts) only when it is too dense to follow in a room, or when
+its author asks for that with "present": {"simple": true}. The build says so
+each time, and whatever leaves the slide goes into the speaker notes.
+
+A slide may carry a "present" block with other wording for the screen. See
+references/two-versions.md.
 """
 from __future__ import annotations
 
@@ -24,10 +29,13 @@ from pptx.util import Pt
 MODES = ("read", "present")
 
 # ---- type on a projected slide --------------------------------------------
-# Reading sizes map to four projected sizes: 14 (source line only), 18 (body,
-# the smallest text a room can read), 20 (headings) and 28 (title).
-PRESENT_SIZES = (14, 18, 20, 28, 36, 48, 72, 96)
-P_CAPTION, P_BODY, P_HEAD, P_TITLE = 14, 18, 20, 28
+# Reading sizes map to four projected sizes: 12 (source line, small labels), 14 (body),
+# 18 (headings) and 24 (title). 12 pt is the smallest text on a projected slide: it is the
+# smallest size that still reads on a meeting-room screen or a shared screen, and the largest
+# at which a slide keeps everything its pre-read holds.
+PRESENT_SIZES = (12, 14, 18, 24, 36, 48, 72, 96)
+P_CAPTION, P_BODY, P_HEAD, P_TITLE = 12, 14, 18, 24
+DENSE_WORDS = 150   # body words above which a slide is too dense to follow while someone talks
 
 
 def up(size: float) -> int:
@@ -38,7 +46,7 @@ def up(size: float) -> int:
         return P_BODY
     if size <= 20:
         return P_HEAD
-    if size <= 34:
+    if size <= 28:
         return P_TITLE
     return min((v for v in PRESENT_SIZES if v >= 36), key=lambda v: abs(v - size))
 
@@ -52,6 +60,7 @@ class PresentDeck(Deck):
     unchanged: every size a layout asks for is mapped on the way in."""
 
     mode = "present"
+    big_type = False   # body type under 18 pt: layouts keep their reading geometry
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -76,7 +85,8 @@ class PresentDeck(Deck):
                  for p in paras]
         big = up(size)
         # Text may shrink one step, never under the smallest size of its kind.
-        kw["floor"] = self._floor(big)
+        # ...or down to the projected size of the floor the layout itself allows, if that is lower.
+        kw["floor"] = min(self._floor(big), up(kw["floor"])) if kw.get("floor") else self._floor(big)
         text_of = lambda p: p if isinstance(p, str) else "".join(t for t, _ in p)  # noqa: E731
         one_line = len(paras) == 1 and kit.est_lines(text_of(paras[0]), w - 2 * kw.get("pad", 0), big, kw.get("bold", False)) == 1
         before = len(self.warnings)
@@ -90,7 +100,7 @@ class PresentDeck(Deck):
     @staticmethod
     def _floor(big):
         # Text may shrink one step, never under the smallest size of its kind.
-        return P_CAPTION if big <= P_CAPTION else (P_BODY if big <= P_HEAD else (24 if big == P_TITLE else big))
+        return P_CAPTION if big <= P_BODY else (P_BODY if big <= P_HEAD else big)
 
     def bullets(self, s, x, y, w, h, items, size=kit.T_BODY, color="ink", spread=1.0):
         return self._run(super().bullets, s, x, y, w, h, items, size=P_BODY if size == "auto" else up(size), color=color, spread=spread)
@@ -115,7 +125,7 @@ class PresentDeck(Deck):
 
     def bar_chart(self, *a, **kw):
         ch = super().bar_chart(*a, **kw)
-        ch.font.size = Pt(16)
+        ch.font.size = Pt(P_BODY)
         ch.plots[0].data_labels.font.size = Pt(P_BODY)
         return ch
 
@@ -274,8 +284,46 @@ def _cut_notes(c: dict, slots: dict, explicit) -> list[str]:
     return out
 
 
-def to_present(slide: dict, entry: dict, messages: list[str] | None = None) -> list[dict]:
-    """The projected slide (or slides) for one pre-read slide.
+def body_words(c: dict) -> int:
+    return sum(len(v.split()) for _, v in _leaves({k: x for k, x in c.items() if k not in ("title", "source", "present", "layout", "type")}))
+
+
+def simple_asked(slide: dict) -> bool:
+    over = slide.get("present")
+    return isinstance(over, list) or (isinstance(over, dict) and (over.get("simple") is True or "layout" in over))
+
+
+def keep_slide(slide: dict, messages: list[str] | None = None, simple: bool = False) -> list[dict] | None:
+    """The default presentation slide: the pre-read slide itself, whole. A "present" block may
+    replace wording. Returns None when the slide must take the simpler screen composition:
+    its author asked for it, the deck asks for it everywhere, or it is too dense for a room."""
+    if simple or simple_asked(slide):
+        return None
+    over = slide.get("present") or {}
+    c = {**{k: v for k, v in slide.items() if k != "present"}, **{k: v for k, v in over.items() if k != "simple"}}
+    n = body_words(c)
+    if n > DENSE_WORDS and over.get("simple") is not False:
+        if messages is not None:
+            messages.append(f"({slide.get('layout') or slide.get('type')}) {n} words is too dense to follow on a screen (limit {DENSE_WORDS}), so the "
+                            "presentation shows a simpler screen layout and the rest is in the speaker notes. To keep the "
+                            "pre-read layout on screen, trim the wording, split the slide, or set \"present\": {\"simple\": false}.")
+        return None
+    return [{k: v for k, v in c.items() if v not in (None, "", [])}]
+
+
+def to_present(slide: dict, entry: dict, messages: list[str] | None = None, simple: bool = False) -> list[dict]:
+    """The presentation slide (or slides) for one pre-read slide: the same slide by default,
+    the simpler screen composition when asked for or when the slide is too dense."""
+    kept = keep_slide(slide, messages, simple)
+    if kept is not None:
+        return kept
+    if isinstance(slide.get("present"), dict):
+        slide = {**slide, "present": {k: v for k, v in slide["present"].items() if k != "simple"}}
+    return to_simple(slide, entry, messages)
+
+
+def to_simple(slide: dict, entry: dict, messages: list[str] | None = None) -> list[dict]:
+    """The simpler screen composition (one slide or more) for one pre-read slide.
 
     "present" in the slide is the author's own wording for the screen: a dict of
     fields that replace the reading ones, or a list of such dicts to split one
@@ -420,16 +468,14 @@ def _steps(c: dict) -> list[dict]:
     parts = [part for part in parts if len(part) >= 3] or [steps[:5]]
     # The step the title names keeps the accent. On a list split over two slides it is marked on
     # the slide that holds it; the other slide marks no step it does not have.
-    hot = c.get("highlight") if isinstance(c.get("highlight"), int) and 1 <= c.get("highlight") <= len(steps) else len(steps)
+    from library import _hot
+    hot = _hot(c, len(steps)) + 1          # 1-based; 0 when the title is about no single step
     out, start = [], 0
     for part in parts:
         slide = {"layout": "stage_steps", "title": c["title"], "steps": part, "source": c.get("source")}
         if len(parts) > 1:
             slide.update(all_steps=[st["name"] for st in steps], first=start + 1)
-        if start < hot <= start + len(part):
-            slide["highlight"] = hot - start
-        elif len(parts) > 1:
-            slide["highlight"] = 0
+        slide["highlight"] = hot - start if start < hot <= start + len(part) else 0
         out.append(slide)
         start += len(part)
     return out

@@ -218,6 +218,50 @@ def one_look(slides: list[dict], version: str) -> list[str]:
     return out
 
 
+def accents(c: dict) -> list[str]:
+    """The elements of a slide that carry the accent colour, by name."""
+    from library import _hot, named_in
+    lid, out = c.get("layout"), []
+    pick = lambda items, i, key: [str(items[i].get(key))] if isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(items) else []  # noqa: E731
+    if lid in ("chevron_flow", "roadmap", "stage_steps"):
+        steps = c.get("steps") or c.get("phases") or []
+        out += pick(steps, _hot(c, len(steps)), "name")
+    elif lid == "chart_callout":
+        cats = c.get("categories") or []
+        i = c.get("highlight") if isinstance(c.get("highlight"), int) else named_in(c.get("title", ""), cats)
+        out += [str(cats[i])] if isinstance(i, int) and 0 <= i < len(cats) else []
+    elif lid == "funnel":
+        out += pick(c.get("stages") or [], c.get("highlight"), "label")
+    elif lid == "stage_points":
+        out += pick(c.get("points") or [], (c.get("highlight") or 0) - 1, "head")
+    elif lid == "org_chart" and c.get("highlight"):
+        out.append(str(c["highlight"]))
+    elif lid == "cause_chain":
+        out += [str(c[k]) for k in ("key_cause", "key_effect") if c.get(k)]
+    elif lid == "option_cards":
+        out += [str(o.get("name")) for o in c.get("options") or [] if o.get("chosen")]
+    elif lid == "plain_table":
+        cols, rows = c.get("columns") or [], c.get("rows") or []
+        if isinstance(c.get("emphasis"), int) and 1 <= c["emphasis"] <= len(cols):
+            out.append(str(cols[c["emphasis"] - 1]))
+        if isinstance(c.get("highlight"), int) and 1 <= c["highlight"] <= len(rows):
+            out.append(str((rows[c["highlight"] - 1].get("cells") or [""])[0]))
+    return [a for a in out if a and a != "None"]
+
+
+def accent_notes(c: dict, n: int) -> list[str]:
+    """Colour is used sparingly: the accent marks the one element the title is about. Name each
+    accented element, and say when the title does not point to it or when two compete."""
+    from library import points_to
+    marks = accents(c)
+    out = [f"slide {n} ({c.get('layout')}): the accent is on \"{m}\", but the title does not point to it. Colour only what the title is "
+           "about: reword the title, move the accent, or take it off." for m in marks if not points_to(c.get("title", ""), m)]
+    if len(marks) > 1:
+        out.append(f"slide {n} ({c.get('layout')}): two elements carry the accent (" + ", ".join(f'"{m}"' for m in marks)
+                   + "). They pull the eye in two directions; keep the one the title is about.")
+    return out
+
+
 def title_figures(c: dict, made: list[dict], n: int) -> list[str]:
     """The figure a title quotes must be on the screen under it, not only in the speaker notes."""
     body = lambda sl: modes.numbers({k: v for k, v in sl.items() if k not in ("title", "present", "source", "part", "assumed")})  # noqa: E731
@@ -239,27 +283,34 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
     """The presentation version of a pre-read spec: the new spec, the speaker
     notes for each of its slides, and anything that needs the author's attention."""
     slides, notes, problems = [], [], []
+    simple_all = spec.get("presentation") == "simple"   # the whole deck in the simpler screen layouts
     for n, c in enumerate(spec["slides"], 1):
         full = modes.notes_for(c)
-        if "type" in c:      # chart and table slides from build_deck.py keep their exhibit and lose the side text
-            over = c.get("present") or {}
-            said: list[str] = []
-            if isinstance(over, dict) and over.get("layout") in REGISTRY:
+        said: list[str] = []
+        over = c.get("present") if isinstance(c.get("present"), dict) else {}
+        kept = modes.keep_slide(c, said, simple_all) if ("type" in c or c.get("layout") in REGISTRY) else None
+        if kept is not None:
+            # The default: the pre-read slide itself, in larger type. Wording from a "present"
+            # block is checked against the same capacity as the pre-read.
+            made = kept
+            if over and "layout" in c:
+                problems += [p.replace(f"slide {n} (", f"slide {n}, presentation version (") for p in validate(made[0], n)]
+        elif "type" in c:    # a chart or table slide from build_deck.py in its simpler form: the exhibit without the side text
+            if over.get("layout") in REGISTRY:
                 # The author moved this slide to a library layout for the screen.
-                lay = {"title": c.get("title"), "source": c.get("source"), **over}
-                made = modes.to_present({k: v for k, v in lay.items() if v not in (None, "")}, REGISTRY[over["layout"]], said)
-            elif c["type"] == "exec_summary" and not over and modes.summary_slide(c):
+                lay = {"title": c.get("title"), "source": c.get("source"), **{k: v for k, v in over.items() if k != "simple"}}
+                made = [{k: v for k, v in lay.items() if v not in (None, "")}]
+                problems += [p.replace(f"slide {n} (", f"slide {n}, presentation version (") for p in validate(made[0], n)]
+            elif c["type"] == "exec_summary" and not {k for k in over if k != "simple"} and modes.summary_slide(c):
                 made = modes.summary_slide(c)
             else:
-                made = [{k: v for k, v in {**c, **over}.items() if k != "present" and (k not in CHART_TALK or k in over)}]
-            problems += [f"slide {n} {m}" for m in said]
-            problems += [p for m in made if "layout" in m for p in validate(m, n, "present")]
+                made = [{k: v for k, v in {**c, **over}.items() if k not in ("present", "simple") and (k not in CHART_TALK or k in over)}]
+            problems += [p for m in made if "layout" in m and m.get("layout", "").startswith("stage_") for p in validate(m, n, "present")]
         elif c.get("layout") in REGISTRY:
-            said: list[str] = []
-            made = modes.to_present(c, REGISTRY[c["layout"]], said)
-            problems += [f"slide {n} {m}" for m in said]
+            made = modes.to_present(c, REGISTRY[c["layout"]], said, simple=True)
             problems += [p for m in made for p in validate(m, n, "present")]
-        else:
+        problems += [f"slide {n} {m}" for m in said]
+        if kept is None and "type" not in c and c.get("layout") not in REGISTRY:
             made = [c]
         problems += modes.same_story(c, made, n)
         if "layout" in c:
@@ -277,6 +328,7 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     probs = assumed_problems(spec)
     spec = with_assumed(spec)
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
+    probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
     probs += one_look(spec["slides"], "pre-read") + present_spec(spec)[2]
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
         import contextlib
@@ -315,39 +367,16 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
             slide.notes_slide.notes_text_frame.text = note
         for sh in slide.shapes:
             if getattr(sh, "has_chart", False):
-                if sh.chart.font.size is None or sh.chart.font.size < Pt(16):
-                    sh.chart.font.size = Pt(16)
+                if sh.chart.font.size is None or sh.chart.font.size < Pt(modes.P_BODY):
+                    sh.chart.font.size = Pt(modes.P_BODY)
                 for el in sh.chart._chartSpace.iter(qn("a:defRPr"), qn("a:rPr")):
-                    if el.get("sz") and int(el.get("sz")) < 1600:
-                        el.set("sz", "1600")
+                    if el.get("sz") and int(el.get("sz")) < modes.P_BODY * 100:
+                        el.set("sz", str(modes.P_BODY * 100))
         if i in chart_slides:
             for el in slide._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
                 if el.get("sz"):
                     el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
-        _tighten_title(slide, prs.slide_height)
     prs.save(str(path))
-
-
-TITLE_LEADING = 0.9   # line spacing of a projected title
-TITLE_DROP = 12       # px a projected title sits lower than a reading one
-
-
-def _tighten_title(slide, slide_h):
-    """A title is anchored to the bottom of its box, so a second line grows
-    upward. At the projected size two lines at normal spacing reach the top
-    edge of the slide. A projected slide has no lead under the title, so the
-    title sits 12 px lower there, with tighter lines: two lines then start
-    about 38 px from the top edge, and every projected title ends at y = 105."""
-    from pptx.enum.text import MSO_ANCHOR
-    from pptx.util import Pt
-    for sh in slide.shapes:
-        if not sh.has_text_frame or sh.text_frame.vertical_anchor != MSO_ANCHOR.BOTTOM or sh.top + sh.height > slide_h * 130 / 720:
-            continue
-        runs = [r for p in sh.text_frame.paragraphs for r in p.runs]
-        if runs and all(r.font.size == Pt(modes.P_TITLE) for r in runs):
-            for p in sh.text_frame.paragraphs:
-                p.line_spacing = TITLE_LEADING
-            sh.top += int(TITLE_DROP * slide_h / 720)
 
 
 def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, present: bool):
@@ -436,12 +465,15 @@ def gallery_slide(lid: str) -> dict:
 # --------------------------------------------------------------- catalog
 def public(entry: dict) -> dict:
     out = {k: v for k, v in entry.items() if k != "fn"}
+    # On screen a slide is the pre-read slide in larger type. "simple" says what the simpler
+    # screen version holds, for a slide too dense for a room or an author who asks for it.
+    out["screen"] = "Same slide, larger type"
     if entry["id"] in modes.STAGE_NOTE:
-        out["screen"] = "Becomes " + modes.STAGE_NOTE[entry["id"]]
-    else:
+        out["simple"] = "Becomes " + modes.STAGE_NOTE[entry["id"]]
+    elif entry.get("family") != "Presentation":
         ps = modes.present_slots(entry)
-        out["screen"] = holds({"slots": ps}) + ("" if entry.get("family") == "Presentation" else "; see `limits`")
-        out["present_slots"] = ps
+        out["simple"] = holds({"slots": ps})
+        out["simple_slots"] = ps
     return out
 
 
@@ -464,10 +496,11 @@ def _cap(slot: dict | None) -> str:
 
 
 def limits(lid: str) -> str:
-    """What every field of a layout holds, in the pre-read and on screen, so a spec can be
-    written once to fit both."""
+    """What every field of a layout holds. The presentation keeps the pre-read slide, so one
+    limit serves both versions; the last column is the simpler screen version, used only for a
+    slide too dense for a room or when its author asks for it."""
     e = REGISTRY[lid]
-    lines = [f"{lid}: {e['name']}", f"{'field':<16}{'pre-read':<58}on screen"]
+    lines = [f"{lid}: {e['name']}", f"{'field':<16}{'pre-read and presentation':<58}simpler screen version"]
     staged = lid in modes.STAGE_NOTE
     ps = {} if staged else modes.present_slots(e)
     for name, slot in e["slots"].items():
@@ -476,8 +509,9 @@ def limits(lid: str) -> str:
         screen = ("90 characters" if name == "title" else _cap(slot) if name == "source" else "see below") if staged else _cap(ps.get(name))
         lines.append(f"{name:<16}{_cap(slot):<58}{screen}")
     if staged:
-        lines.append("On screen this slide becomes " + modes.STAGE_NOTE[lid])
-        lines.append("Write to the screen limits and both versions build from one wording; or put screen wording in a \"present\" block.")
+        lines.append("The simpler screen version is " + modes.STAGE_NOTE[lid])
+    lines.append(f"A slide of more than {modes.DENSE_WORDS} words takes the simpler version on screen, and the build says so. "
+                 "Ask for it on one slide with \"present\": {\"simple\": true}.")
     return "\n".join(lines)
 
 
@@ -491,14 +525,16 @@ def write_catalog():
     lines = ["# Layout catalog", "",
              "Generated by `python3 layouts/build_layouts.py catalog`. Do not edit by hand.", "",
              f"{len(entries)} layouts. Engine `layouts` is drawn by `layouts/build_layouts.py`; "
-             "engine `build_deck` is drawn by `scripts/build_deck.py` (use `--theme warm_teal` to match).", ""]
+             "engine `build_deck` is drawn by `scripts/build_deck.py` (use `--theme warm_teal` to match).", "",
+             "The presentation version of a slide is the same slide in larger type. The last-but-one column is the "
+             "simpler screen version, used only when a slide is too dense for a room or its author asks for it.", ""]
     fams: dict[str, list[dict]] = {}
     for e in entries:
         fams.setdefault(e["family"], []).append(e)
     for fam, es in fams.items():
-        lines += [f"## {fam}", "", "| Layout | The question it answers | Use when | Not when | Holds | On screen | Engine |", "|---|---|---|---|---|---|---|"]
+        lines += [f"## {fam}", "", "| Layout | The question it answers | Use when | Not when | Holds (pre-read and screen) | Simpler screen version | Engine |", "|---|---|---|---|---|---|---|"]
         for e in es:
-            lines.append(f"| `{e['id']}` {e['name']} | {e['answers']} | {e['use_when']} | {e['avoid_when']} | {holds(e)} | {e.get('screen', 'same exhibit, larger type')} | {e['engine']} |")
+            lines.append(f"| `{e['id']}` {e['name']} | {e['answers']} | {e['use_when']} | {e['avoid_when']} | {holds(e)} | {e.get('simple', 'same slide')} | {e['engine']} |")
         lines.append("")
     (HERE / "CATALOG.md").write_text("\n".join(lines))
     return len(entries)

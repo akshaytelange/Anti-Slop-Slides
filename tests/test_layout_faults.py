@@ -30,6 +30,9 @@ def arrows(slide):
     return sum(1 for sh in slide.shapes if sh.shape_type == 9 and b"tailEnd" in sh._element.xml.encode())
 
 
+SIMPLE = {"presentation": "simple"}   # the simpler screen layouts, across the deck
+
+
 def build(slides, tmp_path, mode="read", **deck):
     out, notes = bl.build_mode({**deck, "slides": slides}, tmp_path / f"{mode}.pptx", mode)
     return Presentation(str(out)), notes
@@ -53,20 +56,23 @@ def test_screen_keeps_the_insight_with_the_title_figure(tmp_path):
     c = ex("chart_callout", title="Five steps hold a case, and 14 cases wait at any time",
            insights=[{"head": "Legal waits for finance", "text": "The check starts late."},
                      {"head": "14 cases wait at any time", "text": "Nobody owns the queue."}])
-    made = modes.to_present(c, REGISTRY["chart_callout"])
+    made = modes.to_simple(c, REGISTRY["chart_callout"])
     assert made[0]["insights"][0]["head"].startswith("14 cases")
 
 
 def test_roadmap_on_screen_shows_what_each_phase_delivers(tmp_path):
-    prs, notes = build([ex("roadmap")], tmp_path, "present")
-    shown = " ".join(texts(prs.slides[0]))
-    assert "Two categories, 40 suppliers" in shown and "Jan to Mar" in shown and "Timing measured weekly" in shown
-    assert notes == []
+    for deck in ({}, SIMPLE):          # the pre-read slide kept whole, and the simpler stage_steps
+        prs, notes = build([ex("roadmap")], tmp_path, "present", **deck)
+        shown = " ".join(texts(prs.slides[0]))
+        assert "Two categories, 40 suppliers" in shown and "Jan to Mar" in shown and "Timing measured weekly" in shown
+        assert notes == []
 
 
 def test_six_steps_make_two_numbered_slides_with_the_whole_row(tmp_path):
     steps = [{"name": f"Step {i}", "details": [f"First line {i}", f"Second line {i}"]} for i in range(1, 7)]
-    prs, _ = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path, "present")
+    kept, _ = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path, "present")
+    assert len(kept.slides) == 1 and "Second line 6" in " ".join(texts(kept.slides[0]))     # default: one slide, everything on it
+    prs, _ = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path, "present", **SIMPLE)
     assert len(prs.slides) == 2
     first, second = (" ".join(texts(s)) for s in prs.slides)
     assert "(1 of 2)" in first and "(2 of 2)" in second
@@ -105,7 +111,7 @@ def test_funnel_and_next_steps_keep_short_labels_on_one_line(tmp_path):
     assert due.text_frame.word_wrap is False and notes == []
     prs, _ = build([ex("funnel")], tmp_path, "present")
     prev = [sh for sh in prs.slides[0].shapes if sh.has_text_frame and "of previous" in sh.text_frame.text]
-    assert prev and all(sh.text_frame.word_wrap is False and sh.width / PX >= 124 for sh in prev)
+    assert prev and all(sh.text_frame.word_wrap is False for sh in prev)
 
 
 def test_cover_keeps_its_step_text_and_meta_on_screen(tmp_path):
@@ -128,7 +134,7 @@ def test_long_note_and_source_together_are_reported():
 
 def test_plain_table_builds_in_both_versions_and_marks_one_column(tmp_path):
     c = ex("plain_table")
-    assert bl.validate(c, 1) == [] and bl.validate(modes.to_present(c, REGISTRY["plain_table"])[0], 1, "present") == []
+    assert bl.validate(c, 1) == [] and bl.validate(modes.to_simple(c, REGISTRY["plain_table"])[0], 1, "present") == []
     for mode in ("read", "present"):
         prs, notes = build([c], tmp_path, mode)
         assert "Central budget" in " ".join(texts(prs.slides[0])) and notes == []
@@ -170,7 +176,7 @@ def test_audit_counts_assumed_figures_and_notes_as_open_items(tmp_path):
     spec = {"assumed_figures": True, "slides": [ex("cover_split"), ex("funnel", assumed=True),
             ex("next_steps", actions=[{"action": "Name the owner", "owner": "[DATA NEEDED: owner]", "due": "15 Apr"},
                                       {"action": "Open the form", "owner": "Pilot lead", "due": "22 Apr"}])]}
-    out, _ = bl.build_mode(spec, tmp_path / "p.pptx", "present")
+    out, _ = bl.build_mode({**SIMPLE, **spec}, tmp_path / "p.pptx", "present")
     rep = audit_deck.audit_pptx(out)
     items = [i["text"] for i in rep["open_items"]]
     assert any("assumed, not measured" in i for i in items)
@@ -190,8 +196,11 @@ def test_audit_does_not_call_a_fitting_ask_an_overflow(tmp_path):
 def test_check_names_present_wording_the_screen_does_not_draw():
     c = ex("option_cards", title="Option B costs 60 thousand less a year than the others")
     c["present"] = {"options": [{**o, "points": ["Saves 60 thousand a year"]} for o in c["options"]]}
+    c["present"]["simple"] = True
     probs = bl.present_spec({"slides": [c]})[2]
     assert any("present.options[].points" in p and "not drawn" in p for p in probs)
+    del c["present"]["simple"]                      # kept in the pre-read layout, the points are drawn
+    assert not any("not drawn" in p for p in bl.present_spec({"slides": [c]})[2])
 
 
 def test_check_reports_a_title_figure_the_screen_dropped():
@@ -200,8 +209,9 @@ def test_check_reports_a_title_figure_the_screen_dropped():
     c["points"][-1]["detail"] = "It frees 480 hours a year."
     for p in c["points"]:
         p.pop("number", None), p.pop("number_label", None)
-    probs = bl.present_spec({"slides": [c]})[2]
+    probs = bl.present_spec({**SIMPLE, "slides": [c]})[2]
     assert any("title quotes 480" in p for p in probs)
+    assert not any("title quotes" in p for p in bl.present_spec({"slides": [c]})[2])   # kept whole, nothing is dropped
     dated = ex("next_steps", title="We ask for approval by 30 April 2027")
     assert not any("title quotes" in p for p in bl.present_spec({"slides": [dated]})[2])
 
@@ -210,7 +220,7 @@ def test_deck_that_leans_on_one_look_is_reported():
     same = [ex("numbered_takeaways") for _ in range(4)]
     spec = {"slides": [ex("cover_split")] + same + [ex("funnel"), ex("before_after"), ex("chart_callout")]}
     assert any("same look (numbered_takeaways)" in p for p in bl.one_look(spec["slides"], "pre-read"))
-    assert any("same look (stage_points)" in p for p in bl.present_spec(spec)[2])
+    assert any("same look (stage_points)" in p for p in bl.present_spec({**SIMPLE, **spec})[2])
     assert bl.one_look([ex("funnel"), ex("before_after"), ex("roadmap"), ex("chart_callout")], "pre-read") == []
 
 
@@ -224,10 +234,82 @@ def test_check_command_builds_and_reports(tmp_path):
 
 def test_limits_prints_both_capacities():
     out = bl.limits("chart_callout")
-    assert "up to 1 items" in out and "1-3 items" in out and "not shown" in out
+    assert "up to 1 items" in out and "1-3 items" in out and "not shown" in out and "simpler screen version" in out
     assert "stage_steps" in bl.limits("roadmap") and "Milestones" in bl.limits("roadmap")
     cat = (ROOT / "layouts" / "CATALOG.md").read_text()
-    assert "On screen" in cat and "`plain_table`" in cat and "`separate_or_joined`" in cat
+    assert "Simpler screen version" in cat and "`plain_table`" in cat and "`separate_or_joined`" in cat
+
+
+# ------------------------------------------------- the presentation follows the pre-read
+def test_presentation_keeps_the_pre_read_layout_and_content(tmp_path):
+    """Organisation chart, process details, chart insights and the action table all stay on screen."""
+    slides = [ex(lid) for lid in ("org_chart", "chevron_flow", "chart_callout", "next_steps", "roadmap")]
+    shown, _, problems = bl.present_spec({"slides": slides})
+    assert problems == [] and [s["layout"] for s in shown["slides"]] == [s["layout"] for s in slides]
+    read, _ = build(slides, tmp_path, "read")
+    present, notes = build(slides, tmp_path, "present")
+    assert notes == [] and len(present.slides) == len(read.slides)
+    for a, b in zip(read.slides, present.slides):
+        assert sorted(texts(a)) == sorted(texts(b))                 # every word of the pre-read is on the screen
+    sizes = {r.font.size.pt for s in present.slides for sh in s.shapes if sh.has_text_frame
+             for p in sh.text_frame.paragraphs for r in p.runs if r.font.size}
+    assert min(sizes) == 12 and {x for x in sizes if x < 30} <= {12, 14, 18, 24}
+
+
+def test_a_slide_too_dense_for_a_room_is_simplified_and_reported():
+    wordy = ex("text_points")
+    wordy["points"] = [{"head": f"Point {i} has a head of several words", "text": " ".join(["word"] * 40)} for i in range(4)]
+    shown, _, said = bl.present_spec({"slides": [wordy]})
+    assert shown["slides"][0]["layout"] == "stage_points"
+    assert any("too dense" in m and "slide 1" in m for m in said)
+    kept = bl.present_spec({"slides": [{**wordy, "present": {"simple": False}}]})
+    assert kept[0]["slides"][0]["layout"] == "text_points" and not any("too dense" in m for m in kept[2])
+    calm = ex("text_points")
+    assert bl.present_spec({"slides": [calm]})[0]["slides"][0]["layout"] == "text_points"
+    asked = {**calm, "present": {"simple": True}}
+    shown, _, said = bl.present_spec({"slides": [asked]})
+    assert shown["slides"][0]["layout"] == "stage_points" and not any("too dense" in m for m in said)
+
+
+def test_present_wording_is_checked_against_the_pre_read_capacity():
+    c = ex("before_after")
+    c["present"] = {"rows": [{**r, "left": "x" * 90} for r in c["rows"]]}
+    probs = bl.present_spec({"slides": [c]})[2]
+    assert any("presentation version" in p and "90 characters, room for 80" in p for p in probs)
+
+
+# ------------------------------------------------------------------- accent
+def test_no_layout_adds_an_accent_the_title_did_not_ask_for(tmp_path):
+    road = ex("roadmap", title="The plan runs in four phases over nine months")
+    flow = ex("chevron_flow", title="A supplier moves through five parts in ten days")
+    prs, _ = build([road, flow], tmp_path)
+    for slide in prs.slides:
+        fills = [sh.fill.fore_color.theme_color for sh in slide.shapes if sh.shape_type == 1 and sh.fill.type == 1
+                 and sh.fill.fore_color.type == 2 and sh.fill.fore_color.brightness == 0]
+        from pptx.enum.dml import MSO_THEME_COLOR
+        assert MSO_THEME_COLOR.ACCENT_1 not in fills
+    assert bl.accents(road) == [] and bl.accents(flow) == []
+    assert bl.accents(ex("roadmap", title="The pilot phase proves the form before anything else")) == ["Pilot"]
+
+
+def test_accent_review_names_the_element_and_warns():
+    off = ex("chevron_flow", title="A supplier moves through five parts in ten days", highlight=4)
+    notes = bl.accent_notes(off, 3)
+    assert len(notes) == 1 and '"Approve"' in notes[0] and "slide 3" in notes[0] and "does not point to it" in notes[0]
+    assert bl.accent_notes(ex("chevron_flow", title="The approve step is where cases wait", highlight=4), 1) == []
+    two = ex("cause_chain")
+    two["key_cause"] = two["chain"][0]["cause"]
+    assert any("two elements carry the accent" in n for n in bl.accent_notes(two, 1))
+
+
+def test_a_cause_can_carry_the_accent(tmp_path):
+    c = ex("cause_chain")
+    c.pop("key_effect")
+    c["key_cause"] = c["chain"][2]["cause"]
+    prs, notes = build([c], tmp_path)
+    box = next(sh for sh in prs.slides[0].shapes if sh.has_text_frame and sh.text_frame.text.startswith(c["key_cause"]))
+    from pptx.enum.dml import MSO_THEME_COLOR
+    assert box.fill.fore_color.theme_color == MSO_THEME_COLOR.ACCENT_1 and notes == []
 
 
 def test_status_table_colours_more_words_and_reports_the_rest():
@@ -245,3 +327,16 @@ def test_notes_of_a_table_slide_leave_out_how_it_is_drawn():
     entry = next(e for e in bl.builder_layouts() if e["id"] == "rag_matrix")
     notes = modes.notes_for(entry["example"])
     assert "width" not in notes and "1.4" not in notes and "Late" in notes
+
+
+def test_funnel_bars_stay_in_proportion(tmp_path):
+    f = ex("funnel")
+    f["stages"] = [{"label": "Ideas raised", "value": 40}, {"label": "Shortlisted", "value": 12},
+                   {"label": "Built", "value": 6}, {"label": "Live", "value": 3}]
+    f.pop("highlight", None)
+    prs, notes = build([f], tmp_path)
+    bars = sorted((sh.width for sh in prs.slides[0].shapes if sh.shape_type == 1 and sh.height > 9525 * 60), reverse=True)
+    assert len(bars) == 4 and notes == []
+    for width, value in zip(bars, (40, 12, 6, 3)):
+        assert abs(width / bars[0] - value / 40) < 0.01
+    assert {"40", "12", "6", "3"} <= set(texts(prs.slides[0]))       # a thin bar still shows its figure, beside it

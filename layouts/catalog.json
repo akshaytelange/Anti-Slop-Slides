@@ -58,8 +58,9 @@
   "present_example": {
    "subtitle": "Why it takes six weeks, and what would change it"
   },
-  "screen": "steps 2-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "steps 2-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -158,8 +159,9 @@
    ]
   },
   "engine": "layouts",
-  "screen": "steps up to 3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "steps up to 3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -250,8 +252,9 @@
    ]
   },
   "engine": "layouts",
-  "screen": "sections 3-5; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "sections 3-5",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -418,7 +421,8 @@
    "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "Becomes from_to (first result written \"X to Y\", with before and now) or before_now. Approach and the other zones are spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes from_to (first result written \"X to Y\", with before and now) or before_now. Approach and the other zones are spoken."
  },
  {
   "id": "scr_summary",
@@ -504,7 +508,8 @@
    "source": "Process timing study (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "Becomes stage_points: per column label 16 and headline 90. The points under each are spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_points: per column label 16 and headline 90. The points under each are spoken."
  },
  {
   "id": "three_pillars",
@@ -602,7 +607,8 @@
     }
    ]
   },
-  "screen": "Becomes stage_points: per pillar head 90, proof 12, proof_label 22, and the text when every pillar's is 64 or shorter. Otherwise the text is spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_points: per pillar head 90, proof 12, proof_label 22, and the text when every pillar's is 64 or shorter. Otherwise the text is spoken."
  },
  {
   "id": "numbered_takeaways",
@@ -682,7 +688,8 @@
    "source": "Process timing study and pilot tracker (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "Becomes stage_points: per point headline 90, number 12, number_label 22. The detail is spoken. More than four points make two slides."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_points: per point headline 90, number 12, number_label 22. The detail is spoken. More than four points make two slides."
  },
  {
   "id": "big_number",
@@ -806,7 +813,8 @@
     }
    ]
   },
-  "screen": "Becomes stage_number: number, number_label, result.label and the first 3 working rows (label 30, value 12). Context and notes are spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_number: number, number_label, result.label and the first 3 working rows (label 30, value 12). Context and notes are spoken."
  },
  {
   "id": "kpi_dashboard",
@@ -941,7 +949,8 @@
     }
    ]
   },
-  "screen": "Becomes stage_points: per tile label 90, value 12, delta 22. The two panels are spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_points: per tile label 90, value 12, delta 22. The two panels are spoken."
  },
  {
   "id": "chart_callout",
@@ -1047,8 +1056,9 @@
    "source": "Process timing study, 120 cases (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "categories 3-6, insights 1; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "categories 3-6, insights 1",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -1193,8 +1203,9 @@
    "source": "Process maps and pilot tracker (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "rows 3-5; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "rows 3-5",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -1334,7 +1345,8 @@
    "source": "Option review workshop (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "Becomes stage_points: per option name 90 and verdict 64 (when every verdict is that short); the chosen one is marked. Summary and points are spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_points: per option name 90 and verdict 64 (when every verdict is that short); the chosen one is marked. Summary and points are spoken."
  },
  {
   "id": "chevron_flow",
@@ -1402,7 +1414,7 @@
    "highlight": {
     "type": "int",
     "required": false,
-    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
+    "note": "1-based number of the step the title is about; it carries the accent. Left out, the step the title names gets it, and no step when the title is about all of them"
    }
   },
   "example": {
@@ -1504,7 +1516,8 @@
     }
    ]
   },
-  "screen": "Becomes stage_steps: per step name 18, number with number_label, first detail as text 48, second detail as more 60. The branch row and further details are spoken. Six steps make two slides."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_steps: per step name 18, number with number_label, first detail as text 48, second detail as more 60. The branch row and further details are spoken. Six steps make two slides."
  },
  {
   "id": "cause_chain",
@@ -1555,7 +1568,14 @@
    "key_effect": {
     "type": "text",
     "required": false,
-    "max_chars": 80
+    "max_chars": 80,
+    "note": "The one effect the title is about, word for word; it carries the accent"
+   },
+   "key_cause": {
+    "type": "text",
+    "required": false,
+    "max_chars": 90,
+    "note": "The one cause the title is about, word for word; it carries the accent. Use key_effect or key_cause, not both"
    },
    "chain": {
     "type": "list",
@@ -1580,7 +1600,7 @@
    }
   },
   "example": {
-   "title": "Asking in sequence made onboarding slow and frustrating for suppliers",
+   "title": "Asking in sequence pushed first orders past the season start",
    "left_heading": "What happened",
    "right_heading": "What it led to",
    "key_effect": "First orders slipped past the season start",
@@ -1633,8 +1653,9 @@
     }
    ]
   },
-  "screen": "chain 2-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "chain 2-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -1667,7 +1688,14 @@
    "key_effect": {
     "type": "text",
     "required": false,
-    "max_chars": 50
+    "max_chars": 50,
+    "note": "The one effect the title is about, word for word; it carries the accent"
+   },
+   "key_cause": {
+    "type": "text",
+    "required": false,
+    "max_chars": 50,
+    "note": "The one cause the title is about, word for word; it carries the accent. Use key_effect or key_cause, not both"
    },
    "chain": {
     "type": "list",
@@ -1756,7 +1784,7 @@
    "highlight": {
     "type": "int",
     "required": false,
-    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
+    "note": "1-based number of the step the title is about; it carries the accent. Left out, the step the title names gets it, and no step when the title is about all of them"
    }
   },
   "example": {
@@ -1849,7 +1877,8 @@
     }
    ]
   },
-  "screen": "Becomes stage_steps: per phase name 18, dates as when 22, first item as text 48, second item as more 60. Milestones and further items are spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_steps: per phase name 18, dates as when 22, first item as text 48, second item as more 60. Milestones and further items are spoken."
  },
  {
   "id": "funnel",
@@ -1943,8 +1972,9 @@
    "source": "Supplier register 2026 (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "stages 3-5; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "stages 3-5",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -2080,7 +2110,8 @@
     }
    ]
   },
-  "screen": "Becomes stage_quote: quote 150, attribution 50, first evidence number 8 and text 44. Other evidence is spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_quote: quote 150, attribution 50, first evidence number 8 and text 44. Other evidence is spoken."
  },
  {
   "id": "case_study",
@@ -2216,8 +2247,9 @@
     "Three checks at once"
    ]
   },
-  "screen": "meta up to 3, approach 2-3, results 2-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "meta up to 3, approach 2-3, results 2-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -2371,8 +2403,9 @@
   "present_example": {
    "image_need": "screenshot of the weekly review page"
   },
-  "screen": "callouts 1-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "callouts 1-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -2516,7 +2549,8 @@
    "ask": "Approve the roll-out to three more categories from 1 May.",
    "ask_detail": "No new budget. Each category names one owner."
   },
-  "screen": "Becomes stage_statement: ask_label 24, ask 110, ask_detail 90. The action list is spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_statement: ask_label 24, ask 110, ask_detail 90. The action list is spoken."
  },
  {
   "id": "risk_pairs",
@@ -2619,8 +2653,9 @@
     }
    ]
   },
-  "screen": "risks 2-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "risks 2-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -2753,8 +2788,9 @@
    "source": "Pilot review workshop (placeholder)"
   },
   "engine": "layouts",
-  "screen": "boxes 4; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "boxes 4",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -2900,8 +2936,9 @@
    "source": "Draft funding rule (placeholder)"
   },
   "engine": "layouts",
-  "screen": "columns 2-4, rows 1-5; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "columns 2-4, rows 1-5",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -3075,8 +3112,9 @@
    "source": "Market model 2026 (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "segments 2-5, columns 2-5; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "segments 2-5, columns 2-5",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -3241,8 +3279,9 @@
    ],
    "highlight": "Legal"
   },
-  "screen": "segments 2-4, rows 2-4; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "segments 2-4, rows 2-4",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -3407,8 +3446,9 @@
     }
    ]
   },
-  "screen": "drivers 3-6; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "drivers 3-6",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -3585,8 +3625,9 @@
     }
    ]
   },
-  "screen": "points 3-8, insights up to 1; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "points 3-8, insights up to 1",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -3777,8 +3818,9 @@
    "source": "Process timing study, 120 cases (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "columns 2-6, rows 3-6; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "columns 2-6, rows 3-6",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -3903,7 +3945,8 @@
    "source": "Process timing study and pilot tracker (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "Becomes stage_points: per point head 90. The text under it is spoken."
+  "screen": "Same slide, larger type",
+  "simple": "Becomes stage_points: per point head 90. The text under it is spoken."
  },
  {
   "id": "before_now",
@@ -3982,8 +4025,9 @@
   "present_example": {
    "before": "Five teams each asked the supplier for documents."
   },
-  "screen": "results 1-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "results 1-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -4117,8 +4161,9 @@
   "present_example": {
    "verdict": "Roll out now: the upload costs two hours a week."
   },
-  "screen": "pros 2-3, cons 2-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "pros 2-3, cons 2-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -4288,8 +4333,9 @@
     }
    ]
   },
-  "screen": "branches 2-4; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "branches 2-4",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -4416,8 +4462,9 @@
   "present_example": {
    "centre": "No case waits unseen"
   },
-  "screen": "steps 3-5; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "steps 3-5",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -4558,8 +4605,9 @@
     }
    ]
   },
-  "screen": "levels 3-4; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "levels 3-4",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -4690,8 +4738,9 @@
     }
    ]
   },
-  "screen": "levels 3-4; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "levels 3-4",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -4812,8 +4861,9 @@
     }
    ]
   },
-  "screen": "quotes 2-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "quotes 2-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -4957,8 +5007,9 @@
    "source": "Management accounts (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "categories 3-12; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "categories 3-12",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -5175,8 +5226,9 @@
    "source": "Process timing study, 40 cases (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "bins up to 12, highlight up to 6; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "bins up to 12, highlight up to 6",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -5363,8 +5415,9 @@
    "source": "Valuation model (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "rows 3-5; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "rows 3-5",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -5532,8 +5585,9 @@
    "source": "Process timing study, 82 late cases (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "flows 2-9; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "flows 2-9",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -5672,8 +5726,9 @@
    "source": "Supplier register 2026 (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "circles 2-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "circles 2-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -5877,8 +5932,9 @@
    "source": "Supplier register 2026 (placeholder regions and data)"
   },
   "engine": "layouts",
-  "screen": "tiles 6-40, insights up to 1; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "tiles 6-40, insights up to 1",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -6040,8 +6096,9 @@
    "source": "Draft team plan (placeholder names)"
   },
   "engine": "layouts",
-  "screen": "members 2-4; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "members 2-4",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -6197,8 +6254,9 @@
    "source": "Organisation chart 2026 (placeholder)"
   },
   "engine": "layouts",
-  "screen": "reports 2-4; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "reports 2-4",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -6351,8 +6409,9 @@
     }
    ]
   },
-  "screen": "parts 4-6; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "parts 4-6",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -6575,8 +6634,9 @@
     }
    ]
   },
-  "screen": "stages 3-5, touchpoints 3-12; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "stages 3-5, touchpoints 3-12",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -6732,8 +6792,9 @@
    "source": "Pilot design 2026 (placeholder)"
   },
   "engine": "layouts",
-  "screen": "pillars 3-4; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "pillars 3-4",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -6900,8 +6961,9 @@
    "source": "Onboarding log 2026 (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "support 2-3, primary 3-5; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "support 2-3, primary 3-5",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -7051,8 +7113,9 @@
     }
    ]
   },
-  "screen": "groups 1-3; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "groups 1-3",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -7245,8 +7308,9 @@
    "source": "Supplier review 2026 (placeholder)"
   },
   "engine": "layouts",
-  "screen": "x_levels 3, y_levels 3, items 2-9; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "x_levels 3, y_levels 3, items 2-9",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -7416,8 +7480,9 @@
    "source": "Placeholder"
   },
   "engine": "layouts",
-  "screen": "parts 3-5, left_points up to 2, right_points up to 2; see `limits`",
-  "present_slots": {
+  "screen": "Same slide, larger type",
+  "simple": "parts 3-5, left_points up to 2, right_points up to 2",
+  "simple_slots": {
    "title": {
     "type": "text",
     "required": true,
@@ -7553,53 +7618,7 @@
    "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "text only",
-  "present_slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "part": {
-    "type": "text",
-    "max_chars": 12,
-    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
-   },
-   "assumed": {
-    "type": "assumed",
-    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
-   },
-   "label": {
-    "type": "text",
-    "required": false,
-    "max_chars": 36
-   },
-   "from_value": {
-    "type": "text",
-    "required": true,
-    "max_chars": 12
-   },
-   "to_value": {
-    "type": "text",
-    "required": true,
-    "max_chars": 12
-   },
-   "before": {
-    "type": "text",
-    "required": false,
-    "max_chars": 80
-   },
-   "now": {
-    "type": "text",
-    "required": false,
-    "max_chars": 80
-   }
-  }
+  "screen": "Same slide, larger type"
  },
  {
   "id": "stage_number",
@@ -7684,52 +7703,7 @@
    "source": "Process timing study and pilot tracker (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "working up to 3",
-  "present_slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "part": {
-    "type": "text",
-    "max_chars": 12,
-    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
-   },
-   "assumed": {
-    "type": "assumed",
-    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
-   },
-   "number": {
-    "type": "text",
-    "required": true,
-    "max_chars": 12
-   },
-   "number_label": {
-    "type": "text",
-    "required": true,
-    "max_chars": 50
-   },
-   "formula": {
-    "type": "text",
-    "required": false,
-    "max_chars": 44
-   },
-   "working": {
-    "type": "list",
-    "required": false,
-    "max_items": 3,
-    "fields": {
-     "label": 30,
-     "value": 12
-    }
-   }
-  }
+  "screen": "Same slide, larger type"
  },
  {
   "id": "stage_steps",
@@ -7783,7 +7757,7 @@
    "highlight": {
     "type": "int",
     "required": false,
-    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
+    "note": "1-based number of the step the title is about; it carries the accent. Left out, the step the title names gets it, or none"
    },
    "all_steps": {
     "type": "strings",
@@ -7833,58 +7807,7 @@
    "source": "Pilot process map (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "steps 3-5, all_steps up to 8",
-  "present_slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "part": {
-    "type": "text",
-    "max_chars": 12,
-    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
-   },
-   "assumed": {
-    "type": "assumed",
-    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
-   },
-   "steps": {
-    "type": "list",
-    "required": true,
-    "min_items": 3,
-    "max_items": 5,
-    "fields": {
-     "name": 18,
-     "big": 6,
-     "text": 48,
-     "more": 60,
-     "when": 22
-    }
-   },
-   "highlight": {
-    "type": "int",
-    "required": false,
-    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
-   },
-   "all_steps": {
-    "type": "strings",
-    "required": false,
-    "max_items": 8,
-    "item_chars": 18,
-    "note": "Names of every step of a longer process, when this slide shows only some of them"
-   },
-   "first": {
-    "type": "int",
-    "required": false,
-    "note": "1-based place, in all_steps, of this slide's first step"
-   }
-  }
+  "screen": "Same slide, larger type"
  },
  {
   "id": "stage_points",
@@ -7967,46 +7890,7 @@
    "source": "Process timing study and pilot tracker (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "points 2-4",
-  "present_slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "part": {
-    "type": "text",
-    "max_chars": 12,
-    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
-   },
-   "assumed": {
-    "type": "assumed",
-    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
-   },
-   "points": {
-    "type": "list",
-    "required": true,
-    "min_items": 2,
-    "max_items": 4,
-    "fields": {
-     "head": 90,
-     "text": 64,
-     "number": 12,
-     "number_label": 22,
-     "tag": 16
-    }
-   },
-   "highlight": {
-    "type": "int",
-    "required": false,
-    "note": "1-based index of the point that carries the accent"
-   }
-  }
+  "screen": "Same slide, larger type"
  },
  {
   "id": "stage_statement",
@@ -8068,43 +7952,7 @@
    "source": "Draft plan (placeholder owners and dates)"
   },
   "engine": "layouts",
-  "screen": "text only",
-  "present_slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "part": {
-    "type": "text",
-    "max_chars": 12,
-    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
-   },
-   "assumed": {
-    "type": "assumed",
-    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
-   },
-   "label": {
-    "type": "text",
-    "required": false,
-    "max_chars": 24
-   },
-   "statement": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110
-   },
-   "detail": {
-    "type": "text",
-    "required": false,
-    "max_chars": 90
-   }
-  }
+  "screen": "Same slide, larger type"
  },
  {
   "id": "stage_quote",
@@ -8172,48 +8020,7 @@
    "source": "Supplier interviews and pilot tracker (placeholder data)"
   },
   "engine": "layouts",
-  "screen": "text only",
-  "present_slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "part": {
-    "type": "text",
-    "max_chars": 12,
-    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
-   },
-   "assumed": {
-    "type": "assumed",
-    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
-   },
-   "quote": {
-    "type": "text",
-    "required": true,
-    "max_chars": 150
-   },
-   "who": {
-    "type": "text",
-    "required": true,
-    "max_chars": 50
-   },
-   "number": {
-    "type": "text",
-    "required": false,
-    "max_chars": 8
-   },
-   "number_text": {
-    "type": "text",
-    "required": false,
-    "max_chars": 44
-   }
-  }
+  "screen": "Same slide, larger type"
  },
  {
   "id": "exec_summary",
