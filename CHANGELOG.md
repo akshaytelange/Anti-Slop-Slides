@@ -2,6 +2,17 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: faults from a rerun on a smaller model (2026-12-31)
+
+A smaller model was run again on one brief after the checks above were added. Its deck was better, and the run showed faults in the skill itself.
+
+- **Assumed figures no longer push the ask off the last slide.** Each figure is listed once with every slide it is on, ten to a page, as an appendix after the last slide of the pre-read. The presentation gets no list slide; its list is in the speaker notes of the last slide. The audit knows the appendix: the closing checks apply to the slide before it, and its pages are not read as copies of each other. A note or source that says "illustrative" again next to the footer mark is dropped, so the footer says it once.
+- **Coverage reads the brief.** `"brief_file"` in the spec (or `coverage --brief`) names the brief as a text file. `coverage` and `check` report a sentence or list item of the brief whose words reach no slide, a process with fewer steps on the slide than in the brief, a figure that lost its qualifier, and a brief point whose named slide shares no word with it. `"brief_not_on_slides"` lists the lines that are instructions.
+- **New checks on what a slide says** (`layouts/checks.py`): a figure shown without the "over", "at least" or "up to" that the same block gives it; a bar chart whose title states a count of a total ("nine of 14") that the chart does not show; a closing slide whose actions all share one owner and one date; and `decision_ask` in a deck drawn with the layout library, where `next_steps` is the closing layout.
+- **The pre-read keeps its steps.** A process split over two screen slides is reported as a note, not a fault, and the split slides fill their height. Messages about the presentation say the pre-read keeps its wording. `"versions": "pre-read"` builds and checks the pre-read alone. `next_steps` holds a full date and `[DATA NEEDED: owner]` on screen.
+- **Titles in one place.** The tag and the section tracker are drawn only in a chart-only deck. A deck with layout-library slides is built without them, and `check` says so.
+- **Choosing a layout.** `SKILL.md` puts the library first for the summary, a single figure and the closing ask, and states the rule that the picture proves the title's own claim.
+
 ## Unreleased: the presentation keeps the picture and cuts the words (2026-12-31)
 
 Two presentations redrawn by hand for a room, and one brief run on three models, gave these rules.

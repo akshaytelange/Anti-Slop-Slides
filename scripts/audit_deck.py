@@ -637,6 +637,16 @@ def _stems(text: str) -> set[str]:
 EMPTY_SHARE = 0.5   # share of the body area left empty under the content before a slide is reported
 
 
+ASSUMED_LIST_TITLE = re.compile(r"figures? in this deck (?:is|are) assumed", re.IGNORECASE)
+
+
+def is_assumed_list(title: str) -> bool:
+    """The appendix the layout builder adds after the last slide of a pre-read: the list of
+    figures that are assumed. It follows the closing slide and is a list by design, so it is
+    not the closing slide and its pages are not held to be copies of each other."""
+    return bool(ASSUMED_LIST_TITLE.search(title or ""))
+
+
 def story_checks(prs, slide_h: float, slide_w: float, first_slide_is_cover: bool = True) -> list[dict]:
     """Faults a clean-looking deck can still carry: the body of one slide pasted onto another,
     a body that is about something else than its title, and a slide left half empty."""
@@ -659,7 +669,7 @@ def story_checks(prs, slide_h: float, slide_w: float, first_slide_is_cover: bool
             if txt:
                 parts.append(" ".join(txt.casefold().split()))
         body = " | ".join(sorted(parts))
-        if is_cover or not title:
+        if is_cover or not title or is_assumed_list(title):
             continue
         if len(body) >= 80:
             for other, text in bodies:
@@ -734,6 +744,13 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
     open_items: list[dict[str, Any]] = []
 
     total_slides = len(prs.slides)
+    # The closing slide is the last one before the appendix that lists assumed figures.
+    closing_idx = total_slides
+    while closing_idx > 1:
+        entry, _ = detect_title_and_eyebrow(prs.slides[closing_idx - 1], slide_h, is_cover=False, slide_w=slide_w)
+        if not (entry and is_assumed_list(entry[1])):
+            break
+        closing_idx -= 1
     allowed = set(allow)
     if allowed - ALLOWANCES:
         raise ValueError(f"Unknown consulting exceptions: {sorted(allowed - ALLOWANCES)}")
@@ -746,7 +763,7 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
         table_words = 0
         # A one-slide deck is a content slide, not a cover.
         is_cover = first_slide_is_cover and idx == 1 and total_slides > 1
-        is_closing = idx == total_slides
+        is_closing = idx == closing_idx
 
         text_boxes: list[tuple[tuple[float, float, float, float], str, Any, float]] = []
         footer_text_parts: list[str] = []

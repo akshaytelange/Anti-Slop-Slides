@@ -148,7 +148,7 @@ python3 layouts/build_layouts.py suggest "how does it work step by step" --items
 python3 layouts/build_layouts.py limits chevron_flow                # what each field holds, in both versions
 python3 layouts/build_layouts.py check examples/two_versions_spec.json   # fit, accents, numbers, both versions
 python3 layouts/build_layouts.py both examples/two_versions_spec.json out/deck.pptx   # deck-pre-read.pptx + deck-presentation.pptx
-python3 layouts/build_layouts.py coverage spec.json                 # every point of the brief lands on a slide
+python3 layouts/build_layouts.py coverage spec.json --brief brief.md  # the brief's points, steps and figures against the slides
 python3 layouts/build_layouts.py theme my_firm --accent "#1F3A8A"   # recolour every layout
 ```
 
@@ -156,7 +156,7 @@ Decks built this way use the `white_teal` theme unless the spec or `--theme` nam
 
 ### Assumed figures, only on request
 
-The skill never invents numbers. The one exception is a user who asks for assumed figures, for a test deck or a draft before the data exists. Set `"assumed_figures": true` on the deck and `"assumed"` on each slide: the footer then reads "Illustrative figures: assumed, not measured." in both versions, a last slide lists every assumed figure, and the audit keeps the deck at `DRAFT` until real figures replace them.
+The skill never invents numbers. The one exception is a user who asks for assumed figures, for a test deck or a draft before the data exists. Set `"assumed_figures": true` on the deck and `"assumed"` on each slide: the footer then reads "Illustrative figures: assumed, not measured." in both versions, an appendix after the last slide of the pre-read lists each assumed figure once (the presentation keeps the list in its speaker notes, so it still ends on the ask), and the audit keeps the deck at `DRAFT` until real figures replace them.
 
 ### Design review
 
@@ -262,6 +262,7 @@ Anti-Slop-Slides/
 ├── layouts/
 │   ├── CATALOG.md, catalog.json      # Every layout: the question it answers and what it holds
 │   ├── build_layouts.py              # both / build / check / suggest / limits / coverage / assumptions / theme
+│   ├── checks.py                     # What the slides say against their titles and the brief
 │   ├── library*.py, modes.py, kit.py # The visual layouts, their presentation versions, drawing functions
 │   ├── custom/                       # Layouts added when none fits
 │   └── gallery.png                   # A picture of every layout

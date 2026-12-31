@@ -3147,6 +3147,14 @@ def build_from_spec(
     blank = _pick_blank_layout(prs)
 
     library_deck = None
+    # The tag ("Preliminary") and the section tracker sit in a row above the title, and only the
+    # chart slides can draw them. In a deck that also has library slides they would appear on a few
+    # slides only and move those titles out of line, so such a deck is built without them.
+    mixed = any("layout" in s and "type" not in s for s in spec["slides"])
+    page_deck = {k: v for k, v in spec.items() if k not in ("sections", "sticker")} if mixed else spec
+    if mixed and (spec.get("sticker") or any(s.get("sticker") or (spec.get("sections") and s.get("section")) for s in spec["slides"] if "type" in s)):
+        print("  check: deck: the tag and the section tracker are left out, because only the chart slides could show them and "
+              "their titles would sit lower than the others. Say \"draft\" or \"preliminary\" on the cover instead.")
     for idx, slide_spec in enumerate(spec["slides"], start=1):
         if "layout" in slide_spec and "type" not in slide_spec:
             # A visual layout from layouts/library.py, drawn into this same deck.
@@ -3167,7 +3175,9 @@ def build_from_spec(
         if stype not in RENDERERS:
             raise ValueError(f"Unsupported slide type '{stype}' on slide {idx}. Valid: {', '.join(RENDERERS.keys())}")
         slide = prs.slides.add_slide(blank)
-        _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, spec)
+        if mixed:
+            slide_spec = {k: v for k, v in slide_spec.items() if k != "sticker"}
+        _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, page_deck)
         _PAGE["deck"] = spec
         _PAGE["spec"] = slide_spec
         _PAGE["base"] = spec_path.resolve().parent
@@ -3187,7 +3197,7 @@ def build_from_spec(
                     is_gantt = stype == "timeline" and steps and all("start" in st and "end" in st for st in steps)
                     fill_body(slide, "gantt" if is_gantt else stype)
                 furniture = slide_spec
-            apply_page_furniture(slide, theme, furniture, spec)
+            apply_page_furniture(slide, theme, {k: v for k, v in furniture.items() if not (mixed and k == "sticker")}, page_deck)
         finally:
             _PAGE["furniture"] = False
             _PAGE.pop("deck", None)

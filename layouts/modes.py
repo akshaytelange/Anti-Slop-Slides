@@ -169,7 +169,7 @@ PRESENT: dict[str, dict] = {
     "case_study": {"context": {"max_chars": 120}, "approach": {"max_items": 3, "item_chars": 40},
                    "results": {"fields": {"label": 34}}},
     "image_callouts": {"callouts": {"max_items": 3, "fields": {"head": 30, "text": 0}}},
-    "next_steps": {"ask": {"max_chars": 90}, "ask_detail": {"max_chars": 60}, "actions": {"max_items": 4, "fields": {"action": 44, "owner": 16}}},
+    "next_steps": {"ask": {"max_chars": 90}, "ask_detail": {"max_chars": 60}, "actions": {"max_items": 4, "fields": {"action": 44, "owner": 22, "due": 14}}},
     "risk_pairs": {"risks": {"max_items": 3, "fields": {"risk": 50, "mitigation": 60}}},
     "four_box": {"boxes": {"sub": {"points": (2, 40)}}},
     "tornado": {"drivers": {"max_items": 6, "fields": {"name": 24, "range": 0}}, "base_label": {"max_chars": 40}},
@@ -362,7 +362,7 @@ def to_simple(slide: dict, entry: dict, messages: list[str] | None = None, stage
                     _parts(parts)
                     if messages is not None:
                         messages.append(f"({c['layout']}) {key}: {len(c[key])} do not fit one presentation slide, so they "
-                                        f"continue on {len(rows) - 1} more slide(s) with the same title.")
+                                        f"continue on {len(rows) - 1} more slide(s) with the same title. Nothing to fix: the pre-read keeps them all on one slide.")
         drawn = []
         for part in parts:
             part = {k: v for k, v in part.items() if v not in (None, "", [])}

@@ -100,7 +100,8 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             for k, cap in slot.get("fields", {}).items():
                 _chars(f"{where}.{k}", val.get(k), cap, out)
         elif kind == "list":
-            _count(where, val, slot, out)
+            if not (name == "rows" and is_assumed_list(c)):   # the builder's own list holds more, shorter rows
+                _count(where, val, slot, out)
             for i, item in enumerate(val):
                 for k, cap in slot.get("fields", {}).items():
                     _chars(f"{where}[{i}].{k}", item.get(k), cap, out)
@@ -122,12 +123,41 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
         out.append(f"slide {n} ({lid}) note and source: {len(foot)} characters together, and the footer line holds {Deck.FOOT_CHARS}. "
                    "Shorten one of them, or move the note into the lead.")
     if mode == "present":
-        out = [p.replace(f"slide {n} (", f"slide {n}, presentation version (") + (" Put shorter wording in the slide's \"present\" block." if "characters" in p else "") for p in out]
+        out = [p.replace(f"slide {n} (", f"slide {n}, presentation version (") + (" Put shorter wording in the slide's \"present\" block; the pre-read keeps its wording and every step." if "characters" in p else "") for p in out]
     return out
 
 
 # ------------------------------------------------------- assumed figures
-ASSUMED_PER_SLIDE = 5   # rows of the list on one slide, so it fits the screen version too
+ASSUMED_PER_SLIDE = 10   # rows of the list on one pre-read slide: one line a figure
+ASSUMED_TITLE = re.compile(r"figures? in this deck (?:is|are) assumed", re.I)
+NUMBER_WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+
+
+def is_assumed_list(c: dict) -> bool:
+    """The list of assumed figures that the builder adds after the last slide of the pre-read."""
+    return c.get("layout") == "plain_table" and (c.get("columns") or [])[1:2] == ["Assumed figure"]
+
+
+def _figure_key(fig: str) -> str:
+    """"Nine of 14" and "9 of 14" are one figure."""
+    return " ".join(NUMBER_WORDS.get(w, w) for w in re.sub(r"[^\w%.]+", " ", fig.casefold()).split())
+
+
+def assumed_figures(spec: dict) -> list[tuple[list[int], str, str]]:
+    """The assumed figures of a deck, each listed once: (slides it is on, figure, what it stands for).
+    A figure the deck repeats (in the summary, on its own slide, in the ask) is one line, not three."""
+    seen: dict[str, list] = {}
+    for n, fig, what in assumed_rows(spec):
+        row = seen.setdefault(_figure_key(fig) or f"slide {n}", [[], fig, what])
+        if n not in row[0]:
+            row[0].append(n)
+        row[2] = row[2] or what
+    return [(nums, fig, what) for nums, fig, what in seen.values()]
+
+
+def assumed_text(spec: dict) -> str:
+    """The list as plain text: for the presenter's notes and for the reply to the person."""
+    return "\n".join(f"- {fig}" + (f": {what}" if what else "") + f" (slide {', '.join(map(str, nums))})" for nums, fig, what in assumed_figures(spec))
 
 
 def assumed_rows(spec: dict) -> list[tuple[int, str, str]]:
@@ -156,13 +186,36 @@ def brief_rows(spec: dict) -> list[tuple[str, list[int], list[str]]]:
 
 
 def brief_problems(spec: dict) -> list[str]:
-    """A point the brief asked for must land on a slide before the deck is handed over."""
-    out, last = [], len(spec.get("slides") or [])
+    """A point the brief asked for must land on a slide before the deck is handed over, and the
+    slide named for it must say something about it."""
+    import checks
+    out, slides = [], spec.get("slides") or []
+    last = len(slides)
     for point, nums, _ in brief_rows(spec):
         if not nums:
             out.append(f"brief point \"{point[:60]}\" is on no slide. Add a slide for it, or name the slide that covers it in \"brief_points\".")
         out += [f"brief point \"{point[:60]}\" names slide {n}, and the deck has {last} slides." for n in nums if not 1 <= n <= last]
+        named = [slides[n - 1] for n in nums if 1 <= n <= last]
+        if named and not checks.point_on_slides(point, named):
+            out.append(f"brief point \"{point[:60]}\" names slide {', '.join(map(str, nums))}, which shares no word with it. "
+                       "Name the slide that covers the point, or add one.")
     return out
+
+
+def brief_text(spec: dict, spec_dir: Path | None, path: str | None = None) -> str | None:
+    """The brief as the person wrote it: the file given to `coverage --brief`, or "brief_file" in the spec."""
+    name = path or spec.get("brief_file")
+    if not name:
+        return None
+    f = Path(name) if Path(name).is_absolute() or path else (spec_dir or Path.cwd()) / name
+    if not f.exists():
+        raise SystemExit(f"The brief file {f} does not exist. Save the brief word for word as a text file and name it in \"brief_file\".")
+    return f.read_text(encoding="utf-8")
+
+
+def pre_read_only(spec: dict) -> bool:
+    """"versions": "pre-read" in the spec: the person asked for the pre-read alone."""
+    return str(spec.get("versions") or "").lower().replace("_", "-") in ("pre-read", "preread", "read")
 
 
 def assumed_problems(spec: dict) -> list[str]:
@@ -195,33 +248,34 @@ def assumed_problems(spec: dict) -> list[str]:
     return out
 
 
-def with_assumed(spec: dict) -> dict:
-    """Add the one place that lists every assumed figure: a table at the end of the deck, in both
-    versions. A chart slide from build_deck.py has no footer mark of its own, so its source line carries it."""
-    rows = assumed_rows(spec)
+def with_assumed(spec: dict, mode: str = "read") -> dict:
+    """Mark and list the assumed figures. A chart slide from build_deck.py has no footer mark of its
+    own, so its source line carries it. The pre-read then gets the list as an appendix after its
+    last slide, one line a figure. The presentation gets no list slide, so the ask stays the last
+    thing the room sees; its list is in the speaker notes of the last slide (see present_spec)."""
+    rows = assumed_figures(spec)
     if not rows or spec.get("_assumed_listed"):
         return spec
-    from kit import ASSUMED_MARK
+    from kit import ASSUMED_MARK, without_assumed_echo
     slides = []
     for c in spec["slides"]:
         if "type" in c and c.get("assumed"):
-            src = re.sub(r"^\s*sources?\s*:\s*", "", str(c.get("source") or ""), flags=re.I)
+            src = without_assumed_echo(re.sub(r"^\s*sources?\s*:\s*", "", str(c.get("source") or ""), flags=re.I))
             c = {k: v for k, v in c.items() if k != "assumed"}
             c["source"] = (ASSUMED_MARK + " " + src).strip()
         slides.append(c)
-    chunks = [rows[i:i + ASSUMED_PER_SLIDE] for i in range(0, len(rows), ASSUMED_PER_SLIDE)]
+    chunks = [rows[i:i + ASSUMED_PER_SLIDE] for i in range(0, len(rows), ASSUMED_PER_SLIDE)] if mode == "read" else []
     n = len(rows)
     for k, chunk in enumerate(chunks, 1):
         slide = {"layout": "plain_table",
-                 "title": (f"{n} figures in this deck are assumed" if n > 1 else "One figure in this deck is assumed")
-                 + " and must be replaced before the deck is used",
+                 "title": f"{n} figures in this deck are assumed, not measured" if n > 1 else "One figure in this deck is assumed, not measured",
                  "columns": ["Slide", "Assumed figure", "What it stands for"], "emphasis": 2,
-                 "rows": [{"cells": [str(sn), fig, what]} for sn, fig, what in chunk],
-                 "source": "Marked \"assumed\" in the deck spec. None of these figures is measured."}
+                 "rows": [{"cells": [", ".join(map(str, nums)), fig, what]} for nums, fig, what in chunk],
+                 "source": "Marked \"assumed\" in the deck spec. Replace each one before the deck is used."}
         if len(chunks) > 1:
             slide["part"] = f"{k} of {len(chunks)}"
         slides.append(slide)
-    return {**spec, "slides": slides, "_assumed_listed": True}
+    return {**spec, "slides": slides, "_assumed_listed": True, "_assumed_text": assumed_text(spec)}
 
 
 # ------------------------------------------------------- deck-level looks
@@ -232,7 +286,7 @@ def one_look(slides: list[dict], version: str) -> list[str]:
     """A deck that shows the same composition again and again reads as one long list, even when
     those slides are not next to each other. Report a look that carries too much of the deck."""
     looks = [c.get("layout") or c.get("type") for c in slides if (c.get("layout") or c.get("type")) not in QUIET
-             and not str(c.get("title", "")).endswith("must be replaced before the deck is used")
+             and not is_assumed_list(c)
              and str(c.get("part") or "1 of").startswith("1 of")]   # a list continued on a second slide counts once
     out = []
     for look in sorted(set(looks)):
@@ -409,6 +463,8 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
         slides += made
         notes += [full] + ["(Continued from the previous slide.)\n\n" + full] * (len(made) - 1)
     problems += one_look(slides, "presentation version")
+    if spec.get("_assumed_text") and notes:
+        notes[-1] = (notes[-1] + "\n\nAssumed figures in this deck (not measured):\n" + spec["_assumed_text"]).strip()
     return {**spec, "slides": slides}, notes, problems
 
 
@@ -426,15 +482,35 @@ def screen_titles(spec: dict) -> list[str]:
     return out
 
 
+INFO = " Nothing to fix: the pre-read keeps them all on one slide."   # ends a line that reports and asks for nothing
+
+
+def content_notes(spec: dict) -> list[str]:
+    """What the slides say, checked slide by slide: a figure that lost its qualifier, a chart that
+    does not show the figure its title states, a closing ask that is one decision cut in parts."""
+    import checks
+    library_deck = any("layout" in c and "type" not in c for c in spec.get("slides") or [])
+    out = []
+    for n, c in enumerate(spec.get("slides") or [], 1):
+        out += checks.qualifier_notes(c, n) + checks.title_proof_notes(c, n) + checks.ask_notes(c, n, library_deck)
+    return out
+
+
 def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     """Everything `check` reports: content against capacity in both versions, assumed figures,
-    and what the layouts notice only when they draw (an area left empty, text that may not fit)."""
+    what the slides say against their titles and the brief, and what the layouts notice only
+    when they draw (an area left empty, text that may not fit)."""
     import tempfile
-    probs = assumed_problems(spec) + brief_problems(spec)
+    import checks
+    only_read = pre_read_only(spec)
+    probs = assumed_problems(spec) + brief_problems(spec) + content_notes(spec)
+    brief = brief_text(spec, spec_dir)
+    if brief:
+        probs += checks.brief_text_problems(spec, brief)[0]
     spec = with_assumed(spec)
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
-    probs += one_look(spec["slides"], "pre-read") + present_spec(spec)[2]
+    probs += one_look(spec["slides"], "pre-read") + ([] if only_read else present_spec(spec)[2])
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
         import contextlib
         import io
@@ -513,7 +589,7 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
     bad = assumed_problems(spec)
     if bad and strict:
         raise SystemExit("Assumed figures are not marked correctly:\n  " + "\n  ".join(bad))
-    spec = with_assumed(spec)
+    spec = with_assumed(spec, mode)
     mixed = any("type" in sl for sl in spec["slides"])
     if mode == "read":
         made, notes, problems = read_spec(spec), None, one_look(spec["slides"], "pre-read")
@@ -538,6 +614,8 @@ def build_both(spec: dict, out: Path, strict: bool = True, spec_dir: Path | None
     """Every brief gets both versions: the pre-read to send and the presentation to show."""
     read_out, present_out = both_paths(Path(out))
     _, read_notes = build_mode(spec, read_out, "read", strict, spec_dir)
+    if pre_read_only(spec):   # the person asked for the pre-read alone, so the screen version is not built or checked
+        return {"read": (read_out, read_notes)}
     _, present_notes = build_mode(spec, present_out, "present", strict, spec_dir)
     return {"read": (read_out, read_notes), "present": (present_out, present_notes)}
 
@@ -723,6 +801,7 @@ def main():
     li = sub.add_parser("limits"); li.add_argument("layout")
     asm = sub.add_parser("assumptions"); asm.add_argument("spec")
     cov = sub.add_parser("coverage"); cov.add_argument("spec")
+    cov.add_argument("--brief", help="The brief as the person wrote it, saved as a text file. Its points, steps and figures are compared with the slides.")
     sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
     th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
     th.add_argument("--font", default="Calibri"); th.add_argument("--background", default="#FFFFFF")
@@ -734,10 +813,16 @@ def main():
     if a.cmd in ("build", "check", "both"):
         spec = json.loads(Path(a.spec).read_text())
         if a.cmd == "check":
-            probs = check(spec, Path(a.spec).resolve().parent)
-            print("\n".join(probs) or "All content fits, in the pre-read and in the presentation version.")
-            for line in screen_titles(spec):
+            found = check(spec, Path(a.spec).resolve().parent)
+            probs = [p for p in found if not p.endswith(INFO)]
+            print("\n".join(probs) or ("All content fits in the pre-read." if pre_read_only(spec) else "All content fits, in the pre-read and in the presentation version."))
+            for line in [p for p in found if p.endswith(INFO)]:
+                print("note:", line)
+            for line in [] if pre_read_only(spec) else screen_titles(spec):
                 print("advice:", line)
+            if not spec.get("brief_points") or not spec.get("brief_file"):
+                print("advice: coverage was not checked against the brief. Save the brief as a text file, name it in \"brief_file\", "
+                      "list its points in \"brief_points\", and run this again.")
             sys.exit(1 if probs else 0)
         if a.theme:
             spec["theme"] = a.theme
@@ -762,21 +847,38 @@ def main():
             raise SystemExit(f"Unknown layout '{a.layout}'. Run 'suggest' or read layouts/CATALOG.md.")
         print(limits(a.layout))
     elif a.cmd == "coverage":
+        import checks
         spec = json.loads(Path(a.spec).read_text())
         rows = brief_rows(spec)
+        brief = brief_text(spec, Path(a.spec).resolve().parent, a.brief)
         if not rows:
-            print("The spec lists no brief points. Add \"brief_points\": [{\"point\": \"...\", \"slides\": [n]}] with every point the brief asked for.")
-            sys.exit(1)
+            print("The spec lists no brief points. Add \"brief_points\": [{\"point\": \"...\", \"slides\": [n]}] with every point the brief asked for: "
+                  "each sentence and list item that has content, not only its headings.")
         for point, nums, titles in rows:
             where = "; ".join(f"slide {n}: {t}" for n, t in zip(nums, titles)) or "ON NO SLIDE"
             print(f"- {point}\n    {where}")
-        sys.exit(1 if brief_problems(spec) else 0)
+        bad = brief_problems(spec)
+        advice = []
+        if brief:
+            more, advice = checks.brief_text_problems(spec, brief)
+            bad += more
+            items = checks.brief_items(brief)
+            if rows and len(rows) * 3 < len(items):
+                advice.append(f"brief: it has about {len(items)} sentences and list items, and \"brief_points\" lists {len(rows)}. "
+                              "Headings are not points; list what each section asks for.")
+        else:
+            advice.append("the brief itself was not read. Save it word for word as a text file and pass it with --brief (or name it in "
+                          "\"brief_file\"), so the check does not rest on the list above alone.")
+        for line in bad:
+            print("MISSING:", line)
+        for line in advice:
+            print("advice:", line)
+        sys.exit(1 if bad or not rows else 0)
     elif a.cmd == "assumptions":
         spec = json.loads(Path(a.spec).read_text())
-        rows = assumed_rows(spec)
+        rows = assumed_figures(spec)
         print("\n".join(assumed_problems(spec)) or ("No figure is marked as assumed." if not rows else f"{len(rows)} assumed figure(s):"))
-        for n, fig, what in rows:
-            print(f"- Slide {n}: {fig}" + (f" ({what})" if what else ""))
+        print(assumed_text(spec))
     elif a.cmd == "catalog":
         print(f"Wrote catalog.json and CATALOG.md ({write_catalog()} layouts)")
     elif a.cmd == "suggest":
