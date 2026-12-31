@@ -104,6 +104,37 @@
    "source": "Process timing study and supplier feedback (placeholder data)"
   },
   {
+   "type": "chart_table",
+   "native_chart": true,
+   "title": "Legal review holds a case longer than any other step, at 12 days",
+   "chart_heading": "Median queue days per step",
+   "highlight": "Legal review",
+   "max_value": 12,
+   "bars": [
+    {
+     "label": "Legal review",
+     "value": 12
+    },
+    {
+     "label": "Quality audit",
+     "value": 8
+    },
+    {
+     "label": "Finance setup",
+     "value": 6
+    },
+    {
+     "label": "Category approval",
+     "value": 3
+    },
+    {
+     "label": "System entry",
+     "value": 2
+    }
+   ],
+   "source": "Source: Process timing study, 120 cases (placeholder data)"
+  },
+  {
    "layout": "chevron_flow",
    "title": "A supplier now moves from form to first order in five steps",
    "lead": "One owner follows the case from start to finish.",

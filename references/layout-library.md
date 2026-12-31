@@ -70,7 +70,9 @@ python3 layouts/build_layouts.py build spec.json deck.pptx --theme warm_teal
  ]}
 ```
 
-Each layout's fields and limits are in `layouts/catalog.json` under `slots`, with a full `example`. `examples/layout_library_spec.json` is a worked six-slide deck. For a deck that mixes visual layouts with chart layouts, build the two parts with the same theme and combine them in PowerPoint; a single spec for both builders is not supported yet.
+Each layout's fields and limits are in `layouts/catalog.json` under `slots`, with a full `example`.
+
+**Charts and visual layouts in one deck.** A slide with `"layout"` is drawn by the library; a slide with `"type"` is drawn by `scripts/build_deck.py`. Put both kinds in one spec and build it with either command. `examples/layout_library_spec.json` is a worked seven-slide deck with one chart slide.
 
 After building, run the usual checks: `scripts/audit_deck.py`, then `scripts/render_slides.py --sheet`, and look at every slide.
 
@@ -88,14 +90,19 @@ These come from the research below and from what the user has approved.
 
 ## 5. Colours
 
-Colours live in `themes.json`, separate from the layouts, so every layout recolours at once.
+**In PowerPoint.** Every shape, line, text run and chart bar is linked to the PowerPoint theme, not to a fixed colour code. Open the deck, go to Design, open the Variants menu, choose Colors and pick any palette: every slide recolours at once. Design > Variants > Fonts changes the typeface the same way. Only the red and amber risk levels keep a fixed colour, because their meaning must not change.
 
-- `white_teal` (default): white page, white cards with a grey border, light grey and light teal panels, deep teal accent.
+How the link works: text uses Text 1 and Text 2, the accent is Accent 1, light panels are a pale, less saturated Accent 1, and borders and grey panels are shades of Background 1. The deck stores its own palette and font under the theme's name, so "white_teal" appears as the current palette. In a mixed deck, chart slides from `build_deck.py` are linked as well (accent, ink and muted text).
+
+**At build time.** Palettes live in `themes.json`, apart from the layouts.
+
+- `white_teal` (default): white page, white cards with a grey border, grey and pale teal panels, deep teal accent.
 - `warm_teal`: the same with a warm off-white page.
-- **From a brand colour:** `python3 layouts/build_layouts.py theme my_firm --accent "#1F3A8A" --font Arial` writes a full theme (ink, greys, panels, tint) around that one colour.
-- **From a company template or sample deck:** `python3 scripts/extract_theme.py sample.pptx --name my_firm` reads the font, ink and accent. Then add `panel`, `tint` and `chip` by running the `theme` command with the extracted accent, or leave them out and the kit derives them.
+- **From a brand colour:** `python3 layouts/build_layouts.py theme my_firm --accent "#1F3A8A" --font Arial`.
+- **From a company sample deck:** `python3 scripts/extract_theme.py sample.pptx --name my_firm` reads the font, ink and accent.
+- **On a company template:** `python3 scripts/build_deck.py spec.json --out deck.pptx --template firm.pptx` draws the layouts with the template's own palette and fonts.
 
-Official brand rules override anything here. One accent only; a second brand colour may replace the neutral panel, not join the accent.
+Official brand rules override anything here. One accent only.
 
 ## 6. Where the layouts come from
 

@@ -18,6 +18,8 @@ from lxml import etree
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_THEME_COLOR
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_LABEL_POSITION, XL_TICK_MARK
 from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
@@ -71,26 +73,111 @@ def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
     return max(1, math.ceil(len(txt) / per_line))
 
 
+A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+FIXED = {"alert", "amber"}  # meaning-carrying colours that must not change with the palette
+
+
 class Deck:
-    def __init__(self, theme: str | None = None):
+    """Colours are linked to the PowerPoint theme, not fixed codes, so Design >
+    Variants > Colors recolours every slide. The deck's own palette and font are
+    written into the file as a named theme. With a firm template (`prs` given and
+    `own_scheme=False`) the template's palette and fonts are used as they are."""
+
+    def __init__(self, theme: str | None = None, prs=None, own_scheme: bool = True):
         self.t = load_theme(theme)
-        self.prs = Presentation()
-        self.prs.slide_width, self.prs.slide_height = Emu(12192000), Emu(6858000)
+        self.theme_name = theme or DEFAULT_THEME
+        self.prs = prs or Presentation()
+        if prs is None:
+            self.prs.slide_width, self.prs.slide_height = Emu(12192000), Emu(6858000)
         self.warnings: list[str] = []
         self._n = 0
+        tinted_page = self.t["page"].upper() != self.t["card"].upper()
+        base = MSO_THEME_COLOR.BACKGROUND_2 if tinted_page and own_scheme else MSO_THEME_COLOR.BACKGROUND_1
+        A1, BG1 = MSO_THEME_COLOR.ACCENT_1, MSO_THEME_COLOR.BACKGROUND_1
+        # name -> (theme colour, brightness). Brightness > 0 is lighter, < 0 darker.
+        self.link = {
+            "page": (base, 0), "card": (BG1, 0), "FFFFFF": (BG1, 0),
+            "ink": (MSO_THEME_COLOR.TEXT_1, 0), "muted": (MSO_THEME_COLOR.TEXT_2, 0),
+            "line": (base, -0.15), "panel": (base, -0.05), "chip": (base, -0.05), "grey": (base, -0.35),
+            "accent": (A1, 0), "tint": (A1, "tint"),
+        }
+        if own_scheme:
+            self._write_scheme()
+
+    def _write_scheme(self):
+        """Store this deck's palette and font as the file's theme."""
+        part = self.prs.slide_masters[0].part.part_related_by(RT.THEME)
+        root = etree.fromstring(part.blob)
+        t = self.t
+        tinted_page = t["page"].upper() != t["card"].upper()
+        scheme = {"dk1": t["ink"], "lt1": t["card"], "dk2": t["muted"], "lt2": t["page"] if tinted_page else t["panel"],
+                  "accent1": t["accent"], "accent2": t["grey"], "accent3": _mix(t["accent"], "FFFFFF", 0.45),
+                  "accent4": t["amber"], "accent5": t["alert"], "accent6": _mix(t["ink"], "FFFFFF", 0.35)}
+        clr = root.find(f".//{{{A_NS}}}clrScheme")
+        clr.set("name", self.theme_name)
+        for key, hexval in scheme.items():
+            el = clr.find(f"{{{A_NS}}}{key}")
+            for child in list(el):
+                el.remove(child)
+            etree.SubElement(el, f"{{{A_NS}}}srgbClr").set("val", hexval.upper())
+        fonts = root.find(f".//{{{A_NS}}}fontScheme")
+        fonts.set("name", self.theme_name)
+        for kind in ("majorFont", "minorFont"):
+            fonts.find(f"{{{A_NS}}}{kind}/{{{A_NS}}}latin").set("typeface", t["font"])
+        part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+    def paint(self, color_format, name):
+        """Set a colour by name. Theme-linked unless it is a fixed meaning colour or a raw hex code."""
+        if isinstance(name, tuple):
+            theme_color, brightness = self.link[name[0]][0], name[1]
+        elif name in self.link:
+            theme_color, brightness = self.link[name]
+        else:
+            color_format.rgb = RGBColor.from_string(self.t.get(name, name))
+            return
+        color_format.theme_color = theme_color
+        if brightness == "tint":
+            # A pale, calm version of the accent: much lighter and less saturated,
+            # so any palette picked in PowerPoint gives a quiet panel colour.
+            color_format.brightness = 0.88
+            sat = etree.Element(qn("a:satMod"))
+            sat.set("val", "45000")
+            color_format._color._xClr.insert(0, sat)
+        elif brightness:
+            color_format.brightness = brightness
+
+    def link_fixed_colours(self):
+        """Slides drawn by build_deck.py use fixed colour codes. Point the ones
+        that match this deck's accent, ink and muted text at the theme instead,
+        so the Colors dropdown recolours chart and table slides as well."""
+        t = self.t
+        swap = {t["accent"].upper(): "accent1", t["ink"].upper(): "tx1", t["muted"].upper(): "tx2"}
+        for slide in self.prs.slides:
+            roots = [slide._element] + [sh.chart._chartSpace for sh in slide.shapes if getattr(sh, "has_chart", False)]
+            for root in roots:
+                for el in root.iter(qn("a:srgbClr")):
+                    to = swap.get((el.get("val") or "").upper())
+                    if to:
+                        el.tag = qn("a:schemeClr")
+                        el.set("val", to)
+
+    def draw_on(self, slide, n: int):
+        """Prepare a slide made elsewhere (for example by build_deck.py) for a layout."""
+        self._n = n
+        f = slide.background.fill
+        f.solid()
+        self.paint(f.fore_color, "page")
+        return slide
 
     # ---- basics -------------------------------------------------------
     def E(self, px: float) -> Emu:
         return Emu(int(px * EMU_PER_PX))
 
-    def rgb(self, name_or_hex: str) -> RGBColor:
-        return RGBColor.from_string(self.t.get(name_or_hex, name_or_hex))
-
     def slide(self):
         s = self.prs.slides.add_slide(self.prs.slide_layouts[6])
         f = s.background.fill
         f.solid()
-        f.fore_color.rgb = self.rgb("page")
+        self.paint(f.fore_color, "page")
         self._n += 1
         return s
 
@@ -108,11 +195,11 @@ class Deck:
             sh.adjustments[0] = min(0.5, radius / min(w, h))
         if fill:
             sh.fill.solid()
-            sh.fill.fore_color.rgb = self.rgb(fill)
+            self.paint(sh.fill.fore_color, fill)
         else:
             sh.fill.background()
         if line:
-            sh.line.color.rgb = self.rgb(line)
+            self.paint(sh.line.color, line)
             sh.line.width = Pt(lw)
         else:
             sh.line.fill.background()
@@ -155,11 +242,11 @@ class Deck:
                 r = p.add_run()
                 r.text = str(t)
                 f = r.font
-                f.name = self.t["font"]
+                f.name = "+mn-lt"  # the theme's body font, so Design > Fonts works too
                 want = o.get("size", size)
                 f.size = Pt(snap(max(min(want, floor), want * scale)))
                 f.bold = o.get("bold", bold)
-                f.color.rgb = self.rgb(o.get("color", color))
+                self.paint(f.color, o.get("color", color))
         return sh
 
     def tbox(self, s, x, y, w, h, paras, fill="card", line="line", size=T_SMALL, color="ink", align="l",
@@ -172,7 +259,7 @@ class Deck:
 
     def line(self, s, x1, y1, x2, y2, color="line", w=0.75, dash=False, arrow=False):
         c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, self.E(x1), self.E(y1), self.E(x2), self.E(y2))
-        c.line.color.rgb = self.rgb(color)
+        self.paint(c.line.color, color)
         c.line.width = Pt(w)
         self._flat(c)
         ln = c.line._get_or_add_ln()
@@ -253,14 +340,14 @@ class Deck:
         kind = XL_CHART_TYPE.BAR_CLUSTERED if horizontal else XL_CHART_TYPE.COLUMN_CLUSTERED
         ch = s.shapes.add_chart(kind, self.E(x), self.E(y), self.E(w), self.E(h), cd).chart
         ch.has_legend = ch.has_title = False
-        ch.font.name, ch.font.size = self.t["font"], Pt(T_BODY)
-        ch.font.color.rgb = self.rgb("ink")
+        ch.font.name, ch.font.size = "+mn-lt", Pt(T_BODY)
+        self.paint(ch.font.color, "ink")
         va, ca = ch.value_axis, ch.category_axis
         va.visible = False
         va.has_major_gridlines = False
         va.minimum_scale = 0
         ca.reverse_order = horizontal
-        ca.format.line.color.rgb = self.rgb("line")
+        self.paint(ca.format.line.color, "line")
         ca.major_tick_mark = XL_TICK_MARK.NONE
         ca.tick_label_position = XL_TICK_LABEL_POSITION.LOW
         pl = ch.plots[0]
@@ -275,7 +362,7 @@ class Deck:
         for i in range(len(vals)):
             pt = ser.points[i]
             pt.format.fill.solid()
-            pt.format.fill.fore_color.rgb = self.rgb("accent" if i == highlight else "grey")
+            self.paint(pt.format.fill.fore_color, "accent" if i == highlight else "grey")
         return ch
 
     def picture(self, s, x, y, w, h, path=None, need="image"):

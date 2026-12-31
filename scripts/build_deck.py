@@ -2999,7 +2999,7 @@ def build_from_spec(
         prs.slide_width = SLIDE_W
         prs.slide_height = SLIDE_H
 
-    adaptive = any(chart_layout.enabled(item) for item in spec["slides"])
+    adaptive = any(chart_layout.enabled(item) for item in spec["slides"] if "type" in item)
     if adaptive:
         if resolved_tpl:
             if abs(prs.slide_width - Pt(960)) > Pt(1) or abs(prs.slide_height - Pt(540)) > Pt(1):
@@ -3010,7 +3010,23 @@ def build_from_spec(
 
     blank = _pick_blank_layout(prs)
 
+    library_deck = None
     for idx, slide_spec in enumerate(spec["slides"], start=1):
+        if "layout" in slide_spec and "type" not in slide_spec:
+            # A visual layout from layouts/library.py, drawn into this same deck.
+            layouts_dir = str(SCRIPT_DIR.parent / "layouts")
+            if layouts_dir not in sys.path:
+                sys.path.insert(0, layouts_dir)
+            import build_layouts
+            if library_deck is None:
+                build_layouts.load_custom()
+                library_deck = build_layouts.Deck(resolved_theme, prs=prs, own_scheme=not resolved_tpl)
+            problems = build_layouts.validate(slide_spec, idx)
+            if problems:
+                raise ValueError("Content does not fit:\n  " + "\n  ".join(problems))
+            slide = library_deck.draw_on(prs.slides.add_slide(blank), idx)
+            build_layouts.REGISTRY[slide_spec["layout"]]["fn"](library_deck, slide, slide_spec)
+            continue
         stype = slide_spec["type"]
         if stype not in RENDERERS:
             raise ValueError(f"Unsupported slide type '{stype}' on slide {idx}. Valid: {', '.join(RENDERERS.keys())}")
@@ -3040,6 +3056,8 @@ def build_from_spec(
             _PAGE.pop("deck", None)
             _PAGE.pop("base", None)
 
+    if library_deck is not None and not resolved_tpl:
+        library_deck.link_fixed_colours()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))
     prs.save(str(out_path))

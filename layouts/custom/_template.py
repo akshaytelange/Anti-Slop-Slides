@@ -5,7 +5,9 @@ Rules for a new layout (see references/layout-library.md):
 - Start with the action title: call d.header(s, c). Nothing above the title.
 - Draw only with the kit (d.box, d.text, d.tbox, d.card, d.pill, d.circle,
   d.chevron, d.arrow, d.bullets, d.bar_chart, d.picture). No shadows, no
-  gradients, one accent colour, fills from the theme names only.
+  gradients, one accent colour. Name colours (accent, ink, muted, panel, tint,
+  line, card, chip, grey); never write a colour code, or PowerPoint's Colors
+  menu will not recolour the slide.
 - Stay inside the body area: x from X0 to X1, y from BODY_Y0 to BODY_Y1.
 - Give one element the visual weight; the rest support it.
 - Declare how much content it holds in `slots`, and give placeholder `example`

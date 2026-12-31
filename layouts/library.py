@@ -491,9 +491,8 @@ def chevron_flow(d: Deck, s, c):
 
 
 def _ramp(d: Deck, n: int):
-    from kit import _mix
     """Grey steps that deepen towards the last one, which alone carries the accent."""
-    return [_mix(d.t["grey"], d.t["ink"], 0.45 * i / max(1, n - 1)) for i in range(n - 1)] + [d.t["accent"]]
+    return [("grey", -0.30 - 0.22 * i / max(1, n - 1)) for i in range(n - 1)] + ["accent"]
 
 
 @layout("cause_chain", "What happened and what it led to", "Process",

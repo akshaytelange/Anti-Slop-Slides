@@ -76,3 +76,37 @@ def test_theme_from_one_colour(tmp_path, monkeypatch):
     assert kit.load_theme("demo")["accent"] == "1F3A8A"
     out, _ = bl.build({"theme": "demo", "slides": [{"layout": "big_number", **REGISTRY["big_number"]["example"]}]}, tmp_path / "d.pptx")
     assert out.exists()
+
+
+def _theme_xml(path):
+    import zipfile
+    return zipfile.ZipFile(path).read("ppt/theme/theme1.xml").decode()
+
+
+def test_colours_follow_the_powerpoint_theme(tmp_path):
+    """Design > Variants > Colors must recolour the deck, so slides hold no fixed colour codes."""
+    import re
+    import zipfile
+    spec = {"slides": [{"layout": k, **e["example"]} for k, e in REGISTRY.items()]}
+    out, _ = bl.build(spec, tmp_path / "g.pptx")
+    z = zipfile.ZipFile(out)
+    fixed = set()
+    for name in z.namelist():
+        if re.match(r"ppt/(slides|charts)/[^/]+\.xml$", name):
+            fixed |= set(re.findall(r'srgbClr val="([0-9A-Fa-f]{6})"', z.read(name).decode()))
+    assert fixed <= {"991B1B", "B45309"}  # only the red and amber risk levels keep a fixed colour
+    theme = _theme_xml(out)
+    assert 'clrScheme name="white_teal"' in theme and '<a:accent1><a:srgbClr val="0F5A5E"/>' in theme
+    assert 'typeface="Calibri"' in theme
+
+
+def test_one_spec_mixes_chart_and_visual_layouts(tmp_path):
+    import build_deck
+    out = tmp_path / "mixed.pptx"
+    build_deck.build_from_spec(ROOT / "examples" / "layout_library_spec.json", out, None)
+    prs = Presentation(str(out))
+    assert len(prs.slides) == 7
+    chart_slide = prs.slides[3]
+    xml = chart_slide._element.xml + "".join(sh.chart._chartSpace.xml for sh in chart_slide.shapes if getattr(sh, "has_chart", False))
+    assert "0F5A5E" not in xml and 'schemeClr val="accent1"' in xml
+    assert audit_deck.audit_pptx(out)["ship_status"] == "READY"

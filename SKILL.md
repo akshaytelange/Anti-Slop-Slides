@@ -124,7 +124,8 @@ After the storyline and before building, choose a layout for every slide from `l
 2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series.
 3. Check the fit with `python3 layouts/build_layouts.py check spec.json`. Over the limit means shorten or split, never shrink the type.
 4. **If no layout fits, create one.** Copy `layouts/custom/_template.py`, draw it with the kit, give it a catalog entry and placeholder example, run `build_layouts.py catalog`, and tell the user a new layout was added. It is then available to every later deck.
-5. Build visual slides with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. The default theme is `white_teal`; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
+5. Build with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. One spec can mix visual slides (`"layout": ...`) and chart or table slides (`"type": ...`). The default theme is `white_teal`; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
+6. Colours and fonts are linked to the PowerPoint theme, so the user can recolour the finished deck in PowerPoint with Design > Variants > Colors. Tell them this when you hand over the deck. In a custom layout, name colours (`accent`, `ink`, `muted`, `panel`, `tint`, `line`, `card`); never write a colour code.
 
 ### Chart and table layouts
 

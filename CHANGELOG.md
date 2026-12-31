@@ -9,6 +9,8 @@ All notable changes to this project. Dates are commit dates. All example data is
 - Added `layouts/build_layouts.py` with `build`, `check`, `suggest`, `gallery`, `catalog` and `theme`.
 - When no layout fits, the skill now composes a new one in `layouts/custom/` and adds it to the catalog.
 - Added the `white_teal` and `warm_teal` themes, and a command that makes a theme from one brand colour.
+- Colours and fonts are linked to the PowerPoint theme, so Design > Variants > Colors recolours every slide. The deck stores its palette and font as a named theme.
+- One spec can mix visual layouts (`"layout"`) with chart and table layouts (`"type"`).
 - Slides still start with the action title; nothing sits above it. Boxes, panels and pills are now allowed where the layout library draws them.
 
 ## Unreleased: review improvements (2026-12-20)

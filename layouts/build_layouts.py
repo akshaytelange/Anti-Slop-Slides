@@ -213,10 +213,17 @@ def main():
         return
     if a.cmd in ("build", "check"):
         spec = json.loads(Path(a.spec).read_text())
+        mixed = any("type" in sl for sl in spec["slides"])
         if a.cmd == "check":
-            probs = [p for i, sl in enumerate(spec["slides"], 1) for p in validate(sl, i)]
+            probs = [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
             print("\n".join(probs) or "All content fits.")
             sys.exit(1 if probs else 0)
+        if mixed:
+            # Chart and table slides ("type") are drawn by build_deck.py, visual ones ("layout") by this library.
+            sys.path.insert(0, str(HERE.parent / "scripts"))
+            import build_deck
+            build_deck.build_from_spec(Path(a.spec), Path(a.out), a.theme or spec.get("theme") or "white_teal")
+            return
         if a.theme:
             spec["theme"] = a.theme
         out, notes = build(spec, Path(a.out), strict=not a.loose)
