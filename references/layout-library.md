@@ -74,14 +74,15 @@ Each layout's fields and limits are in `layouts/catalog.json` under `slots`, wit
 
 **Charts and visual layouts in one deck.** A slide with `"layout"` is drawn by the library; a slide with `"type"` is drawn by `scripts/build_deck.py`. Put both kinds in one spec and build it with either command. `examples/layout_library_spec.json` is a worked seven-slide deck with one chart slide.
 
-After building, run the usual checks: `scripts/audit_deck.py`, then `scripts/render_slides.py --sheet`, and look at every slide.
+After building, run the usual checks: `scripts/audit_deck.py`, then `scripts/design_review.py` and the review in [design-review.md](design-review.md).
 
 ## 4. Design rules every layout follows
 
 These come from the research below and from what the user has approved.
 
 - **The slide starts with its action title.** Nothing above it: no label in capitals, no breadcrumb, no pill.
-- **One idea per slide, one element with the weight.** The chosen option, the last step, the proving number or the named bar carries the accent. Everything else is neutral.
+- **One idea per slide, one element with the weight.** The chosen option, the last step, the proving number or the named bar carries the accent. Everything else is neutral: card headings, arrows, bullets, number circles and dates are dark grey or grey, never the accent.
+- **Shared edges and a fixed title.** Boxes in a row share a top and a bottom, lists line up across cards, and the title ends at the same place on every slide. Check a new layout with `scripts/design_review.py` and [design-review.md](design-review.md).
 - **Structure carries meaning.** A box groups things that belong together; an arrow means "leads to"; a pill names a state (Before, Now, Chosen, High). If a shape means nothing, remove it.
 - **Flat.** No shadows, gradients, 3D or decorative icons. Number circles are allowed because they show order.
 - **One typeface, sizes from a fixed scale** (10, 12, 13, 15, 18, 24 and three display sizes). Body text is never under 12 pt.

@@ -151,6 +151,12 @@ class Deck:
         that match this deck's accent, ink and muted text at the theme instead,
         so the Colors dropdown recolours chart and table slides as well."""
         t = self.t
+        for slide in self.prs.slides:
+            # A rule under the title appears only on chart slides; without it
+            # every slide in a mixed deck has the same header.
+            for sh in list(slide.shapes):
+                if sh.shape_type == 1 and sh.height <= self.E(3) and sh.width > self.E(BODY_W * 0.9) and sh.top < self.E(140):
+                    sh._element.getparent().remove(sh._element)
         swap = {t["accent"].upper(): "accent1", t["ink"].upper(): "tx1", t["muted"].upper(): "tx2"}
         for slide in self.prs.slides:
             roots = [slide._element] + [sh.chart._chartSpace for sh in slide.shapes if getattr(sh, "has_chart", False)]
@@ -302,28 +308,30 @@ class Deck:
         self.box(s, x, y, w, h, fill=fill, line=line)
         if not heading:
             return y + 18
-        self.text(s, x + 20, y + 16, w - 40, 26, heading, size=T_HEAD, color="accent", bold=True)
+        self.text(s, x + 20, y + 16, w - 40, 26, heading, size=T_HEAD, color="ink", bold=True)
         return y + 54
 
     def bullets(self, s, x, y, w, h, items, size=T_BODY, color="ink"):
         """Evenly spaced bullet points inside a height h."""
         if not items:
             return
-        step = min(h / len(items), max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 30)
+        step = min(h / len(items), max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 22)
         for i, it in enumerate(items):
+            if it == "":
+                continue
             yy = y + i * step
-            self.box(s, x, yy + size * 0.62, 6, 6, fill="accent", shape=MSO_SHAPE.OVAL)
+            self.box(s, x, yy + size * 0.62, 6, 6, fill="muted", shape=MSO_SHAPE.OVAL)
             self.text(s, x + 18, yy, w - 18, step - 8, it, size=size, color=color)
 
     def header(self, s, c):
         """Every slide starts with its action title; an optional lead sits
         under it. Nothing goes above the title."""
-        y = 38
-        title = c["title"]
-        two = est_lines(title, BODY_W, T_TITLE, True) > 1
-        self.text(s, X0, y, BODY_W, 76 if two else 38, title, size=T_TITLE, bold=True, floor=20)
+        # The title sits on the same baseline on every slide, chart slides
+        # included: bottom-anchored in a fixed box, so one line and two lines
+        # both end at y = 93 and the page does not jump between slides.
+        self.text(s, X0, 12, BODY_W, 81, c["title"], size=T_TITLE, bold=True, floor=20, anchor="b")
         if c.get("lead"):
-            self.text(s, X0, y + (80 if two else 44), BODY_W, 24 if two else 44, c["lead"], size=T_BODY + 1, color="muted", floor=12)
+            self.text(s, X0, 102, BODY_W, 44, c["lead"], size=T_BODY + 1, color="muted", floor=12)
         self.footer(s, c)
 
     def footer(self, s, c):

@@ -2,6 +2,15 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: designer review (2026-12-31)
+
+- Added `references/design-review.md`: eight questions to ask of every rendered slide, drawn from interface design principles (hierarchy, quietening the secondary, grouping, alignment, spacing, balance, legibility, consistency), with a list of the principles that do not apply to slides.
+- Added `scripts/design_review.py`: renders the deck, writes a squint sheet (each slide beside a blurred copy) and lists where to look on each slide. It is not a score.
+- Step 6 of the Deck Loop is now this review. It is the one visual review step, for chart slides too.
+- Layouts: the accent now marks only what proves the title. Card headings, arrows, bullets, number circles and dates are neutral. `one_page_case` shows the first result large; `big_number` ends in a plain total row; `cause_chain` takes a `key_effect`; `chevron_flow` cards share the arrows' edges and their details line up; `next_steps` keeps the accent for the ask.
+- The title ends at the same place on every slide, chart slides included, and chart slides in a mixed deck no longer carry a rule under the title.
+- Fixed white text on light grey arrows and funnel bars (contrast below 3 to 1).
+
 ## Unreleased: data storytelling pass on charts (2026-12-31)
 
 A check of every chart type against the six lessons of *Storytelling with Data*. Guide: `references/data-storytelling.md`.
