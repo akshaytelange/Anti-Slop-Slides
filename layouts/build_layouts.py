@@ -19,6 +19,7 @@ import argparse
 import importlib.util
 import json
 import re
+import os
 import sys
 from pathlib import Path
 
@@ -171,10 +172,12 @@ def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, prese
     sys.path.insert(0, str(HERE.parent / "scripts"))
     import build_deck
     import build_layouts as shared   # the copy build_deck.py imports, which may differ from __main__
-    tmp = Path(tempfile.mkstemp(suffix=".json", prefix=".spec-", dir=spec_dir)[1])
+    fd, name = tempfile.mkstemp(suffix=".json", prefix=".spec-", dir=spec_dir)
+    os.close(fd)   # Windows cannot delete a file that still has an open handle
+    tmp = Path(name)
     old = shared.Deck
     try:
-        tmp.write_text(json.dumps(spec, ensure_ascii=False))
+        tmp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
         shared.Deck = modes.PresentDeck if present else old
         build_deck.build_from_spec(tmp, out, theme or spec.get("theme") or "white_teal")
     finally:
