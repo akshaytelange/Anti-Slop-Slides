@@ -22,7 +22,8 @@ The person who built a deck reads their own intent into it. They know why the su
 > - Something you did not ask for and would not miss: a slide, a row, a figure.
 > - A figure you would doubt, cannot trace, or know to be a guess shown as a fact. Parts that do not add up to their total.
 > - Two things run together that you keep apart (periods, plan and actual, your figures and someone else's).
-> - The ask: can you say yes or no to it as written? Does it name what is recommended?
+> - The ask: can you say yes or no to it as written? Does it name what is recommended? Is the reason given for the recommendation shown somewhere in the deck?
+> - A list of sections that leaves some out. A comparison of others with no row for your own organisation.
 > - A word or short form you would not use, a slide that is mostly words in boxes, a half-empty slide, text that overlaps or is cut.
 >
 > Do not praise. Do not suggest polish you would not bother to send back. End with one line: "Corrections I would send back: N."

@@ -221,3 +221,50 @@ def test_notes_to_the_author_stay_off_the_slides():
     c = {"layout": "big_number", "title": "Next year needs 150 lakh surveyed", "number": "150", "note": "Target as given in the brief; roles are our draft."}
     assert any("note to the person" in p for p in dc.author_note_notes(c, 4))
     assert not dc.author_note_notes({**c, "note": "Surveyed means a signed floor plan."}, 4)
+
+
+def test_assumed_list_goes_to_the_notes_not_to_a_slide(tmp_path):
+    from pptx import Presentation
+    spec = {"layout_sample": True, "assumed_figures": True,
+            "slides": [{**bl.gallery_slide("big_number"), "assumed": [{"figure": "1,280", "what": "Hours saved"}]}, bl.gallery_slide("next_steps")]}
+    out, _ = bl.build_mode(spec, tmp_path / "d.pptx", "read")
+    prs = Presentation(str(out))
+    assert len(prs.slides) == 2
+    assert "Assumed figures in this deck" in prs.slides[1].notes_slide.notes_text_frame.text
+    out, _ = bl.build_mode({**spec, "assumed_appendix": True}, tmp_path / "e.pptx", "read")
+    assert len(Presentation(str(out)).slides) == 3
+
+
+def test_an_ask_can_be_approved_today():
+    c = copy.deepcopy(bl.gallery_slide("next_steps"))
+    c["ask"], c["ask_detail"] = "Approve two carriers, split by region.", "Fees and firms are not yet set."
+    assert any("Nobody can say yes" in p for p in dc.approvable_notes(c, 8))
+    c["ask"] = "Agree in principle to two carriers; we return with fees and names by 15 March."
+    assert not dc.approvable_notes(c, 8)
+    assert not dc.approvable_notes(bl.gallery_slide("next_steps"), 8)
+
+
+def test_the_amount_is_drawn_and_the_count_written():
+    c = {"layout": "stream_flow", "stages": [{"label": "Surveyed", "value": 40, "note": "40 depots, over 50 lakh"}, {"label": "Left", "value": 25, "note": "25 depots, 15 lakh"}]}
+    assert any("Draw the amount" in p for p in dc.amount_drawn_notes(c, 3))
+    c["stages"] = [{"label": "Surveyed", "value": 50, "note": "40 depots, over 50 lakh"}, {"label": "Left", "value": 15, "note": "25 depots, 15 lakh"}]
+    assert not dc.amount_drawn_notes(c, 3)
+    part = copy.deepcopy(bl.gallery_slide("whole_and_part"))
+    part["parts"][1].update(value=None, figure="[DATA NEEDED: lakh]")
+    part["parts"][2].update(value=None, figure="[DATA NEEDED: lakh]")
+    assert not bl.validate(part, 1)
+
+
+def test_a_short_deck_has_no_text_summary_and_a_few_more_means_more_rows():
+    slides = [bl.gallery_slide("scr_summary"), bl.gallery_slide("big_number"), bl.gallery_slide("next_steps")]
+    assert any("text summary" in p for p in dc.short_deck_notes({"slides": slides}))
+    assert not dc.short_deck_notes({"slides": slides, "summary_ok": "The director asked for a one-page summary"})
+    assert not dc.short_deck_notes({"slides": slides[1:]})
+    rows = copy.deepcopy(bl.gallery_slide("compare_rows"))
+    rows["rows"] = rows["rows"][:4]
+    brief = "Show how the other depots do it, like North, East and a few more."
+    assert any("at least three beyond" in p for p in dc.few_more_notes({"slides": [rows]}, brief))
+    assert not dc.few_more_notes({"slides": [bl.gallery_slide("compare_rows")]}, brief)
+    assert not dc.few_more_notes({"slides": [rows]}, "Compare North and East.")
+    rows.pop("stage_basis")
+    assert any("stage_basis" in p for p in dc.compare_notes(rows, 5))

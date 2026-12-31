@@ -46,7 +46,7 @@ When the brief gives both a count and a value for the whole ("25 depots worth 15
 
 **The main measure sizes the picture.** A reader held to the value reads a band sized by the count wrongly. Draw to scale by the value, write it large, and put the count under it (`whole_and_part`: the whole, the part kept, and where the kept part stands; its states must add up to the kept part or `check` fails).
 
-`check` fails when some items of a list give both measures and others only one. `"one_measure_ok": "why"` on the slide waives it.
+`check` fails when a flow or bar picture is drawn to the count while an amount is written beside it, and when some items of a list give both measures and others only one. `"one_measure_ok": "why"` on the slide waives it.
 
 ## 4. A comparison starts from the reader's question
 
@@ -57,7 +57,7 @@ A table of peers that says how each one is organised does not answer a reader wh
 3. Fill every cell. Unknown is "Not published". Keep what is running, what is on trial and what is only announced apart. Never estimate someone else's figure.
 4. Where there is a scale (stages of a rollout), define it in one line and say that the placing is your reading.
 
-Rows of like things on the same measures are a picture of the comparison, not words in boxes. `compare_rows` draws one row an item with a track for the stage reached, and needs no `"no_picture"` record. Its `"reader_asks"` field holds the question from step 1 and is shown to the person in the storyline. `check` fails on a missing question, a short row and an empty cell.
+Rows of like things on the same measures are a picture of the comparison, not words in boxes. `compare_rows` draws one row an item with a track for the stage reached, and needs no `"no_picture"` record. Its `"reader_asks"` field holds the question from step 1 and is shown to the person in the storyline. `check` fails on a missing question, a short row, an empty cell, a stage track with no `"stage_basis"`, and fewer than five rows when the brief names some "and a few more" (`"rows_found"` says what was searched when fewer exist).
 
 ## 5. Read it as the reader before the person does
 
@@ -78,6 +78,10 @@ Before building, the spec names the reader and what they will ask:
 A question with no slide is a slide to add or an open item to report. After building, read every slide for five seconds as that reader: what does it say, what would they ask next, which figure would they doubt, which word would they not know, and is anything here that they did not ask for and would not miss? Take that out. Report only what you could not fix.
 
 **The ask names a choice.** "Approve one of three approaches" hands the work back. One option is marked as chosen, the title of the options slide says why it wins, and the ask names it. Where the person gave no pick, propose one and say so. `check` fails on options with none chosen and on an ask that names no choice.
+
+**The ask can be approved today.** "Approve two carriers" beside "fees and firms are not yet set" cannot be answered. Ask for agreement in principle and name the date you return with the cost and the names. `check` fails on an approval whose cost or supplier the same slide calls open.
+
+**No text summary in a short deck.** With eight content slides or fewer and an ask at the end, a summary repeats the ask in rows of text; `check` fails on it (`"summary_ok"` when the person asked for one). The list of assumed figures goes in the notes and the hand-over message, not on a slide.
 
 **Someone else reads it.** After the build, a reader who has only the brief and the slide pictures lists the corrections they would send back ([reader-review.md](reader-review.md)). The builder's own read does not count: it passed a first test deck that an outside reader sent back with five corrections.
 

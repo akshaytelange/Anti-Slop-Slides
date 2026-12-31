@@ -221,8 +221,8 @@ PRESENT: dict[str, dict] = {
     "roles_along_flow": {"stages": {"max_items": 6, "item_chars": 10}, "lanes": {"max_items": 4, "fields": {"name": 24, "role": 0}},
                          "acts": {"max_items": 16, "fields": {"text": 30}}, "outputs": {"max_items": 6, "item_chars": 14}},
     "whole_and_part": {"total": {"fields": {"figure": 30, "sub": 30}}, "kept": {"fields": {"label": 34}}, "out_text": {"max_chars": 80},
-                       "parts": {"max_items": 4, "fields": {"figure": 10, "label": 20, "sub": 24}}},
-    "compare_rows": {"columns": {"max_items": 3, "item_chars": 20}, "stages": {"item_chars": 14},
+                       "parts": {"max_items": 4, "fields": {"figure": 22, "label": 20, "sub": 24}}},
+    "compare_rows": {"stage_basis": {"max_chars": 110}, "columns": {"max_items": 3, "item_chars": 20}, "stages": {"item_chars": 14},
                      "rows": {"max_items": 5, "fields": {"name": 22, "sub": 0}, "sub": {"cells": (3, 34)}}},
     "value_chain": {"support": {"fields": {"text": 0}}, "primary": {"max_items": 5, "fields": {"figure": 10, "text": 0}}},
 }
@@ -686,7 +686,7 @@ def _say(v, depth=0) -> list[str]:
 SKIP_IN_NOTES = ("layout", "type", "title", "lead", "source", "note", "present", "image", "current", "highlight", "chosen",
                  "target", "native_chart", "unit", "number_format", "max_value", "low_is_dark", "part", "all_steps", "first",
                  "assumed", "emphasis", "linked", "status_words", "claim_basis", "section", "focus", "focus_payer", "parts", "no_picture",
-                 "reader_asks", "compares_periods", "researched", "one_measure_ok")
+                 "reader_asks", "compares_periods", "researched", "one_measure_ok", "rows_found")
 # How a table is drawn (width, alignment), not what it says.
 DRAWING_KEYS = {"width", "align", "is_status", "bold", "color", "fill", "numeric"}
 

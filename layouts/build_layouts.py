@@ -160,19 +160,24 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "whole_and_part":
         num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0   # noqa: E731
         tot, kept = (c.get("total") or {}).get("value"), (c.get("kept") or {}).get("value")
-        vals = [p.get("value") for p in c.get("parts") or []]
-        if not (num(tot) and num(kept) and all(num(v) for v in vals)):
-            out.append(f"slide {n} ({lid}): the total, the kept part and every state need a numeric \"value\" above zero, all in the main "
-                       "measure. If the split is not known, ask for it; do not draw a guess.")
+        raw = [p.get("value") for p in c.get("parts") or []]
+        vals = [v for v in raw if v is not None]
+        if not (num(tot) and num(kept) and vals and all(num(v) for v in vals)):
+            out.append(f"slide {n} ({lid}): the total and the kept part need a numeric \"value\" above zero in the main measure, and at "
+                       "least one state needs one. A state whose amount is not known takes \"value\": null and is drawn as not yet split; "
+                       "never draw a guess.")
+        elif len(vals) < len(raw) and sum(vals) >= kept:
+            out.append(f"slide {n} ({lid}) parts: the known states already add up to {sum(vals):g} of {kept:g}, so nothing is left for the "
+                       "states marked as not known.")
         elif kept > tot:
             out.append(f"slide {n} ({lid}) kept: the kept part ({kept:g}) is larger than the whole ({tot:g}).")
-        elif abs(sum(vals) - kept) > 0.005 * kept:
+        elif len(vals) == len(raw) and abs(sum(vals) - kept) > 0.005 * kept:
             out.append(f"slide {n} ({lid}) parts: the states add up to {sum(vals):g}, and the kept part is {kept:g}. The reader will add "
                        "them up. Correct the split, or ask the person for the missing part.")
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -340,7 +345,9 @@ def with_assumed(spec: dict, mode: str = "read") -> dict:
             c = {k: v for k, v in c.items() if k != "assumed"}
             c["source"] = (ASSUMED_MARK + " " + src).strip()
         slides.append(c)
-    chunks = [rows[i:i + ASSUMED_PER_SLIDE] for i in range(0, len(rows), ASSUMED_PER_SLIDE)] if mode == "read" else []
+    # The list is for the author, not the reader: it goes in the notes of the last slide of both versions and in the
+    # hand-over message (`assumptions`). Only a deck that asks for it gets it as an appendix slide of the pre-read.
+    chunks = [rows[i:i + ASSUMED_PER_SLIDE] for i in range(0, len(rows), ASSUMED_PER_SLIDE)] if mode == "read" and spec.get("assumed_appendix") else []
     n = assumed_count(spec)
     for k, chunk in enumerate(chunks, 1):
         slide = {"layout": "plain_table",
@@ -590,7 +597,7 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     probs = draft_checks.handover_problems(spec, bool(brief)) + assumed_problems(spec) + brief_problems(spec) + content_notes(spec)
     probs += draft_checks.derived_problems(spec, brief) + draft_checks.term_notes(spec, brief)
     if brief:
-        probs += checks.brief_text_problems(spec, brief)[0] + draft_checks.figure_problems(spec, brief)
+        probs += checks.brief_text_problems(spec, brief)[0] + draft_checks.figure_problems(spec, brief) + draft_checks.few_more_notes(spec, brief)
     spec = with_assumed(spec)
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
@@ -692,6 +699,13 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
         out, warnings = build(made, out, strict=strict and mode == "read", deck_class=modes.PresentDeck if mode == "present" else Deck)
     if notes is not None:
         _finish_present(out, notes, {i for i, c in enumerate(made["slides"]) if "type" in c})
+    elif spec.get("_assumed_text") and not spec.get("assumed_appendix"):
+        from pptx import Presentation
+        prs = Presentation(str(out))
+        if len(prs.slides):
+            tf = prs.slides[len(prs.slides) - 1].notes_slide.notes_text_frame
+            tf.text = (tf.text + "\n\nAssumed figures in this deck (not measured):\n" + spec["_assumed_text"]).strip()
+            prs.save(str(out))
     return out, bad + problems + [w for w in warnings if w not in problems]
 
 

@@ -143,7 +143,7 @@ def test_assumed_mark_names_the_figures_and_whole_slides_are_counted():
     assert kit.assumed_mark([{"figure": "32", "what": "x"}, {"figure": "30", "what": "y"}]) == "Assumed, not measured: 32, 30."
     assert kit.assumed_mark(True) == kit.ASSUMED_MARK
     whole = ex("funnel", assumed=True)
-    spec = {"assumed_figures": True, "slides": [whole, ex("big_number", assumed=[{"figure": "1,280", "what": "Hours saved"}])]}
+    spec = {"assumed_figures": True, "assumed_appendix": True, "slides": [whole, ex("big_number", assumed=[{"figure": "1,280", "what": "Hours saved"}])]}
     n = len(bl.figures_on(whole))
     assert n > 1 and bl.assumed_count(spec) == n + 1
     assert bl.assumed_rows(spec)[0][1] == f"All {n} figures"

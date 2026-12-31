@@ -25,7 +25,7 @@ from checks import DATE, NUM, stems, strings
 # Keys that hold structure (which row, which step), not a figure the reader sees as a claim.
 STRUCT = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis",
           "source", "brief_points", "lane", "stage", "fails", "parts", "part", "current", "sequence", "compares_periods", "researched",
-          "one_measure_ok", "reader_asks", "x", "y", "size", "level", "score", "scores")
+          "one_measure_ok", "reader_asks", "rows_found", "stage_basis", "x", "y", "size", "level", "score", "scores")
 UNIT = r"%|percent|cr\b|crores?\b|lakhs?\b|lacs?\b|mn\b|bn\b|m\b|k\b|million\b|billion\b|thousand\b"
 FIGURE = re.compile(rf"(?<![A-Za-z\d.,])(?P<cur>[£$€₹]\s?)?(?P<num>{NUM})(?P<unit>\s?(?:{UNIT}))?", re.I)
 RATE = re.compile(r"(?<!\bin )(?<!\bwithin )(?<!\bfor )(?<!\bover )(?<!\bafter )(?<!\bin under )\b(?:per|a|an|each|every)\s+(?:month|week|day|year|quarter|hour|case|idea|item|person|head|unit|team|site|order|customer)\b"
@@ -333,7 +333,7 @@ def handover_problems(spec: dict, has_brief: bool) -> list[str]:
     """What a deck made from a brief must carry before it is built: the brief itself and its reader."""
     if spec.get(SAMPLE):
         return []
-    out = reader_problems(spec) + ask_choice_notes(spec)
+    out = reader_problems(spec) + ask_choice_notes(spec) + short_deck_notes(spec)
     if not has_brief:
         out.append("deck: no brief file. Save the brief and every answer the person gave, word for word, as a text file beside the spec "
                    "and name it in \"brief_file\". The figures on the slides are checked against it. (Only a gallery or a sample of "
@@ -360,6 +360,9 @@ def compare_notes(c: dict, n: int) -> list[str]:
             out.append(f"slide {n} (compare_rows) rows[{i}] ({row.get('name')}): a cell is empty. Say what is known: \"Not published\", "
                        "\"None yet\", or [DATA NEEDED: ...]. Never estimate a figure for someone else.")
         st = row.get("stage")
+        if i == 0 and c.get("stages") and len(str(c.get("stage_basis") or "").split()) < 8:
+            out.append(f"slide {n} (compare_rows) stage_basis: a stage is your reading, and the reader will doubt a score with no rule behind "
+                       "it. Say in one line what published evidence puts a row at each stage. If you cannot, leave the stages out.")
         if c.get("stages") and (not isinstance(st, int) or isinstance(st, bool) or not 1 <= st <= len(c["stages"])):
             out.append(f"slide {n} (compare_rows) rows[{i}].stage: a number from 1 to {len(c['stages'])}, the stage this row has reached.")
     return out
@@ -454,6 +457,81 @@ def ask_choice_notes(spec: dict) -> list[str]:
     return out
 
 
+OPEN_TERMS = re.compile(r"\b(?:fees?|costs?|budget|price|firms?|vendors?|suppliers?|partners?)\b", re.I)
+NOT_SET = re.compile(r"\bnot (?:yet )?(?:set|known|agreed|chosen|named|decided)\b|\bto be (?:set|agreed|chosen|named|decided)\b", re.I)
+IN_PRINCIPLE = re.compile(r"\bin principle\b|\bsubject to\b|\bcome back\b|\breturn(?:ing)? (?:with|by|on)\b|\bprovided that\b", re.I)
+
+
+def approvable_notes(c: dict, n: int) -> list[str]:
+    """The reader can only say yes to what is stated. An ask to approve something whose cost or
+    supplier the same slide calls open cannot be approved today."""
+    if (c.get("layout") or c.get("type")) not in ("next_steps", "decision_ask"):
+        return []
+    said = " ".join(str(c.get(k) or "") for k in ("title", "ask", "ask_detail", "decision"))
+    rest = " ".join(strings({k: v for k, v in c.items() if k not in ("title", "ask", "decision")}, skip=("layout", "type", "present", "source")))
+    still_open = [m.group(0) for part in re.split(r"(?<=[.;])\s+|\n", rest) if OPEN_TERMS.search(part)
+                  for m in list(NOT_SET.finditer(part)) + list(PLACEHOLDER.finditer(part))]
+    actions = " ".join(str(a.get("action") or a.get("text") or "") for a in c.get("actions") or [] if isinstance(a, dict))
+    if re.search(r"\b(?:bring|work out|get|confirm|agree)\b[^.]{0,30}" + OPEN_TERMS.pattern, actions, re.I):
+        still_open.append("an action that still has to bring the cost or the supplier")
+    if still_open and re.search(r"\bapprove\b|\bfund\b|\brelease\b|\bsign off\b", said, re.I) and not IN_PRINCIPLE.search(said):
+        return [f"slide {n}: the ask is to approve something whose cost or supplier this slide still calls open ({still_open[0]}). Nobody "
+                "can say yes to that today. Ask for what can be given now: agreement in principle to the recommended option, and the "
+                "date you return with the cost and the names. Or get the missing part from the person first."]
+    return []
+
+
+def amount_drawn_notes(c: dict, n: int) -> list[str]:
+    """When an amount and a count both exist, the reader is held to the amount. A picture sized by
+    the count makes a large amount in few items look small."""
+    if (c.get("layout") or c.get("type")) not in ("stream_flow", "funnel", "share_bars", "waffle", "rising_bars_ask"):
+        return []
+    for key, val in c.items():
+        for it in val if isinstance(val, list) else []:
+            if not isinstance(it, dict) or not isinstance(it.get("value"), (int, float)) or isinstance(it.get("value"), bool):
+                continue
+            money, bare, _ = _measures({k: v for k, v in it.items() if k != "value"})
+            drawn = f"{it['value']:g}"
+            if money and drawn in bare and drawn not in money:
+                return [f"slide {n} ({c.get('layout')}) {key}: the picture is drawn to the count ({drawn}) while an amount is written beside "
+                        f"it ({', '.join(sorted(money))}). Draw the amount and write the count: the reader is held to the amount, and a "
+                        "large amount in few items looks small when sized by the count. whole_and_part draws a whole, the part kept and "
+                        "its states by amount, with a state whose amount is not known drawn as not yet split."]
+    return []
+
+
+def short_deck_notes(spec: dict) -> list[str]:
+    """In a short deck a summary slide says what the ask slide says, in rows of text. The first
+    content slide's title carries the answer and the ask closes."""
+    if spec.get(SAMPLE) or spec.get("summary_ok"):
+        return []
+    slides = spec.get("slides") or []
+    content = [c for c in slides if (c.get("layout") or c.get("type")) not in checks.NOT_CONTENT]
+    has_ask = any((c.get("layout") or c.get("type")) in ("next_steps", "decision_ask") for c in slides)
+    for n, c in enumerate(slides, 1):
+        if (c.get("layout") or c.get("type")) in ("scr_summary", "exec_summary", "one_page_case") and has_ask and len(content) <= 8:
+            return [f"slide {n}: a text summary in a deck of {len(content)} content slides that also ends on an ask. The two say the same "
+                    "thing, and the summary says it in rows of text. Leave it out: let the first content slide's title give the answer "
+                    "and the closing slide the ask. A summary earns its place from nine content slides up, or when the person asks "
+                    "for one (\"summary_ok\": \"<their words>\")."]
+    return []
+
+
+def few_more_notes(spec: dict, brief: str) -> list[str]:
+    """"These two and a few more" asks for at least three more. A comparison answered with fewer
+    rows than the person asked for is thinner than the brief."""
+    if not re.search(r"\b(?:a few|some|several) (?:more|others?)\b|\band (?:a few |some )?others\b|\band more\b", brief, re.I):
+        return []
+    out = []
+    for n, c in enumerate(spec.get("slides") or [], 1):
+        rows = c.get("rows") or []
+        if c.get("layout") == "compare_rows" and len(rows) < 5 and len(str(c.get("rows_found") or "").split()) < 6:
+            out.append(f"slide {n} (compare_rows): {len(rows)} rows, and the brief asks for the ones it names \"and a few more\". That means "
+                       "at least three beyond those named, the closest to the reader's own business first. Find them. If fewer have "
+                       "published anything, say what you searched in \"rows_found\" and tell the person.")
+    return out
+
+
 def working_notes(c: dict, n: int) -> list[str]:
     """A working panel shows how a figure is reached. Rows that repeat one figure, or only restate
     the figure itself, show nothing."""
@@ -504,4 +582,4 @@ def author_note_notes(c: dict, n: int) -> list[str]:
 
 
 def content_notes(c: dict, n: int) -> list[str]:
-    return author_note_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)
+    return author_note_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)

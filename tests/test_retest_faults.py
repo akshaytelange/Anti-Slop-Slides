@@ -54,7 +54,7 @@ TAKEAWAYS = {"layout": "numbered_takeaways", "title": "Returned furniture loses 
 
 # ------------------------------------------------------------ assumed figures
 def test_a_figure_repeated_on_three_slides_is_one_line_of_the_list():
-    spec = {"assumed_figures": True, "slides": [
+    spec = {"assumed_figures": True, "assumed_appendix": True, "slides": [
         ex("big_number", assumed=[{"figure": "1,280", "what": "Staff hours saved a year"}]),
         ex("big_number", assumed=[{"figure": "1,280", "what": "Staff hours saved a year"}, {"figure": "160", "what": "Suppliers a year"}])]}
     assert bl.assumed_figures(spec) == [([1, 2], "1,280", "Staff hours saved a year"), ([2], "160", "Suppliers a year")]
@@ -69,7 +69,7 @@ def test_thirty_assumed_figures_take_three_pre_read_pages_and_the_presentation_s
     for i, sl in enumerate(body):
         sl["note"] = " ".join(lines[i * 10:(i + 1) * 10])[:150]
         sl["assumed"] = [r for r in rows[i * 10:(i + 1) * 10] if r["figure"] in sl["note"]]
-    spec = {"assumed_figures": True, "slides": [ex("cover_split"), *body, ex("next_steps")]}
+    spec = {"assumed_figures": True, "assumed_appendix": True, "slides": [ex("cover_split"), *body, ex("next_steps")]}
     n = len(bl.assumed_figures(spec))
     assert n >= 20
     read, _ = bl.build_mode(spec, tmp_path / "r.pptx", "read")
@@ -87,7 +87,7 @@ def test_the_footer_says_illustrative_once(tmp_path):
     assert kit.without_assumed_echo("Internal desk inventory, 2026. Illustrative figures, not yet measured.") == "Internal desk inventory, 2026."
     assert kit.without_assumed_echo("Desk inventory, 2026 (illustrative figures).") == "Desk inventory, 2026."
     assert kit.without_assumed_echo("Our own experience. An assumption, not a survey finding.") == "Our own experience. An assumption, not a survey finding."
-    spec = {"assumed_figures": True, "slides": [ex("big_number", assumed=True, source="Timing study. Figures are internal and illustrative.")]}
+    spec = {"assumed_figures": True, "assumed_appendix": True, "slides": [ex("big_number", assumed=True, source="Timing study. Figures are internal and illustrative.")]}
     out, _ = bl.build_mode(spec, tmp_path / "f.pptx", "read")
     foot = " ".join(texts(Presentation(str(out)).slides[0]))
     assert foot.lower().count("illustrative") == 1 and "Timing study" in foot

@@ -15,6 +15,8 @@ A first draft passed every check and still came back with corrections: this year
 - **The ask names a choice.** Options with none marked as chosen, and an ask such as "approve one of three approaches", fail.
 - **`whole_and_part`.** A whole, the part kept and where that part stands, drawn to scale by value with the count under each figure; its states must add up.
 - A `big_number` whose working repeats a figure, and a summary title that joins a result with a later target, fail.
+- **Last round from an outside reader's list.** `check` now also fails on: an approval whose cost or supplier the slide calls open, a picture drawn to the count while an amount exists, a text summary in a deck of eight content slides or fewer, fewer than five comparison rows when the brief asks for "a few more", a stage track with no `stage_basis`. `whole_and_part` draws a state with no known amount as not yet split.
+- **Changed: the list of assumed figures is no longer a slide.** It goes in the speaker notes of the last slide of both versions and in the hand-over message; `"assumed_appendix": true` brings the appendix back.
 - **Reader review.** `references/reader-review.md`: a reader who did not build the deck gets only the brief and the slide pictures and lists the corrections they would send back.
 - `SKILL.md`: the five rules, the storyline step and the independent reader review in step 6; one repeated passage in the layout section cut.
 
