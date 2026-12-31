@@ -221,6 +221,28 @@ def grid_gaps(boxes) -> list[str]:
     return [f"{g} px" for g in sorted(out)]
 
 
+TOP_MARGIN = 14   # px; a two-line reading title starts 16 px from the top edge
+
+
+def title_text_top(sh, size: float) -> float:
+    """Where the first line of a title starts, in px from the top of the slide.
+    A title is anchored to the bottom of its box, so its text grows upward with
+    each line; the box itself says nothing about how close the text gets to the edge."""
+    tf = sh.text_frame
+    if tf.vertical_anchor is None or "BOTTOM" not in str(tf.vertical_anchor):
+        return px(sh.top)
+    height = 0.0
+    for p in tf.paragraphs:
+        txt = "".join(r.text for r in p.runs)
+        if not txt:
+            continue
+        per_line = max(1.0, px(sh.width) * 0.75 / (size * 0.54))     # bold text, as kit.est_lines counts it
+        lines = -(-len(txt) // int(per_line))
+        spacing = p.line_spacing if isinstance(p.line_spacing, float) else 1.2
+        height += lines * size * spacing / 0.75
+    return px(sh.top) + px(sh.height) - height
+
+
 def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     shapes = [sh for sh in walk(slide.shapes) if sh.width and sh.height]
     look: list[str] = []
@@ -234,6 +256,11 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         tsh = title[0]
         title_box = [round(px(tsh.left)), round(px(tsh.top) + px(tsh.height))]  # left edge and bottom edge
     body_top = (px(title[0].top) + px(title[0].height) + 4) if title else 100
+    if title:
+        top = title_text_top(title[0], title[1])
+        if top < TOP_MARGIN:
+            rules.append(f"top margin: the title's first line starts {max(0, round(top))} px from the top edge, minimum {TOP_MARGIN}. "
+                         "A two-line title must not climb to the edge: tighten its line spacing or shorten it.")
 
     # focus
     regions = heavy_regions(img, int(body_top), 668)

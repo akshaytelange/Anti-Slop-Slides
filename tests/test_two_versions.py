@@ -181,3 +181,86 @@ def test_flow_bands_refuses_more_than_five_destinations(tmp_path):
     flows = [{"from": "A", "to": f"T{i}", "value": 1} for i in range(6)]
     with pytest.raises(ValueError, match="at most five"):
         _one("flow_bands", tmp_path, flows=flows)
+
+
+FRAMES = ["org_chart", "hub_spoke", "journey_map", "waffle", "nine_box", "strategy_house", "value_chain"]
+
+
+@pytest.mark.parametrize("lid", FRAMES)
+def test_suggest_finds_the_structure_layouts(lid):
+    assert bl.suggest(REGISTRY[lid]["answers"])[0][1]["id"] == lid
+
+
+@pytest.mark.parametrize("mode", ["read", "present"])
+def test_the_structure_layouts_pass_the_audit_gates_and_the_exact_design_rules(mode, tmp_path):
+    slides = [bl.gallery_slide(lid) for lid in FRAMES]
+    out, problems = bl.build_mode({"slides": slides}, tmp_path / "frames.pptx", mode)
+    assert problems == []
+    report = audit_deck.audit_pptx(out)
+    assert report["gate_counts"]["FLOOR"] == 0 and report["gate_counts"]["REFLEX"] == 0
+
+
+def test_journey_map_marks_the_lowest_touchpoint_and_refuses_a_bad_score(tmp_path):
+    slide = _one("journey_map", tmp_path)
+    assert "Repeat request" in "".join(sh.text_frame.text for sh in slide.shapes if sh.has_text_frame)
+    bad = [dict(t, score=9) if i == 0 else t for i, t in enumerate(REGISTRY["journey_map"]["example"]["touchpoints"])]
+    with pytest.raises(ValueError):
+        _one("journey_map", tmp_path, touchpoints=bad)
+
+
+def test_hub_spoke_takes_four_five_or_six_parts(tmp_path):
+    parts = REGISTRY["hub_spoke"]["example"]["parts"]
+    extra = [{"name": "Contract", "text": "Standard terms accepted"}, {"name": "System access", "text": "Granted last"}]
+    for n in (4, 5, 6):
+        _one("hub_spoke", tmp_path, parts=(parts + extra)[:n])
+
+
+def test_nine_box_refuses_a_crowded_cell(tmp_path):
+    items = [{"name": f"Unit {i}", "x": 3, "y": 3} for i in range(5)]
+    with pytest.raises(ValueError):
+        _one("nine_box", tmp_path, items=items)
+
+
+def test_org_chart_presentation_keeps_the_teams_in_the_notes(tmp_path):
+    out, _ = bl.build_mode({"slides": [bl.gallery_slide("org_chart")]}, tmp_path / "o.pptx", "present")
+    slide = Presentation(str(out)).slides[0]
+    shown = "".join(sh.text_frame.text for sh in slide.shapes if sh.has_text_frame)
+    assert "Audit team" not in shown and "Audit team" in slide.notes_slide.notes_text_frame.text
+
+
+def test_a_two_line_title_keeps_a_top_margin_on_the_projected_slide(tmp_path):
+    long = "Onboarding has no single owner, because four teams report to four different heads"
+    slides = [{**bl.gallery_slide(lid), "title": long} for lid in ("org_chart", "hub_spoke", "chart_callout")]
+    out, _ = bl.build_mode({"slides": slides}, tmp_path / "t.pptx", "present")
+    for slide in Presentation(str(out)).slides:
+        title = max((sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text == long), key=lambda sh: sh.width)
+        assert title.text_frame.paragraphs[0].line_spacing == bl.TITLE_LEADING
+        assert design_review.title_text_top(title, 28) >= 36
+        assert round((title.top + title.height) / 9525) == 105
+    title.text_frame.paragraphs[0].line_spacing = 1.2      # as it was: the second line reaches the edge
+    title.top -= bl.TITLE_DROP * 9525
+    assert design_review.title_text_top(title, 28) < design_review.TOP_MARGIN
+
+
+EXAMPLE_SPECS = sorted((ROOT / "examples").glob("*_spec.json"))
+
+
+@pytest.mark.parametrize("path", EXAMPLE_SPECS, ids=lambda p: p.name)
+def test_every_example_spec_builds_in_both_versions(path, tmp_path):
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    done = bl.build_both(spec, tmp_path / "ex.pptx", spec_dir=path.parent)
+    for mode, (out, notes) in done.items():
+        assert notes == [], f"{path.name}, {mode}: {notes}"
+        assert len(Presentation(str(out)).slides) >= len(spec["slides"])
+
+
+def test_a_label_too_long_for_the_screen_is_named_and_the_deck_is_still_written(tmp_path):
+    """Also in a deck that mixes chart slides and layouts, which is built by build_deck.py."""
+    spec = json.loads((ROOT / "examples" / "layout_library_spec.json").read_text(encoding="utf-8"))
+    number = next(sl for sl in spec["slides"] if sl.get("layout") == "big_number")
+    number["present"]["working"][1]["label"] = "Staff hours per supplier, before"     # 32 characters, room for 30
+    assert any("type" in sl for sl in spec["slides"])
+    done = bl.build_both(spec, tmp_path / "long.pptx", spec_dir=tmp_path)
+    out, notes = done["present"]
+    assert out.exists() and len(Presentation(str(out)).slides) >= len(spec["slides"])
+    assert len(notes) == 1 and "working[1].label: 32 characters, room for 30" in notes[0] and '"present" block' in notes[0]

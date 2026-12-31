@@ -31,6 +31,7 @@ import library  # noqa: E402
 from library import REGISTRY  # noqa: E402
 import library_more  # noqa: E402,F401  (registers the added layouts)
 import library_extra  # noqa: E402,F401  (registers the seven layouts added last)
+import library_frames  # noqa: E402,F401  (registers the seven structure layouts)
 import library_present  # noqa: E402,F401  (registers the presentation layouts)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)
@@ -164,7 +165,30 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
             for el in slide._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
                 if el.get("sz"):
                     el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
+        _tighten_title(slide, prs.slide_height)
     prs.save(str(path))
+
+
+TITLE_LEADING = 0.9   # line spacing of a projected title
+TITLE_DROP = 12       # px a projected title sits lower than a reading one
+
+
+def _tighten_title(slide, slide_h):
+    """A title is anchored to the bottom of its box, so a second line grows
+    upward. At the projected size two lines at normal spacing reach the top
+    edge of the slide. A projected slide has no lead under the title, so the
+    title sits 12 px lower there, with tighter lines: two lines then start
+    about 38 px from the top edge, and every projected title ends at y = 105."""
+    from pptx.enum.text import MSO_ANCHOR
+    from pptx.util import Pt
+    for sh in slide.shapes:
+        if not sh.has_text_frame or sh.text_frame.vertical_anchor != MSO_ANCHOR.BOTTOM or sh.top + sh.height > slide_h * 130 / 720:
+            continue
+        runs = [r for p in sh.text_frame.paragraphs for r in p.runs]
+        if runs and all(r.font.size == Pt(modes.P_TITLE) for r in runs):
+            for p in sh.text_frame.paragraphs:
+                p.line_spacing = TITLE_LEADING
+            sh.top += int(TITLE_DROP * slide_h / 720)
 
 
 def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, present: bool):
@@ -176,13 +200,18 @@ def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, prese
     fd, name = tempfile.mkstemp(suffix=".json", prefix=".spec-", dir=spec_dir)
     os.close(fd)   # Windows cannot delete a file that still has an open handle
     tmp = Path(name)
-    old = shared.Deck
+    old, old_validate = shared.Deck, shared.validate
     try:
         tmp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
         shared.Deck = modes.PresentDeck if present else old
+        if present:
+            # The projected slides were already checked against the projected capacity
+            # (present_spec), and anything too long is reported by name. build_deck.py
+            # would check them again against the reading capacity and stop without a deck.
+            shared.validate = lambda *a, **k: []
         build_deck.build_from_spec(tmp, out, theme or spec.get("theme") or "white_teal")
     finally:
-        shared.Deck = old
+        shared.Deck, shared.validate = old, old_validate
         tmp.unlink(missing_ok=True)
 
 

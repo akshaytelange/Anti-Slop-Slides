@@ -101,7 +101,29 @@
      ]
     }
    ],
-   "source": "Process timing study and supplier feedback (placeholder data)"
+   "source": "Process timing study and supplier feedback (placeholder data)",
+   "present": {
+    "chain": [
+     {
+      "cause": "Five teams each asked for documents",
+      "effects": [
+       "Suppliers sent the same file several times"
+      ]
+     },
+     {
+      "cause": "Each team waited for the one before",
+      "effects": [
+       "First orders slipped past the season start"
+      ]
+     },
+     {
+      "cause": "No one owned the case end to end",
+      "effects": [
+       "Stalled cases surfaced only on complaint"
+      ]
+     }
+    ]
+   }
   },
   {
    "type": "chart_table",
@@ -220,7 +242,23 @@
     "label": "160 x (11.5 - 3.5)",
     "value": "1,280 hours"
    },
-   "source": "Process timing study and pilot tracker (placeholder data)"
+   "source": "Process timing study and pilot tracker (placeholder data)",
+   "present": {
+    "working": [
+     {
+      "label": "Suppliers a year",
+      "value": "160"
+     },
+     {
+      "label": "Hours each, before",
+      "value": "11.5"
+     },
+     {
+      "label": "Hours each, now",
+      "value": "3.5"
+     }
+    ]
+   }
   },
   {
    "layout": "next_steps",

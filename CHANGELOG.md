@@ -2,6 +2,19 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: seven structure layouts (2026-12-31)
+
+- **Seven layouts added** after a slide-by-slide review of a public consulting template: `org_chart`, `hub_spoke`, `journey_map`, `waffle`, `nine_box`, `strategy_house` and `value_chain`. They are in `layouts/library_frames.py`, and the catalog now has 79.
+- Each is drawn from scratch with the kit, builds in both versions, and passes the audit gates and the exact design rules. No slide, icon or text of the template is stored here.
+- `references/consulting-layout-coverage.md` lists what the review covered, added and skipped.
+- **Fixed:** a two-line title on a presentation slide climbed to the top edge of the slide. Projected titles now use 0.9 line spacing and sit 12 px lower, on layout and chart slides alike, and `design_review.py` has a new exact rule, `top margin`, that catches a title too close to the edge.
+
+### Fixed: the layout library example builds in both versions again
+
+- `examples/layout_library_spec.json` failed in its presentation version (two labels a few characters over the screen limit). It now carries `"present"` wording for those two slides.
+- A deck that mixes chart slides and layouts stopped without a presentation file when a label was too long for the screen. It now writes both files and prints one `check:` line that names the slide, the label, its length and the limit, the same as a layout-only deck.
+- A test builds every `examples/*_spec.json` in both versions and fails on any `check:` line.
+
 ## Unreleased: seven more layouts (2026-12-31)
 
 - **Seven layouts added**, the ones the coverage check still listed as missing: `column_line` (columns with a line, each on its own hidden scale and labelled directly), `histogram`, `range_bars` (valuation ranges against one figure), `flow_bands` (a two-sided Sankey), `venn`, `tile_map` (regions as equal tiles) and `team` (initials when there is no photo). They are in `layouts/library_extra.py`, and the catalog now has 72.

@@ -7,6 +7,7 @@ because a "present" field replaces the pre-read field.
 """
 import library_more  # noqa: F401  (the added layouts must be registered first)
 import library_extra  # noqa: F401
+import library_frames  # noqa: F401
 import library_present  # noqa: F401
 from library import REGISTRY
 
@@ -69,6 +70,18 @@ PRESENT_EXAMPLES = {
     "quote_wall": {"quotes": [{"quote": "[Placeholder quote. Replace with a real one.]", "who": "Small, packaging"},
                               {"quote": "[Placeholder quote. Replace with a real one.]", "who": "Mid-size, logistics"},
                               {"quote": "[Placeholder quote. Replace with a real one.]", "who": "Large, raw materials"}]},
+    "journey_map": {"stages": [{"name": "Invitation", "what": "Buyer sends the form"},
+                               {"name": "Form", "what": "Supplier fills it in"},
+                               {"name": "Document check", "what": "Three teams ask in turn"},
+                               {"name": "Audit", "what": "Site visit is booked"},
+                               {"name": "First order", "what": "Supplier is live"}]},
+    "hub_spoke": {"parts": [{"name": "Intake form", "text": "Half the cases come back incomplete"},
+                            {"name": "Quality audit", "text": "Booked only after finance"},
+                            {"name": "Vendor master", "text": "Typed in again by hand"},
+                            {"name": "Tax check", "text": "Waits for missing documents"}]},
+    "waffle": {"groups": [{"value": 26, "label": "of suppliers drop out before the first order"},
+                          {"value": 61, "label": "of forms come back incomplete"},
+                          {"value": 8, "label": "of cases finish within the target"}]},
 }
 
 for _id, _block in PRESENT_EXAMPLES.items():

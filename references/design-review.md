@@ -30,6 +30,7 @@ Each researched principle is turned into a number wherever a number is honest. T
 | Spacing | Every gap between boxes is a multiple of 8 px on the 1280 x 720 page (8, 16, 24, 32). Every edge sits on a 4 px lattice. | `RULE grid`; the kit snaps every edge |
 | Alignment | No two box edges miss each other by 1 to 3 px. | `RULE alignment` |
 | Consistency | The title ends at the same place on every content slide (x = 62, y = 93). | `RULE consistency` |
+| Top margin | The first line of the title starts at least 14 px from the top edge. A title grows upward when it wraps, so the projected title is set at 0.9 line spacing and 12 px lower (it ends at y = 105 on every presentation slide, where no lead follows it). | `RULE top margin` |
 | Capacity | Each layout slot has a maximum number of items and characters. | `build_layouts.py check` |
 
 | Principle | Why it stays a judgement | Pointer |
