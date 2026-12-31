@@ -252,6 +252,8 @@ def lighter(rgb: RGBColor, amount: float) -> RGBColor:
 
 
 _LIGHTER: dict[str, tuple[str, float]] = {}
+# Set to False to keep fixed colour codes in the file (used by tests that read colours back).
+LINK_THEME = True
 
 
 def link_lighter_steps(prs, theme: dict[str, Any]) -> None:
@@ -1484,20 +1486,26 @@ def add_native_bar_chart(slide, theme, x, y, w, h, rows: list[tuple[str, float, 
 
 
 def waterfall_highlights(spec) -> set[str]:
-    """Step labels named in `highlight` (one label or a list). Empty when the field is absent."""
+    """Step labels that take the accent: those named in `highlight` (one label or a list).
+
+    Without the field, the single largest step is highlighted, so a bridge never shows a row of
+    accent bars. `"highlight": []` leaves every step gray."""
+    deltas = [st for st in spec["steps"] if st.get("kind", "delta") == "delta"]
+    if "highlight" not in spec or spec["highlight"] is None:
+        if not deltas:
+            return set()
+        return {str(max(deltas, key=lambda st: abs(float(st.get("value") or 0)))["label"])}
     named = spec.get("highlight") or []
     named = {named} if isinstance(named, str) else {str(n) for n in named}
-    steps = {str(st["label"]) for st in spec["steps"] if st.get("kind", "delta") == "delta"}
+    steps = {str(st["label"]) for st in deltas}
     if named - steps:
         raise ValueError(f"waterfall highlight {sorted(named - steps)} is not a delta step. Choose from {sorted(steps)}")
     return named
 
 
 def _delta_color(theme, named: set[str], label: str, val: float):
-    """With `highlight`, only the named steps take the accent. Without it, every decrease does."""
-    if named:
-        return theme["accent"] if label in named else theme["muted"]
-    return theme["muted"] if val >= 0 else theme["accent"]
+    """Only the highlighted steps take the accent. Every other step is gray."""
+    return theme["accent"] if label in named else theme["muted"]
 
 
 def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
@@ -1656,11 +1664,11 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
     s_base.format.fill.background()
     s_base.format.line.fill.background()
 
-    # Series styling: Total=charcoal, Increase=muted gray, Decrease=accent (unless `highlight` names the steps)
+    # Series styling: Total=charcoal, steps gray; the highlighted step is recoloured per point below
     styles = [
         (1, theme["bar_total"]),
         (2, theme["muted"]),
-        (3, theme["accent"]),
+        (3, theme["muted"]),
     ]
     for s_idx, col in styles:
         ser = chart.series[s_idx]
@@ -1671,7 +1679,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
         ser.has_data_labels = False
         vals = list(ser.values)
         for p_idx, v in enumerate(vals):
-            if v and named and s_idx in (2, 3):
+            if v and s_idx in (2, 3) and str(cats[p_idx]) in named:
                 fill = ser.points[p_idx].format.fill
                 fill.solid()
                 fill.fore_color.rgb = _delta_color(theme, named, str(cats[p_idx]), v)
@@ -3152,7 +3160,15 @@ def build_from_spec(
             _PAGE.pop("spec", None)
             _PAGE.pop("base", None)
 
-    if library_deck is not None and not resolved_tpl:
+    if not resolved_tpl and (LINK_THEME or library_deck is not None):
+        # Every deck without a firm template stores its palette as the file's theme and points its
+        # accent, text and muted colours at it, so PowerPoint's Colors menu recolours charts too.
+        if library_deck is None:
+            layouts_dir = str(SCRIPT_DIR.parent / "layouts")
+            if layouts_dir not in sys.path:
+                sys.path.insert(0, layouts_dir)
+            import build_layouts
+            library_deck = build_layouts.Deck(resolved_theme, prs=prs, own_scheme=True)
         link_lighter_steps(prs, theme)
         library_deck.link_fixed_colours()
     out_path.parent.mkdir(parents=True, exist_ok=True)

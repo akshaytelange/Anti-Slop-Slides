@@ -1,6 +1,9 @@
 """Chart rules from the data-storytelling pass: words tied to data, labels on marks, one accent."""
 import json
+import zipfile
 from pathlib import Path
+
+import pytest
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -84,3 +87,32 @@ def test_commentary_headings_are_not_accent(tmp_path):
     slide = build(tmp_path, deck["slides"][:1]).slides[0]
     heading = next(r for r in runs(slide) if r.text.startswith("Cedar still"))
     assert heading.font.color.rgb != accent()
+
+
+BRIDGE = {"type": "waterfall", "title": "Costs fall to 153", "steps": [
+    {"label": "Case", "value": 357, "kind": "start"}, {"label": "Volume", "value": -107},
+    {"label": "Rate", "value": -97}, {"label": "Result", "value": 153, "kind": "total"}]}
+
+
+def test_waterfall_without_highlight_accents_only_the_largest_step(tmp_path):
+    assert build_deck.waterfall_highlights(BRIDGE) == {"Volume"}
+    assert build_deck.waterfall_highlights(dict(BRIDGE, highlight=[])) == set()
+    drops = next(sh for sh in build(tmp_path, [BRIDGE]).slides[0].shapes if sh.has_chart).chart.series[3]
+    assert drops.format.fill.fore_color.rgb == build_deck.load_theme("neutral_slate")["muted"]
+    assert drops.points[1].format.fill.fore_color.rgb == accent()
+
+
+@pytest.mark.theme_links
+def test_chart_only_deck_follows_the_powerpoint_colour_menu(tmp_path):
+    spec = {"type": "diverging_bar", "title": "Mining trails", "pos_labels": ["Yes", "Maybe"], "neg_labels": ["No", "Never"],
+            "rows": [{"label": "Mining", "pos": [10, 20], "neg": [30, 40], "highlight": True}]}
+    build(tmp_path, [DUMBBELL, spec, BRIDGE])
+    hexcode = str(accent())
+    with zipfile.ZipFile(tmp_path / "out.pptx") as z:
+        parts = {n: z.read(n).decode("utf-8") for n in z.namelist() if n.endswith(".xml")}
+    theme_xml = next(v for n, v in parts.items() if "/theme/theme" in n)
+    assert hexcode in theme_xml  # the palette is stored as the file's theme
+    for name, xml in parts.items():
+        if "/slides/slide" in name or "/charts/chart" in name:
+            assert f'srgbClr val="{hexcode}"' not in xml, name
+    assert 'schemeClr val="accent1"><a:satMod' in parts["ppt/slides/slide2.xml"]  # lighter accent steps too

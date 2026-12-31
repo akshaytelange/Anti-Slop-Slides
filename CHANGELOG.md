@@ -13,6 +13,8 @@ A check of every chart type against the six lessons of *Storytelling with Data*.
 - **Diverging bars use one accent.** One side is gray, the other is steps of the accent (`focus_side`). The fixed red ramp is gone, so the chart follows PowerPoint's Colors menu.
 - **Dumbbell:** with a highlighted row, the other rows' dots are gray.
 - **Lookup table (`time_matrix`):** plain header over a thin rule instead of a dark header block.
+- **Waterfall:** only one step takes the accent. Without `highlight` it is the largest step (it used to be every decrease). `"highlight": []` leaves all steps gray.
+- **Every deck follows PowerPoint's Colors menu**, including decks made only of chart slides. The audit now reads theme-linked colours.
 - Skill steps: one more intake question (live or read-alone, level of detail), and recompute every number that goes on a slide.
 
 ## Unreleased: layout library (2026-12-31)

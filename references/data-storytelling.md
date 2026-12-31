@@ -43,7 +43,7 @@ In the skill: the builder strips chart borders, gridlines and shadows. Series ar
 - Size, bold and position also pull the eye. Use them on the same element, not on competing ones.
 - **Where-do-the-eyes-go test.** Look at the rendered slide for three seconds and note the first two things you see. They should be the title and the mark the title names. If they are anything else, fix the slide.
 
-In the skill: `highlight` on bars, rows, series and waterfall steps. In a dumbbell with a highlighted row, the other rows' dots turn grey. A diverging (survey) bar shows one side in greys and the side the title is about (`focus_side`) in steps of the accent, with no second colour. Do the eyes test when you look at the render in step 6 of the Deck Loop.
+In the skill: `highlight` on bars, rows, series and waterfall steps. A waterfall accents one step only: the one named in `highlight`, or its largest step when none is named. In a dumbbell with a highlighted row, the other rows' dots turn grey. A diverging (survey) bar shows one side in greys and the side the title is about (`focus_side`) in steps of the accent, with no second colour. Do the eyes test when you look at the render in step 6 of the Deck Loop.
 
 ## 5. Think like a designer
 
@@ -73,5 +73,4 @@ In the skill: step 3 (storyline and `critic_storyline.py`), `storyboard.py` for 
 
 - It does not judge whether the right chart type was chosen. That is the matrix and your judgement.
 - The eyes test is a manual look at the render, not an automatic check.
-- A waterfall without `highlight` still colours every decrease. Set `highlight` to the step the title names.
-- Decks built with `build_deck.py` alone keep fixed colour codes. Build with `layouts/build_layouts.py` for colours that follow PowerPoint's Colors menu.
+- A waterfall without `highlight` accents its largest step. If the title is about another step, name that step in `highlight`.

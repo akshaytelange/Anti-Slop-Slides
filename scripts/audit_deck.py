@@ -317,11 +317,31 @@ def has_visible_fill(shape) -> bool:
     return _style_ref_idx(shape, "fillRef") > 0
 
 
+_SCHEME_SLOTS = {"TEXT_1": "dk1", "TEXT_2": "dk2", "BACKGROUND_1": "lt1", "BACKGROUND_2": "lt2", "DARK_1": "dk1",
+                 "DARK_2": "dk2", "LIGHT_1": "lt1", "LIGHT_2": "lt2", **{f"ACCENT_{i}": f"accent{i}" for i in range(1, 7)}}
+
+
+def _fill_rgb(shape):
+    """The fill colour as RGB. A colour linked to the file's theme is looked up in that theme
+    (lighter or darker steps of it count as the base colour)."""
+    color = shape.fill.fore_color
+    if color.type != MSO_COLOR_TYPE.SCHEME:
+        return color.rgb
+    slot = _SCHEME_SLOTS.get(getattr(color.theme_color, "name", ""))
+    master = shape.part.slide_layout.slide_master if hasattr(shape.part, "slide_layout") else None
+    if not slot or master is None:
+        return None
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    blob = master.part.part_related_by(RT.THEME).blob.decode("utf-8", "ignore")
+    found = re.search(r"<a:" + slot + r">\s*<a:srgbClr val=\"([0-9A-Fa-f]{6})\"", blob)
+    return bytes.fromhex(found.group(1)) if found else None
+
+
 def get_saturated_rgb(shape) -> str | None:
     if not is_filled(shape):
         return None
     try:
-        rgb = shape.fill.fore_color.rgb
+        rgb = _fill_rgb(shape)
         if rgb is None:
             return None
         r, g, b = rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0

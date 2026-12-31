@@ -55,7 +55,7 @@ def test_highlight_accents_only_the_named_step(tmp_path):
     theme = build_deck.load_theme("neutral_slate")
     _, prs = build(tmp_path, bridge(steps=steps, highlight="Pilot rate 52%"))
     drops = next(sh for sh in prs.slides[0].shapes if sh.has_chart).chart.series[3]
-    assert drops.points[1].format.fill.fore_color.rgb == theme["muted"]
+    assert drops.format.fill.fore_color.rgb == theme["muted"]  # every other step keeps the gray series fill
     assert drops.points[2].format.fill.fore_color.rgb == theme["accent"]
     with pytest.raises(ValueError, match="not a delta step"):
         build(tmp_path, bridge(steps=steps, highlight="Result"))

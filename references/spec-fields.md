@@ -154,6 +154,7 @@ Without a `metric_bar`, the hero number is centred in the exhibit area.
 ## Focus fields on chart slides
 
 - `title_accent`: a phrase or list of phrases in the title to write in the accent colour. Without it, the builder colours the name of the highlighted series, bar, row or step when the title contains it as a whole word. `"title_accent": false` keeps the title plain.
+- `highlight` on `waterfall`: the step (or list of steps) that takes the accent. Without it the largest step does; `[]` leaves every step gray.
 - `focus_side` on `diverging_bar`: `"neg"` (default) or `"pos"`. That side takes steps of the accent; the other side is gray. No second colour is used.
 - `line_chart`: a gray series whose `name` appears in the title is labelled at its end with its name and last value.
 - `dumbbell`, `grouped_column`, `stacked_column`: the two series names are written on the marks (first row, first pair, last column). There is no legend. With `native_chart: true` a one-line key sits at the top left.

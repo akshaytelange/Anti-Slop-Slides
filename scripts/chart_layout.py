@@ -284,9 +284,7 @@ def signed_bridge(api, slide, theme, spec, frame, spans, decimals, low, high):
 
     for i, (label, bottom, top, value, kind) in enumerate(spans):
         x = frame.x + 30 + slot * i
-        color = "accent" if value >= 0 else "ink"
-        if named:
-            color = "ink" if kind != "delta" else "accent" if str(label) in named else "muted"
+        color = "ink" if kind != "delta" else "accent" if str(label) in named else "muted"
         if top > bottom:
             api.add_rect(slide, Pt(x+(slot-bar_width)/2), Pt(y(top)),
                          Pt(bar_width), Pt(y(bottom)-y(top)), theme[color])
