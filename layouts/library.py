@@ -613,6 +613,11 @@ def chevron_flow(d: Deck, s, c):
         ch, spread = 96, 2.0
         avail -= 32
     row_h = min(avail / rows, natural(size) * spread)
+    if on_screen(d) and rows * row_h < avail * 0.85:
+        # On screen the words are cut to a phrase a line, so the cards open up to most of the
+        # height instead of leaving the lower half of the slide empty.
+        row_h = avail * 0.85 / rows
+        spread = max(spread, row_h / natural(size))
     for i, st in enumerate(steps):
         x = X0 + i * (w - overlap)
         last = i == hot
@@ -984,7 +989,7 @@ def next_steps(d: Deck, s, c):
         d.text(s, X0 + 24, ay + 16, lw - 48, BODY_Y1 - ay - 40, c["ask_detail"], size=15, color="FFFFFF", floor=12)
     x = X0 + lw + 32
     w = X1 - x
-    ow, dw = 168, 128   # the date column holds "31 Mar 2027" on one line
+    ow, dw = (200 if d.mode == "present" else 168), 128   # the date column holds "31 Mar 2027" on one line; "[DATA NEEDED: owner]" needs the wider owner column in screen type
     d.text(s, x + 64, BODY_Y0, 304, 24, "Action", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - ow - dw - 16, BODY_Y0, ow, 24, "Owner", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - dw - 16, BODY_Y0, dw, 24, "By", size=T_SMALL, color="muted", bold=True, align="r")

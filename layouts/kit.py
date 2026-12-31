@@ -131,6 +131,23 @@ def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
 
 
 ASSUMED_MARK = "Illustrative figures: assumed, not measured."
+_ECHO = re.compile(r"\b(illustrative|assumed (?:figure|number|value)s?|(?:figure|number|value)s? (?:are |is )?assumed|not (?:yet )?measured|made[- ]up)\b", re.I)
+
+
+def without_assumed_echo(text: str) -> str:
+    """The footer already carries the mark for assumed figures, so a note or source that says
+    "illustrative figures" again is dropped: the reader is told once. A bracketed or trailing
+    remark goes alone; a sentence that is only the remark goes whole."""
+    text = re.sub(r"\s*[(\[][^()\[\]]*[)\]]", lambda m: "" if _ECHO.search(m.group(0)) and "NEEDED" not in m.group(0) else m.group(0), str(text))
+    keep = []
+    for sent in re.split(r"(?<=[.;])\s+", text):
+        if _ECHO.search(sent):
+            head = re.split(r",\s*(?=[^,]*$)", sent)[0] if "," in sent and not _ECHO.search(re.split(r",\s*(?=[^,]*$)", sent)[0]) else ""
+            if head:
+                keep.append(head.rstrip(".;") + ".")
+            continue
+        keep.append(sent)
+    return " ".join(keep).strip()
 
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 FIXED = {"alert", "amber"}  # meaning-carrying colours that must not change with the palette
@@ -438,7 +455,10 @@ class Deck:
     FOOT_CHARS = 200   # what the footer line holds in the pre-read (one line at the caption size)
 
     def footer(self, s, c):
-        bits = [b for b in (c.get("note"), ("Source: " + re.sub(r"^\s*sources?\s*:\s*", "", str(c["source"]), flags=re.I)) if c.get("source") else None) if b]
+        note, src = c.get("note"), re.sub(r"^\s*sources?\s*:\s*", "", str(c.get("source") or ""), flags=re.I)
+        if c.get("assumed"):   # the mark below says it once
+            note, src = without_assumed_echo(note or ""), without_assumed_echo(src)
+        bits = [b for b in (note, ("Source: " + src) if src else None) if b]
         paras = []
         if c.get("assumed"):
             # Assumed figures are named as such on the slide itself, in both versions, ahead of the source.

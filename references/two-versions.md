@@ -107,3 +107,9 @@ Run on each file: `scripts/audit_deck.py`, then `scripts/design_review.py --stri
 - Storytelling with Data, "pre-reads and presentations are not the same": sparse slides and one idea at a time when presenting; a detailed, self-explaining document with takeaway headings and full sentences when read alone. https://www.storytellingwithdata.com/blog/pre-reads-and-presentations-are-not-the-same
 - Duarte on slides and Slidedocs: projected slides are visual with little text and need a presenter; a document read alone carries the text; build the visual deck and keep the detail in the notes. https://www.duarte.com/?p=41191
 - Projected type sizes: body text of 18 pt or more is common guidance for a room. https://www.beautiful.ai/blog/what-font-size-is-best-for-presentations
+
+## The pre-read is never cut to make the presentation fit
+
+A message that names the "presentation version" is about the screen slide only. Answer it in the slide's `"present"` block, or leave the automatic second slide in place. Do not merge two steps of a process, drop a detail or shorten a sentence in the pre-read to make the message go away: `coverage` compares the steps on the slide with the steps in the brief and reports a merged step. When the user wants the pre-read alone, set `"versions": "pre-read"` at the top of the spec; the presentation is then neither built nor checked.
+
+Assumed figures are listed in an appendix after the last slide of the pre-read. The presentation has no list slide, so it ends on the ask; the list is in the speaker notes of its last slide.

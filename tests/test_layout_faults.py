@@ -170,7 +170,12 @@ def test_assumed_figures_are_marked_on_the_slide_and_listed_once_in_both_version
         assert any("Illustrative figures: assumed, not measured." in t for t in texts(prs.slides[0]))
         assert not any("Illustrative figures" in t for t in texts(prs.slides[1]))
         last = " ".join(texts(prs.slides[-1]))
-        assert "2 figures in this deck are assumed" in last and "240" in last and "Suppliers with complete documents" in last
+        if mode == "read":   # the pre-read lists them in an appendix after its last slide
+            assert "2 figures in this deck are assumed" in last and "240" in last and "Suppliers with complete documents" in last
+        else:                # the presentation ends on its own last slide; the list is in that slide's notes
+            assert len(prs.slides) == 2 and "figures in this deck" not in last
+            said = prs.slides[-1].notes_slide.notes_text_frame.text
+            assert "Assumed figures in this deck" in said and "240" in said and "Suppliers with complete documents" in said
     assert [r[1] for r in bl.assumed_rows(spec)] == ["240", "131"]
 
 
