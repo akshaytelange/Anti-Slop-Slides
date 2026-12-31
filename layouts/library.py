@@ -34,6 +34,9 @@ def S(type="text", required=False, **kw):
     return {"type": type, "required": required, **kw}
 
 
+HIGHLIGHT_STEP = S("int", note="1-based number of the step the title names; it carries the accent. The last step if left out")
+
+
 def mid(c, k, default=""):
     v = c.get(k)
     return default if v is None else v
@@ -520,7 +523,7 @@ def option_cards(d: Deck, s, c):
         "A process of three to six steps in one direction; each step has a name, optional key number and up to three details. An optional branch row shows exceptions.",
         "The flow has loops or many decision points (use the diagram layout), or several teams (use swimlane in build_deck.py).",
         {"steps": S("list", required=True, min_items=3, max_items=6, fields={"name": 18, "number": 6, "number_label": 22}, sub={"details": (3, 60)}),
-         "branch": S("branch", fields={"label": 60}, max_items=3, item_chars=70)},
+         "branch": S("branch", fields={"label": 60}, max_items=3, item_chars=70), "highlight": HIGHLIGHT_STEP},
         {"title": "A supplier now moves from form to first order in five steps",
          "lead": "One owner follows the case from start to finish.",
          "steps": [{"name": "Submit form", "number": "1", "number_label": "form for everything", "details": ["Supplier fills one online form", "Uploads all documents once"]},
@@ -538,7 +541,8 @@ def chevron_flow(d: Deck, s, c):
     overlap = 16
     w = (BODY_W + overlap * (n - 1)) / n
     ch = 64
-    shades = _ramp(d, n)
+    hot = _hot(c, n)
+    shades = _ramp(d, n, hot)
     bottom = BODY_Y1 - (124 if br else 0)
     has_num = any(st.get("number") for st in steps)
     gap = 16
@@ -549,7 +553,7 @@ def chevron_flow(d: Deck, s, c):
     row_h = min(avail / rows, max(est_lines(str(t), cw - 48, size) for st in steps for t in (st.get("details") or [""])) * size * 1.65 + 24)
     for i, st in enumerate(steps):
         x = X0 + i * (w - overlap)
-        last = i == n - 1
+        last = i == hot
         d.chevron(s, x, BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
                   color="FFFFFF" if last else "ink")
         cx = X0 + i * (cw + gap)
@@ -581,9 +585,21 @@ def chevron_flow(d: Deck, s, c):
                 d.arrow(s, x - 13, y + (BODY_Y1 - y) / 2, x - 1, y + (BODY_Y1 - y) / 2, color="muted")
 
 
-def _ramp(d: Deck, n: int):
-    """Light grey steps that deepen a little towards the last one, which alone carries the accent."""
-    return [("grey", -0.08 - 0.14 * i / max(1, n - 1)) for i in range(n - 1)] + ["accent"]
+def _ramp(d: Deck, n: int, hot: int | None = None):
+    """Light grey steps that deepen a little from first to last. One step alone carries the accent:
+    the last one, or the step the title names (`hot`, 0-based)."""
+    hot = n - 1 if hot is None else hot
+    return ["accent" if i == hot else ("grey", -0.08 - 0.14 * i / max(1, n - 1)) for i in range(n)]
+
+
+def _hot(c: dict, n: int) -> int:
+    """0-based index of the step that carries the accent: `highlight` (1-based), else the last.
+    A `highlight` of 0 marks no step (the second half of a split list)."""
+    h = c.get("highlight")
+    if h == 0 and not isinstance(h, bool):
+        return -1
+    return h - 1 if isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= n else n - 1
+
 
 
 @layout("cause_chain", "What happened and what it led to", "Process",
@@ -633,7 +649,7 @@ def cause_chain(d: Deck, s, c):
         "Implementation plan in three to five phases with dates, what each phase delivers and up to five dated milestones.",
         "Many overlapping tasks with owners (use timeline with a Gantt in build_deck.py).",
         {"phases": S("list", required=True, min_items=3, max_items=5, fields={"name": 22, "dates": 22}, sub={"items": (3, 56)}),
-         "milestones": S("list", max_items=5, fields={"label": 32, "date": 14})},
+         "milestones": S("list", max_items=5, fields={"label": 32, "date": 14}), "highlight": HIGHLIGHT_STEP},
         {"title": "All eight categories can run on the new process by the end of September",
          "phases": [{"name": "Pilot", "dates": "Jan to Mar", "items": ["Two categories, 40 suppliers", "Timing measured weekly"]},
                     {"name": "Fix and decide", "dates": "April", "items": ["Merge the two legal templates", "Go or no-go on 30 April"]},
@@ -648,12 +664,13 @@ def roadmap(d: Deck, s, c):
     ms = c.get("milestones") or []
     overlap = 16
     w = (BODY_W + overlap * (n - 1)) / n
-    shades = _ramp(d, n)
+    hot = _hot(c, n)
+    shades = _ramp(d, n, hot)
     bottom = BODY_Y1 - (110 if ms else 0)
     for i, p in enumerate(ph):
         x = X0 + i * (w - overlap)
         d.chevron(s, x, BODY_Y0, w, 56, p["name"], fill=shades[i], first=i == 0, overlap=overlap,
-                  color="FFFFFF" if i == n - 1 else "ink")
+                  color="FFFFFF" if i == hot else "ink")
         cgap = 16
         cw = (BODY_W - cgap * (n - 1)) / n  # cards share the arrows' outer edges
         cx = X0 + i * (cw + cgap)

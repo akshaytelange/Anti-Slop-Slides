@@ -402,6 +402,11 @@ def main():
             print("No layout fits. Compose a new one: copy layouts/custom/_template.py (see references/layout-library.md).")
         for score, e in hits:
             print(f"{e['id']:<20} [{e['engine']}] {e['name']}\n{'':<20} answers: {e['answers']}\n{'':<20} not when: {e['avoid_when']}")
+        if hits:
+            # The ranking matches words, so it always returns its nearest layouts, fitting or not.
+            print("\nThese are the nearest matches by wording, not a verdict. If none of them answers the slide's question, or the "
+                  "content would have to be bent to fit, compose a new layout: copy layouts/custom/_template.py "
+                  "(see references/layout-library.md, section 2).")
 
 
 if __name__ == "__main__":

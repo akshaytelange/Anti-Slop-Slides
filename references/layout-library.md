@@ -60,7 +60,7 @@ Quick guide by question:
 
 ## 2. When no layout fits
 
-Signs that nothing fits: `suggest` returns nothing useful, every candidate's "not when" applies, or the content would have to be bent (padding with filler, dropping facts) to fit.
+Signs that nothing fits: `suggest` returns nothing useful (it matches words, so it nearly always lists something; the list is not a verdict), every candidate's "not when" applies, or the content would have to be bent (padding with filler, dropping facts) to fit.
 
 Then compose a new layout rather than forcing one:
 

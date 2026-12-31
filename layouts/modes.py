@@ -167,7 +167,7 @@ PRESENT: dict[str, dict] = {
     "maturity_stairs": {"levels": {"fields": {"text": 44}}},
     "pyramid": {"levels": {"fields": {"text": 60}}},
     "quote_wall": {"quotes": {"max_items": 3, "fields": {"quote": 100, "who": 26}}},
-    "column_line": {"categories": {"max_items": 8, "item_chars": 10}},
+    "column_line": {"categories": {"max_items": 12, "item_chars": 10}},
     "histogram": {"insight": {"drop": True}, "bins": {"max_items": 12, "fields": {"label": 10}}, "x_label": {"max_chars": 40}},
     "range_bars": {"rows": {"max_items": 5, "fields": {"name": 26, "note": 0}}, "marker_label": {"max_chars": 30}},
     "flow_bands": {"flows": {"max_items": 9, "fields": {"from": 18, "to": 18}}},
@@ -293,8 +293,20 @@ def _steps(c: dict) -> list[dict]:
         else:
             steps.append({"name": st["name"], "text": st.get("dates") or first})
     parts = [steps] if len(steps) <= 5 else [steps[:len(steps) // 2 + len(steps) % 2], steps[len(steps) // 2 + len(steps) % 2:]]
-    return [{"layout": "stage_steps", "title": c["title"], "steps": part, "source": c.get("source")} for part in parts if len(part) >= 3] \
-        or [{"layout": "stage_steps", "title": c["title"], "steps": steps[:5], "source": c.get("source")}]
+    parts = [part for part in parts if len(part) >= 3] or [steps[:5]]
+    # The step the title names keeps the accent. On a list split over two slides it is marked on
+    # the slide that holds it; the other slide marks no step it does not have.
+    hot = c.get("highlight") if isinstance(c.get("highlight"), int) and 1 <= c.get("highlight") <= len(steps) else len(steps)
+    out, start = [], 0
+    for part in parts:
+        slide = {"layout": "stage_steps", "title": c["title"], "steps": part, "source": c.get("source")}
+        if start < hot <= start + len(part):
+            slide["highlight"] = hot - start
+        elif len(parts) > 1:
+            slide["highlight"] = 0
+        out.append(slide)
+        start += len(part)
+    return out
 
 
 def _points(key, head, text=None, number=None, number_label=None, tag=None, mark=None):
@@ -388,8 +400,11 @@ def _auto(c: dict, entry: dict, explicit=frozenset()) -> dict:
                         item[k] = [first_sentence(v, cap) for v in item[k][:mx]]
         out[name] = val
     # Lists that run in step (a chart's categories and its values) are cut to the same length.
-    if "categories" in out and "values" in c:
-        out["values"] = c["values"][: len(out["categories"])]
+    if "categories" in out:
+        n = len(out["categories"])
+        for key in ("values", "columns", "line"):
+            if isinstance(c.get(key), list):
+                out[key] = c[key][:n]
     return out
 
 

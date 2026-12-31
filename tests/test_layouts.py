@@ -63,6 +63,8 @@ def test_suggest_matches_the_users_picks():
 
 
 def test_catalog_is_current():
+    # A layout added under layouts/custom/ joins the catalog, so load those before comparing.
+    bl.load_custom()
     saved = json.loads((ROOT / "layouts" / "catalog.json").read_text())
     assert saved == json.loads(json.dumps(bl.all_entries()))
 
@@ -110,3 +112,41 @@ def test_one_spec_mixes_chart_and_visual_layouts(tmp_path):
     xml = chart_slide._element.xml + "".join(sh.chart._chartSpace.xml for sh in chart_slide.shapes if getattr(sh, "has_chart", False))
     assert "0F5A5E" not in xml and 'schemeClr val="accent1"' in xml
     assert audit_deck.audit_pptx(out)["ship_status"] == "READY"
+
+
+def test_the_step_the_title_names_can_carry_the_accent(tmp_path):
+    """Without `highlight` the last step is marked; with it, the named step, in both versions."""
+    import library
+    import modes
+    assert library._ramp(None, 4).index("accent") == 3
+    assert library._ramp(None, 4, library._hot({"highlight": 2}, 4)).index("accent") == 1
+    assert "accent" not in library._ramp(None, 4, library._hot({"highlight": 0}, 4))
+    for lid in ("chevron_flow", "roadmap"):
+        c = {"layout": lid, **REGISTRY[lid]["example"], "highlight": 2}
+        assert bl.validate(c, 1) == []
+        shown = modes._steps(c)
+        assert [s.get("highlight") for s in shown] == [2]
+        out, _ = bl.build({"slides": [c]}, tmp_path / f"{lid}.pptx")
+        assert out.exists()
+    six = {"layout": "chevron_flow", "title": "Six steps, and the title names the fifth", "highlight": 5,
+           "steps": [{"name": f"Step {i}", "details": ["Detail"]} for i in range(1, 7)]}
+    assert [s["highlight"] for s in modes._steps(six)] == [0, 2]
+
+
+def test_a_twelve_month_column_line_builds_in_both_versions(tmp_path, monkeypatch):
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    c = {"layout": "column_line", "title": "The rate rose in the second half while the size stood still",
+         "categories": months, "columns": list(range(100, 112)), "line": [3.0 + i / 10 for i in range(12)],
+         "column_label": "Size", "line_label": "Rate", "source": "Placeholder data"}
+    c = {**REGISTRY["column_line"]["example"], **c}
+    spec = {"slides": [c]}
+    assert bl.validate(c, 1) == [] and bl.validate(c, 1, "present") == []
+    shown, _, _ = bl.present_spec(spec)
+    assert len(shown["slides"][0]["categories"]) == len(shown["slides"][0]["columns"]) == len(shown["slides"][0]["line"]) == 12
+    # A lower screen limit cuts all three lists together (it used to cut the labels only and crash).
+    import modes
+    monkeypatch.setitem(modes.PRESENT["column_line"], "categories", {"max_items": 8, "item_chars": 10})
+    cut = bl.present_spec(spec)[0]["slides"][0]
+    assert len(cut["categories"]) == len(cut["columns"]) == len(cut["line"]) == 8
+    out, _ = bl.build_mode(spec, tmp_path / "c.pptx", mode="present", strict=False)
+    assert out.exists()

@@ -1119,6 +1119,11 @@
     },
     "max_items": 3,
     "item_chars": 70
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
    }
   },
   "example": {
@@ -1385,6 +1390,11 @@
      "label": 32,
      "date": 14
     }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
    }
   },
   "example": {
@@ -5134,6 +5144,11 @@
      "big": 6,
      "text": 36
     }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
    }
   },
   "example": {

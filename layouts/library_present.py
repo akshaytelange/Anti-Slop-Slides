@@ -8,7 +8,7 @@ already the projected capacity, so it is not reduced again.
 from __future__ import annotations
 
 from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_HEAD, T_TITLE, X0, X1, Deck
-from library import B, S, _ramp, layout
+from library import B, S, _hot, _ramp, layout
 
 FAMILY = "Presentation"
 MUTED = {"color": "muted"}
@@ -85,7 +85,8 @@ def stage_number(d: Deck, s, c):
         "What are the steps, at a glance?",
         "Three to five steps in order, each a name with one figure or one phrase. The detail of each step is spoken.",
         "The audience needs the detail of every step in writing (use chevron_flow or roadmap in the pre-read).",
-        {"steps": S("list", required=True, min_items=3, max_items=5, fields={"name": 16, "big": 6, "text": 36})},
+        {"steps": S("list", required=True, min_items=3, max_items=5, fields={"name": 16, "big": 6, "text": 36}),
+         "highlight": S("int", note="1-based number of the step the title names; it carries the accent. The last step if left out")},
         {"title": "A supplier now moves from form to first order in five steps",
          "steps": [{"name": "Submit form", "big": "1", "text": "online form"}, {"name": "Route", "text": "Owner checks it is complete"},
                    {"name": "Check", "big": "3", "text": "checks at once"}, {"name": "Approve", "text": "Category head signs"},
@@ -97,10 +98,11 @@ def stage_steps(d: Deck, s, c):
     n, overlap, gap, ch = len(steps), 16, 16, 120
     w = (BODY_W + overlap * (n - 1)) / n
     cw = (BODY_W - gap * (n - 1)) / n
-    shades = _ramp(d, n)
+    hot = _hot(c, n)
+    shades = _ramp(d, n, hot)
     y = BODY_Y0 + ch + 16
     for i, st in enumerate(steps):
-        last = i == n - 1
+        last = i == hot
         d.chevron(s, X0 + i * (w - overlap), BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
                   color="FFFFFF" if last else "ink")
         x = X0 + i * (cw + gap)
