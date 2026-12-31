@@ -38,6 +38,7 @@ import library_extra  # noqa: E402,F401  (registers the seven layouts added last
 import library_frames  # noqa: E402,F401  (registers the seven structure layouts)
 import library_present  # noqa: E402,F401  (registers the presentation layouts)
 import library_screen  # noqa: E402,F401  (registers the five layouts drawn for a room)
+import library_pictures  # noqa: E402,F401  (registers the three layouts that draw the message instead of listing it)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)
 
@@ -118,6 +119,36 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                     for i, item in enumerate(val):
                         if item.get("points") and (item.get("pros") or item.get("cons")):
                             out.append(f"{where}[{i}]: give \"points\", or \"pros\" and \"cons\", not both.")
+    if lid == "who_serves_whom":
+        if not isinstance(c.get("parts"), int) or not 2 <= c["parts"] <= 8:
+            out.append(f"slide {n} ({lid}) parts: a whole number from 2 to 8.")
+        for i, o in enumerate(c.get("options") or []):
+            provs = o.get("providers") or []
+            if not provs:
+                out.append(f"slide {n} ({lid}) options[{i}].providers: required, the names of who does the work under this option.")
+            if o.get("fails") is not None and (not isinstance(o["fails"], int) or isinstance(o["fails"], bool) or not 1 <= o["fails"] <= len(provs)):
+                out.append(f"slide {n} ({lid}) options[{i}].fails: the number of the provider that fails, 1 to {len(provs)} (1 is the first). "
+                           "Leave it out when none is shown failing.")
+    if lid == "roles_along_flow":
+        for i, a in enumerate(c.get("acts") or []):
+            for key, top in (("lane", len(c.get("lanes") or [])), ("stage", len(c.get("stages") or []))):
+                if not isinstance(a.get(key), int) or not 1 <= a[key] <= top:
+                    out.append(f"slide {n} ({lid}) acts[{i}].{key}: a number from 1 to {top}.")
+    if lid == "rising_bars_ask":
+        vals = [b.get("value") for b in c.get("bars") or []]
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vals):
+            out.append(f"slide {n} ({lid}) bars: every bar needs a numeric \"value\" to be drawn to scale.")
+        elif vals and vals[-1] != max(vals):
+            out.append(f"slide {n} ({lid}) bars: the last bar is the target and must be the largest. For amounts that do not rise to a target use chart_callout.")
+    if lid == "stream_flow":
+        vals = [x.get("value") for x in (c.get("stages") or []) + (c.get("outlets") or [])]
+        st = [x.get("value") for x in c.get("stages") or []]
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in vals):
+            out.append(f"slide {n} ({lid}): every stage and outlet needs a numeric \"value\" above zero to be drawn to scale.")
+        elif st != sorted(st, reverse=True):
+            out.append(f"slide {n} ({lid}) stages: the stream only narrows, so the values must fall from left to right.")
+        if len(c.get("gates") or []) != max(0, len(st) - 1):
+            out.append(f"slide {n} ({lid}) gates: one filter between each pair of stages, so {max(0, len(st) - 1)} for {len(st)} stages.")
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
@@ -340,7 +371,8 @@ def body_from(y: int):
     """Draw one slide with its body area starting at y. Every layout reads the body area from
     the names BODY_Y0 and BODY_H, so the names are set for the length of one slide."""
     import kit
-    mods = [m for name, m in sys.modules.items() if name == "kit" or name.startswith("library")]
+    # Custom layouts load as "custom_<name>"; they import BODY_Y0 as the template shows, so they are moved too.
+    mods = [m for name, m in sys.modules.items() if name == "kit" or name.startswith(("library", "custom_"))]
     old = [(m, m.__dict__.get("BODY_Y0"), m.__dict__.get("BODY_H")) for m in mods]
     try:
         for m, y0, h in old:

@@ -8951,6 +8951,789 @@
   }
  },
  {
+  "id": "rising_bars_ask",
+  "name": "Rising bars to scale, ending in the ask",
+  "family": "Summary",
+  "answers": "Where are we, where must we get to, and what do we ask for?",
+  "use_when": "A summary whose point is a gap: two to four amounts in one unit that rise to a target, drawn to scale, and the one ask that closes the gap, with up to three supporting points.",
+  "avoid_when": "The amounts are in different units, the target is not the largest, or there is no ask (use big_number or chart_callout).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "bars": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "value": null,
+     "figure": 9,
+     "label": 22,
+     "note": 60,
+     "group": 24
+    },
+    "note": "In rising order; \"value\" is the number the bar is drawn to, \"figure\" what is written above it. The last bar is the target. \"group\" on each bar (\"This year\", \"Next year\") names the bars above and draws a divider where it changes, for amounts that must not be read as one run"
+   },
+   "gap_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 16,
+    "note": "Only when the bar before the target counts towards it: the part still missing is drawn in the accent and carries this label (\"35 to find\")"
+   },
+   "ask_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "ask": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110
+   },
+   "points": {
+    "type": "strings",
+    "required": false,
+    "max_items": 3,
+    "item_chars": 70
+   }
+  },
+  "example": {
+   "title": "The pilot covers 6 depots and the plan needs 50, so we ask for a second fitting crew",
+   "bars": [
+    {
+     "value": 6,
+     "figure": "6",
+     "label": "Depots fitted",
+     "note": "All in the northern region"
+    },
+    {
+     "value": 15,
+     "figure": "15",
+     "label": "Surveyed and ready",
+     "note": "Passed the volume and floor-space checks"
+    },
+    {
+     "value": 50,
+     "figure": "50",
+     "label": "Target for next year",
+     "note": "Every depot above 500 parcels a week"
+    }
+   ],
+   "gap_label": "35 to fit",
+   "ask_label": "The ask",
+   "ask": "Approve a second fitting crew from April.",
+   "points": [
+    "One crew fitted 6 depots in eight months",
+    "A second crew doubles the pace from April",
+    "Both crews follow the same fitting standard"
+   ],
+   "source": "Returns desk plan (placeholder data)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "points": [
+    "One crew fitted 6 depots in eight months",
+    "A second crew doubles the pace from April"
+   ]
+  },
+  "screen": "Same slide, larger type",
+  "simple": "bars 2-4, points up to 2",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "bars": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "value": null,
+     "figure": 5,
+     "label": 26,
+     "note": 0,
+     "group": 20
+    },
+    "note": "In rising order; \"value\" is the number the bar is drawn to, \"figure\" what is written above it. The last bar is the target. \"group\" on each bar (\"This year\", \"Next year\") names the bars above and draws a divider where it changes, for amounts that must not be read as one run"
+   },
+   "gap_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 12,
+    "note": "Only when the bar before the target counts towards it: the part still missing is drawn in the accent and carries this label (\"35 to find\")"
+   },
+   "ask_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "ask": {
+    "type": "text",
+    "required": true,
+    "max_chars": 70
+   },
+   "points": {
+    "type": "strings",
+    "required": false,
+    "max_items": 2,
+    "item_chars": 60
+   }
+  }
+ },
+ {
+  "id": "who_serves_whom",
+  "name": "Options drawn as who serves which parts",
+  "family": "Comparison",
+  "answers": "Who would do the work under each option, and what stops if one of them fails?",
+  "use_when": "Two or three ways to staff the same set of parts (departments, sites, regions), where what happens when one provider fails is the argument. Each option also takes its pros and cons.",
+  "avoid_when": "The options differ in something other than who serves whom (draw that figure, or use option_cards).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "parts": {
+    "type": "int",
+    "required": true,
+    "note": "How many parts are served, 2 to 8; drawn as that many squares under every option"
+   },
+   "parts_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "options": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "name": 24,
+     "caption": 56,
+     "fails": null,
+     "chosen": null
+    },
+    "sub": {
+     "providers": [
+      3,
+      12
+     ],
+     "pros": [
+      3,
+      44
+     ],
+     "cons": [
+      2,
+      44
+     ]
+    },
+    "note": "\"providers\" share the parts equally, left to right; \"fails\" is the number of the provider shown as failing (1 for the first), drawn hollow with its parts"
+   },
+   "chosen_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 14
+   }
+  },
+  "example": {
+   "title": "Two carriers keep half the regions moving if one of them fails",
+   "parts": 6,
+   "parts_label": "Regions",
+   "chosen_label": "Recommended",
+   "options": [
+    {
+     "name": "Own vans",
+     "providers": [
+      "Own fleet"
+     ],
+     "caption": "No carrier to fail, but too slow to add routes",
+     "pros": [
+      "No carrier fee",
+      "Drivers know the routes"
+     ],
+     "cons": [
+      "40 routes took eight months"
+     ]
+    },
+    {
+     "name": "One carrier",
+     "providers": [
+      "Carrier A"
+     ],
+     "fails": 1,
+     "caption": "If the carrier fails, every region stops",
+     "pros": [
+      "Faster start",
+      "One contract to run"
+     ],
+     "cons": [
+      "All delivery rests on one firm"
+     ]
+    },
+    {
+     "name": "Two carriers",
+     "providers": [
+      "Carrier A",
+      "Carrier B"
+     ],
+     "fails": 2,
+     "caption": "If one carrier fails, half the regions keep moving",
+     "pros": [
+      "The risk is spread",
+      "Results can be compared"
+     ],
+     "cons": [
+      "Two contracts to run"
+     ],
+     "chosen": true
+    }
+   ],
+   "source": "Carrier review (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "options 2-3",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "parts": {
+    "type": "int",
+    "required": true,
+    "note": "How many parts are served, 2 to 8; drawn as that many squares under every option"
+   },
+   "parts_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "options": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "name": 22,
+     "caption": 50,
+     "fails": null,
+     "chosen": null
+    },
+    "sub": {
+     "providers": [
+      2,
+      10
+     ],
+     "pros": [
+      2,
+      30
+     ],
+     "cons": [
+      1,
+      30
+     ]
+    },
+    "note": "\"providers\" share the parts equally, left to right; \"fails\" is the number of the provider shown as failing (1 for the first), drawn hollow with its parts"
+   },
+   "chosen_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 14
+   }
+  }
+ },
+ {
+  "id": "roles_along_flow",
+  "name": "Who acts at each stage as one item moves along",
+  "family": "Process",
+  "answers": "Who does what as one item moves through the stages, and what comes out of each stage?",
+  "use_when": "Three to six stages and two to four roles that act at different stages. The role that works beside all the others can be marked, and a last row can say what comes out of each stage.",
+  "avoid_when": "Each role acts once and hands over (use chevron_flow), or the point is the reporting line (use org_chart).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "strings",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "item_chars": 14
+   },
+   "lanes": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "name": 24,
+     "role": 34,
+     "highlight": null
+    },
+    "note": "\"highlight\": true on the one role the title is about, or the one that works beside the others; it carries the accent"
+   },
+   "acts": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 16,
+    "fields": {
+     "lane": null,
+     "stage": null,
+     "text": 40
+    },
+    "note": "One entry for each thing a role does: \"lane\" and \"stage\" are numbers (1 for the first), \"text\" what it does there"
+   },
+   "outputs_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "outputs": {
+    "type": "strings",
+    "required": false,
+    "max_items": 6,
+    "item_chars": 24,
+    "note": "What comes out of each stage, in stage order"
+   }
+  },
+  "example": {
+   "title": "Three roles act along the way and the returns desk works at every stage",
+   "stages": [
+    "Survey",
+    "Approve",
+    "Fit",
+    "Go live",
+    "Review"
+   ],
+   "lanes": [
+    {
+     "name": "Regional head",
+     "role": "One sponsor in each region"
+    },
+    {
+     "name": "Depot manager",
+     "role": "Owns the depot"
+    },
+    {
+     "name": "Returns desk",
+     "role": "Works beside every stage",
+     "highlight": true
+    }
+   ],
+   "acts": [
+    {
+     "lane": 1,
+     "stage": 2,
+     "text": "Sponsors the depot"
+    },
+    {
+     "lane": 1,
+     "stage": 4,
+     "text": "Clears what blocks the start"
+    },
+    {
+     "lane": 2,
+     "stage": 1,
+     "text": "Opens the depot for the survey"
+    },
+    {
+     "lane": 2,
+     "stage": 2,
+     "text": "Signs off the plan"
+    },
+    {
+     "lane": 2,
+     "stage": 5,
+     "text": "Owns the weekly volume"
+    },
+    {
+     "lane": 3,
+     "stage": 1,
+     "text": "Measures floor and volume"
+    },
+    {
+     "lane": 3,
+     "stage": 3,
+     "text": "Sets the fitting standard"
+    },
+    {
+     "lane": 3,
+     "stage": 4,
+     "text": "Checks the depot"
+    },
+    {
+     "lane": 3,
+     "stage": 5,
+     "text": "Tracks the volume"
+    }
+   ],
+   "outputs_label": "What comes out",
+   "outputs": [
+    "Survey report",
+    "Signed plan",
+    "Sorting line",
+    "First parcels",
+    "Weekly figures"
+   ],
+   "source": "Proposed roles (placeholder)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "stages 3-6, lanes 2-4, acts 2-16, outputs up to 6",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "strings",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "item_chars": 10
+   },
+   "lanes": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "name": 24,
+     "role": 0,
+     "highlight": null
+    },
+    "note": "\"highlight\": true on the one role the title is about, or the one that works beside the others; it carries the accent"
+   },
+   "acts": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 16,
+    "fields": {
+     "lane": null,
+     "stage": null,
+     "text": 30
+    },
+    "note": "One entry for each thing a role does: \"lane\" and \"stage\" are numbers (1 for the first), \"text\" what it does there"
+   },
+   "outputs_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "outputs": {
+    "type": "strings",
+    "required": false,
+    "max_items": 6,
+    "item_chars": 14,
+    "note": "What comes out of each stage, in stage order"
+   }
+  }
+ },
+ {
+  "id": "stream_flow",
+  "name": "A stream that narrows at each filter and splits at the end",
+  "family": "Numbers",
+  "answers": "How much came in, what did each filter take out, and where does the rest stand now?",
+  "use_when": "One count that shrinks through one to three filters and then splits into two to four states. Every width is to scale, so what was lost and what is left can be compared by eye.",
+  "avoid_when": "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use sankey), or there are more than three filters.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "value": null,
+     "figure": 8,
+     "note": 44
+    },
+    "note": "In falling order; \"value\" is the number the stream is drawn to, \"figure\" what is written on it"
+   },
+   "gates": {
+    "type": "list",
+    "required": true,
+    "min_items": 1,
+    "max_items": 3,
+    "fields": {
+     "name": 26,
+     "drop": 26
+    },
+    "note": "One fewer than the stages: the filter between each pair, and what it left out"
+   },
+   "outlets": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "value": null,
+     "label": 26,
+     "note": 32,
+     "highlight": null
+    },
+    "note": "Where the last stage stands now; the values should add up to the last stage. One may be highlighted"
+   }
+  },
+  "example": {
+   "title": "Of 40 depots surveyed, 25 passed both checks and 5 are already fitted",
+   "stages": [
+    {
+     "value": 40,
+     "figure": "40",
+     "note": "depots surveyed in the three regions"
+    },
+    {
+     "value": 32,
+     "figure": "32",
+     "note": "handle enough parcels a week"
+    },
+    {
+     "value": 25,
+     "figure": "25",
+     "note": "also have the floor space"
+    }
+   ],
+   "gates": [
+    {
+     "name": "Volume check",
+     "drop": "8 left out"
+    },
+    {
+     "name": "Floor-space check",
+     "drop": "7 left out"
+    }
+   ],
+   "outlets": [
+    {
+     "value": 5,
+     "label": "5 fitted",
+     "note": "Taking returns today",
+     "highlight": true
+    },
+    {
+     "value": 3,
+     "label": "3 being fitted"
+    },
+    {
+     "value": 17,
+     "label": "17 waiting for a crew"
+    }
+   ],
+   "source": "Returns desk survey (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "stages 2-4, gates 1-3, outlets 2-4",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "value": null,
+     "figure": 5,
+     "note": 40
+    },
+    "note": "In falling order; \"value\" is the number the stream is drawn to, \"figure\" what is written on it"
+   },
+   "gates": {
+    "type": "list",
+    "required": true,
+    "min_items": 1,
+    "max_items": 3,
+    "fields": {
+     "name": 18,
+     "drop": 14
+    },
+    "note": "One fewer than the stages: the filter between each pair, and what it left out"
+   },
+   "outlets": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "value": null,
+     "label": 22,
+     "note": 0,
+     "highlight": null
+    },
+    "note": "Where the last stage stands now; the values should add up to the last stage. One may be highlighted"
+   }
+  }
+ },
+ {
   "id": "exec_summary",
   "name": "Argument ledger",
   "family": "Summary",

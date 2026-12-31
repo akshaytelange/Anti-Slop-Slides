@@ -2,6 +2,17 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: four layouts that draw the message (2026-12-31)
+
+Three card slides of a test deck were redrawn by hand as pictures and preferred to the boxes. The reusable ones are now layouts, drawn for both versions, in `layouts/library_pictures.py`. The catalog has 90.
+
+- `rising_bars_ask`: two to four amounts to scale that rise to a target, the part still missing in the accent, and the ask that closes the gap. For a summary whose point is a gap. `"group"` on the bars names them above and draws a divider, for amounts that must not be read as one run (this year's result against a target that is all new).
+- `who_serves_whom`: two or three options drawn as who serves which parts, with the provider that fails drawn hollow, and each option's pros and cons. For options that differ in who does the work.
+- `roles_along_flow`: stages as columns, roles as rows, a dot where each role acts, the role that works beside the others marked, and what comes out of each stage. For roles that act at different stages.
+- `stream_flow`: one count as a stream to scale that loses a branch at each filter and splits into its present states at the end. For a funnel whose last stage has to show where things stand.
+- A custom layout under `layouts/custom/` now starts its body at the same height as the library's (`body_from` skipped modules named `custom_...`).
+- `SKILL.md` asks first what picture proves the message (quantity, flow, who serves whom, sequence, share), and says a picture follows its content and is not a template for the deck.
+
 ## Unreleased: half-empty presentation slides and decks of text boxes (2026-12-31)
 
 Two more test decks on the current skill showed a presentation that was emptier than its pre-read, and a deck that was mostly cards.

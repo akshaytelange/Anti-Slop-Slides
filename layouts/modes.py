@@ -213,6 +213,13 @@ PRESENT: dict[str, dict] = {
     "nine_box": {"reading": {"drop": True}, "items": {"max_items": 9}, "x_levels": {"item_chars": 10}, "y_levels": {"item_chars": 10}},
     "strategy_house": {"goal": {"max_chars": 60}, "base": {"drop": True}, "base_name": {"max_chars": 28},
                        "pillars": {"max_items": 4, "sub": {"points": (2, 44)}}},
+    "stream_flow": {"stages": {"max_items": 4, "fields": {"note": 40}}, "gates": {"max_items": 3, "fields": {"name": 18, "drop": 14}},
+                    "outlets": {"max_items": 4, "fields": {"label": 22, "note": 0}}},
+    "rising_bars_ask": {"bars": {"max_items": 4, "fields": {"label": 26, "note": 0, "group": 20}}, "ask": {"max_chars": 70}, "gap_label": {"max_chars": 12},
+                        "points": {"max_items": 2, "item_chars": 60}},
+    "who_serves_whom": {"options": {"max_items": 3, "fields": {"name": 22, "caption": 50}, "sub": {"providers": (2, 10), "pros": (2, 30), "cons": (1, 30)}}},
+    "roles_along_flow": {"stages": {"max_items": 6, "item_chars": 10}, "lanes": {"max_items": 4, "fields": {"name": 24, "role": 0}},
+                         "acts": {"max_items": 16, "fields": {"text": 30}}, "outputs": {"max_items": 6, "item_chars": 14}},
     "value_chain": {"support": {"fields": {"text": 0}}, "primary": {"max_items": 5, "fields": {"figure": 10, "text": 0}}},
 }
 
@@ -674,7 +681,7 @@ def _say(v, depth=0) -> list[str]:
 
 SKIP_IN_NOTES = ("layout", "type", "title", "lead", "source", "note", "present", "image", "current", "highlight", "chosen",
                  "target", "native_chart", "unit", "number_format", "max_value", "low_is_dark", "part", "all_steps", "first",
-                 "assumed", "emphasis", "linked", "status_words", "claim_basis", "section", "focus", "focus_payer")
+                 "assumed", "emphasis", "linked", "status_words", "claim_basis", "section", "focus", "focus_payer", "parts")
 # How a table is drawn (width, alignment), not what it says.
 DRAWING_KEYS = {"width", "align", "is_status", "bold", "color", "fill", "numeric"}
 
@@ -714,7 +721,7 @@ NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 def numbers(obj) -> set[str]:
     if isinstance(obj, dict):
-        return set().union(*[numbers(v) for k, v in obj.items() if k not in ("layout", "type", "current", "highlight", "chosen", "part", "first", "emphasis", "focus", "focus_payer", "payer")] or [set()])
+        return set().union(*[numbers(v) for k, v in obj.items() if k not in ("layout", "type", "current", "highlight", "chosen", "part", "first", "emphasis", "focus", "focus_payer", "payer", "lane", "stage", "fails", "parts")] or [set()])
     if isinstance(obj, list):
         return set().union(*[numbers(v) for v in obj] or [set()])
     if isinstance(obj, bool) or obj is None:

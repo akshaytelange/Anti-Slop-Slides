@@ -10,9 +10,11 @@ import library_extra  # noqa: F401
 import library_frames  # noqa: F401
 import library_present  # noqa: F401
 import library_screen  # noqa: F401
+import library_pictures  # noqa: F401
 from library import REGISTRY
 
 PRESENT_EXAMPLES = {
+    "rising_bars_ask": {"points": ["One crew fitted 6 depots in eight months", "A second crew doubles the pace from April"]},
     "cover_split": {"subtitle": "Why it takes six weeks, and what would change it"},
     "three_pillars": {"pillars": [
         {"head": "Ask once", "text": "One form collects every document.", "proof": "1", "proof_label": "form, not 5 requests"},

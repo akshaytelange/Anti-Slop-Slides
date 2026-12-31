@@ -3,7 +3,7 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py` and `layouts/library_screen.py` draw the 62 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py` and `layouts/library_pictures.py` draw the 65 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
 
 Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).
@@ -25,13 +25,16 @@ Quick guide by question:
 |---|---|---|
 | What is this deck about? | `cover_hero` (full-colour cover, with the headline figure or a photo) | `cover_split`, `cover` |
 | What is the whole story on one page? | `one_page_case` (a change, before and now) | `scr_summary` (three-step logic), `exec_summary` (reasons) |
+| Where are we, where must we get to, and what do we ask? | `rising_bars_ask` (amounts to scale, the gap, the ask) | `scr_summary` (when there are no amounts) |
 | What are the main points? | `numbered_takeaways` (unequal weight) | `three_pillars` (parallel and equal) |
 | What is the one number, and how is it worked out? | `big_number` | `hero_metric`, `waterfall` |
 | Which item stands out? | `chart_callout` | `chart_table`, `dual_ranked` |
 | How are we doing on our measures? | `kpi_dashboard` | `bullet` |
 | How has it changed over time? | `line_chart` | `stacked_column`, `line_panels` |
 | What changes, aspect by aspect? | `before_after` | `grouped_column` (numbers), `dumbbell` |
-| Which option wins and why? | The figure the options differ on, drawn: `range_bars`, `chart_callout`, `harvey_matrix` | `option_cards` (with `pros` and `cons` when both sides matter), `comparison_table`, `matrix_2x2` |
+| Which option wins and why? | What the options differ on, drawn: `who_serves_whom` (who does the work and what stops when one fails), `range_bars`, `chart_callout`, `harvey_matrix` | `option_cards` (with `pros` and `cons` when both sides matter), `comparison_table`, `matrix_2x2` |
+| How much came in, what did each filter take out, where does the rest stand? | `stream_flow` (widths to scale, a branch falls away at each filter, the rest splits) | `funnel` (no split at the end), `sankey` |
+| Who does what at each stage? | `roles_along_flow` (roles as rows, stages as columns, what comes out) | `swimlane`, `strategy_house` (roles with no order) |
 | How does it work, step by step? | `chevron_flow` | `swimlane` (several teams), `diagram` (branches, loops) |
 | Why is this a problem? | `cause_chain` | `driver_tree`, `waterfall` |
 | What happens when? | `roadmap` | `timeline` (owners, Gantt) |

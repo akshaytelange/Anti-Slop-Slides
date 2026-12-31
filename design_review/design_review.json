@@ -1,0 +1,171 @@
+[
+ {
+  "rules": [],
+  "look_at": [
+   "focus: 2 regions carry similar weight, at (1014,259), (643,356). Check that one clearly wins."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "accent_places": 3,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 65,
+  "heavy_regions": [
+   [
+    0.58,
+    [
+     1014,
+     259
+    ]
+   ],
+   [
+    0.42,
+    [
+     643,
+     356
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 107,
+  "heavy_regions": [
+   [
+    0.58,
+    [
+     939,
+     258
+    ]
+   ],
+   [
+    0.15,
+    [
+     1108,
+     168
+    ]
+   ],
+   [
+    0.14,
+    [
+     938,
+     352
+    ]
+   ],
+   [
+    0.12,
+    [
+     243,
+     264
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 80,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     734,
+     159
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (62,216) 69% empty; box at (330,216) 61% empty; box at (594,216) 50% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 59,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     473,
+     362
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: 2 regions carry similar weight, at (1014,289), (643,408). Check that one clearly wins."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "accent_places": 3,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 69,
+  "heavy_regions": [
+   [
+    0.53,
+    [
+     1014,
+     289
+    ]
+   ],
+   [
+    0.47,
+    [
+     643,
+     408
+    ]
+   ]
+  ]
+ }
+]

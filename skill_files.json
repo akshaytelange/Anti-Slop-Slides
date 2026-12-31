@@ -17,15 +17,16 @@
  "scripts/render_slides.py": "cc8f58bca6d27643",
  "scripts/storyboard.py": "f3c52b0451eed716",
  "scripts/time_series.py": "8a4fcaa0a36a6db5",
- "layouts/build_layouts.py": "6e2d514e4e679c88",
+ "layouts/build_layouts.py": "6ce282b65e21568b",
  "layouts/checks.py": "be4da960b6bac103",
  "layouts/kit.py": "1f4f6674da3be42a",
  "layouts/library.py": "e6190a5dfb33af76",
  "layouts/library_extra.py": "efac2b13113b79a8",
  "layouts/library_frames.py": "09a97a4f177d5500",
  "layouts/library_more.py": "0af4fedca2f1368e",
+ "layouts/library_pictures.py": "e8c49eb391a002fa",
  "layouts/library_present.py": "262f27ff17a26abd",
  "layouts/library_screen.py": "b0b3c65d54ea840c",
- "layouts/modes.py": "312a34e49f02c7e6",
- "layouts/present_examples.py": "8665dbc17b93aeab"
+ "layouts/modes.py": "ad41e43c4c333b67",
+ "layouts/present_examples.py": "72fb554eee964bc8"
 }

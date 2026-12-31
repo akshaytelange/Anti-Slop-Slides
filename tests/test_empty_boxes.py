@@ -162,3 +162,58 @@ def test_takeaways_colour_only_the_figure_the_title_is_about():
     c = ex("numbered_takeaways")
     assert bl.accents(c) == []                      # the title covers all four points
     assert bl.accents({**c, "highlight": 1}) == [c["points"][0]["headline"]]
+
+
+# ---- three layouts that draw the message --------------------------------------------------
+def test_picture_layouts_check_what_cannot_be_drawn():
+    who = ex("who_serves_whom")
+    who["options"][1]["fails"] = 0        # 0 would silently draw no failure
+    assert any("fails" in p and "1 to 1" in p for p in bl.validate(who, 1))
+    roles = ex("roles_along_flow")
+    roles["acts"][0]["stage"] = 9
+    assert any("acts[0].stage" in p for p in bl.validate(roles, 1))
+    bars = ex("rising_bars_ask")
+    bars["bars"][0]["value"] = 80
+    assert any("must be the largest" in p for p in bl.validate(bars, 1))
+    stream = ex("stream_flow")
+    stream["stages"][1]["value"] = 45
+    assert any("must fall" in p for p in bl.validate(stream, 1))
+    stream = ex("stream_flow")
+    stream["gates"].pop()
+    assert any("one filter between" in p for p in bl.validate(stream, 1))
+    for lid in ("rising_bars_ask", "who_serves_whom", "roles_along_flow", "stream_flow"):
+        assert not [p for p in bl.check({"slides": [ex(lid)]}) if "advice" not in p], lid
+
+
+def test_gap_part_of_the_target_bar_carries_the_accent_only_when_asked(tmp_path):
+    for label, want in (("35 to fit", 1), (None, 0)):
+        c = ex("rising_bars_ask")
+        c.pop("present", None)
+        c["gap_label"] = label
+        out, _ = bl.build_mode({"slides": [{k: v for k, v in c.items() if v is not None}]}, tmp_path / "b.pptx", "read")
+        assert texts(Presentation(str(out)).slides[0]).count("35 to fit") == want
+
+
+def test_grouped_bars_name_each_group_once(tmp_path):
+    c = ex("rising_bars_ask")
+    c.pop("present", None)
+    c.pop("gap_label", None)
+    for b, g in zip(c["bars"], ("This year", "This year", "Next year")):
+        b["group"] = g
+    assert not bl.validate(c, 1)
+    out, _ = bl.build_mode({"slides": [c]}, tmp_path / "g.pptx", "read")
+    got = texts(Presentation(str(out)).slides[0])
+    assert got.count("This year") == 1 and got.count("Next year") == 1
+
+
+def test_custom_layout_gets_the_higher_body_start():
+    import types
+    mod = types.ModuleType("custom_probe")
+    mod.BODY_Y0, mod.BODY_H = kit.BODY_Y0, kit.BODY_H
+    sys.modules["custom_probe"] = mod
+    try:
+        with bl.body_from(112):
+            assert mod.BODY_Y0 == 112 and mod.BODY_H == kit.BODY_Y1 - 112
+        assert mod.BODY_Y0 == kit.BODY_TOP
+    finally:
+        del sys.modules["custom_probe"]
