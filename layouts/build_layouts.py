@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import contextlib
 import json
 import re
 import os
@@ -240,6 +241,41 @@ def one_look(slides: list[dict], version: str) -> list[str]:
             out.append(f"deck, {version}: {k} of {len(looks)} slides use the same look ({look}). Give some of them the shape of what they "
                        "show: a process as steps (chevron_flow, roadmap), volumes as a funnel, a comparison as before_after or a chart.")
     return out
+
+
+BODY_TOP_ONE_LINE, BODY_TOP_TWO_LINES = 112, 144   # where the content starts under a title with no lead
+
+
+def body_top(d, c: dict) -> int:
+    """Where the content of a slide starts. The title is at the same place on every slide. With a
+    lead under it the content starts at the usual line; with no lead it starts higher and uses
+    the freed height, so the slide has no empty band between its title and its content."""
+    import kit
+    if c.get("lead") or not c.get("title"):
+        return kit.BODY_TOP
+    return BODY_TOP_ONE_LINE if d.title_lines(c) == 1 else BODY_TOP_TWO_LINES
+
+
+@contextlib.contextmanager
+def body_from(y: int):
+    """Draw one slide with its body area starting at y. Every layout reads the body area from
+    the names BODY_Y0 and BODY_H, so the names are set for the length of one slide."""
+    import kit
+    mods = [m for name, m in sys.modules.items() if name == "kit" or name.startswith("library")]
+    old = [(m, m.__dict__.get("BODY_Y0"), m.__dict__.get("BODY_H")) for m in mods]
+    try:
+        for m, y0, h in old:
+            if y0 is not None:
+                m.BODY_Y0 = y
+            if h is not None:
+                m.BODY_H = kit.BODY_Y1 - y
+        yield
+    finally:
+        for m, y0, h in old:
+            if y0 is not None:
+                m.BODY_Y0 = y0
+            if h is not None:
+                m.BODY_H = h
 
 
 def accents(c: dict) -> list[str]:
@@ -515,7 +551,8 @@ def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[
     d.assumed_ok = spec.get("assumed_figures") is True
     for c in spec["slides"]:
         s = d.slide()
-        REGISTRY[c["layout"]]["fn"](d, s, c)
+        with body_from(body_top(d, c)):
+            REGISTRY[c["layout"]]["fn"](d, s, c)
     d.save(out)
     # The presentation was checked slide by slide against the screen capacity before it was drawn
     # (present_spec), under the pre-read's slide numbers; it is not reported a second time here.

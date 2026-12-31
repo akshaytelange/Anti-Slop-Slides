@@ -757,11 +757,15 @@ def roadmap(d: Deck, s, c):
         cw = (BODY_W - cgap * (n - 1)) / n  # cards share the arrows' outer edges
         cx = X0 + i * (cw + cgap)
         y = BODY_Y0 + 72
-        ch = min(bottom - y, max(d.bullets_need(q.get("items") or [], cw - 32, size) for q in ph) * 2 + 80)
+        need = max(d.bullets_need(q.get("items") or [], cw - 32, size) for q in ph)
+        # The cards reach the foot of the slide when the items, opened up to three times their
+        # height, can fill them; a sparser plan keeps shorter cards and is reported as half empty.
+        open_up = 3 if need * 3 + 80 >= bottom - y else 2
+        ch = min(bottom - y, need * open_up + 80)
         d.box(s, cx, y, cw, ch, fill="card", line="line")
         d.text(s, cx + 16, y + 16, cw - 32, 24, mid(p, "dates"), size=T_HEAD, bold=True, color="ink")
         d.line(s, cx + 16, y + 48, cx + cw - 16, y + 48)
-        d.bullets(s, cx + 16, y + 64, cw - 32, ch - 72, p.get("items") or [], size=size, spread=2)
+        d.bullets(s, cx + 16, y + 64, cw - 32, ch - 72, p.get("items") or [], size=size, spread=max(2, min(3, (ch - 80) / max(need, 1))))
     _empty_below(d, BODY_Y0 + 72 + ch + (110 if ms else 0),
                  "Add dated \"milestones\" under the phases, or a third item to each phase.")
     if ms:
@@ -1088,7 +1092,7 @@ def plain_table(d: Deck, s, c):
     head_h = 40
     top = BODY_Y0 + head_h + 8
     # Rows share the body height, up to a height that still reads as a table and not as empty boxes.
-    rh = min((BODY_Y1 - top) / len(rows), 120 if on_screen(d) else 96)
+    rh = min((BODY_Y1 - top) / len(rows), 136 if on_screen(d) else 128)   # four rows or more reach the foot of the slide
     foot = top + rh * len(rows)
     em = c.get("emphasis") - 1 if isinstance(c.get("emphasis"), int) and 1 <= c.get("emphasis") <= n else None
     hi = c.get("highlight") - 1 if isinstance(c.get("highlight"), int) and 1 <= c.get("highlight") <= len(rows) else None

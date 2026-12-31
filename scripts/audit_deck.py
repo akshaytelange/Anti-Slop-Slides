@@ -394,6 +394,13 @@ def detect_title_and_eyebrow(slide, slide_h: float, is_cover: bool = False, slid
 
     candidates.sort(key=lambda x: (-x[3], x[2]))
     title_entry = candidates[0]
+    if not is_cover and len(title_entry[1].split()) <= 3:
+        # A display figure near the top of the body is larger than the title above it. The title
+        # is the sentence at the very top, not the figure under it.
+        above = [c for c in candidates if c[2] < title_entry[2] - 0.2 and len(c[1].split()) >= 4 and c[3] >= 18]
+        if above:
+            title_entry = min(above, key=lambda x: x[2])
+            candidates = [title_entry] + [c for c in candidates if c is not title_entry]
     _, _, title_top, title_pt = title_entry
 
     eyebrows = []
