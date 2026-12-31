@@ -408,3 +408,29 @@ def test_every_point_of_the_brief_must_land_on_a_slide(tmp_path):
     path.write_text(json.dumps(spec))
     run = subprocess.run([sys.executable, str(ROOT / "layouts" / "build_layouts.py"), "coverage", str(path)], capture_output=True, text=True)
     assert run.returncode == 1 and "ON NO SLIDE" in run.stdout and "slide 2: " in run.stdout
+
+
+def test_content_starts_higher_when_the_title_has_no_subheader(tmp_path):
+    """The title stays put on every slide; without a lead the content moves up and uses the height."""
+    plain = ex("cause_chain", title="Asking in sequence made onboarding slow")
+    plain.pop("lead", None)
+    with_lead = {**plain, "lead": "Three causes, each with what it led to."}
+    long = {**plain, "title": "Asking five teams in sequence made supplier onboarding slow and frustrated the suppliers who sent files again"}
+    for mode in ("read", "present"):
+        prs, notes = build([plain, with_lead, long], tmp_path, mode, presentation="same")
+        tops = []
+        for slide in prs.slides:
+            shapes = sorted((sh for sh in slide.shapes if sh.top is not None), key=lambda sh: sh.top)
+            assert round(shapes[0].top / 9525) == 28                      # the title, at the same place
+            tops.append(min(round(sh.top / 9525) for sh in shapes if sh.shape_type == 1))
+        assert tops[0] < tops[2] < tops[1] and tops[1] - tops[0] == 48    # 112, 144 and 160 px
+        assert notes == []
+
+
+def test_audit_reads_the_sentence_at_the_top_as_the_title_not_the_figure_under_it(tmp_path):
+    out = tmp_path / "d.pptx"
+    bl.build({"slides": [ex("cover_split"), {k: v for k, v in ex("big_number").items() if k != "lead"},
+                         {k: v for k, v in ex("kpi_dashboard").items() if k != "lead"}]}, out)
+    report = audit_deck.audit_pptx(out)
+    assert not any("Eyebrow" in i["tell"] for i in report["top_issues"])
+    assert report["storyline"][1] == ex("big_number")["title"]

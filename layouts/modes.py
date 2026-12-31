@@ -63,6 +63,7 @@ class PresentDeck(Deck):
 
     mode = "present"
     big_type = True    # layouts may draw a roomier arrangement for the larger type
+    title_pt = P_TITLE
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)

@@ -31,6 +31,7 @@ W, H = 1280, 720
 EMU_PER_PX = 12192000 / W
 X0, X1 = 62, 1218          # left and right margins (0.65 in)
 BODY_Y0, BODY_Y1 = 160, 664  # body area under the title and lead
+BODY_TOP = BODY_Y0          # the usual start of the body; a slide with no lead starts higher (build_layouts.body_top)
 BODY_W, BODY_H = X1 - X0, BODY_Y1 - BODY_Y0
 
 # Type scale (points): four text sizes in a deck, the same four that chart
@@ -414,6 +415,12 @@ class Deck:
             self.box(s, x, yy + size * 0.62, 6, 6, fill="muted", shape=MSO_SHAPE.OVAL)
             self.text(s, x + 16, yy, w - 16, step - 8, it, size=size, color=color)
 
+    title_pt = T_TITLE
+
+    def title_lines(self, c) -> int:
+        title = str(c.get("title", "")) + (f" ({c['part']})" if c.get("part") else "")
+        return est_lines(title, BODY_W, self.title_pt, True)
+
     def header(self, s, c):
         """Every slide starts with its action title; an optional lead sits
         under it. Nothing goes above the title."""
@@ -422,7 +429,7 @@ class Deck:
         # Chart slides from build_deck.py use the same start (TITLE_TOP).
         # A list that continues on a second slide keeps its title and says which part this is.
         title = c["title"] + (f" ({c['part']})" if c.get("part") else "")
-        self.text(s, X0, TITLE_TOP, BODY_W, 72, title, size=T_TITLE, bold=True, floor=T_TITLE, anchor="t", snap_grid=False,
+        self.text(s, X0, TITLE_TOP, BODY_W, 40 if self.title_lines(c) == 1 else 72, title, size=T_TITLE, bold=True, floor=T_TITLE, anchor="t", snap_grid=False,
                   fit=False, spacing=TITLE_LEADING)
         if c.get("lead"):
             self.text(s, X0, 104, BODY_W, 40, c["lead"], size=T_BODY, color="muted")

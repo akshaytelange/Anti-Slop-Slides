@@ -85,6 +85,7 @@ In every case the source line is never shortened, the mark for assumed figures s
 
 ## 6. Colour and titles are the same in both
 
+- **The content starts higher when there is no lead.** Under a one-line title with no lead the content starts at 112 px and uses the freed height; under a two-line title at 144 px; with a lead at 160 px. The title never moves. Chart slides from `build_deck.py` keep their own spacing.
 - **Titles start at the same place on every slide**, 28 px from the top, in both versions. A long title grows downward. Prefer a title that fits on one line (about 75 characters at 24 pt).
 - **The accent goes only on the element the title is about.** No layout adds an accent of its own: not the last step, not the last milestone, not a team in an organisation chart. Set `"highlight"` (or `key_effect` / `key_cause` on a `cause_chain`) to choose the element; without it, an element is accented only when the title names exactly one. When the title is about the whole set, nothing is accented.
 - `check` names each accented element and warns when the title does not point to it, or when two elements on one slide carry the accent.
@@ -98,7 +99,6 @@ Run on each file: `scripts/audit_deck.py`, then `scripts/design_review.py --stri
 - `check` builds both versions before it answers, so it also reports what only shows when a slide is drawn: a lower part left empty, text that may not fit.
 - The rule cuts lists and keeps first sentences; it does not rewrite a phrase. Where a cell is still too long, the author writes the shorter phrase, and `check` says where.
 - The focus slides of a dense process are written by the author (`flow_focus`); they are not derived.
-- A slide with no lead has a wide band between its title and its content.
 - Chart slides from `build_deck.py` are scaled after they are drawn; look at their render for labels that now touch.
 - Nothing here has been opened in real PowerPoint yet; renders are from LibreOffice.
 
