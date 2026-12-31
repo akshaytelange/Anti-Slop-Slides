@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Layout library command line.
+
+  build_layouts.py build spec.json out.pptx   Build a deck from a spec
+  build_layouts.py check spec.json            Check content against each layout's capacity
+  build_layouts.py suggest "question the slide answers" [--items N]
+  build_layouts.py gallery out.pptx           One example slide per layout
+  build_layouts.py catalog                    Rewrite catalog.json and CATALOG.md
+  build_layouts.py theme NAME --accent "#0F5A5E" [--font Arial] [--background "#FFFFFF"]
+                                              Add a colour theme from one brand colour
+
+Spec: {"theme": "warm_teal", "slides": [{"layout": "chevron_flow", "title": "...", ...}]}
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from kit import Deck  # noqa: E402
+import library  # noqa: E402
+from library import REGISTRY  # noqa: E402
+
+
+def load_custom():
+    """Import every layout saved in layouts/custom/ (files starting with _ are skipped)."""
+    for f in sorted((HERE / "custom").glob("*.py")):
+        if f.name.startswith("_"):
+            continue
+        spec = importlib.util.spec_from_file_location(f"custom_{f.stem}", f)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+
+def builder_layouts() -> list[dict]:
+    return json.loads((HERE / "builder_layouts.json").read_text())
+
+
+# ------------------------------------------------------------- validation
+def _chars(where, val, cap, out):
+    if cap and val is not None and len(str(val)) > cap:
+        out.append(f"{where}: {len(str(val))} characters, room for {cap}. Shorten it or pick a roomier layout.")
+
+
+def _count(where, items, slot, out):
+    lo, hi = slot.get("min_items"), slot.get("max_items")
+    if lo and len(items) < lo:
+        out.append(f"{where}: {len(items)} items, needs at least {lo}. Pick another layout rather than padding.")
+    if hi and len(items) > hi:
+        out.append(f"{where}: {len(items)} items, holds at most {hi}. Split the slide or pick another layout.")
+
+
+def validate(c: dict, n: int = 0) -> list[str]:
+    lid = c.get("layout")
+    if lid not in REGISTRY:
+        return [f"slide {n}: unknown layout '{lid}'. Run 'suggest', or add a custom layout."]
+    out: list[str] = []
+    for name, slot in REGISTRY[lid]["slots"].items():
+        where, val, kind = f"slide {n} ({lid}) {name}", c.get(name), slot["type"]
+        if val in (None, "", []):
+            if slot.get("required"):
+                out.append(f"{where}: required, but missing.")
+            continue
+        if kind == "text":
+            _chars(where, val, slot.get("max_chars"), out)
+        elif kind in ("strings", "numbers"):
+            _count(where, val, slot, out)
+            for i, v in enumerate(val):
+                _chars(f"{where}[{i}]", v, slot.get("item_chars"), out)
+        elif kind in ("card", "branch"):
+            for k, cap in slot.get("fields", {}).items():
+                _chars(f"{where}.{k}", val.get(k), cap, out)
+            _count(f"{where}.items", val.get("items") or [], slot, out)
+            for i, v in enumerate(val.get("items") or []):
+                _chars(f"{where}.items[{i}]", v, slot.get("item_chars"), out)
+        elif kind == "row":
+            for k, cap in slot.get("fields", {}).items():
+                _chars(f"{where}.{k}", val.get(k), cap, out)
+        elif kind == "list":
+            _count(where, val, slot, out)
+            for i, item in enumerate(val):
+                for k, cap in slot.get("fields", {}).items():
+                    _chars(f"{where}[{i}].{k}", item.get(k), cap, out)
+                for k, (mx, cap) in slot.get("sub", {}).items():
+                    sub = item.get(k) or []
+                    if len(sub) > mx:
+                        out.append(f"{where}[{i}].{k}: {len(sub)} items, holds at most {mx}.")
+                    for j, v in enumerate(sub):
+                        _chars(f"{where}[{i}].{k}[{j}]", v, cap, out)
+    if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
+        out.append(f"slide {n} ({lid}): categories and values differ in length.")
+    known = set(REGISTRY[lid]["slots"]) | {"layout"}
+    for k in c:
+        if k not in known:
+            out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
+    return out
+
+
+def build(spec: dict, out: Path, strict: bool = True) -> tuple[Path, list[str]]:
+    problems = [p for i, c in enumerate(spec["slides"], 1) for p in validate(c, i)]
+    if problems and strict:
+        raise SystemExit("Content does not fit:\n  " + "\n  ".join(problems))
+    d = Deck(spec.get("theme"))
+    for c in spec["slides"]:
+        s = d.slide()
+        REGISTRY[c["layout"]]["fn"](d, s, c)
+    d.save(out)
+    return out, problems + d.warnings
+
+
+# --------------------------------------------------------------- catalog
+def public(entry: dict) -> dict:
+    return {k: v for k, v in entry.items() if k != "fn"}
+
+
+def all_entries() -> list[dict]:
+    return [public(e) for e in REGISTRY.values()] + builder_layouts()
+
+
+def write_catalog():
+    entries = all_entries()
+    (HERE / "catalog.json").write_text(json.dumps(entries, indent=1, ensure_ascii=False) + "\n")
+    lines = ["# Layout catalog", "",
+             "Generated by `python3 layouts/build_layouts.py catalog`. Do not edit by hand.", "",
+             f"{len(entries)} layouts. Engine `layouts` is drawn by `layouts/build_layouts.py`; "
+             "engine `build_deck` is drawn by `scripts/build_deck.py` (use `--theme warm_teal` to match).", ""]
+    fams: dict[str, list[dict]] = {}
+    for e in entries:
+        fams.setdefault(e["family"], []).append(e)
+    for fam, es in fams.items():
+        lines += [f"## {fam}", "", "| Layout | The question it answers | Use when | Not when | Holds | Engine |", "|---|---|---|---|---|---|"]
+        for e in es:
+            lines.append(f"| `{e['id']}` {e['name']} | {e['answers']} | {e['use_when']} | {e['avoid_when']} | {holds(e)} | {e['engine']} |")
+        lines.append("")
+    (HERE / "CATALOG.md").write_text("\n".join(lines))
+    return len(entries)
+
+
+def holds(e: dict) -> str:
+    if "holds" in e:
+        return e["holds"]
+    bits = []
+    for name, slot in e["slots"].items():
+        if slot["type"] in ("list", "strings", "card", "branch") and slot.get("max_items"):
+            lo = slot.get("min_items")
+            bits.append(f"{name} {lo}-{slot['max_items']}" if lo and lo != slot["max_items"] else f"{name} {'up to ' if not lo else ''}{slot['max_items']}")
+    return ", ".join(bits) or "text only"
+
+
+STOP = set("a an the is are was of to in on for and or what how who which do does did we it this that with by at be as from our us you i".split())
+
+
+def words(t: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in STOP and len(w) > 1}
+
+
+def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[float, dict]]:
+    q = words(query)
+    scored = []
+    for e in all_entries():
+        score = 3 * len(q & words(e["answers"])) + 2 * len(q & words(e["name"] + " " + e["id"].replace("_", " "))) \
+            + len(q & words(e["use_when"])) - len(q & words(e["avoid_when"]))
+        if items and e["engine"] == "layouts":
+            caps = [(s.get("min_items") or 1, s["max_items"]) for s in e["slots"].values() if s.get("required") and s.get("max_items")]
+            if caps and not any(lo <= items <= hi for lo, hi in caps):
+                score -= 3
+        if score > 0:
+            scored.append((score, e))
+    return sorted(scored, key=lambda x: -x[0])[:top]
+
+
+def add_theme(name: str, accent: str, font: str = "Calibri", background: str = "#FFFFFF") -> dict:
+    """Write a full theme to themes.json from one brand colour. Neutrals are
+    cool greys with a trace of the accent so panels sit well beside it."""
+    from kit import THEMES_PATH, _mix
+    a, bg = accent.lstrip("#").upper(), background.lstrip("#").upper()
+    if not re.fullmatch(r"[0-9A-F]{6}", a) or not re.fullmatch(r"[0-9A-F]{6}", bg):
+        raise SystemExit("Colours must be six-digit hex, for example #0F5A5E.")
+    grey = lambda v, t=0.06: "#" + _mix(_mix(v, a, t), bg, 0.0)  # noqa: E731
+    theme = {"label": f"{name} (from accent #{a})", "font": font, "bg": "#" + bg,
+             "ink": grey("222426"), "muted": grey("62686B"), "rule": grey("D2D6D8"), "track": grey("EEF0F1", 0.03),
+             "bar_ctx": grey("A8AEB1"), "bar_total": grey("3D4346"), "accent": "#" + a,
+             "card": "#FFFFFF", "panel": "#" + _mix(_mix("F0F1F2", a, 0.03), bg, 0.0),
+             "tint": "#" + _mix(a, "FFFFFF", 0.88), "chip": "#" + _mix("F0F1F2", a, 0.03)}
+    themes = json.loads(THEMES_PATH.read_text())
+    themes[name] = theme
+    THEMES_PATH.write_text(json.dumps(themes, indent=2) + "\n")
+    return theme
+
+
+def main():
+    load_custom()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build"); b.add_argument("spec"); b.add_argument("out"); b.add_argument("--theme")
+    b.add_argument("--loose", action="store_true", help="Build even when content exceeds a layout's capacity")
+    c = sub.add_parser("check"); c.add_argument("spec")
+    g = sub.add_parser("gallery"); g.add_argument("out"); g.add_argument("--theme")
+    sub.add_parser("catalog")
+    sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
+    th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
+    th.add_argument("--font", default="Calibri"); th.add_argument("--background", default="#FFFFFF")
+    a = ap.parse_args()
+    if a.cmd == "theme":
+        add_theme(a.name, a.accent, a.font, a.background)
+        print(f"Added theme '{a.name}' to themes.json. Use it with --theme {a.name}.")
+        return
+    if a.cmd in ("build", "check"):
+        spec = json.loads(Path(a.spec).read_text())
+        if a.cmd == "check":
+            probs = [p for i, sl in enumerate(spec["slides"], 1) for p in validate(sl, i)]
+            print("\n".join(probs) or "All content fits.")
+            sys.exit(1 if probs else 0)
+        if a.theme:
+            spec["theme"] = a.theme
+        out, notes = build(spec, Path(a.out), strict=not a.loose)
+        print(f"Wrote {out} ({len(spec['slides'])} slides)")
+        for n in notes:
+            print("  check:", n)
+    elif a.cmd == "gallery":
+        spec = {"theme": a.theme, "slides": [{"layout": k, **e["example"]} for k, e in REGISTRY.items()]}
+        out, notes = build(spec, Path(a.out))
+        print(f"Wrote {out} ({len(spec['slides'])} layouts)")
+        for n in notes:
+            print("  check:", n)
+    elif a.cmd == "catalog":
+        print(f"Wrote catalog.json and CATALOG.md ({write_catalog()} layouts)")
+    elif a.cmd == "suggest":
+        hits = suggest(a.query, a.items)
+        if not hits:
+            print("No layout fits. Compose a new one: copy layouts/custom/_template.py (see references/layout-library.md).")
+        for score, e in hits:
+            print(f"{e['id']:<20} [{e['engine']}] {e['name']}\n{'':<20} answers: {e['answers']}\n{'':<20} not when: {e['avoid_when']}")
+
+
+if __name__ == "__main__":
+    main()

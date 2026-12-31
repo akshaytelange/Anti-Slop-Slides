@@ -2,6 +2,15 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: layout library (2026-12-31)
+
+- Added `layouts/`: 21 visual layouts drawn as editable shapes (cover, divider, one-page case, situation-findings-recommendation, pillars, numbered takeaways, big number with working, KPI dashboard, chart with insight column, before and after, option cards, arrow steps, cause chain, roadmap, funnel, quote with evidence, case study, image with callouts, next steps, risks with responses, four-box grid).
+- Added a catalog of all 45 layouts (`layouts/CATALOG.md`, `catalog.json`) with the question each answers, when to use it, when not to, and how much it holds.
+- Added `layouts/build_layouts.py` with `build`, `check`, `suggest`, `gallery`, `catalog` and `theme`.
+- When no layout fits, the skill now composes a new one in `layouts/custom/` and adds it to the catalog.
+- Added the `white_teal` and `warm_teal` themes, and a command that makes a theme from one brand colour.
+- Slides still start with the action title; nothing sits above it. Boxes, panels and pills are now allowed where the layout library draws them.
+
 ## Unreleased: review improvements (2026-12-20)
 
 A review against six fixed briefs, by a strategy partner's standard and a senior engineer's standard. Evidence, before/after renders and the scorecard are in [`review/`](review/) (start with `review/SCORECARD.md`). Partner red-pen comments per slide went from 2.47 to 0.84 across the six briefs.

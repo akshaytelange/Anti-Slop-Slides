@@ -24,7 +24,7 @@ Explicit spacing, grid, typography, and color rules shared across Python builder
   - Compact table rows: `0.30–0.38 in`
   - Standard executive table rows: `0.48–0.62 in`
   - Swimlane / timeline rows: `0.52–0.60 in`
-- **No boxes around text:** Use whitespace, alignment, and `0.75 pt` horizontal hairlines (`#CBD5E1` / `#E2E8F0`) instead of bordered cards.
+- **Boxes only where they carry meaning:** In chart and table layouts use whitespace, alignment, and `0.75 pt` horizontal hairlines (`#CBD5E1` / `#E2E8F0`). Bordered cards and tinted panels are for the visual layouts in `layouts/`, where a box groups related content.
 - **No drop shadows:** Every shape, line, rule, and connector uses `shadow.inherit = False` and `<a:effectRef idx="0">`.
 - **Alignment:** Left-align body text and labels; right-align numbers in tables; center short labels directly over bars or inside narrow segments.
 

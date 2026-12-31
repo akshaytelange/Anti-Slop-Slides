@@ -1,0 +1,847 @@
+"""The layout library: one function per slide layout, each with a catalog entry.
+
+A layout is registered with @layout(...). The entry says which question the
+layout answers, when to use it, when not to, and how much content it holds
+(slots). `example` is placeholder content used for the gallery and the tests.
+
+To add a layout, copy `custom/_template.py`; see references/layout-library.md.
+"""
+from __future__ import annotations
+
+from pptx.enum.shapes import MSO_SHAPE
+
+from kit import (BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, W, X0, X1, Deck)
+
+REGISTRY: dict[str, dict] = {}
+B = {"bold": True}
+COMMON = {"title": {"type": "text", "required": True, "max_chars": 110, "note": "Full-sentence takeaway"},
+          "lead": {"type": "text", "max_chars": 120, "note": "One sentence under the title"},
+          "source": {"type": "text", "max_chars": 140}, "note": {"type": "text", "max_chars": 160}}
+
+
+def layout(id, name, family, answers, use_when, avoid_when, slots, example, common=True):
+    def deco(fn):
+        REGISTRY[id] = {"id": id, "name": name, "family": family, "answers": answers, "use_when": use_when,
+                        "avoid_when": avoid_when, "slots": {**(COMMON if common else {}), **slots},
+                        "example": example, "fn": fn, "engine": "layouts"}
+        return fn
+    return deco
+
+
+def S(type="text", required=False, **kw):
+    return {"type": type, "required": required, **kw}
+
+
+def mid(c, k, default=""):
+    v = c.get(k)
+    return default if v is None else v
+
+
+# ---------------------------------------------------------------- structure
+@layout("cover_split", "Cover with three-step preview", "Structure",
+        "What is this deck about, and what will I see?",
+        "Opening slide when the story has up to three parts worth previewing.",
+        "The deck needs a plain formal cover, or the brand template supplies one.",
+        {"title": S(required=True, max_chars=70, note="Deck title, not a sentence"),
+         "subtitle": S(max_chars=90), "meta": S(max_chars=60, note="Audience or date"),
+         "steps": S("list", min_items=2, max_items=3, fields={"head": 32, "text": 60})},
+        {"title": "Supplier onboarding in ten days", "subtitle": "Why it takes six weeks today and what would change it",
+         "meta": "Operations review, March 2027",
+         "steps": [{"head": "Where the time goes", "text": "Four hand-offs hold most of the delay"},
+                   {"head": "What we would change", "text": "One intake form and one owner"},
+                   {"head": "What we need", "text": "A decision on the pilot"}]}, common=False)
+def cover_split(d: Deck, s, c):
+    d.box(s, 770, 0, 510, H, fill="panel", radius=0)
+    d.text(s, 72, 230, 640, 140, c["title"], size=38, bold=True, anchor="b", floor=28)
+    if c.get("subtitle"):
+        d.text(s, 72, 386, 640, 60, c["subtitle"], size=17, color="ink")
+    if c.get("meta"):
+        d.text(s, 72, 470, 640, 24, c["meta"], size=T_BODY, color="muted")
+    steps = c.get("steps") or []
+    if steps:
+        gap = 130
+        y0 = H / 2 - (len(steps) - 1) * gap / 2
+        for i, st in enumerate(steps):
+            y = y0 + i * gap
+            d.circle(s, 850, y, 22, i + 1, size=15)
+            if i:
+                d.line(s, 850, y - gap + 26, 850, y - 26, color="accent", w=1.5)
+            d.tbox(s, 892, y - 45, 320, 90, [[(st["head"], B)], [(mid(st, "text"), {"color": "muted", "size": T_SMALL})]],
+                   size=T_HEAD, pad=18, gap=3)
+
+
+@layout("section_divider", "Section divider", "Structure",
+        "Where are we in the deck?",
+        "Decks of 10 or more slides with three to six named parts.",
+        "Short decks; a divider every two slides wastes the reader's time.",
+        {"title": S(required=True, max_chars=80), "sections": S("list", required=True, min_items=3, max_items=6, fields={"name": 48}),
+         "current": S("int", required=True, note="1-based index of the section that starts here")},
+        {"title": "Four hand-offs hold most of the delay", "current": 2,
+         "sections": [{"name": "The case in one page"}, {"name": "Where the time goes"},
+                      {"name": "What we would change"}, {"name": "What we need from you"}]}, common=False)
+def section_divider(d: Deck, s, c):
+    cur = int(c["current"])
+    d.box(s, 0, 0, 430, H, fill="accent", radius=0)
+    d.text(s, 62, 250, 320, 160, f"{cur:02d}", size=96, color="FFFFFF", bold=True, anchor="m", fit=False)
+    secs = c["sections"]
+    d.text(s, 500, 110, 700, 100, c["title"], size=30, bold=True, anchor="b", floor=22)
+    step = min(70, 380 / len(secs))
+    for i, sec in enumerate(secs):
+        y = 250 + i * step
+        on = i + 1 == cur
+        d.circle(s, 520, y + 20, 17, i + 1, fill="accent" if on else "chip", color="FFFFFF" if on else "muted")
+        d.text(s, 556, y + 4, 640, 34, sec["name"], size=17, bold=on, color="ink" if on else "muted", anchor="m")
+
+
+# ------------------------------------------------------------------ summary
+@layout("one_page_case", "The whole case on one page", "Summary",
+        "What changed, how, and what did it deliver?",
+        "Executive summary of a change or project: before and now, how it works, results and open points.",
+        "The argument is a chain of reasons (use numbered_takeaways) or content is thin; five zones need real facts.",
+        {"before": S(required=True, max_chars=140), "now": S(required=True, max_chars=140),
+         "how": S("card", required=True, fields={"heading": 28}, max_items=3, item_chars=70),
+         "what": S("card", required=True, fields={"heading": 28}, max_items=4, item_chars=44),
+         "results": S("list", required=True, min_items=2, max_items=3, fields={"label": 24, "value": 40}),
+         "facts": S("list", max_items=3, fields={"label": 18, "value": 44}),
+         "results_heading": S(max_chars=28), "facts_heading": S(max_chars=28)},
+        {"title": "One intake form cut supplier onboarding from six weeks to ten days",
+         "lead": "The pilot ran with 40 suppliers in two categories from January to March.",
+         "before": "Five teams each asked the supplier for documents. Requests arrived by email in no fixed order.",
+         "now": "The supplier fills one form. One owner routes it and chases anything missing.",
+         "how": {"heading": "How we got here", "items": ["Mapped every hand-off with the five teams", "Tested the form with eight suppliers first", "Named one owner per category"]},
+         "what": {"heading": "What changed", "items": ["One form for all documents", "One named owner", "Checks run in parallel", "Weekly open-case review"]},
+         "results_heading": "Results in the pilot",
+         "results": [{"label": "Time to onboard", "value": "42 days to 10 days"}, {"label": "Repeat requests", "value": "3.1 to 0.4 per supplier"},
+                     {"label": "Suppliers covered", "value": "40 in two categories"}],
+         "facts_heading": "Still open",
+         "facts": [{"label": "Other categories", "value": "Not yet tested"}, {"label": "System link", "value": "Manual upload for now"}],
+         "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"})
+def one_page_case(d: Deck, s, c):
+    d.header(s, c)
+    y, h = BODY_Y0, BODY_H
+    ph = (h - 18) / 2
+    for i, (lab, key, fill) in enumerate([("Before", "before", "panel"), ("Now", "now", "tint")]):
+        yy = y + i * (ph + 18)
+        d.box(s, X0, yy, 262, ph, fill=fill)
+        d.pill(s, X0 + 20, yy + 18, lab)
+        d.text(s, X0 + 20, yy + 58, 222, ph - 74, c[key], size=T_BODY)
+    d.arrow(s, X0 + 131, y + ph + 1, X0 + 131, y + ph + 17, color="accent")
+    x = X0 + 280
+    cy = d.card(s, x, y, 262, h, c["how"]["heading"])
+    d.bullets(s, x + 20, cy + 6, 222, h - 80, c["how"]["items"])
+    x += 280
+    cy = d.card(s, x, y, 262, h, c["what"]["heading"])
+    items = c["what"]["items"]
+    ch = min(78, (h - 74 - 12 * (len(items) - 1)) / len(items))
+    for i, it in enumerate(items):
+        d.tbox(s, x + 20, cy + 6 + i * (ch + 12), 222, ch, it, fill="chip", line=None, align="c", size=T_BODY)
+    x += 280
+    w = X1 - x
+    facts = c.get("facts") or []
+    rh_total = h if not facts else h * 0.56
+    cy = d.card(s, x, y, w, rh_total, mid(c, "results_heading", "Results"))
+    res = c["results"]
+    rh = min(64, (rh_total - 70 - 8 * (len(res) - 1)) / len(res))
+    for i, r in enumerate(res):
+        yy = cy + 2 + i * (rh + 8)
+        d.box(s, x + 16, yy, w - 32, rh, fill="tint", radius=6)
+        d.text(s, x + 28, yy + 4, w - 56, rh - 8, [[(r["label"], {"color": "muted", "size": T_CAPTION + 1})], [(r["value"], B)]],
+               size=T_BODY, anchor="m")
+    if facts:
+        fy = y + rh_total + 18
+        fh = h - rh_total - 18
+        cy = d.card(s, x, fy, w, fh, mid(c, "facts_heading", "Open points"))
+        row = (fh - 62) / len(facts)
+        for i, f in enumerate(facts):
+            yy = cy + i * row
+            d.text(s, x + 20, yy, 128, row - 4, f["label"], size=T_SMALL, color="muted", anchor="m")
+            d.text(s, x + 152, yy, w - 170, row - 4, f["value"], size=T_SMALL, anchor="m")
+            if i < len(facts) - 1:
+                d.line(s, x + 20, yy + row - 2, x + w - 20, yy + row - 2)
+
+
+@layout("scr_summary", "Situation, findings, recommendation", "Summary",
+        "What is going on, what did we find, and what should we do?",
+        "Short executive summary for senior readers who want the logic in three steps.",
+        "More than four points per column; split the deck instead.",
+        {"columns": S("list", required=True, min_items=3, max_items=3, fields={"label": 18, "headline": 70},
+                      sub={"points": (4, 90)})},
+        {"title": "Onboarding takes six weeks because five teams ask in sequence, so we should ask once",
+         "columns": [{"label": "Situation", "headline": "New suppliers wait 42 days before the first order",
+                      "points": ["Target is 10 days", "Three suppliers walked away last year"]},
+                     {"label": "Findings", "headline": "Waiting between teams causes most of the delay",
+                      "points": ["31 of the 42 days are queue time", "Suppliers are asked for the same file three times"]},
+                     {"label": "Recommendation", "headline": "Move to one intake form with one owner",
+                      "points": ["Pilot in two categories from April", "Review results on 30 June"]}],
+         "source": "Process timing study (placeholder data)"})
+def scr_summary(d: Deck, s, c):
+    d.header(s, c)
+    cols = c["columns"]
+    gap = 34
+    w = (BODY_W - gap * 2) / 3
+    for i, col in enumerate(cols):
+        x = X0 + i * (w + gap)
+        last = i == len(cols) - 1
+        d.box(s, x, BODY_Y0, w, BODY_H, fill="tint" if last else "card", line="accent" if last else "line")
+        d.pill(s, x + 22, BODY_Y0 + 22, col["label"], fill="accent" if last else "panel", color="FFFFFF" if last else "ink")
+        d.text(s, x + 22, BODY_Y0 + 66, w - 44, 84, col["headline"], size=18, bold=True, floor=15)
+        d.line(s, x + 22, BODY_Y0 + 160, x + w - 22, BODY_Y0 + 160)
+        d.bullets(s, x + 22, BODY_Y0 + 180, w - 44, BODY_H - 200, col.get("points") or [], size=T_BODY + 1)
+        if not last:
+            d.arrow(s, x + w + 5, BODY_Y0 + BODY_H / 2, x + w + gap - 5, BODY_Y0 + BODY_H / 2, color="accent", w=1.75)
+
+
+@layout("three_pillars", "Parallel pillars", "Summary",
+        "What are the two to four parts of the answer?",
+        "Parallel reasons, workstreams or principles of equal weight, each with a short explanation.",
+        "The items are steps in order (use chevron_flow) or unequal in weight (use numbered_takeaways).",
+        {"pillars": S("list", required=True, min_items=2, max_items=4, fields={"head": 40, "text": 150, "proof": 14, "proof_label": 36})},
+        {"title": "Three changes together take onboarding from six weeks to ten days",
+         "pillars": [{"head": "Ask once", "text": "One form collects every document the five teams need.", "proof": "1", "proof_label": "form, down from 5 requests"},
+                     {"head": "One owner", "text": "A named person per category routes the case and chases gaps.", "proof": "2", "proof_label": "owners in the pilot"},
+                     {"head": "Check in parallel", "text": "Finance, quality and legal review at the same time.", "proof": "31", "proof_label": "queue days removed"}],
+         "source": "Pilot design (placeholder data)"})
+def three_pillars(d: Deck, s, c):
+    d.header(s, c)
+    ps = c["pillars"]
+    gap = 24
+    w = (BODY_W - gap * (len(ps) - 1)) / len(ps)
+    for i, p in enumerate(ps):
+        x = X0 + i * (w + gap)
+        d.box(s, x, BODY_Y0, w, BODY_H, fill="card", line="line")
+        d.circle(s, x + 44, BODY_Y0 + 46, 22, i + 1, size=15)
+        d.text(s, x + 24, BODY_Y0 + 84, w - 48, 60, p["head"], size=19, bold=True, color="accent", floor=15)
+        has_proof = bool(p.get("proof"))
+        d.text(s, x + 24, BODY_Y0 + 150, w - 48, BODY_H - (300 if has_proof else 170), mid(p, "text"), size=15, floor=12)
+        if has_proof:
+            d.line(s, x + 24, BODY_Y1 - 132, x + w - 24, BODY_Y1 - 132, color="accent", w=1.5)
+            d.text(s, x + 28, BODY_Y1 - 126, w - 56, 60, p["proof"], size=40, bold=True, color="accent", anchor="m", fit=False)
+            d.text(s, x + 28, BODY_Y1 - 62, w - 56, 40, mid(p, "proof_label"), size=T_SMALL, color="ink")
+
+
+@layout("numbered_takeaways", "Numbered takeaways", "Summary",
+        "What are the main points, in order of importance?",
+        "Three to five conclusions of unequal weight, each with one line of evidence and an optional proving number.",
+        "Points are parallel and equal (use three_pillars).",
+        {"points": S("list", required=True, min_items=3, max_items=5, fields={"headline": 80, "detail": 130, "number": 10, "number_label": 22})},
+        {"title": "Queue time, not work time, explains the six-week onboarding",
+         "points": [{"headline": "31 of 42 days are spent waiting between teams", "detail": "Each team starts only when the previous one finishes.", "number": "74%", "number_label": "of elapsed time"},
+                    {"headline": "Suppliers send the same file three times on average", "detail": "Finance, quality and legal each ask separately.", "number": "3.1", "number_label": "repeat requests"},
+                    {"headline": "No one owns the case end to end", "detail": "Stalled cases surface only when the supplier complains."},
+                    {"headline": "The pilot removed most of the waiting", "detail": "Forty suppliers were onboarded in a median of 10 days.", "number": "10", "number_label": "days median"}],
+         "source": "Process timing study and pilot tracker (placeholder data)"})
+def numbered_takeaways(d: Deck, s, c):
+    d.header(s, c)
+    pts = c["points"]
+    gap = 12
+    rh = (BODY_H - gap * (len(pts) - 1)) / len(pts)
+    for i, p in enumerate(pts):
+        y = BODY_Y0 + i * (rh + gap)
+        d.box(s, X0, y, BODY_W, rh, fill="card", line="line")
+        d.circle(s, X0 + 44, y + rh / 2, 20, i + 1, size=14)
+        num = p.get("number")
+        tw = BODY_W - 100 - (230 if num else 24)
+        d.text(s, X0 + 84, y + 8, tw, rh - 16, [[(p["headline"], {"bold": True, "size": 16})], [(mid(p, "detail"), {"color": "muted"})]],
+               size=T_BODY, anchor="m", gap=2)
+        if num:
+            d.line(s, X1 - 220, y + 14, X1 - 220, y + rh - 14)
+            d.text(s, X1 - 206, y + 6, 190, rh * 0.58, num, size=30, bold=True, color="accent", anchor="b", fit=False)
+            d.text(s, X1 - 206, y + rh * 0.6 + 4, 190, rh * 0.36, mid(p, "number_label"), size=T_SMALL, color="muted")
+
+
+# ------------------------------------------------------------------ numbers
+@layout("big_number", "One big number with the working", "Numbers",
+        "What is the one figure that proves the point, and how is it worked out?",
+        "Cost, saving or benefit slides where one number carries the message and the reader will ask how you got it.",
+        "There is no single headline figure, or its parts are unknown (never show a bare number with nothing behind it).",
+        {"number": S(required=True, max_chars=10), "number_label": S(required=True, max_chars=60),
+         "context": S(max_chars=110), "working_heading": S(max_chars=36),
+         "working": S("list", required=True, min_items=2, max_items=4, fields={"label": 44, "value": 22, "note": 70}),
+         "result": S("row", fields={"label": 44, "value": 22})},
+        {"title": "The pilot saves about 1,280 staff hours a year across two categories",
+         "number": "1,280", "number_label": "staff hours saved a year",
+         "context": "About 0.7 of a full-time role, freed for supplier quality work.",
+         "working_heading": "How the number is worked out",
+         "working": [{"label": "Suppliers onboarded a year", "value": "160", "note": "Two pilot categories, 2026 actuals"},
+                     {"label": "Staff hours per supplier, before", "value": "11.5", "note": "Timed across five teams"},
+                     {"label": "Staff hours per supplier, now", "value": "3.5", "note": "Median in the pilot"}],
+         "result": {"label": "160 x (11.5 - 3.5)", "value": "1,280 hours"},
+         "source": "Process timing study and pilot tracker (placeholder data)"})
+def big_number(d: Deck, s, c):
+    d.header(s, c)
+    lw = 420
+    d.box(s, X0, BODY_Y0, lw, BODY_H, fill="tint")
+    d.text(s, X0 + 24, BODY_Y0 + 70, lw - 48, 150, c["number"], size=96 if len(c["number"]) <= 6 else 72, bold=True,
+           color="accent", anchor="b", align="c", fit=False)
+    d.text(s, X0 + 30, BODY_Y0 + 236, lw - 60, 64, c["number_label"], size=20, bold=True, align="c", floor=16)
+    if c.get("context"):
+        d.line(s, X0 + 150, BODY_Y0 + 318, X0 + lw - 150, BODY_Y0 + 318, color="accent", w=1.5)
+        d.text(s, X0 + 40, BODY_Y0 + 338, lw - 80, 120, c["context"], size=15, color="ink", align="c", floor=12)
+    x = X0 + lw + 30
+    w = X1 - x
+    cy = d.card(s, x, BODY_Y0, w, BODY_H, mid(c, "working_heading", "How the number is worked out"))
+    rows = c["working"]
+    res = c.get("result")
+    avail = BODY_H - 70 - (92 if res else 0)
+    rh = min(112, avail / len(rows))
+    for i, r in enumerate(rows):
+        y = cy + 4 + i * rh
+        d.text(s, x + 24, y + 4, w - 250, rh - 12, [[(r["label"], {"size": 17, "bold": True})], [(mid(r, "note"), {"color": "muted", "size": T_BODY})]],
+               size=17, anchor="m", gap=2)
+        d.text(s, x + w - 220, y + 4, 196, rh - 12, r["value"], size=26, bold=True, align="r", anchor="m", fit=False)
+        d.line(s, x + 24, y + rh - 4, x + w - 24, y + rh - 4)
+    if res:
+        y = BODY_Y1 - 96
+        d.box(s, x + 16, y, w - 32, 78, fill="accent", radius=6)
+        d.text(s, x + 34, y, w - 290, 78, res["label"], size=17, color="FFFFFF", anchor="m")
+        d.text(s, x + w - 250, y, 216, 78, res["value"], size=26, bold=True, color="FFFFFF", align="r", anchor="m", fit=False)
+
+
+@layout("kpi_dashboard", "KPI tiles with two detail panels", "Numbers",
+        "How are we doing on the few measures that matter?",
+        "Periodic reviews: three or four named metrics with direction, plus what is driving them and what happens next.",
+        "A decision deck; a row of equal tiles hides which number matters (use big_number).",
+        {"tiles": S("list", required=True, min_items=3, max_items=4, fields={"label": 28, "value": 10, "delta": 26, "good": None}),
+         "panels": S("list", required=True, min_items=2, max_items=2, fields={"heading": 30}, sub={"points": (4, 80)})},
+        {"title": "Onboarding time is on target; repeat requests still run above it",
+         "tiles": [{"label": "Days to onboard", "value": "10", "delta": "Target 10", "good": True},
+                   {"label": "Repeat requests", "value": "0.4", "delta": "Target 0.2", "good": False},
+                   {"label": "Open cases over 15 days", "value": "3", "delta": "Down from 19", "good": True},
+                   {"label": "Suppliers onboarded", "value": "40", "delta": "Jan to Mar", "good": None}],
+         "panels": [{"heading": "What is driving it", "points": ["Parallel checks removed most queue time", "Repeat requests come from two legal templates"]},
+                    {"heading": "What happens next", "points": ["Legal merges the two templates by 15 April", "Third category joins the pilot in May"]}],
+         "source": "Pilot tracker, Mar 2027 (placeholder data)"})
+def kpi_dashboard(d: Deck, s, c):
+    d.header(s, c)
+    tiles = c["tiles"]
+    gap = 20
+    w = (BODY_W - gap * (len(tiles) - 1)) / len(tiles)
+    th = 170
+    for i, t in enumerate(tiles):
+        x = X0 + i * (w + gap)
+        d.box(s, x, BODY_Y0, w, th, fill="card", line="line")
+        d.text(s, x + 20, BODY_Y0 + 16, w - 40, 24, t["label"], size=T_BODY, color="muted")
+        d.text(s, x + 20, BODY_Y0 + 44, w - 40, 76, t["value"], size=48, bold=True, color="ink", anchor="m", fit=False)
+        good = t.get("good")
+        col = "muted" if good is None else ("accent" if good else "alert")
+        d.box(s, x + 20, BODY_Y0 + 132, 10, 10, fill=col, shape=MSO_SHAPE.OVAL)
+        d.text(s, x + 38, BODY_Y0 + 126, w - 58, 24, mid(t, "delta"), size=T_SMALL, color=col, bold=good is not None)
+    py = BODY_Y0 + th + 20
+    ph = BODY_Y1 - py
+    pw = (BODY_W - gap) / 2
+    for i, p in enumerate(c["panels"]):
+        x = X0 + i * (pw + gap)
+        cy = d.card(s, x, py, pw, ph, p["heading"], fill="panel" if i == 0 else "tint", line=None)
+        d.bullets(s, x + 22, cy + 4, pw - 44, ph - 70, p.get("points") or [], size=T_BODY + 1)
+
+
+@layout("chart_callout", "Bar chart with insight column", "Numbers",
+        "Which item stands out, and what does that mean?",
+        "A ranking or comparison of 3 to 8 categories where one bar proves the title and needs one to three short explanations.",
+        "Time series, bridges or more than 8 categories; use the chart layouts in build_deck.py (line_chart, waterfall, chart_table).",
+        {"categories": S("strings", required=True, min_items=3, max_items=8, item_chars=28),
+         "values": S("numbers", required=True), "highlight": S("int", note="0-based index of the bar the title names"),
+         "unit": S(max_chars=40), "number_format": S(max_chars=12),
+         "insights": S("list", required=True, min_items=1, max_items=3, fields={"head": 44, "text": 120})},
+        {"title": "Legal review holds a case longer than any other step, at 12 days",
+         "categories": ["Legal review", "Quality audit", "Finance setup", "Category approval", "System entry"],
+         "values": [12, 8, 6, 3, 2], "highlight": 0, "unit": "Median queue days per step",
+         "insights": [{"head": "Legal waits for finance", "text": "The contract check starts only after the bank details are confirmed."},
+                      {"head": "The two can run together", "text": "Neither check uses the other's output."}],
+         "source": "Process timing study, 120 cases (placeholder data)"})
+def chart_callout(d: Deck, s, c):
+    d.header(s, c)
+    cw = 740
+    d.box(s, X0, BODY_Y0, cw, BODY_H, fill="card", line="line")
+    if c.get("unit"):
+        d.text(s, X0 + 22, BODY_Y0 + 16, cw - 44, 22, c["unit"], size=T_SMALL, color="muted")
+    d.bar_chart(s, X0 + 12, BODY_Y0 + 44, cw - 24, BODY_H - 56, c["categories"], c["values"],
+                highlight=int(c.get("highlight", 0)), fmt=c.get("number_format", "0"))
+    x = X0 + cw + 28
+    w = X1 - x
+    ins = c["insights"]
+    gap = 16
+    ih = (BODY_H - gap * (len(ins) - 1)) / len(ins)
+    for i, it in enumerate(ins):
+        y = BODY_Y0 + i * (ih + gap)
+        d.box(s, x, y, w, ih, fill="tint" if i == 0 else "panel")
+        d.text(s, x + 22, y + 18, w - 44, ih - 36, [[(it["head"], {"bold": True, "size": 17, "color": "accent"})], [(mid(it, "text"), {})]],
+               size=15, anchor="m", gap=6, floor=12)
+
+
+# --------------------------------------------------------------- comparison
+@layout("before_after", "Before and after, row by row", "Comparison",
+        "What exactly changes, aspect by aspect?",
+        "Old versus new process, current versus target state, or two options compared on the same three to five aspects.",
+        "The two sides do not share the same aspects (use option_cards).",
+        {"left_label": S(required=True, max_chars=18), "right_label": S(required=True, max_chars=18),
+         "rows": S("list", required=True, min_items=3, max_items=5, fields={"aspect": 26, "left": 80, "right": 80})},
+        {"title": "The new process asks the supplier once and checks in parallel",
+         "left_label": "Before", "right_label": "Now",
+         "rows": [{"aspect": "Documents", "left": "Five teams each email a request", "right": "One form collects everything"},
+                  {"aspect": "Ownership", "left": "Whoever holds the case this week", "right": "One named owner per category"},
+                  {"aspect": "Checks", "left": "Finance, then quality, then legal", "right": "All three at the same time"},
+                  {"aspect": "Elapsed time", "left": "42 days median", "right": "10 days median"}],
+         "source": "Process maps and pilot tracker (placeholder data)"})
+def before_after(d: Deck, s, c):
+    d.header(s, c)
+    aw = 190
+    cw = (BODY_W - aw - 60) / 2
+    xl, xr = X0 + aw, X0 + aw + cw + 60
+    d.box(s, xl, BODY_Y0, cw, BODY_H, fill="panel")
+    d.box(s, xr, BODY_Y0, cw, BODY_H, fill="tint")
+    d.pill(s, xl + 20, BODY_Y0 + 18, c["left_label"], fill="muted")
+    d.pill(s, xr + 20, BODY_Y0 + 18, c["right_label"])
+    rows = c["rows"]
+    top = BODY_Y0 + 62
+    rh = (BODY_Y1 - top - 12) / len(rows)
+    for i, r in enumerate(rows):
+        y = top + i * rh
+        d.text(s, X0, y, aw - 16, rh - 10, r["aspect"], size=15, bold=True, color="accent", anchor="m")
+        d.tbox(s, xl + 16, y, cw - 32, rh - 10, r["left"], line=None, size=15, pad=16)
+        d.tbox(s, xr + 16, y, cw - 32, rh - 10, [[(r["right"], B)]], line=None, size=15, pad=16)
+        d.arrow(s, xl + cw + 8, y + (rh - 10) / 2, xr - 8, y + (rh - 10) / 2, color="accent", w=1.5)
+
+
+@layout("option_cards", "Options side by side with the chosen one marked", "Comparison",
+        "Which options did we consider, and why did one win?",
+        "Two to four alternatives, each with a short verdict; one is chosen.",
+        "Options are scored on many criteria (use harvey_matrix or comparison_table in build_deck.py).",
+        {"options": S("list", required=True, min_items=2, max_items=4, fields={"name": 28, "summary": 90, "verdict": 70, "chosen": None},
+                      sub={"points": (3, 64)}), "chosen_label": S(max_chars=14)},
+        {"title": "One intake form beats a shared inbox and a full portal on speed to start",
+         "chosen_label": "Chosen",
+         "options": [{"name": "Shared inbox", "summary": "All teams read supplier emails in one mailbox.", "points": ["No build needed", "Still five separate requests"], "verdict": "Does not remove repeat requests"},
+                     {"name": "One intake form", "summary": "One form and one owner per category.", "points": ["Two weeks to set up", "Removes repeat requests", "Works with today's system"], "verdict": "Fastest way to reach 10 days", "chosen": True},
+                     {"name": "Supplier portal", "summary": "Self-service portal linked to the ERP.", "points": ["Nine months to build", "Needs IT budget"], "verdict": "Right later, too slow now"}],
+         "source": "Option review workshop (placeholder data)"})
+def option_cards(d: Deck, s, c):
+    d.header(s, c)
+    ops = c["options"]
+    gap = 22
+    w = (BODY_W - gap * (len(ops) - 1)) / len(ops)
+    for i, o in enumerate(ops):
+        x = X0 + i * (w + gap)
+        on = bool(o.get("chosen"))
+        d.box(s, x, BODY_Y0, w, BODY_H, fill="tint" if on else "card", line="accent" if on else "line", lw=1.75 if on else 0.75)
+        d.text(s, x + 22, BODY_Y0 + 20, w - 44 - (96 if on else 0), 34, o["name"], size=19, bold=True, color="accent" if on else "ink", anchor="m", floor=15)
+        if on:
+            d.pill(s, x + w - 112, BODY_Y0 + 24, mid(c, "chosen_label", "Chosen"), w=92)
+        d.text(s, x + 22, BODY_Y0 + 66, w - 44, 70, mid(o, "summary"), size=T_BODY + 1, color="muted")
+        d.line(s, x + 22, BODY_Y0 + 144, x + w - 22, BODY_Y0 + 144)
+        d.bullets(s, x + 22, BODY_Y0 + 160, w - 44, BODY_H - 270, o.get("points") or [], size=T_BODY + 1)
+        if o.get("verdict"):
+            d.tbox(s, x + 16, BODY_Y1 - 92, w - 32, 76, [[(o["verdict"], B)]], fill="accent" if on else "chip", line=None,
+                   color="FFFFFF" if on else "ink", size=T_BODY + 1, align="c")
+
+
+# ------------------------------------------------------------ process, time
+@layout("chevron_flow", "Arrow steps with details below", "Process",
+        "How does it work, step by step?",
+        "A process of three to six steps in one direction; each step has a name, optional key number and up to three details. An optional branch row shows exceptions.",
+        "The flow has loops or many decision points (use the diagram layout), or several teams (use swimlane in build_deck.py).",
+        {"steps": S("list", required=True, min_items=3, max_items=6, fields={"name": 18, "number": 6, "number_label": 22}, sub={"details": (3, 60)}),
+         "branch": S("branch", fields={"label": 60}, max_items=3, item_chars=70)},
+        {"title": "A supplier now moves from form to first order in five steps",
+         "lead": "One owner follows the case from start to finish.",
+         "steps": [{"name": "Submit form", "number": "1", "number_label": "form for everything", "details": ["Supplier fills one online form", "Uploads all documents once"]},
+                   {"name": "Route", "details": ["Owner checks the form is complete", "Sends it to three teams at once"]},
+                   {"name": "Check", "number": "3", "number_label": "checks in parallel", "details": ["Finance confirms bank details", "Quality reviews certificates", "Legal reviews the contract"]},
+                   {"name": "Approve", "details": ["Category head approves", "Owner tells the supplier"]},
+                   {"name": "First order", "number": "10", "number_label": "days median", "details": ["Supplier is live in the system", "Buyer raises the first order"]}],
+         "branch": {"label": "If a check fails", "items": ["Owner asks the supplier for the missing item once", "Case pauses; the other checks continue", "After 15 days open, the case goes to the weekly review"]},
+         "source": "Pilot process map (placeholder data)"})
+def chevron_flow(d: Deck, s, c):
+    d.header(s, c)
+    steps = c["steps"]
+    n = len(steps)
+    br = c.get("branch")
+    overlap = 14
+    w = (BODY_W + overlap * (n - 1)) / n
+    ch = 62
+    shades = _ramp(d, n)
+    bottom = BODY_Y1 - (124 if br else 0)
+    has_num = any(st.get("number") for st in steps)
+    for i, st in enumerate(steps):
+        x = X0 + i * (w - overlap)
+        d.chevron(s, x, BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
+                  color="FFFFFF" if i == n - 1 or i >= n / 2 else "ink")
+        cx, cw = x + 4, w - overlap - 12
+        y = BODY_Y0 + ch + 14
+        d.box(s, cx, y, cw, bottom - y, fill="card", line="line")
+        ty = y + 14
+        if has_num:
+            if st.get("number"):
+                d.text(s, cx + 16, ty, cw - 32, 46, st["number"], size=32, bold=True, color="accent", anchor="m", fit=False)
+                d.text(s, cx + 16, ty + 46, cw - 32, 22, mid(st, "number_label"), size=T_SMALL, color="muted")
+            d.line(s, cx + 16, ty + 76, cx + cw - 16, ty + 76)
+            ty += 88
+        d.bullets(s, cx + 16, ty, cw - 30, bottom - ty - 10, st.get("details") or [], size=T_BODY if n <= 5 else T_SMALL)
+    if br:
+        y = bottom + 16
+        d.box(s, X0, y, BODY_W, BODY_Y1 - y, fill="panel")
+        d.text(s, X0 + 20, y, 170, BODY_Y1 - y, br["label"], size=15, bold=True, color="accent", anchor="m")
+        items = br["items"]
+        iw = (BODY_W - 210 - 14 * (len(items) - 1) - 16) / len(items)
+        for i, it in enumerate(items):
+            x = X0 + 210 + i * (iw + 14)
+            d.tbox(s, x, y + 14, iw, BODY_Y1 - y - 28, it, size=T_SMALL, pad=14)
+            if i:
+                d.arrow(s, x - 13, y + (BODY_Y1 - y) / 2, x - 1, y + (BODY_Y1 - y) / 2, color="accent")
+
+
+def _ramp(d: Deck, n: int):
+    from kit import _mix
+    """Grey steps that deepen towards the last one, which alone carries the accent."""
+    return [_mix(d.t["grey"], d.t["ink"], 0.45 * i / max(1, n - 1)) for i in range(n - 1)] + [d.t["accent"]]
+
+
+@layout("cause_chain", "What happened and what it led to", "Process",
+        "Why is this a problem? What causes what?",
+        "Two or three linked causes on the left, each with one or two effects to the right; good for explaining why the old way failed.",
+        "Causes are quantified drivers of one metric (use driver_tree or waterfall in build_deck.py).",
+        {"left_heading": S(max_chars=24), "right_heading": S(max_chars=24),
+         "chain": S("list", required=True, min_items=2, max_items=3, fields={"cause": 90, "fact": 50}, sub={"effects": (2, 80)})},
+        {"title": "Asking in sequence made onboarding slow and frustrating for suppliers",
+         "left_heading": "What happened", "right_heading": "What it led to",
+         "chain": [{"cause": "Five teams each asked the supplier for documents", "fact": "3.1 repeat requests per supplier", "effects": ["Suppliers sent the same file several times", "Three suppliers withdrew last year"]},
+                   {"cause": "Each team started only when the previous one finished", "fact": "31 of 42 days were queue time", "effects": ["First orders slipped past the season start"]},
+                   {"cause": "No one owned the case end to end", "effects": ["Stalled cases surfaced only on complaint", "Buyers chased status by phone"]}],
+         "source": "Process timing study and supplier feedback (placeholder data)"})
+def cause_chain(d: Deck, s, c):
+    d.header(s, c)
+    chain = c["chain"]
+    lw = 380
+    d.text(s, X0, BODY_Y0, lw, 22, mid(c, "left_heading", "What happened"), size=T_SMALL, color="muted", bold=True)
+    d.text(s, X0 + lw + 70, BODY_Y0, 400, 22, mid(c, "right_heading", "What it led to"), size=T_SMALL, color="muted", bold=True)
+    top = BODY_Y0 + 32
+    gap = 26
+    rh = (BODY_Y1 - top - gap * (len(chain) - 1)) / len(chain)
+    for i, ch in enumerate(chain):
+        y = top + i * (rh + gap)
+        paras = [[(ch["cause"], {"size": 15})]] + ([[(ch["fact"], {"bold": True, "color": "accent"})]] if ch.get("fact") else [])
+        d.tbox(s, X0, y, lw, rh, paras, fill="panel", line=None, size=T_BODY + 1, pad=20, gap=6)
+        if i < len(chain) - 1:
+            d.arrow(s, X0 + lw / 2, y + rh + 3, X0 + lw / 2, y + rh + gap - 3)
+        effs = ch.get("effects") or []
+        ex = X0 + lw + 70
+        ew = (X1 - ex - 40 * (len(effs) - 1)) / max(1, len(effs))
+        px = X0 + lw
+        for j, e in enumerate(effs):
+            x = ex + j * (ew + 40)
+            d.arrow(s, px + 8, y + rh / 2, x - 8, y + rh / 2, color="accent", w=1.5)
+            d.tbox(s, x, y + 10, ew, rh - 20, e, size=15, pad=18)
+            px = x + ew
+
+
+@layout("roadmap", "Phased roadmap with milestones", "Process",
+        "What happens when?",
+        "Implementation plan in three to five phases with dates, what each phase delivers and up to five dated milestones.",
+        "Many overlapping tasks with owners (use timeline with a Gantt in build_deck.py).",
+        {"phases": S("list", required=True, min_items=3, max_items=5, fields={"name": 22, "dates": 22}, sub={"items": (3, 56)}),
+         "milestones": S("list", max_items=5, fields={"label": 32, "date": 14})},
+        {"title": "All eight categories can run on the new process by the end of September",
+         "phases": [{"name": "Pilot", "dates": "Jan to Mar", "items": ["Two categories, 40 suppliers", "Timing measured weekly"]},
+                    {"name": "Fix and decide", "dates": "April", "items": ["Merge the two legal templates", "Go or no-go on 30 April"]},
+                    {"name": "Roll out", "dates": "May to Aug", "items": ["Three categories in May", "Three more in July", "Owners trained per category"]},
+                    {"name": "Hand over", "dates": "September", "items": ["Procurement runs it as normal work", "Monthly KPI review starts"]}],
+         "milestones": [{"label": "Pilot results", "date": "31 Mar"}, {"label": "Decision", "date": "30 Apr"}, {"label": "Half of categories live", "date": "31 May"}, {"label": "All live", "date": "30 Sep"}],
+         "source": "Draft plan (placeholder dates)"})
+def roadmap(d: Deck, s, c):
+    d.header(s, c)
+    ph = c["phases"]
+    n = len(ph)
+    ms = c.get("milestones") or []
+    overlap = 14
+    w = (BODY_W + overlap * (n - 1)) / n
+    shades = _ramp(d, n)
+    bottom = BODY_Y1 - (110 if ms else 0)
+    for i, p in enumerate(ph):
+        x = X0 + i * (w - overlap)
+        d.chevron(s, x, BODY_Y0, w, 58, p["name"], fill=shades[i], first=i == 0, overlap=overlap,
+                  color="FFFFFF" if i == n - 1 or i >= n / 2 else "ink")
+        cx, cw = x + 4, w - overlap - 12
+        y = BODY_Y0 + 70
+        d.box(s, cx, y, cw, bottom - y, fill="card", line="line")
+        d.text(s, cx + 18, y + 14, cw - 36, 26, mid(p, "dates"), size=16, bold=True, color="accent")
+        d.line(s, cx + 18, y + 48, cx + cw - 18, y + 48)
+        d.bullets(s, cx + 18, y + 62, cw - 34, bottom - y - 72, p.get("items") or [], size=T_BODY + 1)
+    if ms:
+        y = bottom + 46
+        d.line(s, X0 + 10, y, X1 - 10, y, color="accent", w=1.5)
+        step = (BODY_W - 20) / len(ms)
+        for i, m in enumerate(ms):
+            cx = X0 + 10 + step * (i + 0.5)
+            d.box(s, cx - 9, y - 9, 18, 18, fill="accent", shape=MSO_SHAPE.DIAMOND)
+            d.text(s, cx - step / 2 + 6, y - 36, step - 12, 20, mid(m, "date"), size=T_SMALL, bold=True, color="accent", align="c")
+            d.text(s, cx - step / 2 + 6, y + 16, step - 12, 40, m["label"], size=T_SMALL, align="c")
+
+
+@layout("funnel", "Funnel with drop-off at each stage", "Process",
+        "Where do we lose volume?",
+        "Counts that shrink across three to six stages: sales pipeline, hiring, survey filtering, case completion.",
+        "Stages are not subsets of the previous one, or there are no counts.",
+        {"stages": S("list", required=True, min_items=3, max_items=6, fields={"label": 30, "value": None, "note": 70}),
+         "highlight": S("int", note="0-based index of the stage the title names"), "unit": S(max_chars=30)},
+        {"title": "Most supplier applications stall at the document stage, not at approval",
+         "unit": "Suppliers, 2026",
+         "stages": [{"label": "Invited to apply", "value": 240, "note": "All categories"},
+                    {"label": "Started the documents", "value": 212, "note": ""},
+                    {"label": "Documents complete", "value": 131, "note": "Repeat requests cause most of the drop"},
+                    {"label": "Approved", "value": 124, "note": ""},
+                    {"label": "First order placed", "value": 118, "note": ""}],
+         "highlight": 2, "source": "Supplier register 2026 (placeholder data)"})
+def funnel(d: Deck, s, c):
+    d.header(s, c)
+    st = c["stages"]
+    n = len(st)
+    top = float(st[0]["value"]) or 1.0
+    hi = c.get("highlight")
+    gap = 10
+    rh = (BODY_H - gap * (n - 1)) / n
+    lab_w, max_w = 250, 520
+    cx = X0 + lab_w + max_w / 2 + 10
+    if c.get("unit"):
+        d.text(s, X1 - 300, BODY_Y0 - 26, 300, 20, c["unit"], size=T_SMALL, color="muted", align="r")
+    for i, g in enumerate(st):
+        y = BODY_Y0 + i * (rh + gap)
+        v = float(g["value"])
+        w = max(70, max_w * v / top)
+        on = hi is not None and i == int(hi)
+        d.text(s, X0, y, lab_w, rh, g["label"], size=15, bold=on, anchor="m")
+        b = d.box(s, cx - w / 2, y, w, rh, fill="accent" if on else "grey", radius=4)
+        d.text(s, 0, 0, w, rh, f"{g['value']:,}" if isinstance(g["value"], (int, float)) else str(g["value"]), size=20, bold=True,
+               color="FFFFFF", align="c", anchor="m", shape=b, fit=False)
+        nx = cx + max_w / 2 + 26
+        if i:
+            prev = float(st[i - 1]["value"]) or 1.0
+            d.text(s, nx, y, 100, rh, [[(f"{v / prev:.0%}", {"size": 18, "bold": True, "color": "accent" if on else "ink"})],
+                                       [("of previous", {"size": T_CAPTION, "color": "muted"})]], anchor="m", fit=False)
+        if g.get("note"):
+            d.text(s, nx + 104, y, X1 - nx - 104, rh, g["note"], size=T_SMALL, color="muted", anchor="m")
+
+
+# ----------------------------------------------------------------- evidence
+@layout("quote_evidence", "Quote beside the evidence", "Evidence",
+        "What do people say, and do the numbers agree?",
+        "Research or feedback findings: one real quote with attribution, backed by one to three facts.",
+        "You have no real quote. Never write one yourself.",
+        {"quote": S(required=True, max_chars=220), "attribution": S(required=True, max_chars=70),
+         "evidence_heading": S(max_chars=30),
+         "evidence": S("list", required=True, min_items=1, max_items=3, fields={"number": 8, "text": 90})},
+        {"title": "Suppliers describe onboarding as being asked the same question by five people",
+         "quote": "[Placeholder quote. Replace with the supplier's own words from the interview notes.]",
+         "attribution": "Supplier, packaging category, interview of 12 Feb (placeholder)",
+         "evidence_heading": "The numbers agree",
+         "evidence": [{"number": "3.1", "text": "repeat document requests per supplier before the pilot"},
+                      {"number": "27", "text": "of 40 suppliers named repeat requests as the main frustration"},
+                      {"number": "0.4", "text": "repeat requests per supplier in the pilot"}],
+         "source": "Supplier interviews and pilot tracker (placeholder data)"})
+def quote_evidence(d: Deck, s, c):
+    d.header(s, c)
+    qw = 560
+    d.box(s, X0, BODY_Y0, qw, BODY_H, fill="tint")
+    d.text(s, X0 + 34, BODY_Y0 + 14, 80, 90, "\u201C", size=96, bold=True, color="accent", fit=False)
+    d.text(s, X0 + 40, BODY_Y0 + 120, qw - 80, BODY_H - 230, c["quote"], size=22, floor=15)
+    d.line(s, X0 + 40, BODY_Y1 - 84, X0 + 120, BODY_Y1 - 84, color="accent", w=1.5)
+    d.text(s, X0 + 40, BODY_Y1 - 70, qw - 80, 50, c["attribution"], size=T_BODY, color="muted")
+    x = X0 + qw + 30
+    w = X1 - x
+    cy = d.card(s, x, BODY_Y0, w, BODY_H, mid(c, "evidence_heading", "What the data shows"))
+    ev = c["evidence"]
+    rh = min(140, (BODY_H - 70) / len(ev))
+    for i, e in enumerate(ev):
+        y = cy + i * rh
+        d.text(s, x + 24, y, 150, rh - 10, mid(e, "number"), size=40, bold=True, color="accent", anchor="m", fit=False)
+        d.text(s, x + 184, y, w - 208, rh - 10, e["text"], size=16, anchor="m", floor=12)
+        if i < len(ev) - 1:
+            d.line(s, x + 24, y + rh - 4, x + w - 24, y + rh - 4)
+
+
+@layout("case_study", "Case study: context, approach, results", "Evidence",
+        "Has this worked somewhere, and what did it take?",
+        "One real example with its context, the steps taken and quantified results; optional key facts top right.",
+        "The example is hypothetical; label it as such or leave it out.",
+        {"meta": S("list", max_items=3, fields={"label": 16, "value": 22}),
+         "context": S(required=True, max_chars=220), "context_heading": S(max_chars=24),
+         "approach": S("strings", required=True, min_items=2, max_items=4, item_chars=70), "approach_heading": S(max_chars=24),
+         "results": S("list", required=True, min_items=2, max_items=3, fields={"number": 8, "label": 60}), "results_heading": S(max_chars=24)},
+        {"title": "The packaging category reached ten days within the first month of the pilot",
+         "meta": [{"label": "Category", "value": "Packaging"}, {"label": "Period", "value": "Jan 2027"}, {"label": "Suppliers", "value": "22"}],
+         "context_heading": "Context",
+         "context": "Packaging had the longest onboarding of any category at 51 days, and two suppliers withdrew in 2026 while waiting.",
+         "approach_heading": "Approach",
+         "approach": ["Replaced five requests with one form", "Named one case owner", "Ran finance, quality and legal checks together", "Reviewed open cases every Monday"],
+         "results_heading": "Results",
+         "results": [{"number": "10", "label": "days median, down from 51"}, {"number": "0", "label": "suppliers withdrew"}, {"number": "22", "label": "suppliers onboarded in the month"}],
+         "source": "Pilot tracker, packaging (placeholder data)"})
+def case_study(d: Deck, s, c):
+    meta = c.get("meta") or []
+    d.header(s, {**c, "title": c["title"]})
+    y0 = BODY_Y0
+    if meta:
+        mw = BODY_W
+        d.box(s, X0, y0, mw, 58, fill="panel")
+        cw = mw / len(meta)
+        for i, m in enumerate(meta):
+            x = X0 + i * cw
+            if i:
+                d.line(s, x, y0 + 12, x, y0 + 46)
+            d.text(s, x + 20, y0, cw - 40, 58, [[(m["label"] + "   ", {"color": "muted"}), (m["value"], B)]], size=15, anchor="m")
+        y0 += 74
+    h = BODY_Y1 - y0
+    w1, w2 = 330, 400
+    cy = d.card(s, X0, y0, w1, h, mid(c, "context_heading", "Context"))
+    d.text(s, X0 + 20, cy + 4, w1 - 40, h - 74, c["context"], size=15, floor=12)
+    x = X0 + w1 + 22
+    cy = d.card(s, x, y0, w2, h, mid(c, "approach_heading", "Approach"))
+    ap = c["approach"]
+    step = (h - 70) / len(ap)
+    for i, a in enumerate(ap):
+        yy = cy + 2 + i * step
+        d.circle(s, x + 38, yy + (step - 10) / 2, 16, i + 1)
+        if i < len(ap) - 1:
+            d.line(s, x + 38, yy + (step - 10) / 2 + 17, x + 38, yy + step + (step - 10) / 2 - 17, color="accent")
+        d.text(s, x + 68, yy, w2 - 90, step - 10, a, size=15, anchor="m", floor=12)
+    x += w2 + 22
+    w3 = X1 - x
+    cy = d.card(s, x, y0, w3, h, mid(c, "results_heading", "Results"), fill="tint", line=None)
+    rs = c["results"]
+    step = (h - 70) / len(rs)
+    for i, r in enumerate(rs):
+        yy = cy + i * step
+        d.text(s, x + 20, yy, 110, step - 8, r["number"], size=38, bold=True, color="accent", anchor="m", fit=False)
+        d.text(s, x + 134, yy, w3 - 154, step - 8, r["label"], size=15, anchor="m", floor=12)
+
+
+@layout("image_callouts", "Screenshot or photo with numbered callouts", "Evidence",
+        "What does it actually look like?",
+        "Showing a real output: a report page, screen, product photo or site picture, with up to four things to notice.",
+        "You have no image. The slide marks the space as needed; do not generate a fake screenshot.",
+        {"image": S("path", note="PNG or JPG; a marked space is drawn if missing"), "image_need": S(max_chars=70),
+         "callouts_heading": S(max_chars=30),
+         "callouts": S("list", required=True, min_items=1, max_items=4, fields={"head": 36, "text": 100})},
+        {"title": "The weekly review page shows every open case and who holds it",
+         "image_need": "screenshot of the weekly open-case review page",
+         "callouts_heading": "What to notice",
+         "callouts": [{"head": "One row per supplier", "text": "Sorted by days open, longest first."},
+                      {"head": "The owner is named", "text": "No case is without a person."},
+                      {"head": "Cases over 15 days are marked", "text": "These are discussed first on Monday."}],
+         "source": "Pilot review page (placeholder)"})
+def image_callouts(d: Deck, s, c):
+    d.header(s, c)
+    iw = 700
+    d.box(s, X0, BODY_Y0, iw, BODY_H, fill="card", line="line")
+    d.picture(s, X0 + 14, BODY_Y0 + 14, iw - 28, BODY_H - 28, c.get("image"), need=mid(c, "image_need", "image"))
+    x = X0 + iw + 30
+    w = X1 - x
+    d.text(s, x, BODY_Y0, w, 26, mid(c, "callouts_heading", "What to notice"), size=T_HEAD, bold=True, color="accent")
+    cs = c["callouts"]
+    top = BODY_Y0 + 40
+    gap = 14
+    rh = min(140, (BODY_Y1 - top - gap * (len(cs) - 1)) / len(cs))
+    for i, k in enumerate(cs):
+        y = top + i * (rh + gap)
+        d.box(s, x, y, w, rh, fill="panel")
+        d.circle(s, x + 36, y + rh / 2, 18, i + 1)
+        d.text(s, x + 68, y + 8, w - 88, rh - 16, [[(k["head"], {"bold": True, "size": 15})], [(mid(k, "text"), {})]], size=T_BODY, anchor="m", gap=3)
+
+
+# -------------------------------------------------------------------- close
+@layout("next_steps", "The ask with actions, owners and dates", "Close",
+        "What do you need from us, and who does what by when?",
+        "Closing slide of a decision deck: the ask on the left, three to five actions with owner and date on the right.",
+        "Owners or dates are unknown and you would have to invent them; mark them [DATA NEEDED] instead.",
+        {"ask_label": S(max_chars=20), "ask": S(required=True, max_chars=170), "ask_detail": S(max_chars=120),
+         "actions": S("list", required=True, min_items=2, max_items=5, fields={"action": 80, "owner": 24, "due": 14})},
+        {"title": "We ask for approval to extend the pilot to three more categories in May",
+         "ask_label": "Decision needed", "ask": "Approve the roll-out to three more categories from 1 May.",
+         "ask_detail": "No new budget. Each category names one case owner.",
+         "actions": [{"action": "Merge the two legal templates", "owner": "Head of Legal", "due": "15 Apr"},
+                     {"action": "Name a case owner in each new category", "owner": "Category heads", "due": "22 Apr"},
+                     {"action": "Train the three owners on the form and review", "owner": "Pilot lead", "due": "29 Apr"},
+                     {"action": "Report results of the wider pilot", "owner": "Pilot lead", "due": "30 Jun"}],
+         "source": "Draft plan (placeholder owners and dates)"})
+def next_steps(d: Deck, s, c):
+    d.header(s, c)
+    lw = 380
+    d.box(s, X0, BODY_Y0, lw, BODY_H, fill="accent")
+    d.text(s, X0 + 28, BODY_Y0 + 30, lw - 56, 22, mid(c, "ask_label", "Decision needed"), size=T_BODY, color="FFFFFF", bold=True, fit=False)
+    d.text(s, X0 + 28, BODY_Y0 + 70, lw - 56, 230, c["ask"], size=24, color="FFFFFF", bold=True, floor=17)
+    if c.get("ask_detail"):
+        d.line(s, X0 + 28, BODY_Y1 - 150, X0 + lw - 28, BODY_Y1 - 150, color="FFFFFF")
+        d.text(s, X0 + 28, BODY_Y1 - 134, lw - 56, 110, c["ask_detail"], size=15, color="FFFFFF", floor=12)
+    x = X0 + lw + 30
+    w = X1 - x
+    ow, dw = 190, 100
+    d.text(s, x + 60, BODY_Y0, 300, 22, "Action", size=T_SMALL, color="muted", bold=True)
+    d.text(s, X1 - ow - dw - 16, BODY_Y0, ow, 22, "Owner", size=T_SMALL, color="muted", bold=True)
+    d.text(s, X1 - dw - 16, BODY_Y0, dw, 22, "By", size=T_SMALL, color="muted", bold=True, align="r")
+    acts = c["actions"]
+    top = BODY_Y0 + 32
+    gap = 12
+    rh = min(104, (BODY_Y1 - top - gap * (len(acts) - 1)) / len(acts))
+    for i, a in enumerate(acts):
+        y = top + i * (rh + gap)
+        d.box(s, x, y, w, rh, fill="card", line="line")
+        d.circle(s, x + 32, y + rh / 2, 17, i + 1)
+        d.text(s, x + 60, y + 6, w - ow - dw - 100, rh - 12, a["action"], size=15, bold=True, anchor="m", floor=12)
+        d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=T_BODY + 1, anchor="m")
+        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=15, bold=True, color="accent", align="r", anchor="m")
+
+
+@layout("risk_pairs", "Risks paired with what we do about them", "Close",
+        "What could go wrong, and what is the plan for each?",
+        "Two to four named risks, each with a level and one mitigation.",
+        "Many risks scored on likelihood and impact (use matrix_2x2 or rag_matrix in build_deck.py).",
+        {"left_heading": S(max_chars=20), "right_heading": S(max_chars=28),
+         "risks": S("list", required=True, min_items=2, max_items=4, fields={"risk": 90, "level": 8, "mitigation": 110})},
+        {"title": "Three risks could slow the roll-out, and each has an owner and a response",
+         "left_heading": "Risk", "right_heading": "What we do about it",
+         "risks": [{"risk": "Case owners are pulled back to other work", "level": "High", "mitigation": "Category heads confirm 30% of the owner's time before the start."},
+                   {"risk": "Legal templates are not merged in time", "level": "Medium", "mitigation": "Start the three categories on the older template and switch in June."},
+                   {"risk": "Suppliers skip the form and email as before", "level": "Low", "mitigation": "Teams reply with the form link and do not process emailed documents."}],
+         "source": "Roll-out risk review (placeholder)"})
+def risk_pairs(d: Deck, s, c):
+    d.header(s, c)
+    rs = c["risks"]
+    lw = 500
+    rx = X0 + lw + 70
+    d.text(s, X0, BODY_Y0, lw, 22, mid(c, "left_heading", "Risk"), size=T_SMALL, color="muted", bold=True)
+    d.text(s, rx, BODY_Y0, 400, 22, mid(c, "right_heading", "What we do about it"), size=T_SMALL, color="muted", bold=True)
+    top = BODY_Y0 + 32
+    gap = 16
+    rh = min(150, (BODY_Y1 - top - gap * (len(rs) - 1)) / len(rs))
+    lvl = {"high": "alert", "medium": "amber", "low": "muted"}
+    for i, r in enumerate(rs):
+        y = top + i * (rh + gap)
+        d.box(s, X0, y, lw, rh, fill="panel")
+        level = mid(r, "level")
+        d.text(s, X0 + 22, y + 8, lw - 44 - (110 if level else 0), rh - 16, r["risk"], size=16, bold=True, anchor="m", floor=13)
+        if level:
+            d.pill(s, X0 + lw - 108, y + rh / 2 - 13, level, fill=lvl.get(level.lower(), "muted"), w=88)
+        d.arrow(s, X0 + lw + 10, y + rh / 2, rx - 10, y + rh / 2, color="accent", w=1.5)
+        d.tbox(s, rx, y, X1 - rx, rh, r["mitigation"], size=15, pad=22)
+
+
+@layout("four_box", "Four-box grid", "Comparison",
+        "How does this split into four parts?",
+        "SWOT, start/stop/continue/change, or any framework with four named boxes of two to four points each.",
+        "Items are placed by score on two axes (use matrix_2x2 in build_deck.py).",
+        {"boxes": S("list", required=True, min_items=4, max_items=4, fields={"heading": 30, "emphasis": None}, sub={"points": (4, 76)})},
+        {"title": "The pilot's strengths are structural; its weaknesses are fixable before roll-out",
+         "boxes": [{"heading": "Strengths", "points": ["One form removes repeat requests", "A named owner for every case", "Works with today's system"], "emphasis": True},
+                   {"heading": "Weaknesses", "points": ["Two legal templates still in use", "Upload to the ERP is manual"]},
+                   {"heading": "Opportunities", "points": ["Six more categories can adopt it", "Same form can serve contract renewals"]},
+                   {"heading": "Threats", "points": ["Owners pulled back to other work", "Suppliers revert to email"]}],
+         "source": "Pilot review workshop (placeholder)"})
+def four_box(d: Deck, s, c):
+    d.header(s, c)
+    gap = 18
+    w, h = (BODY_W - gap) / 2, (BODY_H - gap) / 2
+    for i, b in enumerate(c["boxes"]):
+        x, y = X0 + (i % 2) * (w + gap), BODY_Y0 + (i // 2) * (h + gap)
+        on = bool(b.get("emphasis"))
+        d.box(s, x, y, w, h, fill="tint" if on else "card", line="accent" if on else "line")
+        d.pill(s, x + 20, y + 16, b["heading"], fill="accent" if on else "panel", color="FFFFFF" if on else "ink", size=T_SMALL)
+        d.bullets(s, x + 24, y + 58, w - 48, h - 70, b.get("points") or [], size=T_BODY + 1)

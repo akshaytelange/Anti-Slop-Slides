@@ -116,7 +116,17 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 8. **Stop and report.** Stop when the audit is `READY` (or `DRAFT` with only open items), the critic has no `HIGH` issue except open items, and every slide passes the step 6 checklist. Then give the user: the deck path, the title list, the audit status, the open items you need from them, and any assumptions you made. If you stopped after 3 rounds with issues left, list them.
 
-### Layouts
+### Pick each slide's layout from the library
+
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (45 layouts: 21 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). Full steps are in [references/layout-library.md](references/layout-library.md).
+
+1. Write the question the slide answers. Run `python3 layouts/build_layouts.py suggest "<question>" --items <n>` and read the "use when" and "not when" of the top results.
+2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series.
+3. Check the fit with `python3 layouts/build_layouts.py check spec.json`. Over the limit means shorten or split, never shrink the type.
+4. **If no layout fits, create one.** Copy `layouts/custom/_template.py`, draw it with the kit, give it a catalog entry and placeholder example, run `build_layouts.py catalog`, and tell the user a new layout was added. It is then available to every later deck.
+5. Build visual slides with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. The default theme is `white_teal`; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
+
+### Chart and table layouts
 
 Rotate layouts to fit the content instead of repeating one template:
 - **Minimal cover:** Title + short metadata line (audience, date) or nothing. Never a full-sentence subtitle.
@@ -186,15 +196,18 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 ## Hard Bans
 
 - **No drop shadows** anywhere (bars, lines, cards, table dividers).
-- **No rounded boxes with colored left/top accent lines**, no floating cards, no cards inside cards, no pills/badges/status dots.
-- **No rows of equal stat tiles** — show the one proving number large or in a chart; put the rest in a table.
+- **Boxes, panels, pills and number circles only as the layout library draws them**, where each one carries meaning: a box groups related content, an arrow means "leads to", a pill names a state (`Before`, `Now`, `Chosen`, `High`). No boxes added for decoration, no colored left/top accent lines on boxes, no status dots without a word beside them.
+- **No rows of equal stat tiles** outside the `kpi_dashboard` layout — show the one proving number large (`big_number`) or in a chart; put the rest in a table.
 - **No decorative icons, emojis, icons in circles, or stock 3D blobs.**
 - **No accent color on every bar/heading** — highlight only the key point.
 - **No banned AI words:** `unlock`, `elevate`, `delve`, `dive in`, `leverage`, `empower`, `harness`, `seamless`, `robust`, `game-changer`, `cutting-edge`, `transformative`, `synergy`, `journey` (unless literal travel), `"in today's fast-paced world"`, `"let's explore"`, `"pivotal"`, `"a testament to"`, `"plays a crucial role"`, `"broader trend"`, `"experts say"`, `"studies show"`, `"many believe"`, `"it's not just X, it's Y"`.
 
 ## Included Pack Resources
 
-- `themes.json` — Swappable flat palettes (`neutral_slate` default, `violet_flat`, `executive_charcoal`, `forest_ops`).
+- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py` (21 visual layouts as editable shapes), `kit.py` (the drawing functions), `build_layouts.py` (`build`, `check`, `suggest`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
+- `references/layout-library.md` — How to pick a layout, what to do when none fits, how to copy a reference slide, how to change colours, and the research behind the set.
+
+- `themes.json` — Swappable flat palettes (`white_teal` for the layout library, `warm_teal`, `neutral_slate` default for charts, `violet_flat`, `executive_charcoal`, `forest_ops`).
 - `templates/DECK.md` — Per-project design & storyline lock (keeps Slide 18 consistent with Slide 2).
 - `references/gates.md` — Tiered `FLOOR / REFLEX / FINISH` quality gates (`FLOOR` blocks shipping).
 - `references/rules-31-tells.md` — Full catalog of all 31 tells, signal ratings, fixes, and brand-swap notes.

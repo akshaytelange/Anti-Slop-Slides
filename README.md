@@ -112,6 +112,16 @@ Existing charts keep their layout when the new fields are omitted. For existing 
 
 ---
 
+## Layout Library
+
+The skill picks each slide's layout from a catalog of 45 layouts and creates a new one when none fits. See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`.
+
+```bash
+python3 layouts/build_layouts.py suggest "how does it work step by step" --items 5
+python3 layouts/build_layouts.py build examples/layout_library_spec.json deck.pptx
+python3 layouts/build_layouts.py theme my_firm --accent "#1F3A8A"   # recolour every layout
+```
+
 ## All Entry Points
 
 | Entry Point | Where to Use It | Files Used |

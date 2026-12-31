@@ -1,0 +1,298 @@
+"""Drawing kit for the layout library.
+
+Every layout is drawn with these few functions, as native PowerPoint shapes
+that stay editable. Positions are in pixels on a 1280 x 720 page (16:9), so a
+layout reads as plain numbers: x, y, width, height. Font sizes are in points.
+
+No shadows, no gradients, one accent colour. Text that would not fit its box
+is shrunk down to a floor size; if it still does not fit, the deck records a
+warning so the caller can shorten the text or pick another layout.
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+from lxml import etree
+from pptx import Presentation
+from pptx.chart.data import CategoryChartData
+from pptx.dml.color import RGBColor
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_LABEL_POSITION, XL_TICK_MARK
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.util import Emu, Pt
+
+W, H = 1280, 720
+EMU_PER_PX = 12192000 / W
+X0, X1 = 62, 1218          # left and right margins (0.65 in)
+BODY_Y0, BODY_Y1 = 160, 664  # body area under the title and lead
+BODY_W, BODY_H = X1 - X0, BODY_Y1 - BODY_Y0
+
+# Type scale (points). Body text never goes below FLOOR.
+T_TITLE, T_HEAD, T_BODY, T_SMALL, T_CAPTION, FLOOR = 24, 15, 13, 12, 10, 12
+
+THEMES_PATH = Path(__file__).resolve().parent.parent / "themes.json"
+DEFAULT_THEME = "white_teal"
+SIZES = (10, 12, 13, 15, 18, 24, 36, 48, 96)  # every font size snaps to one of these
+
+
+def snap(size: float) -> int:
+    return min(SIZES, key=lambda v: (abs(v - size), v))
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    """Blend hex colour a towards b; t=0 gives a, t=1 gives b."""
+    a, b = a.lstrip("#"), b.lstrip("#")
+    return "".join(f"{round(int(a[i:i+2], 16) * (1 - t) + int(b[i:i+2], 16) * t):02X}" for i in (0, 2, 4))
+
+
+def load_theme(name: str | None = None) -> dict:
+    """Read a palette from themes.json and derive the tints the layouts need."""
+    raw = json.loads(THEMES_PATH.read_text())[name or DEFAULT_THEME]
+    c = {k: v.lstrip("#") for k, v in raw.items() if isinstance(v, str) and v.startswith("#")}
+    bg, accent = c["bg"], c["accent"]
+    return {
+        "font": raw.get("font", "Calibri"),
+        "page": bg, "ink": c["ink"], "muted": c["muted"], "line": c["rule"], "accent": accent,
+        "card": c.get("card", "FFFFFF"),
+        "panel": c.get("panel", c["track"]),          # quiet neutral panel
+        "tint": c.get("tint", _mix(accent, bg, 0.86)),  # light accent panel
+        "chip": c.get("chip", _mix(c["track"], bg, 0.35)),
+        "grey": c.get("bar_ctx", "9A9A9A"),
+        "alert": "991B1B", "amber": "B45309",
+    }
+
+
+def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
+    """Rough line count for a paragraph in Calibri-like type."""
+    per_line = max(1, (w_px * 0.75) / (size * (0.54 if bold else 0.50)))
+    return max(1, math.ceil(len(txt) / per_line))
+
+
+class Deck:
+    def __init__(self, theme: str | None = None):
+        self.t = load_theme(theme)
+        self.prs = Presentation()
+        self.prs.slide_width, self.prs.slide_height = Emu(12192000), Emu(6858000)
+        self.warnings: list[str] = []
+        self._n = 0
+
+    # ---- basics -------------------------------------------------------
+    def E(self, px: float) -> Emu:
+        return Emu(int(px * EMU_PER_PX))
+
+    def rgb(self, name_or_hex: str) -> RGBColor:
+        return RGBColor.from_string(self.t.get(name_or_hex, name_or_hex))
+
+    def slide(self):
+        s = self.prs.slides.add_slide(self.prs.slide_layouts[6])
+        f = s.background.fill
+        f.solid()
+        f.fore_color.rgb = self.rgb("page")
+        self._n += 1
+        return s
+
+    @staticmethod
+    def _flat(sh):
+        st = sh._element.find(qn("p:style"))
+        if st is not None:
+            sh._element.remove(st)
+
+    def box(self, s, x, y, w, h, fill="card", line=None, radius=8, shape=MSO_SHAPE.ROUNDED_RECTANGLE, lw=0.75):
+        if radius == 0 and shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+            shape = MSO_SHAPE.RECTANGLE
+        sh = s.shapes.add_shape(shape, self.E(x), self.E(y), self.E(w), self.E(h))
+        if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+            sh.adjustments[0] = min(0.5, radius / min(w, h))
+        if fill:
+            sh.fill.solid()
+            sh.fill.fore_color.rgb = self.rgb(fill)
+        else:
+            sh.fill.background()
+        if line:
+            sh.line.color.rgb = self.rgb(line)
+            sh.line.width = Pt(lw)
+        else:
+            sh.line.fill.background()
+        self._flat(sh)
+        return sh
+
+    def text(self, s, x, y, w, h, paras, size=T_BODY, color="ink", bold=False, align="l", anchor="t",
+             shape=None, pad=0, floor=None, gap=0, fit=True):
+        """paras: a string, or a list of paragraphs. A paragraph is a string or
+        a list of (text, {bold, color, size}) runs. Shrinks to fit the box."""
+        paras = paras if isinstance(paras, list) else [paras]
+        paras = [[(p, {})] if isinstance(p, str) else p for p in paras]
+        floor = min(size, floor or (FLOOR if size >= FLOOR else size))
+        inner_w, scale = w - 2 * pad, 1.0
+        if fit and h > 0:
+            while True:
+                need = 0.0
+                for p in paras:
+                    sz = max((o.get("size", size) for _, o in p), default=size) * scale
+                    b = any(o.get("bold", bold) for _, o in p)
+                    need += est_lines("".join(t for t, _ in p), inner_w, sz, b) * sz * 1.2 / 0.75 + gap / 0.75
+                if need <= h + 2 or size * scale <= floor:
+                    break
+                scale -= 0.04
+            if need > h + 6:
+                snippet = "".join(t for t, _ in paras[0])[:40]
+                self.warnings.append(f"slide {self._n}: text may overflow its box: \"{snippet}...\"")
+        sh = shape or s.shapes.add_textbox(self.E(x), self.E(y), self.E(w), self.E(h))
+        tf = sh.text_frame
+        tf.word_wrap = True
+        tf.margin_left = tf.margin_right = self.E(pad)
+        tf.margin_top = tf.margin_bottom = 0
+        tf.vertical_anchor = {"t": MSO_ANCHOR.TOP, "m": MSO_ANCHOR.MIDDLE, "b": MSO_ANCHOR.BOTTOM}[anchor]
+        for i, para in enumerate(paras):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            p.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[align]
+            if gap and i:
+                p.space_before = Pt(gap)
+            for t, o in para:
+                r = p.add_run()
+                r.text = str(t)
+                f = r.font
+                f.name = self.t["font"]
+                want = o.get("size", size)
+                f.size = Pt(snap(max(min(want, floor), want * scale)))
+                f.bold = o.get("bold", bold)
+                f.color.rgb = self.rgb(o.get("color", color))
+        return sh
+
+    def tbox(self, s, x, y, w, h, paras, fill="card", line="line", size=T_SMALL, color="ink", align="l",
+             pad=12, bold=False, radius=8, anchor="m", gap=0):
+        """A box with text inside it."""
+        b = self.box(s, x, y, w, h, fill=fill, line=line, radius=radius)
+        self.text(s, x, y, w, h - 8, paras, size=size, color=color, align=align, anchor=anchor, bold=bold,
+                  shape=b, pad=pad, gap=gap)
+        return b
+
+    def line(self, s, x1, y1, x2, y2, color="line", w=0.75, dash=False, arrow=False):
+        c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, self.E(x1), self.E(y1), self.E(x2), self.E(y2))
+        c.line.color.rgb = self.rgb(color)
+        c.line.width = Pt(w)
+        self._flat(c)
+        ln = c.line._get_or_add_ln()
+        if dash:
+            etree.SubElement(ln, qn("a:prstDash")).set("val", "dash")
+        if arrow:
+            t = etree.SubElement(ln, qn("a:tailEnd"))
+            t.set("type", "triangle"); t.set("w", "med"); t.set("len", "med")
+        return c
+
+    def arrow(self, s, x1, y1, x2, y2, color="muted", w=1.25, dash=False):
+        return self.line(s, x1, y1, x2, y2, color=color, w=w, dash=dash, arrow=True)
+
+    def circle(self, s, cx, cy, r, label="", fill="accent", color="FFFFFF", size=T_SMALL, line=None):
+        c = self.box(s, cx - r, cy - r, 2 * r, 2 * r, fill=fill, line=line, shape=MSO_SHAPE.OVAL, lw=1.25)
+        if label != "":
+            self.text(s, 0, 0, 2 * r, 2 * r, str(label), size=size, color=color, bold=True, align="c",
+                      anchor="m", shape=c, fit=False)
+        return c
+
+    def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=26, size=T_CAPTION + 1, w=None):
+        w = w or max(64, len(label) * size * 0.78 + 30)
+        p = self.box(s, x, y, w, h, fill=fill, radius=h / 2)
+        self.text(s, 0, 0, w, h, label, size=size, color=color, bold=True, align="c", anchor="m", shape=p, fit=False)
+        return p
+
+    def chevron(self, s, x, y, w, h, label, fill="accent", color="FFFFFF", first=False, size=T_HEAD, overlap=0):
+        """An arrow step. The label sits in its own text box inside the arrow,
+        so neighbouring arrows can interlock without their labels overlapping."""
+        sh = self.box(s, x, y, w, h, fill=fill, shape=MSO_SHAPE.PENTAGON if first else MSO_SHAPE.CHEVRON)
+        sh.adjustments[0] = min(0.5, 0.32 * h / w * 1.6)
+        notch = 0.32 * h
+        lx = x + (8 if first else notch + 4)
+        self.text(s, lx, y, x + w - notch - overlap - 4 - lx, h, label, size=size, color=color, bold=True,
+                  align="c", anchor="m", floor=FLOOR)
+        return sh
+
+    def card(self, s, x, y, w, h, heading=None, fill="card", line="line"):
+        """A bordered card. Returns the y where its content starts."""
+        self.box(s, x, y, w, h, fill=fill, line=line)
+        if not heading:
+            return y + 18
+        self.text(s, x + 20, y + 16, w - 40, 26, heading, size=T_HEAD, color="accent", bold=True)
+        return y + 54
+
+    def bullets(self, s, x, y, w, h, items, size=T_BODY, color="ink"):
+        """Evenly spaced bullet points inside a height h."""
+        if not items:
+            return
+        step = min(h / len(items), max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 30)
+        for i, it in enumerate(items):
+            yy = y + i * step
+            self.box(s, x, yy + size * 0.62, 6, 6, fill="accent", shape=MSO_SHAPE.OVAL)
+            self.text(s, x + 18, yy, w - 18, step - 8, it, size=size, color=color)
+
+    def header(self, s, c):
+        """Every slide starts with its action title; an optional lead sits
+        under it. Nothing goes above the title."""
+        y = 38
+        title = c["title"]
+        two = est_lines(title, BODY_W, T_TITLE, True) > 1
+        self.text(s, X0, y, BODY_W, 76 if two else 38, title, size=T_TITLE, bold=True, floor=20)
+        if c.get("lead"):
+            self.text(s, X0, y + (80 if two else 44), BODY_W, 24 if two else 44, c["lead"], size=T_BODY + 1, color="muted", floor=12)
+        self.footer(s, c)
+
+    def footer(self, s, c):
+        bits = [b for b in (c.get("note"), ("Source: " + c["source"]) if c.get("source") else None) if b]
+        if bits:
+            self.text(s, X0, 678, BODY_W - 80, 30, "  ".join(bits), size=T_CAPTION, color="muted", floor=9)
+        self.text(s, X1 - 60, 684, 60, 16, str(self._n), size=T_CAPTION, color="muted", align="r", fit=False)
+
+    def bar_chart(self, s, x, y, w, h, cats, vals, highlight=0, fmt="0", horizontal=True):
+        """A native, editable bar chart: one accent bar, the rest grey."""
+        cd = CategoryChartData()
+        cd.categories = cats
+        cd.add_series("Value", vals)
+        kind = XL_CHART_TYPE.BAR_CLUSTERED if horizontal else XL_CHART_TYPE.COLUMN_CLUSTERED
+        ch = s.shapes.add_chart(kind, self.E(x), self.E(y), self.E(w), self.E(h), cd).chart
+        ch.has_legend = ch.has_title = False
+        ch.font.name, ch.font.size = self.t["font"], Pt(T_BODY)
+        ch.font.color.rgb = self.rgb("ink")
+        va, ca = ch.value_axis, ch.category_axis
+        va.visible = False
+        va.has_major_gridlines = False
+        va.minimum_scale = 0
+        ca.reverse_order = horizontal
+        ca.format.line.color.rgb = self.rgb("line")
+        ca.major_tick_mark = XL_TICK_MARK.NONE
+        ca.tick_label_position = XL_TICK_LABEL_POSITION.LOW
+        pl = ch.plots[0]
+        pl.gap_width = 55
+        pl.has_data_labels = True
+        dl = pl.data_labels
+        dl.number_format, dl.number_format_is_linked = fmt, False
+        dl.position = XL_LABEL_POSITION.OUTSIDE_END
+        dl.font.size, dl.font.bold = Pt(T_BODY), True
+        ser = pl.series[0]
+        ser.invert_if_negative = False
+        for i in range(len(vals)):
+            pt = ser.points[i]
+            pt.format.fill.solid()
+            pt.format.fill.fore_color.rgb = self.rgb("accent" if i == highlight else "grey")
+        return ch
+
+    def picture(self, s, x, y, w, h, path=None, need="image"):
+        """Place a picture scaled to fit, or a marked space that says what is missing."""
+        if path and Path(path).exists():
+            pic = s.shapes.add_picture(str(path), self.E(x), self.E(y))
+            k = min(self.E(w) / pic.width, self.E(h) / pic.height)
+            pic.width, pic.height = int(pic.width * k), int(pic.height * k)
+            pic.left = self.E(x) + (self.E(w) - pic.width) // 2
+            pic.top = self.E(y) + (self.E(h) - pic.height) // 2
+            return pic
+        b = self.box(s, x, y, w, h, fill="chip", line="muted", radius=6)
+        etree.SubElement(b.line._get_or_add_ln(), qn("a:prstDash")).set("val", "dash")
+        self.text(s, 0, 0, w, h, f"[IMAGE NEEDED: {need}]", size=T_BODY, color="muted", align="c", anchor="m",
+                  shape=b, pad=20)
+        return b
+
+    def save(self, path):
+        self.prs.save(str(path))
+        return path
