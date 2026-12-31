@@ -60,7 +60,9 @@ In the skill: `highlight` on bars, rows, series and waterfall steps. A waterfall
 - Repeat the one-sentence message at the start and at the close.
 - Build a chart up in steps when presenting live; give the full annotated version in the read-alone copy.
 
-In the skill: step 3 (storyline and `critic_storyline.py`), `storyboard.py` for live and read versions, and `reveals` for stepwise charts.
+- How long the beginning and middle run depends on the audience. People who know the background and already feel the problem want the answer first; a regular report or a reference document needs no arc at all.
+
+In the skill: step 3 (the structure choice in [brief-and-structure.md](brief-and-structure.md), the storyline and `critic_storyline.py`), `storyboard.py` for live and read versions, and `reveals` for stepwise charts.
 
 ## Four habits when AI does the work
 

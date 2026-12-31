@@ -1,4 +1,5 @@
 {
+  "structure": "answer_first",
   "theme": "neutral_slate",
   "default_source": "Source: Synthetic Q2 delivery data  |  5% late-order target  |  Excess = max(late - 5% of orders, 0)",
   "slides": [
