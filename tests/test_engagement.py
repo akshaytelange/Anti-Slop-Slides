@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_engagement_is_optional_and_feeds_both_steps():
     skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     intake, challenge = skill.split("**Challenge the recommendation", 1)
-    challenge, story = challenge.split("**Write the storyline", 1)
+    challenge, story = challenge.split("**Choose the structure, then write the storyline", 1)
     story = story.split("**Build.**", 1)[0]
     assert "| `engagement` |" in intake
     assert "templates/ENGAGEMENT.md" in intake

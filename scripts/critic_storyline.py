@@ -65,6 +65,15 @@ LABEL_TITLES = {
 GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
 # Layout-library slides ("layout") that play the same storyline role as a build_deck type.
 LAYOUT_ROLES = {"cover_split": "cover", "one_page_case": "exec_summary", "scr_summary": "exec_summary", "numbered_takeaways": "exec_summary", "section_divider": "agenda", "next_steps": "decision_ask", "roadmap": "timeline"}
+# The shape of the argument, chosen from the brief before titles are written
+# (references/brief-and-structure.md). Absent means answer first.
+STRUCTURES = {
+    "answer_first": "answer and ask, reasons, evidence, ask",
+    "story_arc": "setting, what changed, rising evidence, turning point, proposal, ask",
+    "exception_report": "status, what is off track, decisions needed, what is next",
+    "reference": "by topic, in lookup order",
+    "teaching": "why it matters, idea, example, practice, recap",
+}
 ANALYSIS_TYPES_EXCLUDED = {"cover", "agenda", "exec_summary", "decision_ask", "timeline", "unknown"}
 # Pages whose job is navigation or accountability, not a number: no "Unquantified title"
 NO_NUMBER_TYPES = {"timeline", "decision_ask", "agenda", "raci"}
@@ -207,8 +216,18 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     n = len(slides)
     hypothesis_deck = _is_hypothesis_deck(spec, slides)
     to_trace: list[dict[str, Any]] = []
+    structure = spec.get("structure") if isinstance(spec, dict) else None
+    if structure is not None and structure not in STRUCTURES:
+        issues.append({
+            "slide": 1, "severity": "MEDIUM", "check": "Unknown structure",
+            "message": f'"structure" is "{structure}"; use one of: {", ".join(STRUCTURES)}.',
+        })
+        structure = None
+    # A reference or training deck argues nothing, so it may end without an ask,
+    # under the same guard as a monitoring report: it must hold no actions.
     monitoring = bool(
-        spec and spec.get("purpose") == "monitor" and "decision" not in spec
+        spec and (spec.get("purpose") == "monitor" or structure in ("reference", "teaching"))
+        and "decision" not in spec
         and not any(s.get("actions") or s.get("ask") or s.get("type") == "decision_ask"
                     for s in spec.get("slides", []))
     )
@@ -248,7 +267,9 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     # Check exec_summary right after cover on 5+ slide JSON decks
     # An agenda may sit between the cover and the answer
     opener = (slides[2] if n >= 6 and slides[1]["type"] == "agenda" else slides[1]) if n >= 2 else None
-    if n >= 5 and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
+    # A story arc, a reference document and training do not open on the answer
+    answer_opens = structure not in ("story_arc", "reference", "teaching")
+    if answer_opens and n >= 5 and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
         issues.append({
             "slide": 2,
             "severity": "LOW",
@@ -441,6 +462,8 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         "slides_count": n,
         "partner_score": score,
         "verdict": verdict,
+        "structure": structure,
+        "structure_stated": spec is None or structure is not None,
         "storyline": [{"slide": s["slide"], "type": s["type"], "title": s["title"]} for s in slides],
         "issues": issues,
         "claims_to_trace": to_trace,
@@ -450,6 +473,10 @@ def critique_storyline(path: Path) -> dict[str, Any]:
 def print_report(rep: dict[str, Any]) -> None:
     print(f"=== PARTNER STORYLINE CRITIC: {Path(rep['file']).name} ===")
     print(f"Score: {rep['partner_score']}/100 ({rep['verdict']}) | Slides: {rep['slides_count']} | Issues: {len(rep['issues'])}\n")
+    if rep.get("structure"):
+        print(f"Structure: {rep['structure']} ({STRUCTURES[rep['structure']]})\n")
+    elif not rep.get("structure_stated", True):
+        print('Structure: not stated. Choose one and set "structure" (references/brief-and-structure.md).\n')
     print("--- GHOST DECK (read titles aloud in 30 seconds) ---")
     for s in rep["storyline"]:
         tag = f"[{s['type']}]" if s["type"] != "slide" else ""

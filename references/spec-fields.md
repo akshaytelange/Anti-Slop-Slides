@@ -10,6 +10,19 @@ For `line_chart`, `waterfall` and bar-only `chart_table`, set slide-level `chart
 
 Use [the chart guide](chart-design.md) for `line_chart`, `line_panels`, `time_matrix`, optional deck-level `evidence_checks` and the `storyboard` workflow. Keep `forecast_from` as the last actual index in existing specs. For new specs, supply `first_forecast` as the first projected index. Use zero-based indices and only one cutoff. Use `null` for missing observations and zero for measured zero.
 
+## Structure of the argument (deck level)
+
+Set `"structure"` at the top of the spec once the structure is chosen in Deck Loop step 3 ([brief-and-structure.md](brief-and-structure.md)). `critic_storyline.py` prints it and adjusts two checks. Leave it out and the deck is read as answer first.
+
+| Value | What the critic does |
+|---|---|
+| `answer_first` | Expects the summary straight after the cover (the default) |
+| `story_arc` | Does not ask for the summary on slide 2; still requires the closing ask, owners and dates |
+| `exception_report` | Same checks as answer first: status opens, actions close |
+| `reference`, `teaching` | Does not ask for an opening summary; allows a close without an ask, but only when the deck holds no decision block, ask or action list (the same guard as `"purpose": "monitor"`) |
+
+Any other value is reported as `Unknown structure`.
+
 ## Optional decision review
 
 Add this object under the deck key `decision`. The agent reads the supplied files and enters the inputs. The JSON critic recomputes the metric from these values. It cannot verify transcription or decide which definition is correct. No fields here draw slides or change the visual audit.

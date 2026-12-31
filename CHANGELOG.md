@@ -2,6 +2,15 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: ask what the brief leaves out, then choose the structure (2026-12-31)
+
+- **Intake asks only what is missing.** Step 1 checks a brief against nine questions (audience and decision, whether they already support the idea, one slide or a deck, live or pre-read, must-cover points, facts and numbers, what hurts today, new or an extension, who presents and who picks) and asks only the open ones, each with a default, so "go with your defaults" is a full answer.
+- **Three checks on the user's points**, with no question needed: coverage (why, what, how, how much, who, what next), challenge (what the audience would push back on) and claims of practice (only what the user confirms).
+- **The structure is a choice, stated in one line.** Step 3 picks `answer_first` (the default), `story_arc`, `exception_report`, `reference` or `teaching` from the brief and says why, so the user can overrule it. A story arc is for an audience that has to be brought to a view; most work decks lead with the answer. When nobody knows whether the audience agrees, the skill writes both storylines.
+- **Titles are shown as text and approved before any slide is built**, with each must-cover point mapped to a slide.
+- `critic_storyline.py` reads the new deck-level `"structure"` field: a story arc may hold the summary back but still needs the closing ask, owners and dates; a reference or training deck may end without an ask only if it holds no actions. An unknown value is reported. Decks without the field are read as before.
+- New page: `references/brief-and-structure.md`, with sources. `templates/DECK.md` records the answers, the assumptions, the structure and the approval.
+
 ## Unreleased: seven structure layouts (2026-12-31)
 
 - **Seven layouts added** after a slide-by-slide review of a public consulting template: `org_chart`, `hub_spoke`, `journey_map`, `waffle`, `nine_box`, `strategy_house` and `value_chain`. They are in `layouts/library_frames.py`, and the catalog now has 79.

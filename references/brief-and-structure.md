@@ -1,0 +1,99 @@
+# The brief and the structure: what to ask, what to check, and which shape the deck takes
+
+A brief is often one line: "Build a slide for the director on the new returns process." That line does not say who decides, what they decide, whether they already agree, how long the deck is, or what must be in it. A deck built from guesses on those points gets rewritten. This page lists what to settle before any title is written, and how to choose the shape of the argument.
+
+It covers Deck Loop steps 1 and 3 in `SKILL.md`. It adds a choice to the storyline step. It does not replace it: the governing thought, the title rules and `critic_storyline.py` apply to every structure.
+
+## 1. Read the brief first, then ask only what is open
+
+Go through the nine questions below against the brief and anything else the user has said. Write down the ones the brief already answers. Ask the rest **in one message**, each with its default, and end with "Reply 'go with your defaults' and I will carry on." Never ask a question the brief answers, and never ask one whose answer would not change the deck.
+
+| # | Question | What it changes | Default when there is no answer |
+|---|---|---|---|
+| 1 | Who is the audience, and do they decide something or are they being informed? | The last slide and the structure | Propose the most likely ask and mark it as an assumption on the summary slide |
+| 2 | Does the audience already support the idea? (yes, no, not known) | Answer first or story arc (section 3) | Not known: write both storylines as text (section 4) |
+| 3 | One slide or a deck, and how long is the slot? | Length and layouts | One summary slide that stands alone, with a short deck behind it |
+| 4 | Presented live, sent as a pre-read, or both? | Which version is built first | Both versions (`references/two-versions.md`) |
+| 5 | Which points must be covered? | The spine of the storyline | Ask before drafting. If a message refers to points that are not in it, say so; do not guess them |
+| 6 | Which facts and numbers exist now, and where do they come from? | Real figures or placeholders | Never wait. Use `[DATA NEEDED: ...]` and list every one in the report |
+| 7 | What hurts today? One or two current problems. | The problem slide, and the reason to act now | Ask. Without it there is no "why now", so say that on the summary |
+| 8 | Is this new, or does it extend something with a track record? | The size of the ask and the proof on offer | Ask |
+| 9 | Who presents, and who picks the final version? Is there a template or a deck to match? | Speaker notes, and whether the text needs a guide for a reader who saw none of the discussion | The requester presents; default theme |
+
+Also ask who owns each action and by when if the brief leads to an ask. Missing owners and dates stay open items; never invent them.
+
+If the user's message looks dictated or cut off, state the reading you took in one line and carry on. Do not stop for it.
+
+**If the user does not answer or says to go ahead**, take every default, list them under "Assumptions" in `DECK.md`, and repeat them in the final report.
+
+## 2. Checks to run yourself, with no question needed
+
+Run these on the user's points before writing titles. Record the result in `DECK.md`.
+
+- **Coverage.** Test the points against six things an audience needs: why (the problem and why now), what (the proposal), how (the way it works), how much (cost, saving, people), who (owners, structure), what next (the ask, first steps). Briefs are often all "how". Add what is missing and mark each addition "added, not in the brief" so the user can strike it.
+- **Challenge.** For each point, ask what this audience would push back on, and what the point leaves without an answer (for example, "each team pays for its own work" leaves shared costs without a payer). Offer an answer the user can accept or reject. Do not settle it for them.
+- **Claims of practice.** "The practices we follow" may list only what the user confirms they do. Show recommended practices as a tick list with three states (done, planned, not planned) for the user to fill. Never state a practice as fact because it is common elsewhere.
+- **Research each section.** A source for the opening is not a source for the funding slide. Each section that makes a claim about the outside world needs its own source, or `[SOURCE NEEDED]`.
+
+## 3. Choose the structure
+
+A story arc (setting, rising tension, peak, resolution) is one structure among four. It earns its place when the audience has to be brought to a view they do not hold yet. Most work decks are for people who already know the background, and those people want the answer first.
+
+Three questions decide it:
+
+1. **Is there a decision or a change of mind at all?** If the deck only monitors, teaches or is looked things up in, it needs no argument shape.
+2. **Does the audience already know the background and feel the problem?** If yes, the setup is already done. Go to the answer.
+3. **Will they resist, or is the news bad?** If yes, the reasons come before the ask.
+
+| Structure | `structure` value | Use it for | Order |
+|---|---|---|---|
+| Answer first | `answer_first` | A decision or funding request; a strategy proposal to the sponsor who asked for it; a crisis or incident report; anything for an informed audience. **The default.** | Answer and ask, then the reasons, then the evidence for each reason, then the ask again with owners and dates. Open with situation, complication, question, answer (`storyline-and-charts.md`) in two or three lines. |
+| Story arc | `story_arc` | A case study; a proposal to an audience that is new to the problem, does not yet agree there is one, or is likely to resist; bad news that needs persuading. | Setting they accept, what changed, evidence that raises the stakes, the turning point (the finding or the option that resolves it), the proposal, the ask. |
+| Report by exception | `exception_report` | A routine project update; a steering committee; a monthly review. | Overall status in one line, what is off track and why, decisions needed from this meeting, what is next. The same order every time, so readers can compare one period with the last. |
+| Lookup or teaching order | `reference`, `teaching` | A reference document; training. | Reference: by topic, in the order people look things up, with a contents page. Training: why it matters, the idea, a worked example, practice, recap. |
+
+Notes on the edges:
+
+- **Answer first still tells a story.** The situation, complication, question, answer opening is an arc in three lines. The choice here is how long the build-up runs before the answer, from three lines to half the deck.
+- **A project update can hold one small story.** Keep the report-by-exception order, and give the one item that needs a decision its own slide or two: what happened, what it puts at risk, what you ask for.
+- **An incident report leads with the answer.** What happened, the impact, the state now, the cause, the actions. The timeline is evidence on a later slide. Holding the cause back for effect reads as hiding it.
+- **Adjust the arc to the audience.** The three parts of an arc are about equal by default. Shorten the setting for people who know it; lengthen it for people who do not. If someone before you has already given the background, do not repeat it.
+- **A summary slide goes with every structure.** Even an arc deck sent as a pre-read needs a first page that says what is asked. In a live arc, that page can come after the turning point.
+
+**Say the choice in one line before the titles**, with the reason, so the user can overrule it:
+
+> Structure: answer first, because this is a funding request to a sponsor who knows the background. Say if you want a story arc instead.
+
+Record it in the spec as `"structure": "answer_first"` (see `spec-fields.md`). The critic reads it.
+
+## 4. When you do not know whether the audience agrees: write both
+
+If question 2 is "not known", do not pick. Write two storylines as text and let the presenter choose:
+
+- **Version A, answer first.** For an audience that supports the idea or asked for it.
+- **Version B, story arc.** For an audience that is undecided or doubtful.
+
+Both use the same facts, the same numbers and the same ask; only the order and the amount of build-up differ. Put a three-line guide at the top for the person who will choose, written for someone who saw none of the discussion: what this is, how the versions differ, and which to pick when.
+
+## 5. Show the text and wait
+
+Before building any slide, give the user, as text:
+
+1. The structure line (section 3), or the two versions (section 4).
+2. The governing thought.
+3. Every slide title in order, each with its layout in a few words ("ranked bars with the top two accented") and the user's point it covers. For a story arc, also say where each slide sits: setting, tension, turning point or resolution.
+4. A table that maps each of the user's must-cover points to a slide. A point with no slide is a gap; a slide with no point is marked "added".
+5. Assumptions taken, and open items.
+
+Then stop and wait for approval. Build only after the user approves, or if they said at the start to go straight through. Changing a title in text takes a minute; changing a built deck takes a rebuild in both versions.
+
+## Sources
+
+Restated in our own words. Read them for the reasoning.
+
+- Storytelling with Data blog: "do you need a data story?" (regular reports and dashboards do not need one), "when tension is high, get to the point" (an informed audience is already part-way up the arc), "shape your story" (lengthen or shorten the setup to fit the audience).
+- Barbara Minto, *The Pyramid Principle*: the summarising idea comes before the ideas it summarises.
+- Andrew Abela, *Advanced Presentations by Design*: a small room deciding something needs a different deck from a large audience; state the situation once, then cycle through complication and resolution.
+- Business communication teaching on the direct and indirect approach: main point first for routine and welcome messages, reasons first when the reader will resist or the news is bad.
+- Google, *The Site Reliability Workbook*, "Postmortem Culture": summary and impact first, then root cause, timeline, lessons and owned actions.
+- The teaching order for training is common practice in instructional design; no single source is claimed.
