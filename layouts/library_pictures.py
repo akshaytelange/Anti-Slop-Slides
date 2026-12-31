@@ -408,10 +408,11 @@ def compare_rows(d: Deck, s, c):
         elif i and mark != i:
             d.line(s, X0, ry, X1, ry)
         has_sub = bool(r.get("sub")) and row_h >= 64
-        d.text(s, X0 + (8 if on else 0), ry + (row_h / 2 - 24 if has_sub else 0), name_w - 8, 24 if has_sub else row_h, [[(r["name"], B)]],
-               size=T_HEAD, color="accent" if on else "ink", anchor="m")
+        nx, top, inner = X0 + (8 if on else 0), ry + 8, row_h - 16   # inside the marked row's band
+        d.text(s, nx, top if has_sub else top, name_w - 8, inner / 2 if has_sub else inner, [[(r["name"], B)]],
+               size=T_HEAD, color="accent" if on else "ink", anchor="b" if has_sub else "m")
         if has_sub:
-            d.text(s, X0 + (8 if on else 0), ry + row_h / 2, name_w - 8, 24, r["sub"], size=T_BODY, color="muted", anchor="m")
+            d.text(s, nx, top + inner / 2 + 2, name_w - 8, inner / 2 - 2, r["sub"], size=T_BODY, color="muted", anchor="t")
         if stages:
             # The track: one segment a stage, filled as far as this row has got, with that stage's name under it.
             k = max(0, min(len(stages), int(r.get("stage") or 0)))
@@ -423,5 +424,5 @@ def compare_rows(d: Deck, s, c):
             if k and row_h >= 56:
                 d.text(s, sx, ty + 14, stage_w, 24, stages[k - 1], size=T_BODY, color="ink" if on else "muted", anchor="m")
         for j, cell in enumerate((r.get("cells") or [])[:len(cols)]):
-            d.text(s, x_cells + j * cw, ry + 4, cw - 16, row_h - 8, str(cell), size=T_BODY, anchor="m",
+            d.text(s, x_cells + j * cw, ry + 8, cw - 16, row_h - 16, str(cell), size=T_BODY, anchor="m",
                    color="muted" if str(cell).strip().lower() in ("not published", "none yet", "not decided", "not known") else "ink")

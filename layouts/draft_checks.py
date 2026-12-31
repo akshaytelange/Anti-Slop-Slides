@@ -378,7 +378,7 @@ def storyline(spec: dict, brief: str | None, names: dict[str, str]) -> str:
     for n, c in enumerate(slides, 1):
         kind = c.get("layout") or c.get("type")
         lines.append(f"{n}. {c.get('title', '')}  [{names.get(kind, kind)}]")
-        worked = [d for d in derived(spec) if _first_figure(d.get("figure")) in {num for t in slide_texts(c) for num, _, _ in figures(t)}]
+        worked = [d for d in derived(spec) if _on_slide(d, c)]
         for d in worked:
             lines.append(f"   Worked out by me: {d.get('figure')} = {d.get('working')}. Holds if: {d.get('assumes')}")
         a = c.get("assumed")
@@ -394,7 +394,7 @@ def storyline(spec: dict, brief: str | None, names: dict[str, str]) -> str:
             lines.append(f"   Words in boxes because: {c['no_picture'].get('new_layout', '')}")
         opens = sorted({m for t in slide_texts(c) for m in PLACEHOLDER.findall(t)})
         if opens:
-            lines.append("   Needed from you: " + "; ".join(o.strip("[]").split(":", 1)[-1].strip() or "a value" for o in opens))
+            lines.append("   Needed from you: " + "; ".join(dict.fromkeys((o.strip("[]").split(":", 1)[1].strip() if ":" in o else "") or "a value still open" for o in opens)))
     if r.get("who"):
         lines += ["", f"What {r['who']} will ask:"]
         for a in r.get("asks") or []:
@@ -407,6 +407,14 @@ def storyline(spec: dict, brief: str | None, names: dict[str, str]) -> str:
         if lost:
             lines += ["", "Figures you gave that are on no slide: " + ", ".join(lost)]
     return "\n".join(lines)
+
+
+def _on_slide(d: dict, c: dict) -> bool:
+    """A worked-out figure is on a slide when a line states its number together with what it counts
+    ("8 warehouses" is not "8 million")."""
+    num = _first_figure(d.get("figure"))
+    words = {w for w in stems(str(d.get("figure") or "")) if not w[0].isdigit()} - {"about", "around", "roughly", "nearly"}
+    return any(num in {n for n, _, _ in figures(t)} and (not words or words & stems(t)) for t in slide_texts(c))
 
 
 def content_notes(c: dict, n: int) -> list[str]:

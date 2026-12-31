@@ -164,7 +164,7 @@ def test_storyline_shows_what_the_author_added(tmp_path):
     text = dc.storyline(spec, BRIEF, {"big_number": "One figure with its working"})
     assert "1. Next year needs about 165 lakh surveyed  [One figure with its working]" in text
     assert "Worked out by me: about 165 lakh = 50 / (15 / 50). Holds if: the same share passes both checks next year" in text
-    assert "Needed from you: owner of the plans" in text and "What the operations director will ask:" in text
+    assert "Needed from you: owner of the plans" in text and dc._on_slide({"figure": "8 warehouses"}, {"title": "8 warehouses wait"}) and not dc._on_slide({"figure": "8 warehouses"}, {"title": "The next 8 million"}) and "What the operations director will ask:" in text
     assert "Figures you gave that are on no slide: 6, 15, 25, 40, 50" in text
 
 
