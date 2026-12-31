@@ -131,3 +131,11 @@ def test_suggest_offers_a_summary_for_a_question_in_several_parts():
     assert sum(e["family"] == "Summary" for _, e in top) >= 3
     plain = build_layouts.suggest("Which site has the most late orders?")
     assert sum(e["family"] == "Summary" for _, e in plain) <= 1
+
+
+def test_status_title_may_name_the_rollout(tmp_path):
+    slides = [dict(type="cover", title="Rollout update"),
+              dict(type="rag_matrix", title="The rollout is amber because site 2 is three weeks late",
+                   overall="Amber", columns=["Scope"], rows=[dict(label="Site 2", cells=["Blocked"])]),
+              dict(type="comparison_table", title="Budget left is 0.5m of 1.2m")]
+    assert "Overall status not in a title" not in checks(dict(slides=slides), tmp_path)

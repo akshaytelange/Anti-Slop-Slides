@@ -5,7 +5,7 @@
  "scripts/chart_layout.py": "9944f3ca9892f036",
  "scripts/check_skill_files.py": "4618c65105c23312",
  "scripts/claim_checks.py": "3442e65926f2b832",
- "scripts/critic_storyline.py": "d798fe6069b4d610",
+ "scripts/critic_storyline.py": "d34b8bb6e2e9eb62",
  "scripts/csv_to_spec.py": "c66cc6613ea7dc53",
  "scripts/decision_review.py": "006c361783b70756",
  "scripts/design_review.py": "a1e6ecaaa22497f0",

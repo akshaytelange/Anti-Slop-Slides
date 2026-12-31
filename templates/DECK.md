@@ -17,11 +17,11 @@ Copy this file into any deck folder to lock decisions once so Slide 18 always ma
 - **Pushback expected and the answer offered:** `<point: objection: proposed answer, accepted or rejected by the user>`
 
 ## 2. Visual System (Locked)
-- **Theme key (`themes.json`):** `neutral_slate` *(swap to your firm's theme via `extract_theme.py` once available)*
+- **Theme key (`themes.json`):** `white_teal` for a deck built with `build_layouts.py`, `neutral_slate` for a chart-only deck built with `build_deck.py` *(swap to your firm's theme via `extract_theme.py` once available)*
 - **Palette:** `#FFFFFF` bg | `#1E293B` ink | `#64748B` muted | `#0F4C81` single accent
 - **Font:** `Calibri` (Regular + Bold only)
 - **Sizes:** `24pt` title | `15pt` section/exhibit header | `12.5pt` body/table | `10pt` footer
-- **Shadows / Cards:** Strictly flat (`effectRef idx="0"`), zero rounded accent-stripe boxes, zero pills.
+- **Shadows / Cards:** Strictly flat (`effectRef idx="0"`), zero rounded accent-stripe boxes, no pills except those the layout library draws.
 
 ## 3. Data & Sources (Verified Only)
 - **Primary dataset:** `<filename / report / date>`

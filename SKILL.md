@@ -32,6 +32,8 @@ Create clear, human-made, consulting-grade presentations that avoid repetitive A
 
 ## Default Palette: Neutral Corporate Slate
 
+This palette is `neutral_slate`, used when `scripts/build_deck.py` is run by itself on a chart-only spec. A new deck built with `layouts/build_layouts.py` (the usual route) takes `white_teal` unless the spec or `--theme` names another. The rules below on restraint apply to every theme.
+
 Use this flat, restrained palette unless the user supplies brand colors or reference decks:
 
 - **Background:** `#FFFFFF` (pure white)
@@ -66,7 +68,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    8. Is this new, or an extension of something with a track record?
    9. Who presents, who picks the final version, and is there a brand template or reference deck?
 
-   Open the message with one or two lines on what you took from the brief. A gap that this brief raises by itself and that would change the answer (a figure with no currency, a request inside or on top of the budget) takes one of the five places. Never ask what the brief already answers. If the brief does not say what the thing is, say that the first draft will be a frame with marked gaps. Owners and dates are not asked up front; they stay open items in the text you show in step 3.
+   Open the message with one or two lines on what you took from the brief. A gap that this brief raises by itself and that would change the answer (a figure with no currency, a request inside or on top of the budget) takes one of the five places. Never ask what the brief already answers. If the brief does not say what the thing is, say that the first draft will be a frame with marked gaps; a frame is shown as text only and is never built into slides until the user supplies the points or asks for the frame as slides. Owners and dates are not asked up front; they stay open items in the text you show in step 3.
 
    If the user does not answer, or says to go ahead, take the defaults, list them as assumptions, and continue with what you have. If a message looks dictated or cut off, state the reading you took and carry on. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
 
@@ -109,7 +111,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Go through its **Claims to trace** list: absences ("None"), absolutes, rankings and ratings. Find each one in the data or the brief and record it in the slide's `claim_basis`. If nobody measured it, write "Not measured" or remove it. The critic finds wording, not truth, so also read for invented claims it cannot spot.
    - **Show the text and wait.** Give the user the structure line, the governing thought, every title in order with its layout in a few words, a table mapping each must-cover point to a slide, and the assumptions and open items. Build only after they approve, unless they said at the start to go straight through.
 
-4. **Build.** Write the JSON spec and run `scripts/build_deck.py`. Chart rules:
+4. **Build.** Complete the draft spec from step 3 and build both versions with `python3 layouts/build_layouts.py both spec.json out/` (it draws `layout` slides and hands `type` slides to `scripts/build_deck.py`; run `build_deck.py` directly only for a chart-only spec). When two storylines were shown, build only the one the user picked. Chart rules:
    - Choose [adaptive sizing](references/chart-design.md#adaptive-chart-sizing) for a new line chart, waterfall or bar-only ranking. Use `"chart_layout": "full_width"` when the chart carries the message. Use `"chart_layout": "commentary"` with one to three short heading/body pairs to explain a mechanism, constraint or action alongside it. Keep existing layouts during cleanup.
    - Keep a readable scale when labeling selected points. Omit unnecessary gridlines and duplicate rows of values below the axis. Use `null` for missing observations and 0 for measured zero. Distinguish pending periods from missing records. Use `first_forecast` for the first projected index in new specs. Preserve existing `forecast_from` boundaries.
    - Bars are sorted largest first by default. Set `"sort": false` only for a natural order such as time.

@@ -12,7 +12,7 @@ Go through the nine questions below against the brief and anything else the user
 - **Keep each to two lines**: the question, then "Default: ...".
 - **Do not ask the rest.** Take their defaults and list them in one closing line ("I will also assume: ...") so the user can correct any of them.
 - Open with one or two lines on what you took from the brief, so a wrong reading is caught. End with "Reply 'go with your defaults' and I will carry on."
-- Never ask a question the brief answers ("a slide" answers the length; "I present it live" answers the format), and never ask one whose answer would not change the deck.
+- Never ask a question the brief answers ("a slide" answers the length and means one slide with no deck behind it; "I present it live" answers the format: the presentation is the main version, and the pre-read is still built from the same spec unless the user says they want only one), and never ask one whose answer would not change the deck.
 
 | # | Question | What it changes | Default when there is no answer |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Owners and dates for the actions are not asked up front. They stay open items in
 
 **Ask about the brief's own gaps too.** The nine are the questions every brief raises. A brief with content raises its own: a figure with no currency, a request that may sit inside or on top of the budget, a delay with no new date. The one or two that would change the answer take a place among the five, ahead of any general question that matters less for this brief. Their default is "shown as written, marked open". The others go in the closing assumptions line.
 
-**Say so when the brief is too thin to draft from.** If the brief does not say what the thing is (questions 2 and 3 both empty), defaults cannot fill it. Tell the user in the first message that without those two answers the first draft will be a frame with marked gaps, and say it again at the top of the text you show in section 5.
+**Say so when the brief is too thin to draft from.** If the brief does not say what the thing is (questions 2 and 3 both empty), defaults cannot fill it. Tell the user in the first message that without those two answers the first draft will be a frame with marked gaps, and say it again at the top of the text you show in section 5. **A frame stops at the text.** Do not build slides from it: lead the section 5 text with the two questions again, and build only when the user has supplied the points or asks for the frame as slides. Pressing once more for the real points costs a line; building a deck of placeholders and then rewriting it when the points arrive costs the whole run.
 
 If the user's message looks dictated or cut off, state the reading you took in one line and carry on. Do not stop for it.
 
@@ -101,6 +101,8 @@ Before building any slide, give the user, as text:
 To run the critic and name the layouts at this point you need a draft spec: the `structure`, and each slide's type, title and main fields. Write it now (one per version when there are two); step 4 completes it. Do not show the critic's score to the user while open items remain. Describe its findings in words. A deck of placeholders can score 100 because gaps are exempt, and a deck with missing owners can score low for the same gaps.
 
 Keep the message in proportion: for a single slide, the guide, the slide text and the open items are enough.
+
+When two storylines are shown, the user picks one and only that one is built (in both versions).
 
 Then stop and wait for approval. Build only after the user approves, or if they said at the start to go straight through. Changing a title in text takes a minute; changing a built deck takes a rebuild in both versions.
 
