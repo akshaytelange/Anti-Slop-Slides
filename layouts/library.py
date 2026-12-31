@@ -642,7 +642,7 @@ def chevron_flow(d: Deck, s, c):
         iw = (BODY_W - 208 - 14 * (len(items) - 1) - 16) / len(items)
         for i, it in enumerate(items):
             x = X0 + 208 + i * (iw + 16)
-            d.tbox(s, x, y + 16, iw, BODY_Y1 - y - 24, it, size=T_SMALL, pad=14)
+            d.tbox(s, x, y + 16, iw, BODY_Y1 - y - 24, it, size=T_BODY if d.mode == "present" else T_SMALL, pad=14)
             if i and br.get("sequence"):
                 d.arrow(s, x - 13, y + (BODY_Y1 - y) / 2, x - 1, y + (BODY_Y1 - y) / 2, color="muted")
     _empty_below(d, bottom_c if not br else BODY_Y1,
@@ -993,7 +993,7 @@ def next_steps(d: Deck, s, c):
         d.box(s, x, y, w, rh, fill="card", line="line")
         d.circle(s, x + 32, y + rh / 2, 15, i + 1, fill="panel", color="ink")
         d.text(s, x + 64, y + 6, w - ow - dw - 96, rh - 12, a["action"], size=15, bold=True, anchor="m", floor=12)
-        d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=T_BODY + 1, anchor="m")
+        d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=15 if d.mode == "present" else T_BODY + 1, floor=T_BODY, anchor="m")
         d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=15, bold=True, color="ink", align="r", anchor="m", wrap=False)
 
 

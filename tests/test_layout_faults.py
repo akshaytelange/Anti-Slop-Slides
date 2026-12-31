@@ -340,3 +340,22 @@ def test_funnel_bars_stay_in_proportion(tmp_path):
     for width, value in zip(bars, (40, 12, 6, 3)):
         assert abs(width / bars[0] - value / 40) < 0.01
     assert {"40", "12", "6", "3"} <= set(texts(prs.slides[0]))       # a thin bar still shows its figure, beside it
+
+
+def test_accent_on_an_effect_is_reported_when_the_title_is_about_its_cause():
+    c = {"layout": "cause_chain", "title": "Returns stall mainly because nobody is paid to clear them",
+         "chain": [{"cause": "Clearing returns is in nobody's targets", "effects": ["The return waits until someone complains"]},
+                   {"cause": "Stock is counted only at quarter end", "effects": ["Sellable stock sits in the cage"]}],
+         "key_effect": "The return waits until someone complains"}
+    notes = bl.accent_notes(c, 3)
+    assert len(notes) == 1 and "about its cause" in notes[0] and "key_cause" in notes[0]
+    c["key_cause"] = c["chain"][0]["cause"]
+    del c["key_effect"]
+    assert bl.accent_notes(c, 3) == []
+
+
+def test_small_text_is_set_larger_on_screen(tmp_path):
+    prs, _ = build([ex("org_chart"), ex("next_steps")], tmp_path, "present")
+    for slide in prs.slides:
+        sizes = [r.font.size.pt for sh in slide.shapes if sh.has_text_frame for p in sh.text_frame.paragraphs for r in p.runs if r.font.size]
+        assert sizes.count(12) <= 5                       # only the source, the page number and column heads

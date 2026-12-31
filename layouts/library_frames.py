@@ -26,10 +26,12 @@ def _present(d: Deck) -> bool:
 # ---------------------------------------------------------------- structure
 def _node(d: Deck, s, x, y, w, h, m, on=False, small=False):
     d.box(s, x, y, w, h, fill="accent" if on else ("card" if small else "panel"), line="line" if small and not on else None)
+    # On a screen the names are set one size up; they step back down where a box is too small.
+    big = d.mode == "present"
     paras = [[(m["name"], {"bold": True, "color": "FFFFFF" if on else "ink"})]]
     if m.get("role"):
-        paras.append([(m["role"], {"color": "FFFFFF" if on else "muted"})])
-    d.text(s, x + 16, y + 4, w - 32, h - 8, paras, size=T_BODY, anchor="m")
+        paras.append([(m["role"], {"color": "FFFFFF" if on else "muted", **({"size": T_BODY} if big else {})})])
+    d.text(s, x + 16, y + 4, w - 32, h - 8, paras, size=T_HEAD if big else T_BODY, floor=T_BODY, anchor="m")
 
 
 @layout("org_chart", "Organisation chart: who reports to whom", "Structure",

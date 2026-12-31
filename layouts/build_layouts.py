@@ -256,6 +256,22 @@ def accent_notes(c: dict, n: int) -> list[str]:
     marks = accents(c)
     out = [f"slide {n} ({c.get('layout')}): the accent is on \"{m}\", but the title does not point to it. Colour only what the title is "
            "about: reword the title, move the accent, or take it off." for m in marks if not points_to(c.get("title", ""), m)]
+    if c.get("layout") == "cause_chain" and not out:
+        # A shared word is not enough here: the title may be about the cause while the effect is coloured, or the reverse.
+        from library import _stems
+        title = _stems(c.get("title", ""))
+        for key, other, word in (("key_effect", "cause", "cause"), ("key_cause", "effects", "effect")):
+            for row in c.get("chain") or []:
+                effects = [str(e) for e in row.get("effects") or []]
+                mine = c.get(key)
+                if not mine or (mine not in effects if key == "key_effect" else mine != row.get("cause")):
+                    continue
+                rivals = [str(row.get("cause"))] if key == "key_effect" else effects
+                best = max(rivals, key=lambda r: len(title & _stems(r)), default="")
+                if len(title & _stems(best)) > len(title & _stems(mine)):
+                    out.append(f"slide {n} (cause_chain): the accent is on the {'effect' if key == 'key_effect' else 'cause'} \"{mine}\", but the title is "
+                               f"about its {word} \"{best}\". Colour what the title is about: use "
+                               f"\"{'key_cause' if key == 'key_effect' else 'key_effect'}\" instead, or reword the title.")
     if len(marks) > 1:
         out.append(f"slide {n} ({c.get('layout')}): two elements carry the accent (" + ", ".join(f'"{m}"' for m in marks)
                    + "). They pull the eye in two directions; keep the one the title is about.")
