@@ -2,6 +2,23 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: layout faults from a four-deck test, a plain table, and assumed figures (2026-12-31)
+
+Four decks built from one brief (two storylines, each as pre-read and presentation) and a cold test of a steering deck showed about thirty faults. All four decks had passed the audit.
+
+- **Processes keep their shape on screen.** `chevron_flow` and `roadmap` become `stage_steps` with the arrows, and under each step its figure or first line, a second line and its dates. A roadmap no longer shows dates alone. Six steps make two slides titled "(1 of 2)" and "(2 of 2)", each with the whole row of steps above it.
+- **`org_chart` on screen** keeps the teams: each report is one card down to the foot of the slide. In the pre-read the team boxes share the height they have.
+- **Short content fills the slide.** `chevron_flow` and `roadmap` set a short list one size larger and space it down the slide. `check` reports a slide whose lower 30% or more is empty.
+- **Arrows only where there is an order.** `cause_chain` needs `"linked": true` for arrows between causes; the `chevron_flow` branch row needs `"sequence": true`.
+- **`chart_callout`** accents the bar the title names and no bar when it names none. On screen it keeps the insight that carries the title's figure.
+- **Small fixes:** `funnel` keeps "of previous" on one line on screen; `next_steps` holds "31 Mar 2027" on one line; `cover_split` keeps its step text and its meta line on screen and has no empty boxes; the source line is never shortened on screen; a note and a source that together run past the footer are reported.
+- **New layouts:** `plain_table` (a grid of words with one column or row marked) and `separate_or_joined` (a choice drawn as the same parts apart and joined). The catalog has 81.
+- **Assumed figures**, only when the user asks: `"assumed_figures": true` on the deck and `"assumed"` on each slide. The slide's footer says "Illustrative figures: assumed, not measured." in both versions, a last slide lists them all, `build_layouts.py assumptions` prints the list, and the audit counts them as open items.
+- **`check` builds both versions** and reports `"present"` wording the screen does not draw, a title figure the screen dropped, and a deck where one look carries more than a third of the slides.
+- **`limits <layout>`** prints each field's capacity in the pre-read and on screen; the catalog has an "On screen" column.
+- **Audit:** open items in the speaker notes are counted; text overflow is measured paragraph by paragraph with a narrower glyph width, which removes a false warning on `next_steps` and on a figure above a label.
+- **`rag_matrix`** knows more status words ("Late", "Not started", "Behind"), accepts `"status_words"`, reports a status it cannot colour, and has fields and an example in the catalog. Speaker notes no longer carry a table's column widths.
+
 ## Unreleased: seven structure layouts (2026-12-31)
 
 - **Seven layouts added** after a slide-by-slide review of a public consulting template: `org_chart`, `hub_spoke`, `journey_map`, `waffle`, `nine_box`, `strategy_house` and `value_chain`. They are in `layouts/library_frames.py`, and the catalog now has 79.

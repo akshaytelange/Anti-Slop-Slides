@@ -221,11 +221,15 @@ def test_nine_box_refuses_a_crowded_cell(tmp_path):
         _one("nine_box", tmp_path, items=items)
 
 
-def test_org_chart_presentation_keeps_the_teams_in_the_notes(tmp_path):
-    out, _ = bl.build_mode({"slides": [bl.gallery_slide("org_chart")]}, tmp_path / "o.pptx", "present")
+def test_org_chart_presentation_shows_the_teams_and_fills_the_slide(tmp_path):
+    """On screen each report is one card down to the foot of the slide with its teams inside:
+    the teams are not dropped and the lower half is not left blank."""
+    out, notes = bl.build_mode({"slides": [bl.gallery_slide("org_chart")]}, tmp_path / "o.pptx", "present")
     slide = Presentation(str(out)).slides[0]
     shown = "".join(sh.text_frame.text for sh in slide.shapes if sh.has_text_frame)
-    assert "Audit team" not in shown and "Audit team" in slide.notes_slide.notes_text_frame.text
+    assert "Audit team" in shown and "Audit team" in slide.notes_slide.notes_text_frame.text
+    assert max(sh.top + sh.height for sh in slide.shapes if sh.shape_type == 1) >= 660 * 9525
+    assert notes == []
 
 
 def test_a_two_line_title_keeps_a_top_margin_on_the_projected_slide(tmp_path):

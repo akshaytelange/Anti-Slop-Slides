@@ -328,31 +328,7 @@
      "due": "30 Jun"
     }
    ],
-   "source": "Draft plan (placeholder owners and dates)",
-   "present": {
-    "actions": [
-     {
-      "action": "Merge the two legal templates",
-      "owner": "Head of Legal",
-      "due": "15 Apr"
-     },
-     {
-      "action": "Name a case owner per category",
-      "owner": "Category heads",
-      "due": "22 Apr"
-     },
-     {
-      "action": "Train the three owners",
-      "owner": "Pilot lead",
-      "due": "29 Apr"
-     },
-     {
-      "action": "Report wider pilot results",
-      "owner": "Pilot lead",
-      "due": "30 Jun"
-     }
-    ]
-   }
+   "source": "Draft plan (placeholder owners and dates)"
   }
  ]
 }

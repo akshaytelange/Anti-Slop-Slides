@@ -92,14 +92,16 @@ class PresentDeck(Deck):
         # Text may shrink one step, never under the smallest size of its kind.
         return P_CAPTION if big <= P_CAPTION else (P_BODY if big <= P_HEAD else (24 if big == P_TITLE else big))
 
-    def bullets(self, s, x, y, w, h, items, size=kit.T_BODY, color="ink"):
-        return self._run(super().bullets, s, x, y, w, h, items, size=P_BODY if size == "auto" else up(size), color=color)
+    def bullets(self, s, x, y, w, h, items, size=kit.T_BODY, color="ink", spread=1.0):
+        return self._run(super().bullets, s, x, y, w, h, items, size=P_BODY if size == "auto" else up(size), color=color, spread=spread)
 
     @staticmethod
     def bullets_need(items, w, size=kit.T_BODY) -> float:
         return Deck.bullets_need(items, w, up(size))
 
     def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=26, size=kit.T_CAPTION + 1, w=None, **kw):
+        if w:   # a width chosen for the reading size is too narrow for projected type
+            w = max(w, self.pill_w(label, size=P_CAPTION))
         return self._run(super().pill, s, x, y, label, fill=fill, color=color, h=h, size=P_CAPTION, w=w, **kw)
 
     def circle(self, s, cx, cy, r, label="", fill="accent", color="FFFFFF", size=kit.T_SMALL, line=None):
@@ -121,7 +123,7 @@ class PresentDeck(Deck):
 # ---- what a projected slide holds ------------------------------------------
 SHORT = 0.55      # share of the reading length a projected text may keep
 # Fields that are already a word or a number keep their reading length.
-KEEP = {"head", "name", "label", "heading", "value", "number", "unit", "owner", "date", "when", "level", "tag",
+KEEP = {"head", "name", "label", "heading", "value", "number", "unit", "owner", "date", "when", "level", "tag", "part",
         "x", "y", "size", "low", "high", "base"}
 # Slots that never appear on a projected slide: the presenter says them.
 DROP = ("lead", "note")
@@ -131,13 +133,16 @@ DROP = ("lead", "note")
 # removes a field from the slide: the presenter says it, and it is kept in the
 # speaker notes. Layouts with a composition of their own for the screen are in STAGE below.
 PRESENT: dict[str, dict] = {
-    "cover_split": {"steps": {"fields": {"text": 0}}},
+    "cover_split": {"subtitle": {"max_chars": 80}, "meta": {"max_chars": 60}, "steps": {"fields": {"text": 44}}},
     "scr_summary": {"columns": {"fields": {"headline": 50}, "sub": {"points": (1, 44)}}},
     "three_pillars": {"pillars": {"max_items": 3, "fields": {"text": 70, "proof_label": 24}}},
     "numbered_takeaways": {"points": {"max_items": 4, "fields": {"headline": 56, "detail": 0, "number_label": 16}}},
     "big_number": {"context": {"drop": True}, "working": {"max_items": 3, "fields": {"label": 30, "note": 0}}},
     "kpi_dashboard": {"tiles": {"max_items": 3, "fields": {"label": 20, "delta": 16}}, "panels": {"sub": {"points": (2, 44)}}},
     "chart_callout": {"categories": {"max_items": 6, "item_chars": 18}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}}},
+    "plain_table": {"columns": {"item_chars": 22}, "rows": {"max_items": 5, "sub": {"cells": (5, 44)}}},
+    "separate_or_joined": {"left": {"fields": {"name": 30, "verdict": 44, "centre": 20}}, "right": {"fields": {"name": 30, "verdict": 44, "centre": 20}},
+                           "left_points": {"max_items": 2, "item_chars": 34}, "right_points": {"max_items": 2, "item_chars": 34}},
     "before_after": {"rows": {"max_items": 5, "fields": {"aspect": 16, "left": 40, "right": 40}}},
     "option_cards": {"options": {"max_items": 3, "fields": {"name": 20, "summary": 0, "verdict": 36}, "sub": {"points": (1, 36)}}},
     "chevron_flow": {"steps": {"max_items": 5, "fields": {"name": 14, "number_label": 14}, "sub": {"details": (1, 30)}},
@@ -175,7 +180,7 @@ PRESENT: dict[str, dict] = {
              "overlap_text": {"max_chars": 100}},
     "tile_map": {"tiles": {"max_items": 40}, "scale_note": {"max_chars": 60}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}}},
     "team": {"members": {"max_items": 4, "fields": {"role": 30}, "sub": {"points": (1, 40)}}},
-    "org_chart": {"top": {"fields": {"role": 40}}, "reports": {"max_items": 4, "fields": {"name": 18, "role": 22}, "sub": {"team": (0, 0)}}},
+    "org_chart": {"top": {"fields": {"role": 40}}, "reports": {"max_items": 4, "fields": {"name": 18, "role": 22}, "sub": {"team": (3, 22)}}},
     "hub_spoke": {"centre": {"max_chars": 40}, "parts": {"max_items": 6, "fields": {"text": 50}}},
     "journey_map": {"stages": {"max_items": 5, "fields": {"name": 14, "what": 40, "feel": 0}},
                     "touchpoints": {"max_items": 12, "fields": {"label": 20}}},
@@ -198,6 +203,9 @@ def present_slots(entry: dict) -> dict:
         if name in DROP or own.get("drop"):
             continue
         s = copy.deepcopy(slot)
+        if name == "source":      # the source line is never shortened: it may carry what the figures rest on
+            out[name] = s
+            continue
         if s["type"] == "text" and s.get("max_chars"):
             s["max_chars"] = 90 if name == "title" else (s["max_chars"] if name in KEEP or name.endswith(("_heading", "_label"))
                                                          else math.ceil(s["max_chars"] * SHORT))
@@ -232,7 +240,7 @@ def first_sentence(text: str, cap: int) -> str:
 # Layouts whose main list is a set of independent rows: when the screen holds
 # fewer than the pre-read, the rest continue on a second slide.
 SPLIT = {"before_after": "rows", "risk_pairs": "risks", "quote_wall": "quotes", "team": "members",
-         "waffle": "groups", "range_bars": "rows"}
+         "waffle": "groups", "range_bars": "rows", "plain_table": "rows"}
 
 
 def _chunks(items: list, cap: int, lo: int) -> list[list] | None:
@@ -286,6 +294,7 @@ def to_present(slide: dict, entry: dict, messages: list[str] | None = None) -> l
             parts = [c]
         elif c["layout"] in STAGE:             # the layout has a composition of its own for the screen
             parts = STAGE[c["layout"]](c)
+            _parts(parts)
         else:
             parts = [c]
             key = SPLIT.get(c["layout"])
@@ -295,18 +304,73 @@ def to_present(slide: dict, entry: dict, messages: list[str] | None = None) -> l
                 rows = _chunks(c[key], cap, lo) if cap and len(c[key]) > cap else None
                 if rows:
                     parts = [{**c, key: part} for part in rows]
+                    _parts(parts)
                     if messages is not None:
                         messages.append(f"({c['layout']}) {key}: {len(c[key])} do not fit one presentation slide, so they "
                                         f"continue on {len(rows) - 1} more slide(s) with the same title.")
+        drawn = []
         for part in parts:
             part = {k: v for k, v in part.items() if v not in (None, "", [])}
+            if part["layout"] == "chart_callout" and "insights" not in o:
+                part = _lead_insight(part)
             if part["layout"] != slide["layout"]:   # another layout: keep only the fields it has
                 part = {k: v for k, v in part.items() if k == "layout" or k in REGISTRY[part["layout"]]["slots"]}
             keep = set(o) - {"layout"} if part["layout"] == slide["layout"] else set()
             if messages is not None:
                 messages += _cut_notes(part, present_slots(REGISTRY[part["layout"]]), keep)
-            made.append(_auto(part, REGISTRY[part["layout"]], explicit=keep))
+            drawn.append(_auto(part, REGISTRY[part["layout"]], explicit=keep))
+        if messages is not None and o:
+            messages += _undrawn(o, drawn, slide["layout"])
+        made += drawn
     return made
+
+
+def _parts(parts: list[dict]):
+    """Slides that continue one list say which part they are: "(1 of 2)" after the title."""
+    if len(parts) > 1:
+        for k, part in enumerate(parts, 1):
+            part["part"] = f"{k} of {len(parts)}"
+
+
+def _lead_insight(c: dict) -> dict:
+    """The screen keeps one insight beside the chart: the one that carries the title's number,
+    wherever the author wrote it, and the first one when none does."""
+    ins = c.get("insights") or []
+    want = numbers(c.get("title"))
+    for i, it in enumerate(ins):
+        if i and want & numbers(it) and not want & numbers(ins[0]):
+            return {**c, "insights": [it] + ins[:i] + ins[i + 1:]}
+    return c
+
+
+def _leaves(v, path=""):
+    if isinstance(v, dict):
+        for k, x in v.items():
+            yield from _leaves(x, f"{path}.{k}" if path else k)
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            yield from _leaves(x, f"{path}[{i}]")
+    elif isinstance(v, str) and v.strip():
+        yield path, v
+
+
+def _undrawn(over: dict, drawn: list[dict], layout: str) -> list[str]:
+    """Wording the author wrote for the screen that the screen does not draw. A "present" block
+    is a promise that its words appear; a composition that ignores a field must say so."""
+    shown = " \n ".join(v for d in drawn for _, v in _leaves({k: x for k, x in d.items() if k != "layout"}))
+    by = sorted({d["layout"] for d in drawn})
+    lost: dict[str, list[str]] = {}
+    for path, val in _leaves({k: v for k, v in over.items() if k not in ("layout", "source", "note", "lead")}):
+        if val in shown or re.split(r"(?<=[.!?])\s+", val)[0].rstrip(".") in shown:
+            continue
+        lost.setdefault(re.sub(r"\[\d+\]", "[]", path), []).append(val)
+    out = []
+    for path, vals in lost.items():
+        more = f" and {len(vals) - 1} more" if len(vals) > 1 else ""
+        out.append(f"({layout}) present.{path}: \"{vals[0][:50]}\"{more} is written for the screen but is not drawn there"
+                   + (f" ({' and '.join(by)} has no place for it)" if by != [layout] else " (over the limit, or the field is dropped)")
+                   + ". It is only in the speaker notes. Move it to a field the screen draws, or name another \"layout\" in the present block.")
+    return out
 
 
 def _short(text, cap: int) -> str:
@@ -333,15 +397,26 @@ def _number(c: dict) -> list[dict]:
 
 
 def _steps(c: dict) -> list[dict]:
-    """Arrow steps and roadmap phases: the name, and one figure or phrase each. More than five steps make two slides."""
+    """Arrow steps and roadmap phases keep their shape on screen: the arrows, and under each a
+    figure or what the step does or delivers, a second line, and its dates. More than five steps
+    make two slides; each shows the whole row of steps small, so the room sees where it is."""
     steps = []
     for st in c.get("steps") or c.get("phases") or []:
-        first = ((st.get("details") or st.get("items") or [""])[0])
+        lines = [str(x) for x in (st.get("details") or st.get("items") or [])]
+        step = {"name": st["name"]}
         if st.get("number"):
-            steps.append({"name": st["name"], "big": st["number"], "text": st.get("number_label") or ""})
+            step.update(big=st["number"], text=st.get("number_label") or "")
+            if lines:
+                step["more"] = lines[0]
         else:
-            steps.append({"name": st["name"], "text": st.get("dates") or first})
-    parts = [steps] if len(steps) <= 5 else [steps[:len(steps) // 2 + len(steps) % 2], steps[len(steps) // 2 + len(steps) % 2:]]
+            step["text"] = lines[0] if lines else (st.get("dates") or "")
+            if len(lines) > 1:
+                step["more"] = lines[1]
+        if st.get("dates") and step.get("text") != st["dates"]:
+            step["when"] = st["dates"]
+        steps.append({k: v for k, v in step.items() if v not in (None, "")})
+    half = len(steps) // 2 + len(steps) % 2
+    parts = [steps] if len(steps) <= 5 else [steps[:half], steps[half:]]
     parts = [part for part in parts if len(part) >= 3] or [steps[:5]]
     # The step the title names keeps the accent. On a list split over two slides it is marked on
     # the slide that holds it; the other slide marks no step it does not have.
@@ -349,6 +424,8 @@ def _steps(c: dict) -> list[dict]:
     out, start = [], 0
     for part in parts:
         slide = {"layout": "stage_steps", "title": c["title"], "steps": part, "source": c.get("source")}
+        if len(parts) > 1:
+            slide.update(all_steps=[st["name"] for st in steps], first=start + 1)
         if start < hot <= start + len(part):
             slide["highlight"] = hot - start
         elif len(parts) > 1:
@@ -372,6 +449,14 @@ def _points(key, head, text=None, number=None, number_label=None, tag=None, mark
             if mark and it.get(mark):
                 hi = i + 1
             pts.append(p)
+        # The line under each head is shown only when every one fits the screen; otherwise it is spoken.
+        if text and any(len(first_sentence(q.get("text", ""), 64)) > 64 for q in pts):
+            for q in pts:
+                q.pop("text", None)
+        elif text:
+            for q in pts:
+                if q.get("text"):
+                    q["text"] = first_sentence(q["text"], 64)
         parts = [pts] if len(pts) <= 4 else [pts[:(len(pts) + 1) // 2], pts[(len(pts) + 1) // 2:]]
         out = []
         for k, part in enumerate(parts):
@@ -425,12 +510,31 @@ STAGE = {
     "roadmap": _steps,
     "numbered_takeaways": _points("points", "headline", number="number", number_label="number_label"),
     "text_points": _points("points", "head"),
-    "three_pillars": _points("pillars", "head", number="proof", number_label="proof_label"),
+    "three_pillars": _points("pillars", "head", text="text", number="proof", number_label="proof_label"),
     "scr_summary": _points("columns", "headline", tag="label"),
     "kpi_dashboard": _points("tiles", "label", number="value", number_label="delta"),
     "option_cards": _points("options", "name", text="verdict", mark="chosen"),
     "next_steps": _ask,
     "quote_evidence": _quote,
+}
+
+
+# What each of those compositions draws from the pre-read slide, and what it leaves to the
+# presenter. Printed by `limits` and in the catalog, so the spec can be written once.
+STAGE_NOTE = {
+    "one_page_case": "from_to (first result written \"X to Y\", with before and now) or before_now. Approach and the other zones are spoken.",
+    "big_number": "stage_number: number, number_label, result.label and the first 3 working rows (label 30, value 12). Context and notes are spoken.",
+    "chevron_flow": "stage_steps: per step name 18, number with number_label, first detail as text 48, second detail as more 60. "
+                    "The branch row and further details are spoken. Six steps make two slides.",
+    "roadmap": "stage_steps: per phase name 18, dates as when 22, first item as text 48, second item as more 60. Milestones and further items are spoken.",
+    "numbered_takeaways": "stage_points: per point headline 90, number 12, number_label 22. The detail is spoken. More than four points make two slides.",
+    "text_points": "stage_points: per point head 90. The text under it is spoken.",
+    "three_pillars": "stage_points: per pillar head 90, proof 12, proof_label 22, and the text when every pillar's is 64 or shorter. Otherwise the text is spoken.",
+    "scr_summary": "stage_points: per column label 16 and headline 90. The points under each are spoken.",
+    "kpi_dashboard": "stage_points: per tile label 90, value 12, delta 22. The two panels are spoken.",
+    "option_cards": "stage_points: per option name 90 and verdict 64 (when every verdict is that short); the chosen one is marked. Summary and points are spoken.",
+    "next_steps": "stage_statement: ask_label 24, ask 110, ask_detail 90. The action list is spoken.",
+    "quote_evidence": "stage_quote: quote 150, attribution 50, first evidence number 8 and text 44. Other evidence is spoken.",
 }
 
 
@@ -486,7 +590,7 @@ def _say(v, depth=0) -> list[str]:
     pad = "  " * depth
     if isinstance(v, dict):
         heads = [str(v[k]) for k in HEADS if v.get(k)]
-        rest = {k: x for k, x in v.items() if k not in HEADS and x not in (None, "", []) and not isinstance(x, bool)}
+        rest = {k: x for k, x in v.items() if k not in HEADS and k not in DRAWING_KEYS and x not in (None, "", []) and not isinstance(x, bool)}
         simple = [str(x) for x in rest.values() if not isinstance(x, (list, dict))]
         line = ": ".join([" ".join(heads)] * bool(heads) + [", ".join(simple)] * bool(simple))
         out = [pad + "- " + line] if line else []
@@ -500,7 +604,10 @@ def _say(v, depth=0) -> list[str]:
 
 
 SKIP_IN_NOTES = ("layout", "type", "title", "lead", "source", "note", "present", "image", "current", "highlight", "chosen",
-                 "target", "native_chart", "unit", "number_format", "max_value", "low_is_dark")
+                 "target", "native_chart", "unit", "number_format", "max_value", "low_is_dark", "part", "all_steps", "first",
+                 "assumed", "emphasis", "linked", "status_words", "claim_basis", "section")
+# How a table is drawn (width, alignment), not what it says.
+DRAWING_KEYS = {"width", "align", "is_status", "bold", "color", "fill", "numeric"}
 
 
 def notes_for(slide: dict) -> str:
@@ -524,6 +631,8 @@ def notes_for(slide: dict) -> str:
             lines += ["", f"{name}: {v}" + (f" {label}" if label else "")]
     if slide.get("note"):
         lines += ["", str(slide["note"])]
+    if slide.get("assumed"):
+        lines += ["", kit.ASSUMED_MARK]
     if slide.get("source"):
         src = str(slide["source"])
         lines += ["", src if src.lower().startswith("source") else "Source: " + src]
@@ -536,7 +645,7 @@ NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 def numbers(obj) -> set[str]:
     if isinstance(obj, dict):
-        return set().union(*[numbers(v) for k, v in obj.items() if k not in ("layout", "type", "current", "highlight", "chosen")] or [set()])
+        return set().union(*[numbers(v) for k, v in obj.items() if k not in ("layout", "type", "current", "highlight", "chosen", "part", "first", "emphasis")] or [set()])
     if isinstance(obj, list):
         return set().union(*[numbers(v) for v in obj] or [set()])
     if isinstance(obj, bool) or obj is None:

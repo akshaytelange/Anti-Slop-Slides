@@ -1,0 +1,247 @@
+"""Faults found when four decks were built from one brief. All content here is made up."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "layouts"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_layouts as bl  # noqa: E402
+import modes  # noqa: E402
+from library import REGISTRY  # noqa: E402
+
+PX = 9525
+
+
+def ex(lid, **over):
+    return {"layout": lid, **REGISTRY[lid]["example"], **over}
+
+
+def texts(slide):
+    return [sh.text_frame.text for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text.strip()]
+
+
+def arrows(slide):
+    return sum(1 for sh in slide.shapes if sh.shape_type == 9 and b"tailEnd" in sh._element.xml.encode())
+
+
+def build(slides, tmp_path, mode="read", **deck):
+    out, notes = bl.build_mode({**deck, "slides": slides}, tmp_path / f"{mode}.pptx", mode)
+    return Presentation(str(out)), notes
+
+
+def bar_fills(slide):
+    ch = next(sh.chart for sh in slide.shapes if getattr(sh, "has_chart", False))
+    return [pt.find(".//{*}schemeClr").get("val") for pt in ch._chartSpace.iter("{*}dPt")]
+
+
+def test_chart_accents_the_bar_the_title_names_and_none_otherwise(tmp_path):
+    named = ex("chart_callout")
+    named.pop("highlight")
+    plain = {**named, "title": "Queue time is spread over five steps, 31 days in all"}
+    prs, _ = build([named, plain], tmp_path)
+    assert bar_fills(prs.slides[0]).count("accent1") == 1      # "Legal review" is in the title
+    assert bar_fills(prs.slides[1]).count("accent1") == 0
+
+
+def test_screen_keeps_the_insight_with_the_title_figure(tmp_path):
+    c = ex("chart_callout", title="Five steps hold a case, and 14 cases wait at any time",
+           insights=[{"head": "Legal waits for finance", "text": "The check starts late."},
+                     {"head": "14 cases wait at any time", "text": "Nobody owns the queue."}])
+    made = modes.to_present(c, REGISTRY["chart_callout"])
+    assert made[0]["insights"][0]["head"].startswith("14 cases")
+
+
+def test_roadmap_on_screen_shows_what_each_phase_delivers(tmp_path):
+    prs, notes = build([ex("roadmap")], tmp_path, "present")
+    shown = " ".join(texts(prs.slides[0]))
+    assert "Two categories, 40 suppliers" in shown and "Jan to Mar" in shown and "Timing measured weekly" in shown
+    assert notes == []
+
+
+def test_six_steps_make_two_numbered_slides_with_the_whole_row(tmp_path):
+    steps = [{"name": f"Step {i}", "details": [f"First line {i}", f"Second line {i}"]} for i in range(1, 7)]
+    prs, _ = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path, "present")
+    assert len(prs.slides) == 2
+    first, second = (" ".join(texts(s)) for s in prs.slides)
+    assert "(1 of 2)" in first and "(2 of 2)" in second
+    assert all(f"Step {i}" in first and f"Step {i}" in second for i in range(1, 7))     # the row of all steps
+    assert "First line 2" in first and "First line 5" in second and "Second line 5" in second
+
+
+def test_arrows_only_where_there_is_an_order(tmp_path):
+    cause = ex("cause_chain")
+    flow = ex("chevron_flow")
+    flow["branch"] = {k: v for k, v in flow["branch"].items() if k != "sequence"}
+    prs, _ = build([cause, {**cause, "linked": True}, flow, ex("chevron_flow")], tmp_path)
+    a = [arrows(s) for s in prs.slides]
+    assert a[1] == a[0] + len(cause["chain"]) - 1
+    assert a[2] == 0 and a[3] == len(flow["branch"]["items"]) - 1
+
+
+def test_short_process_fills_the_slide_or_is_reported(tmp_path):
+    steps = [{"name": f"Step {i}", "details": ["One line", "Two lines"]} for i in range(1, 6)]
+    prs, notes = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path)
+    foot = max(sh.top + sh.height for sh in prs.slides[0].shapes if sh.shape_type == 1) / PX
+    assert foot > 160 + 504 * 0.7 or any("empty" in n for n in notes)
+    one, notes = build([ex("chevron_flow", steps=[{"name": f"S{i}", "details": ["x"]} for i in range(3)], branch=None)], tmp_path)
+    assert any("lower" in n and "empty" in n and "branch" in n for n in notes)
+
+
+def test_org_chart_pre_read_reaches_down_the_slide(tmp_path):
+    prs, _ = build([ex("org_chart")], tmp_path)
+    assert max(sh.top + sh.height for sh in prs.slides[0].shapes if sh.shape_type == 1) / PX > 600
+
+
+def test_funnel_and_next_steps_keep_short_labels_on_one_line(tmp_path):
+    acts = [{"action": "Name the lead", "owner": "Director", "due": "31 Mar 2027"}, {"action": "Open the form", "owner": "Lead", "due": "30 Apr 2027"}]
+    prs, notes = build([ex("next_steps", actions=acts)], tmp_path)
+    due = next(sh for sh in prs.slides[0].shapes if sh.has_text_frame and sh.text_frame.text == "31 Mar 2027")
+    assert due.text_frame.word_wrap is False and notes == []
+    prs, _ = build([ex("funnel")], tmp_path, "present")
+    prev = [sh for sh in prs.slides[0].shapes if sh.has_text_frame and "of previous" in sh.text_frame.text]
+    assert prev and all(sh.text_frame.word_wrap is False and sh.width / PX >= 124 for sh in prev)
+
+
+def test_cover_keeps_its_step_text_and_meta_on_screen(tmp_path):
+    c = ex("cover_split", meta="Operations review, March 2027. Figures are illustrative.")
+    prs, notes = build([c], tmp_path, "present")
+    shown = " ".join(texts(prs.slides[0]))
+    assert "Figures are illustrative." in shown and "One intake form and one owner" in shown and notes == []
+
+
+def test_source_is_never_shortened_on_screen(tmp_path):
+    src = "Process timing study, 120 cases. The 2027 figures are a forecast. Rounded to whole days."
+    prs, _ = build([ex("funnel", source=src)], tmp_path, "present")
+    assert any(src in t for t in texts(prs.slides[0]))
+
+
+def test_long_note_and_source_together_are_reported():
+    c = ex("funnel", note="N" * 120, source="S" * 130)
+    assert any("note and source" in p for p in bl.validate(c, 1))
+
+
+def test_plain_table_builds_in_both_versions_and_marks_one_column(tmp_path):
+    c = ex("plain_table")
+    assert bl.validate(c, 1) == [] and bl.validate(modes.to_present(c, REGISTRY["plain_table"])[0], 1, "present") == []
+    for mode in ("read", "present"):
+        prs, notes = build([c], tmp_path, mode)
+        assert "Central budget" in " ".join(texts(prs.slides[0])) and notes == []
+
+
+def test_choice_layout_builds_in_both_versions(tmp_path):
+    for mode in ("read", "present"):
+        prs, notes = build([bl.gallery_slide("separate_or_joined")], tmp_path, mode)
+        assert notes == [] and "Recommended" in " ".join(texts(prs.slides[0]))
+
+
+# ------------------------------------------------------------ assumed figures
+ASSUMED = [{"figure": "240", "what": "Suppliers invited in a year"}, {"figure": "131", "what": "Suppliers with complete documents"}]
+
+
+def test_assumed_figures_need_the_deck_to_say_the_person_asked(tmp_path):
+    slide = ex("funnel", assumed=ASSUMED)
+    with pytest.raises(SystemExit, match="assumed_figures"):
+        bl.build_mode({"slides": [slide]}, tmp_path / "a.pptx", "read")
+    assert any("not on the slide" in p for p in bl.assumed_problems(
+        {"assumed_figures": True, "slides": [ex("funnel", assumed=[{"figure": "999", "what": "Not shown"}])]}))
+
+
+def test_assumed_figures_are_marked_on_the_slide_and_listed_once_in_both_versions(tmp_path):
+    spec = {"assumed_figures": True, "slides": [ex("funnel", assumed=ASSUMED), ex("before_after")]}
+    for mode in ("read", "present"):
+        out, notes = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode)
+        prs = Presentation(str(out))
+        assert notes == []
+        assert any("Illustrative figures: assumed, not measured." in t for t in texts(prs.slides[0]))
+        assert not any("Illustrative figures" in t for t in texts(prs.slides[1]))
+        last = " ".join(texts(prs.slides[-1]))
+        assert "2 figures in this deck are assumed" in last and "240" in last and "Suppliers with complete documents" in last
+    assert [r[1] for r in bl.assumed_rows(spec)] == ["240", "131"]
+
+
+def test_audit_counts_assumed_figures_and_notes_as_open_items(tmp_path):
+    import audit_deck
+    spec = {"assumed_figures": True, "slides": [ex("cover_split"), ex("funnel", assumed=True),
+            ex("next_steps", actions=[{"action": "Name the owner", "owner": "[DATA NEEDED: owner]", "due": "15 Apr"},
+                                      {"action": "Open the form", "owner": "Pilot lead", "due": "22 Apr"}])]}
+    out, _ = bl.build_mode(spec, tmp_path / "p.pptx", "present")
+    rep = audit_deck.audit_pptx(out)
+    items = [i["text"] for i in rep["open_items"]]
+    assert any("assumed, not measured" in i for i in items)
+    assert any("speaker notes" in i and "DATA NEEDED" in i for i in items)       # the action list is spoken on screen
+    assert rep["ship_status"].startswith("DRAFT")
+
+
+def test_audit_does_not_call_a_fitting_ask_an_overflow(tmp_path):
+    import audit_deck
+    ask = "Approve the second shift at the northern warehouse from 1 March and release the overtime budget for the quarter."
+    out, _ = bl.build_mode({"slides": [ex("cover_split"), ex("next_steps", ask=ask)]}, tmp_path / "n.pptx", "read")
+    rep = audit_deck.audit_pptx(out)
+    assert not [f for s in rep["slides"] for f in s["findings"] if "overflow" in f["tell"]]
+
+
+# ------------------------------------------------------------------- checks
+def test_check_names_present_wording_the_screen_does_not_draw():
+    c = ex("option_cards", title="Option B costs 60 thousand less a year than the others")
+    c["present"] = {"options": [{**o, "points": ["Saves 60 thousand a year"]} for o in c["options"]]}
+    probs = bl.present_spec({"slides": [c]})[2]
+    assert any("present.options[].points" in p and "not drawn" in p for p in probs)
+
+
+def test_check_reports_a_title_figure_the_screen_dropped():
+    c = ex("numbered_takeaways", title="Four findings, and the last one is worth 480 hours a year")
+    c["points"] = [{**p} for p in c["points"]]
+    c["points"][-1]["detail"] = "It frees 480 hours a year."
+    for p in c["points"]:
+        p.pop("number", None), p.pop("number_label", None)
+    probs = bl.present_spec({"slides": [c]})[2]
+    assert any("title quotes 480" in p for p in probs)
+    dated = ex("next_steps", title="We ask for approval by 30 April 2027")
+    assert not any("title quotes" in p for p in bl.present_spec({"slides": [dated]})[2])
+
+
+def test_deck_that_leans_on_one_look_is_reported():
+    same = [ex("numbered_takeaways") for _ in range(4)]
+    spec = {"slides": [ex("cover_split")] + same + [ex("funnel"), ex("before_after"), ex("chart_callout")]}
+    assert any("same look (numbered_takeaways)" in p for p in bl.one_look(spec["slides"], "pre-read"))
+    assert any("same look (stage_points)" in p for p in bl.present_spec(spec)[2])
+    assert bl.one_look([ex("funnel"), ex("before_after"), ex("roadmap"), ex("chart_callout")], "pre-read") == []
+
+
+def test_check_command_builds_and_reports(tmp_path):
+    spec = {"slides": [ex("chevron_flow", steps=[{"name": f"S{i}", "details": ["x"]} for i in range(3)], branch=None)]}
+    f = tmp_path / "s.json"
+    f.write_text(json.dumps(spec))
+    r = subprocess.run([sys.executable, str(ROOT / "layouts" / "build_layouts.py"), "check", str(f)], capture_output=True, text=True)
+    assert r.returncode == 1 and "empty" in r.stdout and "pre-read" in r.stdout
+
+
+def test_limits_prints_both_capacities():
+    out = bl.limits("chart_callout")
+    assert "up to 1 items" in out and "1-3 items" in out and "not shown" in out
+    assert "stage_steps" in bl.limits("roadmap") and "Milestones" in bl.limits("roadmap")
+    cat = (ROOT / "layouts" / "CATALOG.md").read_text()
+    assert "On screen" in cat and "`plain_table`" in cat and "`separate_or_joined`" in cat
+
+
+def test_status_table_colours_more_words_and_reports_the_rest():
+    import build_deck
+    f = build_deck._classify_rag_cell
+    assert (f("Late"), f("Not started"), f("On track"), f("Not on track"), f("At risk")) == ("bad", "neutral", "good", "bad", "warn")
+    assert f("Escalated") is None and f("Escalated", {"bad": ["escalated"]}) == "bad"
+    spec = {"columns": [{"label": "Site"}, {"label": "Status", "is_status": True}], "rows": [["North", "Escalated"], ["South", "Late"]]}
+    assert build_deck.rag_unread(spec) == ["Escalated"]
+    entry = next(e for e in bl.builder_layouts() if e["id"] == "rag_matrix")
+    assert entry["example"]["type"] == "rag_matrix" and "status_words" in entry["fields"]
+
+
+def test_notes_of_a_table_slide_leave_out_how_it_is_drawn():
+    entry = next(e for e in bl.builder_layouts() if e["id"] == "rag_matrix")
+    notes = modes.notes_for(entry["example"])
+    assert "width" not in notes and "1.4" not in notes and "Late" in notes

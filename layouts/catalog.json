@@ -57,6 +57,36 @@
   "engine": "layouts",
   "present_example": {
    "subtitle": "Why it takes six weeks, and what would change it"
+  },
+  "screen": "steps 2-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Deck title, not a sentence"
+   },
+   "subtitle": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   },
+   "meta": {
+    "type": "text",
+    "required": false,
+    "max_chars": 60,
+    "note": "Audience or date"
+   },
+   "steps": {
+    "type": "list",
+    "required": false,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "head": 32,
+     "text": 44
+    }
+   }
   }
  },
  {
@@ -127,7 +157,51 @@
     }
    ]
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "steps up to 3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Deck title, not a sentence"
+   },
+   "subtitle": {
+    "type": "text",
+    "required": false,
+    "max_chars": 61
+   },
+   "meta": {
+    "type": "text",
+    "required": false,
+    "max_chars": 33,
+    "note": "Audience or date"
+   },
+   "number": {
+    "type": "text",
+    "required": false,
+    "max_chars": 12,
+    "note": "The headline figure of the deck"
+   },
+   "number_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   },
+   "steps": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "head": 44
+    }
+   },
+   "image": {
+    "type": "path",
+    "required": false,
+    "note": "A photo you have the right to use; it fills the right half"
+   }
+  }
  },
  {
   "id": "section_divider",
@@ -175,7 +249,29 @@
     }
    ]
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "sections 3-5; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90
+   },
+   "sections": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 48
+    }
+   },
+   "current": {
+    "type": "int",
+    "required": true,
+    "note": "1-based index of the section that starts here"
+   }
+  }
  },
  {
   "id": "one_page_case",
@@ -203,6 +299,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "before": {
     "type": "text",
@@ -312,7 +417,8 @@
    ],
    "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "Becomes from_to (first result written \"X to Y\", with before and now) or before_now. Approach and the other zones are spoken."
  },
  {
   "id": "scr_summary",
@@ -340,6 +446,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "columns": {
     "type": "list",
@@ -388,7 +503,8 @@
    ],
    "source": "Process timing study (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "Becomes stage_points: per column label 16 and headline 90. The points under each are spoken."
  },
  {
   "id": "three_pillars",
@@ -416,6 +532,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "pillars": {
     "type": "list",
@@ -476,7 +601,8 @@
      "proof_label": "queue days removed"
     }
    ]
-  }
+  },
+  "screen": "Becomes stage_points: per pillar head 90, proof 12, proof_label 22, and the text when every pillar's is 64 or shorter. Otherwise the text is spoken."
  },
  {
   "id": "numbered_takeaways",
@@ -504,6 +630,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "points": {
     "type": "list",
@@ -546,7 +681,8 @@
    ],
    "source": "Process timing study and pilot tracker (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "Becomes stage_points: per point headline 90, number 12, number_label 22. The detail is spoken. More than four points make two slides."
  },
  {
   "id": "big_number",
@@ -574,6 +710,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "number": {
     "type": "text",
@@ -660,7 +805,8 @@
      "value": "3.5"
     }
    ]
-  }
+  },
+  "screen": "Becomes stage_number: number, number_label, result.label and the first 3 working rows (label 30, value 12). Context and notes are spoken."
  },
  {
   "id": "kpi_dashboard",
@@ -688,6 +834,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "tiles": {
     "type": "list",
@@ -784,24 +939,9 @@
      "delta": "Down from 19",
      "good": true
     }
-   ],
-   "panels": [
-    {
-     "heading": "What is driving it",
-     "points": [
-      "Parallel checks cut the queue",
-      "Two legal templates cause repeats"
-     ]
-    },
-    {
-     "heading": "What happens next",
-     "points": [
-      "Legal merges templates by 15 April",
-      "Third category joins in May"
-     ]
-    }
    ]
-  }
+  },
+  "screen": "Becomes stage_points: per tile label 90, value 12, delta 22. The two panels are spoken."
  },
  {
   "id": "chart_callout",
@@ -830,6 +970,15 @@
     "type": "text",
     "max_chars": 160
    },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
    "categories": {
     "type": "strings",
     "required": true,
@@ -844,7 +993,7 @@
    "highlight": {
     "type": "int",
     "required": false,
-    "note": "0-based index of the bar the title names"
+    "note": "0-based index of the bar that carries the accent. Left out, it is the bar whose category the title names; if the title names none, no bar is accented"
    },
    "unit": {
     "type": "text",
@@ -897,7 +1046,65 @@
    ],
    "source": "Process timing study, 120 cases (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "categories 3-6, insights 1; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "categories": {
+    "type": "strings",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "item_chars": 18
+   },
+   "values": {
+    "type": "numbers",
+    "required": true
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "0-based index of the bar that carries the accent. Left out, it is the bar whose category the title names; if the title names none, no bar is accented"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   },
+   "number_format": {
+    "type": "text",
+    "required": false,
+    "max_chars": 7
+   },
+   "insights": {
+    "type": "list",
+    "required": true,
+    "min_items": 1,
+    "max_items": 1,
+    "fields": {
+     "head": 30,
+     "text": 70
+    }
+   }
+  }
  },
  {
   "id": "before_after",
@@ -925,6 +1132,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "left_label": {
     "type": "text",
@@ -976,7 +1192,50 @@
    ],
    "source": "Process maps and pilot tracker (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "rows 3-5; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "left_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 18
+   },
+   "right_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 18
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "aspect": 16,
+     "left": 40,
+     "right": 40
+    }
+   }
+  }
  },
  {
   "id": "option_cards",
@@ -1004,6 +1263,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "options": {
     "type": "list",
@@ -1065,7 +1333,8 @@
    ],
    "source": "Option review workshop (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "Becomes stage_points: per option name 90 and verdict 64 (when every verdict is that short); the chosen one is marked. Summary and points are spoken."
  },
  {
   "id": "chevron_flow",
@@ -1094,6 +1363,15 @@
     "type": "text",
     "max_chars": 160
    },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
    "steps": {
     "type": "list",
     "required": true,
@@ -1118,7 +1396,8 @@
      "label": 60
     },
     "max_items": 3,
-    "item_chars": 70
+    "item_chars": 70,
+    "note": "Exceptions shown side by side. Add \"sequence\": true only when one follows the other; arrows are then drawn between them"
    },
    "highlight": {
     "type": "int",
@@ -1175,6 +1454,7 @@
    ],
    "branch": {
     "label": "If a check fails",
+    "sequence": true,
     "items": [
      "Owner asks the supplier for the missing item once",
      "Case pauses; the other checks continue",
@@ -1223,7 +1503,8 @@
      "number_label": "days median"
     }
    ]
-  }
+  },
+  "screen": "Becomes stage_steps: per step name 18, number with number_label, first detail as text 48, second detail as more 60. The branch row and further details are spoken. Six steps make two slides."
  },
  {
   "id": "cause_chain",
@@ -1251,6 +1532,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "left_heading": {
     "type": "text",
@@ -1282,6 +1572,11 @@
       80
      ]
     }
+   },
+   "linked": {
+    "type": "bool",
+    "required": false,
+    "note": "true only when each cause leads to the next one down; an arrow is then drawn between them. Separate causes get none"
    }
   },
   "example": {
@@ -1337,6 +1632,64 @@
      ]
     }
    ]
+  },
+  "screen": "chain 2-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "left_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "right_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "key_effect": {
+    "type": "text",
+    "required": false,
+    "max_chars": 50
+   },
+   "chain": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "cause": 50,
+     "fact": 0
+    },
+    "sub": {
+     "effects": [
+      1,
+      44
+     ]
+    }
+   },
+   "linked": {
+    "type": "bool",
+    "required": false,
+    "note": "true only when each cause leads to the next one down; an arrow is then drawn between them. Separate causes get none"
+   }
   }
  },
  {
@@ -1365,6 +1718,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "phases": {
     "type": "list",
@@ -1485,26 +1847,9 @@
       "Normal procurement work"
      ]
     }
-   ],
-   "milestones": [
-    {
-     "label": "Pilot results",
-     "date": "31 Mar"
-    },
-    {
-     "label": "Decision",
-     "date": "30 Apr"
-    },
-    {
-     "label": "Half live",
-     "date": "31 May"
-    },
-    {
-     "label": "All live",
-     "date": "30 Sep"
-    }
    ]
-  }
+  },
+  "screen": "Becomes stage_steps: per phase name 18, dates as when 22, first item as text 48, second item as more 60. Milestones and further items are spoken."
  },
  {
   "id": "funnel",
@@ -1532,6 +1877,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "stages": {
     "type": "list",
@@ -1588,7 +1942,50 @@
    "highlight": 2,
    "source": "Supplier register 2026 (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "stages 3-5; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "label": 22,
+     "value": null,
+     "note": 40
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "0-based index of the stage the title names"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   }
+  }
  },
  {
   "id": "quote_evidence",
@@ -1616,6 +2013,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "quote": {
     "type": "text",
@@ -1671,13 +2077,10 @@
     {
      "number": "3.1",
      "text": "repeat requests per supplier, before"
-    },
-    {
-     "number": "27",
-     "text": "of 40 suppliers named it first"
     }
    ]
-  }
+  },
+  "screen": "Becomes stage_quote: quote 150, attribution 50, first evidence number 8 and text 44. Other evidence is spoken."
  },
  {
   "id": "case_study",
@@ -1705,6 +2108,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "meta": {
     "type": "list",
@@ -1803,6 +2215,74 @@
     "One named case owner",
     "Three checks at once"
    ]
+  },
+  "screen": "meta up to 3, approach 2-3, results 2-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "meta": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "label": 16,
+     "value": 22
+    }
+   },
+   "context": {
+    "type": "text",
+    "required": true,
+    "max_chars": 120
+   },
+   "context_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "approach": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "item_chars": 40
+   },
+   "approach_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "results": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "number": 8,
+     "label": 34
+    }
+   },
+   "results_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   }
   }
  },
  {
@@ -1831,6 +2311,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "image": {
     "type": "path",
@@ -1881,6 +2370,53 @@
   "engine": "layouts",
   "present_example": {
    "image_need": "screenshot of the weekly review page"
+  },
+  "screen": "callouts 1-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "image": {
+    "type": "path",
+    "required": false,
+    "note": "PNG or JPG; a marked space is drawn if missing"
+   },
+   "image_need": {
+    "type": "text",
+    "required": false,
+    "max_chars": 39
+   },
+   "callouts_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   },
+   "callouts": {
+    "type": "list",
+    "required": true,
+    "min_items": 1,
+    "max_items": 3,
+    "fields": {
+     "head": 30,
+     "text": 0
+    }
+   }
   }
  },
  {
@@ -1909,6 +2445,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "ask_label": {
     "type": "text",
@@ -1968,29 +2513,10 @@
   },
   "engine": "layouts",
   "present_example": {
-   "actions": [
-    {
-     "action": "Merge the two legal templates",
-     "owner": "Head of Legal",
-     "due": "15 Apr"
-    },
-    {
-     "action": "Name a case owner per category",
-     "owner": "Category heads",
-     "due": "22 Apr"
-    },
-    {
-     "action": "Train the three owners",
-     "owner": "Pilot lead",
-     "due": "29 Apr"
-    },
-    {
-     "action": "Report wider pilot results",
-     "owner": "Pilot lead",
-     "due": "30 Jun"
-    }
-   ]
-  }
+   "ask": "Approve the roll-out to three more categories from 1 May.",
+   "ask_detail": "No new budget. Each category names one owner."
+  },
+  "screen": "Becomes stage_statement: ask_label 24, ask 110, ask_detail 90. The action list is spoken."
  },
  {
   "id": "risk_pairs",
@@ -2018,6 +2544,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "left_heading": {
     "type": "text",
@@ -2083,6 +2618,49 @@
      "mitigation": "Teams reply with the form link"
     }
    ]
+  },
+  "screen": "risks 2-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "left_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "right_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 28
+   },
+   "risks": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "risk": 50,
+     "level": 8,
+     "mitigation": 60
+    }
+   }
   }
  },
  {
@@ -2111,6 +2689,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "boxes": {
     "type": "list",
@@ -2165,7 +2752,206 @@
    ],
    "source": "Pilot review workshop (placeholder)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "boxes 4; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "boxes": {
+    "type": "list",
+    "required": true,
+    "min_items": 4,
+    "max_items": 4,
+    "fields": {
+     "heading": 30,
+     "emphasis": null
+    },
+    "sub": {
+     "points": [
+      2,
+      40
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "plain_table",
+  "name": "Plain table: rows and columns of words",
+  "family": "Comparison",
+  "answers": "Who does what, who pays what, or what applies where, read row by row?",
+  "use_when": "Facts that are a grid by nature: two to five columns and up to seven rows of short text, such as who pays for what and how. One column or one row may be marked as the one the title is about.",
+  "avoid_when": "The cells are numbers to compare (use a chart or heat_table), a status per workstream (use rag_matrix), or exactly a before and an after (use before_after).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "columns": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 5,
+    "item_chars": 28
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 1,
+    "max_items": 7,
+    "fields": {},
+    "sub": {
+     "cells": [
+      5,
+      70
+     ]
+    }
+   },
+   "emphasis": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the column the title is about; it is set bold on a tinted band"
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the row the title is about"
+   }
+  },
+  "example": {
+   "title": "The team that asks for a change pays to build it, and all teams share the running cost",
+   "columns": [
+    "Cost",
+    "Who pays",
+    "How it is charged"
+   ],
+   "emphasis": 2,
+   "rows": [
+    {
+     "cells": [
+      "Shared platform",
+      "Central budget",
+      "One yearly amount, set in the plan"
+     ]
+    },
+    {
+     "cells": [
+      "Finding and testing ideas",
+      "Central budget",
+      "A fixed pot, capped per idea"
+     ]
+    },
+    {
+     "cells": [
+      "Building a change",
+      "The team that asks",
+      "A one-time charge when the case is approved"
+     ]
+    },
+    {
+     "cells": [
+      "Running it",
+      "The teams that use it",
+      "By measured use, split by share"
+     ]
+    }
+   ],
+   "source": "Draft funding rule (placeholder)"
+  },
+  "engine": "layouts",
+  "screen": "columns 2-4, rows 1-5; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "columns": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "item_chars": 22
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 1,
+    "max_items": 5,
+    "fields": {},
+    "sub": {
+     "cells": [
+      5,
+      44
+     ]
+    }
+   },
+   "emphasis": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the column the title is about; it is set bold on a tinted band"
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the row the title is about"
+   }
+  }
  },
  {
   "id": "marimekko",
@@ -2193,6 +2979,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "segments": {
     "type": "strings",
@@ -2279,7 +3074,63 @@
    ],
    "source": "Market model 2026 (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "segments 2-5, columns 2-5; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "segments": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 5,
+    "item_chars": 14,
+    "note": "Players or categories, bottom to top"
+   },
+   "columns": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 5,
+    "fields": {
+     "name": 16
+    },
+    "note": "Each: name, total (number), shares (percent per segment, same order)"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10,
+    "note": "The segment that proves the title"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   },
+   "total_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   }
+  }
  },
  {
   "id": "share_bars",
@@ -2307,6 +3158,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "segments": {
     "type": "strings",
@@ -2380,6 +3240,50 @@
     "Other"
    ],
    "highlight": "Legal"
+  },
+  "screen": "segments 2-4, rows 2-4; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "segments": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "item_chars": 14
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "name": 22
+    },
+    "note": "Each: name, shares (percent per segment)"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   }
   }
  },
  {
@@ -2408,6 +3312,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "base": {
     "type": "number",
@@ -2493,6 +3406,54 @@
      "high": 1330
     }
    ]
+  },
+  "screen": "drivers 3-6; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "base": {
+    "type": "number",
+    "required": true,
+    "note": "The result in the base case"
+   },
+   "base_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   },
+   "drivers": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 24,
+     "range": 0
+    },
+    "note": "Each: name, low and high (the result in each case), optional range text such as '8% to 14%'"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   }
   }
  },
  {
@@ -2521,6 +3482,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "points": {
     "type": "list",
@@ -2614,6 +3584,62 @@
      "text": "Most suppliers and the longest wait."
     }
    ]
+  },
+  "screen": "points 3-8, insights up to 1; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 8,
+    "fields": {
+     "name": 22
+    },
+    "note": "Each: name, x, y, optional size"
+   },
+   "x_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 40
+   },
+   "y_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 40
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 13
+   },
+   "insights": {
+    "type": "list",
+    "required": false,
+    "max_items": 1,
+    "fields": {
+     "head": 30,
+     "text": 70
+    }
+   }
   }
  },
  {
@@ -2642,6 +3668,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "columns": {
     "type": "strings",
@@ -2741,7 +3776,61 @@
    ],
    "source": "Process timing study, 120 cases (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "columns 2-6, rows 3-6; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "columns": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 6,
+    "item_chars": 12
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 24
+    },
+    "note": "Each: name, values (one number per column)"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8
+   },
+   "scale_note": {
+    "type": "text",
+    "required": false,
+    "max_chars": 60,
+    "note": "What dark means, for example 'Darker = more days waiting'"
+   },
+   "low_is_dark": {
+    "type": "bool",
+    "required": false
+   }
+  }
  },
  {
   "id": "text_points",
@@ -2769,6 +3858,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "points": {
     "type": "list",
@@ -2804,7 +3902,8 @@
    ],
    "source": "Process timing study and pilot tracker (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "Becomes stage_points: per point head 90. The text under it is spoken."
  },
  {
   "id": "before_now",
@@ -2832,6 +3931,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "before": {
     "type": "text",
@@ -2873,6 +3981,48 @@
   "engine": "layouts",
   "present_example": {
    "before": "Five teams each asked the supplier for documents."
+  },
+  "screen": "results 1-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "before": {
+    "type": "text",
+    "required": true,
+    "max_chars": 77
+   },
+   "now": {
+    "type": "text",
+    "required": true,
+    "max_chars": 77
+   },
+   "results": {
+    "type": "list",
+    "required": false,
+    "min_items": 1,
+    "max_items": 3,
+    "fields": {
+     "label": 24,
+     "value": 40
+    }
+   }
   }
  },
  {
@@ -2901,6 +4051,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "pros": {
     "type": "card",
@@ -2957,6 +4116,58 @@
   "engine": "layouts",
   "present_example": {
    "verdict": "Roll out now: the upload costs two hours a week."
+  },
+  "screen": "pros 2-3, cons 2-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "pros": {
+    "type": "card",
+    "required": true,
+    "fields": {
+     "heading": 28
+    },
+    "min_items": 2,
+    "max_items": 3,
+    "item_chars": 50
+   },
+   "cons": {
+    "type": "card",
+    "required": true,
+    "fields": {
+     "heading": 28
+    },
+    "min_items": 2,
+    "max_items": 3,
+    "item_chars": 50
+   },
+   "verdict": {
+    "type": "text",
+    "required": true,
+    "max_chars": 70
+   },
+   "verdict_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   }
   }
  },
  {
@@ -2985,6 +4196,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "question": {
     "type": "text",
@@ -3067,6 +4287,53 @@
      ]
     }
    ]
+  },
+  "screen": "branches 2-4; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "question": {
+    "type": "text",
+    "required": true,
+    "max_chars": 60
+   },
+   "branches": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "head": 36
+    },
+    "sub": {
+     "leaves": [
+      2,
+      40
+     ]
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the branch that holds the answer"
+   }
   }
  },
  {
@@ -3095,6 +4362,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "steps": {
     "type": "list",
@@ -3139,6 +4415,44 @@
   "engine": "layouts",
   "present_example": {
    "centre": "No case waits unseen"
+  },
+  "screen": "steps 3-5; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 24,
+     "text": 0
+    }
+   },
+   "centre": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30,
+    "note": "What the loop produces"
+   }
   }
  },
  {
@@ -3167,6 +4481,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "levels": {
     "type": "list",
@@ -3234,6 +4557,48 @@
      "text": "Supplier portal"
     }
    ]
+  },
+  "screen": "levels 3-4; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "levels": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 4,
+    "fields": {
+     "name": 22,
+     "text": 44
+    }
+   },
+   "current": {
+    "type": "int",
+    "required": true,
+    "note": "1-based index of today's level"
+   },
+   "target": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the level aimed for"
+   }
   }
  },
  {
@@ -3262,6 +4627,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "levels": {
     "type": "list",
@@ -3315,6 +4689,44 @@
      "text": "Routes the case and chases gaps"
     }
    ]
+  },
+  "screen": "levels 3-4; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "levels": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 4,
+    "fields": {
+     "name": 22,
+     "text": 60
+    },
+    "note": "Top level first"
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the level the title is about"
+   }
   }
  },
  {
@@ -3343,6 +4755,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "quotes": {
     "type": "list",
@@ -3390,6 +4811,38 @@
      "who": "Large, raw materials"
     }
    ]
+  },
+  "screen": "quotes 2-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "quotes": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "quote": 100,
+     "who": 26
+    }
+   }
   }
  },
  {
@@ -3418,6 +4871,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "categories": {
     "type": "strings",
@@ -3494,7 +4956,72 @@
    "line_unit": "%",
    "source": "Management accounts (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "categories 3-12; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "categories": {
+    "type": "strings",
+    "required": true,
+    "min_items": 3,
+    "max_items": 12,
+    "item_chars": 10
+   },
+   "columns": {
+    "type": "numbers",
+    "required": true,
+    "note": "The size, one number per category"
+   },
+   "line": {
+    "type": "numbers",
+    "required": true,
+    "note": "The rate, one number per category"
+   },
+   "column_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 36
+   },
+   "line_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 36
+   },
+   "column_unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 4
+   },
+   "line_unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 4
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 5,
+    "note": "'line' (default) or 'columns': the series that proves the title"
+   }
+  }
  },
  {
   "id": "histogram",
@@ -3522,6 +5049,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "values": {
     "type": "numbers",
@@ -3638,7 +5174,84 @@
    "insight": "The slow cases are spread across all five teams, not held by one.",
    "source": "Process timing study, 40 cases (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "bins up to 12, highlight up to 6; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "values": {
+    "type": "numbers",
+    "required": false,
+    "note": "Raw values, one per case. Give these with bin_width, or give bins instead"
+   },
+   "bin_width": {
+    "type": "number",
+    "required": false
+   },
+   "bin_start": {
+    "type": "number",
+    "required": false
+   },
+   "bins": {
+    "type": "list",
+    "required": false,
+    "max_items": 12,
+    "fields": {
+     "label": 10
+    },
+    "note": "Each: label, count. Use when the counts are already known"
+   },
+   "highlight_from": {
+    "type": "number",
+    "required": false,
+    "note": "With values: bands from this value up are marked"
+   },
+   "highlight_to": {
+    "type": "number",
+    "required": false
+   },
+   "highlight": {
+    "type": "strings",
+    "required": false,
+    "max_items": 6,
+    "item_chars": 6,
+    "note": "With bins: labels of the marked bands"
+   },
+   "highlight_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 60,
+    "note": "What the marked share is, such as 'of cases took over 40 days'"
+   },
+   "x_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 40
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 12,
+    "note": "For the median, such as ' days'"
+   }
+  }
  },
  {
   "id": "range_bars",
@@ -3666,6 +5279,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "rows": {
     "type": "list",
@@ -3740,7 +5362,61 @@
    ],
    "source": "Valuation model (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "rows 3-5; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 26,
+     "note": 0
+    },
+    "note": "Each: name, low, high, optional note such as the multiple used"
+   },
+   "marker": {
+    "type": "number",
+    "required": false,
+    "note": "The figure the ranges are compared with"
+   },
+   "marker_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 19,
+    "note": "Name of the row that proves the title"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   }
+  }
  },
  {
   "id": "flow_bands",
@@ -3768,6 +5444,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "flows": {
     "type": "list",
@@ -3846,7 +5531,61 @@
    ],
    "source": "Process timing study, 82 late cases (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "flows 2-9; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "flows": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 9,
+    "fields": {
+     "from": 18,
+     "to": 18
+    },
+    "note": "Each: from, to, value. Sides are listed in the order they first appear"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 13,
+    "note": "A source or destination: its flows are marked"
+   },
+   "left_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   },
+   "right_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   }
+  }
  },
  {
   "id": "venn",
@@ -3874,6 +5613,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "circles": {
     "type": "list",
@@ -3923,7 +5671,55 @@
    "overlap_text": "They are the only ones that can cover a rush order, and nine of them are in one category.",
    "source": "Supplier register 2026 (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "circles 2-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "circles": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "head": 18,
+     "text": 0
+    }
+   },
+   "overlap": {
+    "type": "text",
+    "required": true,
+    "max_chars": 14,
+    "note": "Two or three words for the middle"
+   },
+   "overlap_head": {
+    "type": "text",
+    "required": true,
+    "max_chars": 44
+   },
+   "overlap_text": {
+    "type": "text",
+    "required": false,
+    "max_chars": 100
+   }
+  }
  },
  {
   "id": "tile_map",
@@ -3951,6 +5747,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "tiles": {
     "type": "list",
@@ -4071,7 +5876,68 @@
    ],
    "source": "Supplier register 2026 (placeholder regions and data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "tiles 6-40, insights up to 1; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "tiles": {
+    "type": "list",
+    "required": true,
+    "min_items": 6,
+    "max_items": 40,
+    "fields": {
+     "name": 12
+    },
+    "note": "Each: name, col and row (0-based position on the grid), optional value"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 7,
+    "note": "The tile the title names"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8
+   },
+   "scale_note": {
+    "type": "text",
+    "required": false,
+    "max_chars": 60
+   },
+   "low_is_dark": {
+    "type": "bool",
+    "required": false
+   },
+   "insights": {
+    "type": "list",
+    "required": false,
+    "max_items": 1,
+    "fields": {
+     "head": 30,
+     "text": 70
+    }
+   }
+  }
  },
  {
   "id": "team",
@@ -4099,6 +5965,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "members": {
     "type": "list",
@@ -4164,7 +6039,53 @@
    ],
    "source": "Draft team plan (placeholder names)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "members 2-4; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "members": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "name": 26,
+     "role": 30,
+     "photo": null
+    },
+    "sub": {
+     "points": [
+      1,
+      40
+     ]
+    },
+    "note": "Each: name, role, up to three points, optional photo (file path)"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 15,
+    "note": "Name of the person the title is about, if any"
+   }
+  }
  },
  {
   "id": "org_chart",
@@ -4192,6 +6113,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "top": {
     "type": "row",
@@ -4266,7 +6196,58 @@
    ],
    "source": "Organisation chart 2026 (placeholder)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "reports 2-4; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "top": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "name": 34,
+     "role": 40
+    }
+   },
+   "reports": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "name": 18,
+     "role": 22
+    },
+    "sub": {
+     "team": [
+      3,
+      22
+     ]
+    }
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "note": "Name of the direct report the title is about"
+   }
+  }
  },
  {
   "id": "hub_spoke",
@@ -4294,6 +6275,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "centre": {
     "type": "text",
@@ -4360,6 +6350,48 @@
      "text": "Waits for missing documents"
     }
    ]
+  },
+  "screen": "parts 4-6; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "centre": {
+    "type": "text",
+    "required": true,
+    "max_chars": 40
+   },
+   "parts": {
+    "type": "list",
+    "required": true,
+    "min_items": 4,
+    "max_items": 6,
+    "fields": {
+     "name": 24,
+     "text": 50
+    }
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "note": "Name of the part the title is about"
+   }
   }
  },
  {
@@ -4388,6 +6420,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "stages": {
     "type": "list",
@@ -4533,6 +6574,64 @@
      "what": "Supplier is live"
     }
    ]
+  },
+  "screen": "stages 3-5, touchpoints 3-12; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 14,
+     "what": 40,
+     "feel": 0
+    }
+   },
+   "touchpoints": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 12,
+    "fields": {
+     "label": 20
+    },
+    "note": "Each also takes stage (1-based) and score: 1 (hard) to 5 (easy). The lowest one is marked"
+   },
+   "high_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   },
+   "low_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   },
+   "feel_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 16
+   }
   }
  },
  {
@@ -4561,6 +6660,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "goal": {
     "type": "text",
@@ -4623,7 +6731,54 @@
    "base": "Every team reads and writes the same file, so nothing is typed twice",
    "source": "Pilot design 2026 (placeholder)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "pillars 3-4; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "goal": {
+    "type": "text",
+    "required": true,
+    "max_chars": 60
+   },
+   "pillars": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 4,
+    "fields": {
+     "name": 26
+    },
+    "sub": {
+     "points": [
+      1,
+      44
+     ]
+    }
+   },
+   "base_name": {
+    "type": "text",
+    "required": true,
+    "max_chars": 28
+   }
+  }
  },
  {
   "id": "value_chain",
@@ -4651,6 +6806,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "support": {
     "type": "list",
@@ -4735,7 +6899,65 @@
    ],
    "source": "Onboarding log 2026 (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "support 2-3, primary 3-5; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "support": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "name": 22,
+     "text": 0
+    }
+   },
+   "primary": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 16,
+     "figure": 10,
+     "text": 0
+    }
+   },
+   "support_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "primary_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "note": "Name of the primary step the title is about"
+   }
+  }
  },
  {
   "id": "waffle",
@@ -4763,6 +6985,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "groups": {
     "type": "list",
@@ -4819,6 +7050,44 @@
      "label": "of cases finish within the target"
     }
    ]
+  },
+  "screen": "groups 1-3; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "groups": {
+    "type": "list",
+    "required": true,
+    "min_items": 1,
+    "max_items": 3,
+    "fields": {
+     "label": 44,
+     "note": 0
+    },
+    "note": "Each group also takes value: a whole number from 0 to 100"
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the share the title is about"
+   }
   }
  },
  {
@@ -4847,6 +7116,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "x_label": {
     "type": "text",
@@ -4966,404 +7244,68 @@
    ],
    "source": "Supplier review 2026 (placeholder)"
   },
-  "engine": "layouts"
- },
- {
-  "id": "from_to",
-  "name": "One measure, from and to",
-  "family": "Presentation",
-  "answers": "What changed, in one figure?",
-  "use_when": "A change that one measure sums up: a before value and an after value, with a line on each state.",
-  "avoid_when": "Several measures matter equally (use stage_points) or there is no before value (use stage_number).",
-  "slots": {
+  "engine": "layouts",
+  "screen": "x_levels 3, y_levels 3, items 2-9; see `limits`",
+  "present_slots": {
    "title": {
     "type": "text",
     "required": true,
-    "max_chars": 110,
+    "max_chars": 90,
     "note": "Full-sentence takeaway"
-   },
-   "lead": {
-    "type": "text",
-    "max_chars": 120,
-    "note": "One sentence under the title"
    },
    "source": {
     "type": "text",
     "max_chars": 140
    },
-   "note": {
+   "part": {
     "type": "text",
-    "max_chars": 160
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
    },
-   "label": {
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "x_label": {
     "type": "text",
+    "required": true,
+    "max_chars": 30
+   },
+   "y_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 30
+   },
+   "x_levels": {
+    "type": "strings",
     "required": false,
-    "max_chars": 36
-   },
-   "from_value": {
-    "type": "text",
-    "required": true,
-    "max_chars": 12
-   },
-   "to_value": {
-    "type": "text",
-    "required": true,
-    "max_chars": 12
-   },
-   "before": {
-    "type": "text",
-    "required": false,
-    "max_chars": 80
-   },
-   "now": {
-    "type": "text",
-    "required": false,
-    "max_chars": 80
-   }
-  },
-  "example": {
-   "title": "One intake form cut supplier onboarding from six weeks to ten days",
-   "label": "Time to onboard",
-   "from_value": "42 days",
-   "to_value": "10 days",
-   "before": "Five teams each asked the supplier for documents.",
-   "now": "One form, one owner, checks in parallel.",
-   "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
-  },
-  "engine": "layouts"
- },
- {
-  "id": "stage_number",
-  "name": "One figure, full width",
-  "family": "Presentation",
-  "answers": "What is the one number?",
-  "use_when": "One figure that carries the slide, with what it measures and up to three inputs behind it.",
-  "avoid_when": "The audience must follow the arithmetic line by line; that belongs in the pre-read (big_number).",
-  "slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "lead": {
-    "type": "text",
-    "max_chars": 120,
-    "note": "One sentence under the title"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "note": {
-    "type": "text",
-    "max_chars": 160
-   },
-   "number": {
-    "type": "text",
-    "required": true,
-    "max_chars": 12
-   },
-   "number_label": {
-    "type": "text",
-    "required": true,
-    "max_chars": 50
-   },
-   "formula": {
-    "type": "text",
-    "required": false,
-    "max_chars": 44
-   },
-   "working": {
-    "type": "list",
-    "required": false,
-    "max_items": 3,
-    "fields": {
-     "label": 30,
-     "value": 12
-    }
-   }
-  },
-  "example": {
-   "title": "The pilot saves about 1,280 staff hours a year across two categories",
-   "number": "1,280",
-   "number_label": "staff hours saved a year",
-   "formula": "160 x (11.5 - 3.5)",
-   "working": [
-    {
-     "label": "Suppliers a year",
-     "value": "160"
-    },
-    {
-     "label": "Hours each, before",
-     "value": "11.5"
-    },
-    {
-     "label": "Hours each, now",
-     "value": "3.5"
-    }
-   ],
-   "source": "Process timing study and pilot tracker (placeholder data)"
-  },
-  "engine": "layouts"
- },
- {
-  "id": "stage_steps",
-  "name": "Steps at full height",
-  "family": "Presentation",
-  "answers": "What are the steps, at a glance?",
-  "use_when": "Three to five steps in order, each a name with one figure or one phrase. The detail of each step is spoken.",
-  "avoid_when": "The audience needs the detail of every step in writing (use chevron_flow or roadmap in the pre-read).",
-  "slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "lead": {
-    "type": "text",
-    "max_chars": 120,
-    "note": "One sentence under the title"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "note": {
-    "type": "text",
-    "max_chars": 160
-   },
-   "steps": {
-    "type": "list",
-    "required": true,
     "min_items": 3,
-    "max_items": 5,
-    "fields": {
-     "name": 16,
-     "big": 6,
-     "text": 36
-    }
+    "max_items": 3,
+    "item_chars": 10
    },
-   "highlight": {
-    "type": "int",
+   "y_levels": {
+    "type": "strings",
     "required": false,
-    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
-   }
-  },
-  "example": {
-   "title": "A supplier now moves from form to first order in five steps",
-   "steps": [
-    {
-     "name": "Submit form",
-     "big": "1",
-     "text": "online form"
-    },
-    {
-     "name": "Route",
-     "text": "Owner checks it is complete"
-    },
-    {
-     "name": "Check",
-     "big": "3",
-     "text": "checks at once"
-    },
-    {
-     "name": "Approve",
-     "text": "Category head signs"
-    },
-    {
-     "name": "First order",
-     "big": "10",
-     "text": "days median"
-    }
-   ],
-   "source": "Pilot process map (placeholder data)"
-  },
-  "engine": "layouts"
- },
- {
-  "id": "stage_points",
-  "name": "Two to four points, large",
-  "family": "Presentation",
-  "answers": "What are the few points to remember?",
-  "use_when": "Two to four points, each one short line, with an optional figure. One point may be marked as the one that matters most.",
-  "avoid_when": "More than four points, or points that need their reasoning on the slide (use numbered_takeaways or text_points in the pre-read).",
-  "slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
+    "min_items": 3,
+    "max_items": 3,
+    "item_chars": 10
    },
-   "lead": {
-    "type": "text",
-    "max_chars": 120,
-    "note": "One sentence under the title"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "note": {
-    "type": "text",
-    "max_chars": 160
-   },
-   "points": {
+   "items": {
     "type": "list",
     "required": true,
     "min_items": 2,
-    "max_items": 4,
+    "max_items": 9,
     "fields": {
-     "head": 90,
-     "text": 64,
-     "number": 12,
-     "number_label": 22,
-     "tag": 16
-    }
+     "name": 20
+    },
+    "note": "Each item also takes x and y: 1 (low), 2 or 3 (high). At most four items in a cell"
    },
    "highlight": {
-    "type": "int",
+    "type": "text",
     "required": false,
-    "note": "1-based index of the point that carries the accent"
+    "note": "Name of the item the title is about"
    }
-  },
-  "example": {
-   "title": "Queue time, not work time, explains the six-week onboarding",
-   "points": [
-    {
-     "head": "31 of 42 days are spent waiting",
-     "number": "74%",
-     "number_label": "of elapsed time"
-    },
-    {
-     "head": "Suppliers send the same file three times",
-     "number": "3.1",
-     "number_label": "repeat requests"
-    },
-    {
-     "head": "No one owns the case end to end"
-    },
-    {
-     "head": "The pilot removed most of the waiting",
-     "number": "10",
-     "number_label": "days median"
-    }
-   ],
-   "highlight": 4,
-   "source": "Process timing study and pilot tracker (placeholder data)"
-  },
-  "engine": "layouts"
- },
- {
-  "id": "stage_statement",
-  "name": "One statement: the decision or the answer",
-  "family": "Presentation",
-  "answers": "What is the one thing we ask for, or the one answer?",
-  "use_when": "The moment in a talk when one sentence must stand alone: the decision asked for, the recommendation, the verdict.",
-  "avoid_when": "The audience also needs the list of actions on screen; that is the pre-read slide (next_steps).",
-  "slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "lead": {
-    "type": "text",
-    "max_chars": 120,
-    "note": "One sentence under the title"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "note": {
-    "type": "text",
-    "max_chars": 160
-   },
-   "label": {
-    "type": "text",
-    "required": false,
-    "max_chars": 24
-   },
-   "statement": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110
-   },
-   "detail": {
-    "type": "text",
-    "required": false,
-    "max_chars": 90
-   }
-  },
-  "example": {
-   "title": "We ask for approval to extend the pilot to three more categories in May",
-   "label": "Decision needed",
-   "statement": "Approve the roll-out to three more categories from 1 May.",
-   "detail": "No new budget. Each category names one case owner.",
-   "source": "Draft plan (placeholder owners and dates)"
-  },
-  "engine": "layouts"
- },
- {
-  "id": "stage_quote",
-  "name": "One quote, large",
-  "family": "Presentation",
-  "answers": "What did they say, in their words?",
-  "use_when": "One real quote that the room should read in full, with who said it and at most one figure beside it.",
-  "avoid_when": "You have no real quote. Never write one yourself.",
-  "slots": {
-   "title": {
-    "type": "text",
-    "required": true,
-    "max_chars": 110,
-    "note": "Full-sentence takeaway"
-   },
-   "lead": {
-    "type": "text",
-    "max_chars": 120,
-    "note": "One sentence under the title"
-   },
-   "source": {
-    "type": "text",
-    "max_chars": 140
-   },
-   "note": {
-    "type": "text",
-    "max_chars": 160
-   },
-   "quote": {
-    "type": "text",
-    "required": true,
-    "max_chars": 150
-   },
-   "who": {
-    "type": "text",
-    "required": true,
-    "max_chars": 50
-   },
-   "number": {
-    "type": "text",
-    "required": false,
-    "max_chars": 8
-   },
-   "number_text": {
-    "type": "text",
-    "required": false,
-    "max_chars": 44
-   }
-  },
-  "example": {
-   "title": "Suppliers describe onboarding as being asked the same question by five people",
-   "quote": "[Placeholder quote. Replace with the supplier's own words from the interview notes.]",
-   "who": "Supplier, packaging (placeholder)",
-   "number": "27",
-   "number_text": "of 40 suppliers named it first",
-   "source": "Supplier interviews and pilot tracker (placeholder data)"
-  },
-  "engine": "layouts"
+  }
  },
  {
   "id": "separate_or_joined",
@@ -5391,6 +7333,15 @@
    "note": {
     "type": "text",
     "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
    "parts": {
     "type": "strings",
@@ -5464,7 +7415,805 @@
    "chosen_label": "Recommended",
    "source": "Placeholder"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "screen": "parts 3-5, left_points up to 2, right_points up to 2; see `limits`",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "parts": {
+    "type": "strings",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "item_chars": 8
+   },
+   "left": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "name": 30,
+     "verdict": 44,
+     "centre": 20
+    }
+   },
+   "right": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "name": 30,
+     "verdict": 44,
+     "centre": 20
+    }
+   },
+   "left_points": {
+    "type": "strings",
+    "required": false,
+    "max_items": 2,
+    "item_chars": 34
+   },
+   "right_points": {
+    "type": "strings",
+    "required": false,
+    "max_items": 2,
+    "item_chars": 34
+   },
+   "chosen_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 14
+   }
+  }
+ },
+ {
+  "id": "from_to",
+  "name": "One measure, from and to",
+  "family": "Presentation",
+  "answers": "What changed, in one figure?",
+  "use_when": "A change that one measure sums up: a before value and an after value, with a line on each state.",
+  "avoid_when": "Several measures matter equally (use stage_points) or there is no before value (use stage_number).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 36
+   },
+   "from_value": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "to_value": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "before": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   },
+   "now": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   }
+  },
+  "example": {
+   "title": "One intake form cut supplier onboarding from six weeks to ten days",
+   "label": "Time to onboard",
+   "from_value": "42 days",
+   "to_value": "10 days",
+   "before": "Five teams each asked the supplier for documents.",
+   "now": "One form, one owner, checks in parallel.",
+   "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "text only",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 36
+   },
+   "from_value": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "to_value": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "before": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   },
+   "now": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   }
+  }
+ },
+ {
+  "id": "stage_number",
+  "name": "One figure, full width",
+  "family": "Presentation",
+  "answers": "What is the one number?",
+  "use_when": "One figure that carries the slide, with what it measures and up to three inputs behind it.",
+  "avoid_when": "The audience must follow the arithmetic line by line; that belongs in the pre-read (big_number).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "number": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "number_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "formula": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   },
+   "working": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "label": 30,
+     "value": 12
+    }
+   }
+  },
+  "example": {
+   "title": "The pilot saves about 1,280 staff hours a year across two categories",
+   "number": "1,280",
+   "number_label": "staff hours saved a year",
+   "formula": "160 x (11.5 - 3.5)",
+   "working": [
+    {
+     "label": "Suppliers a year",
+     "value": "160"
+    },
+    {
+     "label": "Hours each, before",
+     "value": "11.5"
+    },
+    {
+     "label": "Hours each, now",
+     "value": "3.5"
+    }
+   ],
+   "source": "Process timing study and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "working up to 3",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "number": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "number_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "formula": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   },
+   "working": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "label": 30,
+     "value": 12
+    }
+   }
+  }
+ },
+ {
+  "id": "stage_steps",
+  "name": "Steps at full height",
+  "family": "Presentation",
+  "answers": "What are the steps, at a glance?",
+  "use_when": "Three to five steps in order. Each is a name with one figure or one phrase, and may add a second line and its dates. A longer process is shown a few steps at a time under a small row of all its steps.",
+  "avoid_when": "The audience needs the detail of every step in writing (use chevron_flow or roadmap in the pre-read).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 18,
+     "big": 6,
+     "text": 48,
+     "more": 60,
+     "when": 22
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
+   },
+   "all_steps": {
+    "type": "strings",
+    "required": false,
+    "max_items": 8,
+    "item_chars": 18,
+    "note": "Names of every step of a longer process, when this slide shows only some of them"
+   },
+   "first": {
+    "type": "int",
+    "required": false,
+    "note": "1-based place, in all_steps, of this slide's first step"
+   }
+  },
+  "example": {
+   "title": "A supplier now moves from form to first order in five steps",
+   "steps": [
+    {
+     "name": "Submit form",
+     "big": "1",
+     "text": "online form",
+     "more": "All documents uploaded once"
+    },
+    {
+     "name": "Route",
+     "text": "Owner checks it is complete",
+     "more": "Sent to three teams at once"
+    },
+    {
+     "name": "Check",
+     "big": "3",
+     "text": "checks at once",
+     "more": "Finance, quality and legal"
+    },
+    {
+     "name": "Approve",
+     "text": "Category head signs",
+     "more": "Owner tells the supplier"
+    },
+    {
+     "name": "First order",
+     "big": "10",
+     "text": "days median",
+     "more": "Supplier is live in the system"
+    }
+   ],
+   "source": "Pilot process map (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "steps 3-5, all_steps up to 8",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 18,
+     "big": 6,
+     "text": 48,
+     "more": 60,
+     "when": 22
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step the title names; it carries the accent. The last step if left out"
+   },
+   "all_steps": {
+    "type": "strings",
+    "required": false,
+    "max_items": 8,
+    "item_chars": 18,
+    "note": "Names of every step of a longer process, when this slide shows only some of them"
+   },
+   "first": {
+    "type": "int",
+    "required": false,
+    "note": "1-based place, in all_steps, of this slide's first step"
+   }
+  }
+ },
+ {
+  "id": "stage_points",
+  "name": "Two to four points, large",
+  "family": "Presentation",
+  "answers": "What are the few points to remember?",
+  "use_when": "Two to four points, each one short line, with an optional figure. One point may be marked as the one that matters most.",
+  "avoid_when": "More than four points, or points that need their reasoning on the slide (use numbered_takeaways or text_points in the pre-read).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "head": 90,
+     "text": 64,
+     "number": 12,
+     "number_label": 22,
+     "tag": 16
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the point that carries the accent"
+   }
+  },
+  "example": {
+   "title": "Queue time, not work time, explains the six-week onboarding",
+   "points": [
+    {
+     "head": "31 of 42 days are spent waiting",
+     "number": "74%",
+     "number_label": "of elapsed time"
+    },
+    {
+     "head": "Suppliers send the same file three times",
+     "number": "3.1",
+     "number_label": "repeat requests"
+    },
+    {
+     "head": "No one owns the case end to end"
+    },
+    {
+     "head": "The pilot removed most of the waiting",
+     "number": "10",
+     "number_label": "days median"
+    }
+   ],
+   "highlight": 4,
+   "source": "Process timing study and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "points 2-4",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "head": 90,
+     "text": 64,
+     "number": 12,
+     "number_label": 22,
+     "tag": 16
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the point that carries the accent"
+   }
+  }
+ },
+ {
+  "id": "stage_statement",
+  "name": "One statement: the decision or the answer",
+  "family": "Presentation",
+  "answers": "What is the one thing we ask for, or the one answer?",
+  "use_when": "The moment in a talk when one sentence must stand alone: the decision asked for, the recommendation, the verdict.",
+  "avoid_when": "The audience also needs the list of actions on screen; that is the pre-read slide (next_steps).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "statement": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110
+   },
+   "detail": {
+    "type": "text",
+    "required": false,
+    "max_chars": 90
+   }
+  },
+  "example": {
+   "title": "We ask for approval to extend the pilot to three more categories in May",
+   "label": "Decision needed",
+   "statement": "Approve the roll-out to three more categories from 1 May.",
+   "detail": "No new budget. Each category names one case owner.",
+   "source": "Draft plan (placeholder owners and dates)"
+  },
+  "engine": "layouts",
+  "screen": "text only",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "statement": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110
+   },
+   "detail": {
+    "type": "text",
+    "required": false,
+    "max_chars": 90
+   }
+  }
+ },
+ {
+  "id": "stage_quote",
+  "name": "One quote, large",
+  "family": "Presentation",
+  "answers": "What did they say, in their words?",
+  "use_when": "One real quote that the room should read in full, with who said it and at most one figure beside it.",
+  "avoid_when": "You have no real quote. Never write one yourself.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "quote": {
+    "type": "text",
+    "required": true,
+    "max_chars": 150
+   },
+   "who": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "number": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8
+   },
+   "number_text": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   }
+  },
+  "example": {
+   "title": "Suppliers describe onboarding as being asked the same question by five people",
+   "quote": "[Placeholder quote. Replace with the supplier's own words from the interview notes.]",
+   "who": "Supplier, packaging (placeholder)",
+   "number": "27",
+   "number_text": "of 40 suppliers named it first",
+   "source": "Supplier interviews and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "text only",
+  "present_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "quote": {
+    "type": "text",
+    "required": true,
+    "max_chars": 150
+   },
+   "who": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "number": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8
+   },
+   "number_text": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   }
+  }
  },
  {
   "id": "exec_summary",
@@ -5643,8 +8392,66 @@
   "answers": "What is the status of each workstream?",
   "use_when": "Launch or programme status by workstream.",
   "avoid_when": "A single status.",
-  "holds": "matrix",
-  "engine": "build_deck"
+  "holds": "up to 8 rows, 3-6 columns",
+  "engine": "build_deck",
+  "fields": {
+   "columns": "list of {label, width, align: left|center|right, is_status: true for a status column}",
+   "rows": "list of rows, each a list with one value per column",
+   "status words": "good: on track, ready, complete, done, live, approved, met, on time, ahead, delivered. warn: at risk, watch, pending, in review, partial, follow-up, slipping. bad: late, delayed, blocked, behind, off track, overdue, missed, failed, stalled. neutral: not started, planned, on hold, paused. A status with no known word is drawn plain and reported.",
+   "status_words": "optional {good|warn|bad|neutral: [your own words]}; these win over the built-in list",
+   "note": "optional line under the table"
+  },
+  "example": {
+   "type": "rag_matrix",
+   "title": "Two of four sites are on track; the northern site is late on staffing",
+   "columns": [
+    {
+     "label": "Site",
+     "width": 1.4
+    },
+    {
+     "label": "Staffing",
+     "width": 1,
+     "is_status": true
+    },
+    {
+     "label": "Systems",
+     "width": 1,
+     "is_status": true
+    },
+    {
+     "label": "Next step",
+     "width": 2.2
+    }
+   ],
+   "rows": [
+    [
+     "North",
+     "Late",
+     "On track",
+     "Hire six pickers by 15 April"
+    ],
+    [
+     "South",
+     "On track",
+     "On track",
+     "None"
+    ],
+    [
+     "East",
+     "At risk",
+     "On track",
+     "Confirm the night shift"
+    ],
+    [
+     "West",
+     "Not started",
+     "Not started",
+     "Starts in May"
+    ]
+   ],
+   "source": "Site reports (placeholder data)"
+  }
  },
  {
   "id": "timeline",

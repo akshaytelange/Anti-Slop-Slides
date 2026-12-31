@@ -59,17 +59,35 @@ A projected slide is not the reading slide with bigger type. Where the reading l
 | `next_steps` | `stage_statement` | Only the decision, as one sentence | The action list with owners and dates |
 | `quote_evidence` | `stage_quote` | The quote, large, with one figure beside it | The other evidence |
 
-A list longer than the presentation layout holds becomes two slides with the same title (five takeaways become three and two; six steps become three and three).
+A list longer than the presentation layout holds becomes two slides (five takeaways become three and two; six steps become three and three). The title is kept and says which part it is, "(1 of 2)" and "(2 of 2)". A process split this way also shows the whole row of its steps, small, above the steps on the slide, so the room sees where it is.
+
+A process keeps its shape on screen. `chevron_flow` and `roadmap` become `stage_steps`: the arrows, and under each step its figure or first line large, its second line, and its dates. A funnel stays a funnel and an organisation chart stays a chart, with each report as one card that holds its teams.
+
+**What a screen composition does not draw.** A `"present"` block may only use fields the screen draws. `check` names any wording in it that is not drawn. Run `build_layouts.py limits <layout>` to see the list for one layout:
+
+| Pre-read layout | Drawn on screen | Spoken only (speaker notes) |
+|---|---|---|
+| `chevron_flow` | name, number and number_label, first and second detail | branch row, third detail |
+| `roadmap` | name, dates, first and second item | milestones, third item |
+| `numbered_takeaways` | headline, number, number_label | detail |
+| `three_pillars` | head, proof, proof_label; text when every one is 64 characters or fewer | items |
+| `kpi_dashboard` | tile label, value, delta | both panels |
+| `option_cards` | name, verdict, which one is chosen | summary, points |
+| `next_steps` | ask_label, ask, ask_detail | the action list |
+| `quote_evidence` | quote, attribution, first evidence | other evidence |
+| `scr_summary` | label, headline | points |
+| `big_number` | number, number_label, result label, three working rows | context, notes |
 
 All other layouts (charts, comparisons, trees, matrices) already are one picture. Their presentation version is the same picture with larger type and less text, by this rule:
 
 1. The **title stays**. Both decks make the same claim. (Titles over 90 characters need a shorter one in the `"present"` block.)
 2. The **lead and the note are removed** from the slide and go to the speaker notes.
-3. **Lists are cut** to the projected limit, keeping the first items. Put the most important items first.
+3. **Lists are cut** to the projected limit, keeping the first items. Put the most important items first. One exception: beside a chart (`chart_callout`) the screen keeps the insight that carries the title's figure, wherever it was written.
 4. **Secondary text is removed** where the presenter would say it anyway.
 5. **Long text keeps its first sentence.** Text is never cut in the middle of a sentence. If one sentence is still too long, `check` asks for shorter wording.
 6. **Chart slides** (`"type"` slides from `build_deck.py`) keep the exhibit, lose `lead`, `footnote` and `commentary`, and get projected text sizes.
 7. **Speaker notes** hold the full pre-read content of the slide: lead, every block under its heading, source.
+8. **The source line is never shortened**, and the mark for assumed figures stays on the slide in both versions.
 
 To keep the reading layout on screen for one slide, name it: `"present": {"layout": "big_number"}`. To choose another composition, name that one and give its fields.
 
@@ -99,6 +117,7 @@ Run on each file: `scripts/audit_deck.py`, then `scripts/design_review.py --stri
 
 ## 7. Limits today
 
+- `check` builds both versions before it answers, so it also reports what only shows when a slide is drawn: a lower part left empty, text that may not fit.
 - Twelve pre-read layouts have a presentation composition of their own. The others reuse their geometry with larger type and less content, and a few of those leave open space under the content.
 - Chart slides from `build_deck.py` are scaled after they are drawn; look at their render for labels that now touch.
 - Nothing here has been opened in real PowerPoint yet; renders are from LibreOffice.

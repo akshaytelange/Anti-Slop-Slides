@@ -5,6 +5,8 @@
   build_layouts.py both spec.json out.pptx    Build the pre-read and the presentation version together:
                                               out-pre-read.pptx and out-presentation.pptx
   build_layouts.py check spec.json            Check content against each layout's capacity, in both versions
+  build_layouts.py limits LAYOUT              What each field holds in the pre-read and on screen, before you write
+  build_layouts.py assumptions spec.json      List every figure the spec marks as assumed
   build_layouts.py suggest "question the slide answers" [--items N]
   build_layouts.py gallery out.pptx           One example slide per layout
   build_layouts.py catalog                    Rewrite catalog.json and CATALOG.md
@@ -108,13 +110,126 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
+    foot = " ".join(str(c[k]) for k in ("note", "source") if c.get(k))
+    if mode == "read" and len(foot) > Deck.FOOT_CHARS:
+        out.append(f"slide {n} ({lid}) note and source: {len(foot)} characters together, and the footer line holds {Deck.FOOT_CHARS}. "
+                   "Shorten one of them, or move the note into the lead.")
     if mode == "present":
         out = [p.replace(f"slide {n} (", f"slide {n}, presentation version (") + (" Put shorter wording in the slide's \"present\" block." if "characters" in p else "") for p in out]
     return out
+
+
+# ------------------------------------------------------- assumed figures
+ASSUMED_PER_SLIDE = 5   # rows of the list on one slide, so it fits the screen version too
+
+
+def assumed_rows(spec: dict) -> list[tuple[int, str, str]]:
+    """Every figure the spec marks as assumed: (slide number, figure, what it stands for)."""
+    rows = []
+    for n, c in enumerate(spec["slides"], 1):
+        a = c.get("assumed")
+        if a is True:
+            rows.append((n, "All figures", "Every figure on this slide"))
+        for it in a if isinstance(a, list) else []:
+            it = it if isinstance(it, dict) else {"figure": it}
+            rows.append((n, str(it.get("figure") or ""), str(it.get("what") or "")))
+    return rows
+
+
+def assumed_problems(spec: dict) -> list[str]:
+    """Assumed figures are allowed only when the person asked for them, and each must be named."""
+    out = []
+    rows = assumed_rows(spec)
+    if rows and spec.get("assumed_figures") is not True:
+        out.append(f"deck: slide {rows[0][0]} marks assumed figures, but the spec does not say the person asked for them. "
+                   "Set \"assumed_figures\": true at the top of the spec only if they did. Otherwise write [DATA NEEDED: ...] and chart nothing invented.")
+    for n, c in enumerate(spec["slides"], 1):
+        a = c.get("assumed")
+        if a in (None, False, []):
+            continue
+        if a is not True and not isinstance(a, list):
+            out.append(f"slide {n}: \"assumed\" is true or a list of {{\"figure\": ..., \"what\": ...}}.")
+            continue
+        if "layout" in c and "assumed" not in REGISTRY.get(c["layout"], {}).get("slots", {}):
+            out.append(f"slide {n} ({c['layout']}): this layout has no footer, so it cannot show the mark for assumed figures. "
+                       "Mark them on the slide that shows the figure with its source.")
+        have = modes.numbers({k: v for k, v in c.items() if k not in ("assumed", "present")})
+        for it in a if isinstance(a, list) else []:
+            it = it if isinstance(it, dict) else {"figure": it}
+            fig, what = str(it.get("figure") or ""), str(it.get("what") or "")
+            if not fig or not what:
+                out.append(f"slide {n}: each assumed figure needs \"figure\" and \"what\" (what it stands for).")
+            if len(fig) > 22 or len(what) > 44:
+                out.append(f"slide {n}: assumed figure \"{fig[:30]}\": figure holds 22 characters and what holds 44, so the list fits one line on screen.")
+            if fig and not modes.numbers(fig) <= have:
+                out.append(f"slide {n}: assumed figure \"{fig}\" is not on the slide. List only figures the slide shows.")
+    return out
+
+
+def with_assumed(spec: dict) -> dict:
+    """Add the one place that lists every assumed figure: a table at the end of the deck, in both
+    versions. A chart slide from build_deck.py has no footer mark of its own, so its source line carries it."""
+    rows = assumed_rows(spec)
+    if not rows or spec.get("_assumed_listed"):
+        return spec
+    from kit import ASSUMED_MARK
+    slides = []
+    for c in spec["slides"]:
+        if "type" in c and c.get("assumed"):
+            src = re.sub(r"^\s*sources?\s*:\s*", "", str(c.get("source") or ""), flags=re.I)
+            c = {k: v for k, v in c.items() if k != "assumed"}
+            c["source"] = (ASSUMED_MARK + " " + src).strip()
+        slides.append(c)
+    chunks = [rows[i:i + ASSUMED_PER_SLIDE] for i in range(0, len(rows), ASSUMED_PER_SLIDE)]
+    n = len(rows)
+    for k, chunk in enumerate(chunks, 1):
+        slide = {"layout": "plain_table",
+                 "title": (f"{n} figures in this deck are assumed" if n > 1 else "One figure in this deck is assumed")
+                 + " and must be replaced before the deck is used",
+                 "columns": ["Slide", "Assumed figure", "What it stands for"], "emphasis": 2,
+                 "rows": [{"cells": [str(sn), fig, what]} for sn, fig, what in chunk],
+                 "source": "Marked \"assumed\" in the deck spec. None of these figures is measured."}
+        if len(chunks) > 1:
+            slide["part"] = f"{k} of {len(chunks)}"
+        slides.append(slide)
+    return {**spec, "slides": slides, "_assumed_listed": True}
+
+
+# ------------------------------------------------------- deck-level looks
+QUIET = {"cover_split", "cover_hero", "section_divider"}
+
+
+def one_look(slides: list[dict], version: str) -> list[str]:
+    """A deck that shows the same composition again and again reads as one long list, even when
+    those slides are not next to each other. Report a look that carries too much of the deck."""
+    looks = [c.get("layout") or c.get("type") for c in slides if (c.get("layout") or c.get("type")) not in QUIET
+             and not str(c.get("title", "")).endswith("must be replaced before the deck is used")
+             and str(c.get("part") or "1 of").startswith("1 of")]   # a list continued on a second slide counts once
+    out = []
+    for look in sorted(set(looks)):
+        k = looks.count(look)
+        if k >= 4 and k * 3 > len(looks):
+            out.append(f"deck, {version}: {k} of {len(looks)} slides use the same look ({look}). Give some of them the shape of what they "
+                       "show: a process as steps (chevron_flow, roadmap), volumes as a funnel, a comparison as before_after or a chart.")
+    return out
+
+
+def title_figures(c: dict, made: list[dict], n: int) -> list[str]:
+    """The figure a title quotes must be on the screen under it, not only in the speaker notes."""
+    body = lambda sl: modes.numbers({k: v for k, v in sl.items() if k not in ("title", "present", "source", "part", "assumed")})  # noqa: E731
+    # A date in the title ("by 31 March 2027") is not a figure the slide has to prove.
+    title = re.sub(r"\b\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b(?:19|20)\d\d\b", " ", str(c.get("title") or ""))
+    want = modes.numbers(title) & body(c)
+    shown = set().union(*[body(m) for m in made] or [set()])
+    lost = sorted(want - shown)
+    if not lost:
+        return []
+    return [f"slide {n}, presentation version: the title quotes {', '.join(lost)}, which the pre-read slide shows but the screen does not. "
+            "It was in content the screen drops. Put it in a field the screen draws, in the slide's \"present\" block."]
 
 
 CHART_TALK = ("lead", "footnote", "commentary")   # text on a chart slide that the presenter says instead
@@ -147,9 +262,40 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
         else:
             made = [c]
         problems += modes.same_story(c, made, n)
+        if "layout" in c:
+            problems += title_figures(c, made, n)
         slides += made
         notes += [full] + ["(Continued from the previous slide.)\n\n" + full] * (len(made) - 1)
+    problems += one_look(slides, "presentation version")
     return {**spec, "slides": slides}, notes, problems
+
+
+def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
+    """Everything `check` reports: content against capacity in both versions, assumed figures,
+    and what the layouts notice only when they draw (an area left empty, text that may not fit)."""
+    import tempfile
+    probs = assumed_problems(spec)
+    spec = with_assumed(spec)
+    probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
+    probs += one_look(spec["slides"], "pre-read") + present_spec(spec)[2]
+    if not any("unknown layout" in p or "required, but missing" in p for p in probs):
+        import contextlib
+        import io
+        said = io.StringIO()   # the chart builder prints as it goes; only its "check:" lines belong in the answer
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                with contextlib.redirect_stdout(said):
+                    done = build_both(spec, Path(tmp) / "deck.pptx", strict=False, spec_dir=spec_dir)
+                probs += [ln.split("check:", 1)[1].strip() for ln in said.getvalue().splitlines() if "check:" in ln]
+                for m, (_, notes) in done.items():
+                    tag = "pre-read" if m == "read" else "presentation version"
+                    for w in notes:
+                        w = w if "presentation version" in w or "pre-read" in w else re.sub(r"^(slide \d+)", rf"\1, {tag}", w)
+                        if w not in probs:
+                            probs.append(w)
+            except SystemExit as e:
+                probs.append(str(e))
+    return list(dict.fromkeys(probs))
 
 
 def read_spec(spec: dict) -> dict:
@@ -230,9 +376,13 @@ def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, prese
 
 def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, spec_dir: Path | None = None) -> tuple[Path, list[str]]:
     """Build one version of a deck. mode "read" is the pre-read, "present" the presentation."""
+    bad = assumed_problems(spec)
+    if bad and strict:
+        raise SystemExit("Assumed figures are not marked correctly:\n  " + "\n  ".join(bad))
+    spec = with_assumed(spec)
     mixed = any("type" in sl for sl in spec["slides"])
     if mode == "read":
-        made, notes, problems = read_spec(spec), None, []
+        made, notes, problems = read_spec(spec), None, one_look(spec["slides"], "pre-read")
     else:
         made, notes, problems = present_spec(spec)
     if mixed:
@@ -242,7 +392,7 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
         out, warnings = build(made, out, strict=strict and mode == "read", deck_class=modes.PresentDeck if mode == "present" else Deck)
     if notes is not None:
         _finish_present(out, notes, {i for i, c in enumerate(made["slides"]) if "type" in c})
-    return out, problems + [w for w in warnings if w not in problems]
+    return out, bad + problems + [w for w in warnings if w not in problems]
 
 
 def both_paths(out: Path) -> tuple[Path, Path]:
@@ -264,11 +414,14 @@ def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[
     if problems and strict:
         raise SystemExit("Content does not fit:\n  " + "\n  ".join(problems))
     d = deck_class(spec.get("theme"))
+    d.assumed_ok = spec.get("assumed_figures") is True
     for c in spec["slides"]:
         s = d.slide()
         REGISTRY[c["layout"]]["fn"](d, s, c)
     d.save(out)
-    return out, problems + d.warnings
+    # The presentation was checked slide by slide against the screen capacity before it was drawn
+    # (present_spec), under the pre-read's slide numbers; it is not reported a second time here.
+    return out, ([] if mode == "present" else problems) + d.warnings
 
 
 def gallery_slide(lid: str) -> dict:
@@ -282,7 +435,50 @@ def gallery_slide(lid: str) -> dict:
 
 # --------------------------------------------------------------- catalog
 def public(entry: dict) -> dict:
-    return {k: v for k, v in entry.items() if k != "fn"}
+    out = {k: v for k, v in entry.items() if k != "fn"}
+    if entry["id"] in modes.STAGE_NOTE:
+        out["screen"] = "Becomes " + modes.STAGE_NOTE[entry["id"]]
+    else:
+        ps = modes.present_slots(entry)
+        out["screen"] = holds({"slots": ps}) + ("" if entry.get("family") == "Presentation" else "; see `limits`")
+        out["present_slots"] = ps
+    return out
+
+
+def _cap(slot: dict | None) -> str:
+    if slot is None:
+        return "not shown (spoken)"
+    bits = []
+    if slot.get("max_chars"):
+        bits.append(f"{slot['max_chars']} characters")
+    if slot.get("max_items"):
+        lo = slot.get("min_items")
+        bits.append(f"{lo}-{slot['max_items']} items" if lo and lo != slot["max_items"] else f"up to {slot['max_items']} items")
+    if slot.get("item_chars"):
+        bits.append(f"{slot['item_chars']} characters each")
+    for k, v in (slot.get("fields") or {}).items():
+        bits.append(f"{k} {v}" if v else (f"{k} not shown" if v == 0 else k))
+    for k, (mx, cap) in (slot.get("sub") or {}).items():
+        bits.append(f"{k}: {mx} x {cap}" if mx else f"{k} not shown")
+    return ", ".join(bits) or (slot.get("note") or slot["type"])[:54]
+
+
+def limits(lid: str) -> str:
+    """What every field of a layout holds, in the pre-read and on screen, so a spec can be
+    written once to fit both."""
+    e = REGISTRY[lid]
+    lines = [f"{lid}: {e['name']}", f"{'field':<16}{'pre-read':<58}on screen"]
+    staged = lid in modes.STAGE_NOTE
+    ps = {} if staged else modes.present_slots(e)
+    for name, slot in e["slots"].items():
+        if name in ("part", "assumed"):
+            continue
+        screen = ("90 characters" if name == "title" else _cap(slot) if name == "source" else "see below") if staged else _cap(ps.get(name))
+        lines.append(f"{name:<16}{_cap(slot):<58}{screen}")
+    if staged:
+        lines.append("On screen this slide becomes " + modes.STAGE_NOTE[lid])
+        lines.append("Write to the screen limits and both versions build from one wording; or put screen wording in a \"present\" block.")
+    return "\n".join(lines)
 
 
 def all_entries() -> list[dict]:
@@ -300,9 +496,9 @@ def write_catalog():
     for e in entries:
         fams.setdefault(e["family"], []).append(e)
     for fam, es in fams.items():
-        lines += [f"## {fam}", "", "| Layout | The question it answers | Use when | Not when | Holds | Engine |", "|---|---|---|---|---|---|"]
+        lines += [f"## {fam}", "", "| Layout | The question it answers | Use when | Not when | Holds | On screen | Engine |", "|---|---|---|---|---|---|---|"]
         for e in es:
-            lines.append(f"| `{e['id']}` {e['name']} | {e['answers']} | {e['use_when']} | {e['avoid_when']} | {holds(e)} | {e['engine']} |")
+            lines.append(f"| `{e['id']}` {e['name']} | {e['answers']} | {e['use_when']} | {e['avoid_when']} | {holds(e)} | {e.get('screen', 'same exhibit, larger type')} | {e['engine']} |")
         lines.append("")
     (HERE / "CATALOG.md").write_text("\n".join(lines))
     return len(entries)
@@ -374,6 +570,8 @@ def main():
     g = sub.add_parser("gallery"); g.add_argument("out"); g.add_argument("--theme")
     g.add_argument("--mode", choices=["read", "present"], default="read")
     sub.add_parser("catalog")
+    li = sub.add_parser("limits"); li.add_argument("layout")
+    asm = sub.add_parser("assumptions"); asm.add_argument("spec")
     sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
     th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
     th.add_argument("--font", default="Calibri"); th.add_argument("--background", default="#FFFFFF")
@@ -385,8 +583,7 @@ def main():
     if a.cmd in ("build", "check", "both"):
         spec = json.loads(Path(a.spec).read_text())
         if a.cmd == "check":
-            probs = [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
-            probs += present_spec(spec)[2]
+            probs = check(spec, Path(a.spec).resolve().parent)
             print("\n".join(probs) or "All content fits, in the pre-read and in the presentation version.")
             sys.exit(1 if probs else 0)
         if a.theme:
@@ -407,6 +604,16 @@ def main():
         print(f"Wrote {out} ({len(spec['slides'])} layouts, {'pre-read' if a.mode == 'read' else 'presentation'} version)")
         for n in notes:
             print("  check:", n)
+    elif a.cmd == "limits":
+        if a.layout not in REGISTRY:
+            raise SystemExit(f"Unknown layout '{a.layout}'. Run 'suggest' or read layouts/CATALOG.md.")
+        print(limits(a.layout))
+    elif a.cmd == "assumptions":
+        spec = json.loads(Path(a.spec).read_text())
+        rows = assumed_rows(spec)
+        print("\n".join(assumed_problems(spec)) or ("No figure is marked as assumed." if not rows else f"{len(rows)} assumed figure(s):"))
+        for n, fig, what in rows:
+            print(f"- Slide {n}: {fig}" + (f" ({what})" if what else ""))
     elif a.cmd == "catalog":
         print(f"Wrote catalog.json and CATALOG.md ({write_catalog()} layouts)")
     elif a.cmd == "suggest":

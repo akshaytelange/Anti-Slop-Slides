@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 
-from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_HEAD, T_TITLE, X0, X1, Deck, est_lines, figure_size, figure_width
+from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, T_TITLE, X0, X1, Deck, est_lines, figure_size, figure_width
 from library import B, S, _hot, _ramp, layout
 
 FAMILY = "Presentation"
@@ -85,39 +85,75 @@ def stage_number(d: Deck, s, c):
 
 @layout("stage_steps", "Steps at full height", FAMILY,
         "What are the steps, at a glance?",
-        "Three to five steps in order, each a name with one figure or one phrase. The detail of each step is spoken.",
+        "Three to five steps in order. Each is a name with one figure or one phrase, and may add a second line and its dates. "
+        "A longer process is shown a few steps at a time under a small row of all its steps.",
         "The audience needs the detail of every step in writing (use chevron_flow or roadmap in the pre-read).",
-        {"steps": S("list", required=True, min_items=3, max_items=5, fields={"name": 16, "big": 6, "text": 36}),
-         "highlight": S("int", note="1-based number of the step the title names; it carries the accent. The last step if left out")},
+        {"steps": S("list", required=True, min_items=3, max_items=5, fields={"name": 18, "big": 6, "text": 48, "more": 60, "when": 22}),
+         "highlight": S("int", note="1-based number of the step the title names; it carries the accent. The last step if left out"),
+         "all_steps": S("strings", max_items=8, item_chars=18, note="Names of every step of a longer process, when this slide shows only some of them"),
+         "first": S("int", note="1-based place, in all_steps, of this slide's first step")},
         {"title": "A supplier now moves from form to first order in five steps",
-         "steps": [{"name": "Submit form", "big": "1", "text": "online form"}, {"name": "Route", "text": "Owner checks it is complete"},
-                   {"name": "Check", "big": "3", "text": "checks at once"}, {"name": "Approve", "text": "Category head signs"},
-                   {"name": "First order", "big": "10", "text": "days median"}],
+         "steps": [{"name": "Submit form", "big": "1", "text": "online form", "more": "All documents uploaded once"},
+                   {"name": "Route", "text": "Owner checks it is complete", "more": "Sent to three teams at once"},
+                   {"name": "Check", "big": "3", "text": "checks at once", "more": "Finance, quality and legal"},
+                   {"name": "Approve", "text": "Category head signs", "more": "Owner tells the supplier"},
+                   {"name": "First order", "big": "10", "text": "days median", "more": "Supplier is live in the system"}],
          "source": "Pilot process map (placeholder data)"})
 def stage_steps(d: Deck, s, c):
     d.header(s, c)
     steps = c["steps"]
-    n, overlap, gap, ch = len(steps), 16, 16, 120
-    w = (BODY_W + overlap * (n - 1)) / n
+    n, overlap, gap = len(steps), 16, 16
     cw = (BODY_W - gap * (n - 1)) / n
     hot = _hot(c, n)
     shades = _ramp(d, n, hot)
-    y = BODY_Y0 + ch + 16
+    names = c.get("all_steps") or []
+    strip = len(names) > n
+    if strip:
+        # The whole process, small: the steps on this slide in full tone, the others pale.
+        first = max(0, int(c.get("first") or 1) - 1)
+        m, sh = len(names), 48
+        w = (BODY_W + overlap * (m - 1)) / m
+        for i, name in enumerate(names):
+            here = first <= i < first + n
+            fill = ("accent" if i - first == hot else ("grey", -0.12)) if here else "panel"
+            d.chevron(s, X0 + i * (w - overlap), BODY_Y0, w, sh, name, fill=fill, first=i == 0, overlap=overlap,
+                      color="FFFFFF" if here and i - first == hot else ("ink" if here else "muted"), size=T_CAPTION)
+        y = BODY_Y0 + sh + 16
+    else:
+        ch = 96
+        w = (BODY_W + overlap * (n - 1)) / n
+        for i, st in enumerate(steps):
+            d.chevron(s, X0 + i * (w - overlap), BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
+                      color="FFFFFF" if i == hot else "ink")
+        y = BODY_Y0 + ch + 16
+    h = BODY_Y1 - y
+    inner = cw - 48
     # One figure size for every step: the largest at which the longest one ("45 min") stays on one line.
-    big = min([figure_size(str(st["big"]), cw - 48, sizes=(48, 36)) for st in steps if st.get("big")] or [48])
+    big = min([figure_size(str(st["big"]), inner, sizes=(48, 36)) for st in steps if st.get("big")] or [48])
+    # The phrase is as large as the longest one allows in three lines; the same size in every card.
+    large = all(est_lines(str(st.get("text") or ""), inner, 28, True) <= 3 for st in steps if not st.get("big"))
     for i, st in enumerate(steps):
-        last = i == hot
-        d.chevron(s, X0 + i * (w - overlap), BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
-                  color="FFFFFF" if last else "ink")
+        on = i == hot
         x = X0 + i * (cw + gap)
-        d.box(s, x, y, cw, BODY_Y1 - y, fill="tint" if last else "card", line=None if last else "line")
-        h = BODY_Y1 - y
+        d.box(s, x, y, cw, h, fill="tint" if on else "card", line=None if on else "line")
+        top = y + 24
+        if strip:
+            d.text(s, x + 24, top, inner, 32, f"{first + i + 1}  {st['name']}", size=T_HEAD, bold=True, color="accent" if on else "muted")
+            top += 40
+        if st.get("when"):
+            d.text(s, x + 24, top, inner, 28, st["when"], size=T_BODY, bold=True, color="muted")
+            top += 36
+        foot = y + h - 24
+        paras = []
         if st.get("big"):
-            d.text(s, x + 24, y + 24, cw - 48, h / 2 - 24, st["big"], size=big, bold=True, color="accent" if last else "ink",
-                   anchor="b", fit=False)
-            d.text(s, x + 24, y + h / 2 + 8, cw - 48, h / 2 - 32, st.get("text") or "", size=T_HEAD, color="muted")
+            paras.append([(str(st["big"]), {"bold": True, "size": big, "color": "accent" if on else "ink"})])
+            if st.get("text"):
+                paras.append([(st["text"], {"bold": True, "size": T_HEAD})])
         else:
-            d.text(s, x + 24, y + 24, cw - 48, h - 48, st.get("text") or "", size=T_TITLE, bold=True, anchor="m")
+            paras.append([(st.get("text") or "", {"bold": True, "size": T_TITLE if large else T_HEAD})])
+        if st.get("more"):
+            paras.append([(st["more"], MUTED)])
+        d.text(s, x + 24, top, inner, foot - top, paras, size=T_BODY, anchor="m", gap=12)
 
 
 @layout("stage_points", "Two to four points, large", FAMILY,
