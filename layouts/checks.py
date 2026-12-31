@@ -24,6 +24,15 @@ these those with by at as from our us you your they their them he she his her i 
 can could should may might must shall into out up down over under about after before between each every any all some one two more most less
 per via also only just very own same other such if else while where whose whom am being both either neither once again further too
 january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec""".split())
+# Words a spoken or dictated brief is full of and a slide never repeats, and unit words a slide
+# abbreviates ("crore" in the brief, "Cr" on the slide). Neither says what a point is about.
+STOP |= set("""around roughly approximately almost nearly maybe perhaps probably basically actually really simply quite rather pretty
+initially currently presently already still yet now today later soon like kind sort etc okay well right please thanks just
+something anything everything thing things stuff lot lots bit couple few several many much
+want wants wanted need needs needed think thinks know knows mean means say says said tell tells told talk mention mentions
+see look going gonna get gets got let lets put make makes made show shows shown showing give gives given include includes take takes
+slide slides deck presentation page pages
+crore crores lakh lakhs lac lacs million millions billion billions thousand thousands percent percentage rupee rupees inr usd dollars""".split())
 SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points")
 
 
@@ -274,3 +283,138 @@ def point_on_slides(point: str, slides: list[dict]) -> bool:
     need = {w for w in stems(point) if not w[0].isdigit()}
     have = stems(" ".join(strings(slides, skip=("layout", "type", "assumed", "claim_basis", "highlight", "emphasis"))))
     return not need or bool(need & have)
+
+
+# ----------------------------------------------------------- space left empty on a drawn slide
+# The layouts measured after they are drawn: cards and charts of boxes whose size does not follow
+# their content. Other layouts report their own empty areas as they draw.
+SPACE_CHECKED = {"scr_summary", "option_cards", "strategy_house", "org_chart", "four_box"}
+
+
+def _text_height(sh, px) -> float:
+    """Rough height in px of the text a shape holds, as kit.est_lines counts it."""
+    tf = sh.text_frame
+    w = px(sh.width) - px(tf.margin_left or 0) - px(tf.margin_right or 0)
+    total = 0.0
+    for p in tf.paragraphs:
+        txt = "".join(r.text for r in p.runs)
+        if not txt.strip():
+            continue
+        size = max((r.font.size.pt for r in p.runs if r.font.size), default=12.5)
+        bold = any(r.font.bold for r in p.runs)
+        per_line = max(1.0, w * 0.75 / (size * (0.54 if bold else 0.50))) if tf.word_wrap is not False else 10 ** 6
+        total += max(1, -(-len(txt) // int(per_line))) * size * 1.2 / 0.75
+    return total
+
+
+def space_notes(slide, px, body_y0: float, body_y1: float) -> list[str]:
+    """What a drawn slide leaves blank: the lower part of the body, or the inside of its boxes.
+    A box drawn to the foot of the slide with two lines at its top is as empty as a blank band,
+    so the measure is where the words and marks are, not where the frames end."""
+    from pptx.enum.text import MSO_ANCHOR
+    items = []   # (x, y, w, h, top of what it shows, bottom of what it shows, is a frame)
+    for sh in slide.shapes:
+        if not sh.width or not sh.height:
+            x, y, w, h = px(sh.left), px(sh.top), px(sh.width or 0), px(sh.height or 0)
+            if body_y0 - 20 <= y < body_y1:
+                items.append([x, y, w, h, y, y + h, False])   # a rule or a connector
+            continue
+        x, y, w, h = px(sh.left), px(sh.top), px(sh.width), px(sh.height)
+        if not (body_y0 - 20 <= y < body_y1):
+            continue
+        top, bottom, frame = y, y + h, False
+        if getattr(sh, "has_text_frame", False) and sh.has_text_frame and sh.text_frame.text.strip():
+            th = min(h, _text_height(sh, px))
+            anchor = sh.text_frame.vertical_anchor
+            if anchor == MSO_ANCHOR.MIDDLE:
+                top, bottom = y + (h - th) / 2, y + (h + th) / 2
+            elif anchor == MSO_ANCHOR.BOTTOM:
+                top = y + h - th
+            else:
+                bottom = y + th
+            frame = h >= 160 and w >= 160 and th < h * 0.5   # a tall panel with a few words in it
+        elif sh.shape_type == 1 and h >= 120 and w >= 120:   # an autoshape with no text: a frame if it holds others
+            frame = True
+        items.append([x, y, w, h, top, bottom, frame])
+    inside = lambda a, b: a is not b and b[0] <= a[0] + a[2] / 2 <= b[0] + b[2] and b[1] - 1 <= a[1] + a[3] / 2 <= b[1] + b[3] + 1  # noqa: E731
+    frames = [f for f in items if f[6] and any(inside(o, f) for o in items)]
+    marks = [it for it in items if it not in frames or (it[6] and it[5] < it[1] + it[3])]   # a frame's own words count
+    marks = [it for it in marks if not (it[6] and it[4] == it[1] and it[5] == it[1] + it[3])] or marks
+    if not marks:
+        return []
+    out, body_h = [], body_y1 - body_y0
+    lowest = max(it[5] for it in marks if not (it in frames and it[5] == it[1] + it[3]))
+    hollow = []
+    for f in frames:
+        if f[3] < 200:
+            continue
+        spans = sorted((o[4], o[5]) for o in items if inside(o, f) and not (o[6] and o in frames and o[5] == o[1] + o[3]))
+        if f[5] < f[1] + f[3]:
+            spans = sorted(spans + [(f[4], f[5])])
+        if not spans:
+            continue
+        gaps, at = [], f[1]
+        for a, b in spans:
+            gaps.append(a - at)
+            at = max(at, b)
+        gaps.append(f[1] + f[3] - at)
+        gap = max(gaps)
+        if gap >= 0.45 * f[3] and gap >= 140:
+            hollow.append(gap / f[3])
+    share = (body_y1 - lowest) / body_h
+    tall = [f for f in frames if f[3] >= 200]
+    if hollow and len(hollow) * 2 >= len(tall):   # one short card among full ones is how lists are; most of them empty is a fault
+        out.append(f"{len(hollow)} of its boxes {'is' if len(hollow) == 1 else 'are'} about half empty (the widest blank band is {max(hollow):.0%} of the box). "
+                   "Say more in them (`limits <layout>` prints what each field holds in both versions), or pick a layout that suits "
+                   "this much content. Do not fill the space with lines that say nothing.")
+    elif share >= 0.35:
+        out.append(f"the lower {share:.0%} of the slide is empty. Give the slide the content the layout is drawn for, or pick a layout "
+                   "that suits this much content. Do not fill the space with lines that say nothing.")
+    return out
+
+
+# ----------------------------------------------------------- lines that only fill space
+FILL_KEYS = ("points", "details", "items", "team", "leaves", "effects", "pros", "cons")
+
+
+def padding_notes(c: dict, n: int) -> list[str]:
+    """The same line under every card ("Status today: to be confirmed") tells the reader nothing
+    the first time and less each time after. It is there to fill boxes, and it is reported."""
+    seen: dict[str, int] = {}
+    for d in _dicts({k: v for k, v in c.items() if k not in ("present", "assumed")}):
+        for key in FILL_KEYS:
+            for line in d.get(key) or []:
+                if isinstance(line, str) and len(line.split()) >= 3 and not line.lstrip().startswith("["):
+                    seen[line.strip().casefold()] = seen.get(line.strip().casefold(), 0) + 1
+    out = []
+    for line, k in seen.items():
+        if k >= 3 or (k == 2 and re.search(r"\b(to be confirmed|to be decided|to be defined|tbc|tbd|not yet known)\b", line)):
+            out.append(f"slide {n} ({c.get('layout') or c.get('type')}): \"{line[:50]}\" is written {k} times. A line repeated in every box says "
+                       "nothing and only fills space. Delete it, say it once in the lead or the note, or write [DATA NEEDED: ...] once.")
+    return out
+
+
+# ----------------------------------------------------------- a deck of words in boxes
+# Layouts whose body is words in cards, lists or table cells, with no drawn shape of what they say.
+TEXT_BOXES = {"scr_summary", "three_pillars", "numbered_takeaways", "text_points", "before_now", "one_page_case", "option_cards",
+              "four_box", "plain_table", "pros_cons", "before_after", "strategy_house", "case_study", "quote_wall", "risk_pairs",
+              "team", "stage_points", "exec_summary", "comparison_table"}
+# Slides that are not content to be pictured: covers, dividers, the agenda and the closing ask.
+NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "agenda", "next_steps", "decision_ask", "stage_statement"}
+
+
+def boxes_notes(slides: list[dict], version: str) -> list[str]:
+    """A deck where most slides are cards and tables of words reads as dry, however tidy each one
+    is. Report it, and say what to ask of each slide before it is left as a card."""
+    looks = [(n, c.get("layout") or c.get("type")) for n, c in enumerate(slides, 1)
+             if (c.get("layout") or c.get("type")) not in NOT_CONTENT and str(c.get("part") or "1 of").startswith("1 of")
+             and not (c.get("layout") == "plain_table" and (c.get("columns") or [])[1:2] == ["Assumed figure"])]
+    boxes = [(n, look) for n, look in looks if look in TEXT_BOXES]
+    if len(boxes) < 3 or len(boxes) * 2 <= len(looks):
+        return []
+    named = ", ".join(f"{n} ({look})" for n, look in boxes)
+    return [f"deck, {version}: {len(boxes)} of {len(looks)} content slides are words in boxes: slides {named}. A deck of cards and tables "
+            "reads as dry. Ask of each one what its content is: amounts (chart_callout, range_bars, waffle, big_number), a sequence "
+            "(chevron_flow, roadmap, funnel), a structure (org_chart, hub_spoke, issue_tree) or positions on a scale (nine_box, "
+            "heat_table, matrix_2x2), and draw that. Keep a card layout only where the content is a list of points and nothing else. "
+            "If that is true of this deck, set \"words_in_boxes_ok\": \"<why>\" at the top of the spec."]

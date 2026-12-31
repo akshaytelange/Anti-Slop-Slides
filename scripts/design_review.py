@@ -254,7 +254,11 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     title_box = None
     if title:
         tsh = title[0]
-        title_box = [round(px(tsh.left)), round(px(tsh.top) + px(tsh.height))]  # left edge and bottom edge
+        # Where the title sits: its left edge and the edge its text is anchored to. A title anchored to the
+        # top of its box starts at the same place whether it runs to one line or two, though the box of a
+        # two-line title is taller; comparing the bottom edges of such boxes reports a move that is not there.
+        grows_up = tsh.text_frame.vertical_anchor is not None and "BOTTOM" in str(tsh.text_frame.vertical_anchor)
+        title_box = [round(px(tsh.left)), round(px(tsh.top) + (px(tsh.height) if grows_up else 0)), "ends" if grows_up else "starts"]
     body_top = (px(title[0].top) + px(title[0].height) + 4) if title else 100
     if title:
         top = title_text_top(title[0], title[1])
@@ -394,13 +398,15 @@ def main() -> int:
     for slide, p in zip(prs.slides, imgs):
         results.append(review_slide(slide, Image.open(p), accent))
     # deck-wide: the title sits in the same place on every slide
-    anchors = Counter(tuple(r["title_anchor"]) for r in results[1:] if r["title_anchor"])
-    if anchors:
+    for kind in ("starts", "ends"):
+        anchors = Counter(tuple(r["title_anchor"][:2]) for r in results[1:] if r["title_anchor"] and r["title_anchor"][2] == kind)
+        if not anchors:
+            continue
         usual = anchors.most_common(1)[0][0]
         for r in results[1:]:
             t = r["title_anchor"]
-            if t and (abs(t[0] - usual[0]) > 1 or abs(t[1] - usual[1]) > 2):
-                r["rules"].append(f"consistency: the title ends at x={t[0]}, y={t[1]}; on most slides it is x={usual[0]}, y={usual[1]}. "
+            if t and t[2] == kind and (abs(t[0] - usual[0]) > 1 or abs(t[1] - usual[1]) > 2):
+                r["rules"].append(f"consistency: the title {kind} at x={t[0]}, y={t[1]}; on most slides it {kind} at x={usual[0]}, y={usual[1]}. "
                                     "The title should not move from slide to slide.")
     deck_sizes = sorted({s for r in results for s in r["font_sizes"] if s < DISPLAY_FROM})
     deck_rules = []

@@ -503,7 +503,8 @@
      "headline": "New suppliers wait 42 days before the first order",
      "points": [
       "Target is 10 days",
-      "Three suppliers walked away last year"
+      "Three suppliers walked away last year",
+      "Each one costs about a week of sourcing"
      ]
     },
     {
@@ -511,7 +512,8 @@
      "headline": "Waiting between teams causes most of the delay",
      "points": [
       "31 of the 42 days are queue time",
-      "Suppliers are asked for the same file three times"
+      "Suppliers are asked for the same file three times",
+      "No one owns a case from start to end"
      ]
     },
     {
@@ -519,6 +521,7 @@
      "headline": "Move to one intake form with one owner",
      "points": [
       "Pilot in two categories from April",
+      "One named owner in each category",
       "Review results on 30 June"
      ]
     }
@@ -675,6 +678,11 @@
      "number": 10,
      "number_label": 22
     }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the point the title is about; its figure carries the accent. Left out, the point whose figure the title quotes gets it, and no figure is coloured when the title covers them all"
    }
   },
   "example": {
@@ -758,7 +766,8 @@
    "context": {
     "type": "text",
     "required": false,
-    "max_chars": 110
+    "max_chars": 75,
+    "note": "Two centred lines under the number; a longer remark belongs in the lead or the note"
    },
    "working_heading": {
     "type": "text",
@@ -1287,7 +1296,7 @@
   "name": "Options side by side with the chosen one marked",
   "family": "Comparison",
   "answers": "Which options did we consider, and why did one win?",
-  "use_when": "Two to four alternatives, each with a short verdict; one is chosen.",
+  "use_when": "Two to four alternatives, each with a short verdict; one is chosen. Give each option its \"points\", or its \"pros\" and \"cons\" when the reader should see what speaks for and against each one.",
   "avoid_when": "Options are scored on many criteria (use harvey_matrix or comparison_table in build_deck.py).",
   "slots": {
    "title": {
@@ -1333,10 +1342,29 @@
      "points": [
       3,
       64
+     ],
+     "pros": [
+      3,
+      50
+     ],
+     "cons": [
+      3,
+      50
      ]
-    }
+    },
+    "note": "Each option lists \"points\", or \"pros\" and \"cons\" (drawn under their own labels), not both"
    },
    "chosen_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 14
+   },
+   "pros_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 14
+   },
+   "cons_label": {
     "type": "text",
     "required": false,
     "max_chars": 14
@@ -6890,7 +6918,7 @@
     },
     "sub": {
      "points": [
-      1,
+      2,
       44
      ]
     }

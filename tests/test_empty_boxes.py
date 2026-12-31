@@ -1,0 +1,164 @@
+"""Faults from two test decks: a presentation emptier than its pre-read, a deck of text boxes,
+false alarms in the checks, and marks that said more than was true. All content is made up."""
+import copy
+import sys
+from pathlib import Path
+
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "layouts"))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_layouts as bl  # noqa: E402
+import checks  # noqa: E402
+import claim_checks  # noqa: E402
+import kit  # noqa: E402
+import modes  # noqa: E402
+
+
+def ex(lid, **over):
+    return {**copy.deepcopy(bl.gallery_slide(lid)), **over}
+
+
+def texts(slide):
+    return [sh.text_frame.text for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text.strip()]
+
+
+OPTIONS = {"layout": "option_cards", "title": "Two carriers split by region spread the delivery risk", "chosen_label": "Recommended",
+           "options": [{"name": "Own vans", "pros": ["No outside fee", "Drivers know the routes"], "cons": ["40 routes took eight months"], "verdict": "Too slow for 130 routes"},
+                       {"name": "One carrier", "pros": ["Faster start", "One contract"], "cons": ["All delivery rests on one firm"], "verdict": "Fast, one point of failure"},
+                       {"name": "Two carriers", "pros": ["One can cover for the other", "Results can be compared"], "cons": ["Two contracts to run"], "verdict": "Fast, with the risk spread", "chosen": True}],
+           "source": "Made-up example"}
+
+
+def test_screen_cards_hold_most_of_the_pre_read():
+    caps = {lid: modes.present_slots(bl.REGISTRY[lid]) for lid in ("scr_summary", "option_cards", "strategy_house", "big_number")}
+    assert caps["scr_summary"]["columns"]["sub"]["points"][0] == 3
+    assert caps["option_cards"]["options"]["sub"]["points"][0] == 3
+    assert caps["strategy_house"]["pillars"]["sub"]["points"][0] == 2
+    assert caps["big_number"]["working"]["max_items"] == 4
+
+
+def test_screen_keeps_the_lines_that_fit_and_speaks_the_long_ones():
+    c = ex("scr_summary")
+    c["columns"][0]["points"] = ["Target is 10 days", "A line far too long for a screen card, kept for the reader of the pre-read only", "Three walked away"]
+    made = modes.to_present(c, bl.REGISTRY["scr_summary"], [])[0]
+    assert made["columns"][0]["points"] == ["Target is 10 days", "Three walked away"]
+
+
+def test_option_cards_label_pros_and_cons_in_both_versions(tmp_path):
+    assert bl.validate(OPTIONS, 1) == []
+    for mode in ("read", "present"):
+        out, notes = bl.build_mode({"slides": [OPTIONS]}, tmp_path / f"{mode}.pptx", mode)
+        shown = texts(Presentation(str(out)).slides[0])
+        assert shown.count("Pros") == 3 and shown.count("Cons") == 3, mode
+        assert "Recommended" in shown and not [n for n in notes if "overflow" in n], (mode, notes)
+    both = copy.deepcopy(OPTIONS)
+    both["options"][0]["points"] = ["Also a point"]
+    assert any("not both" in p for p in bl.validate(both, 1))
+
+
+def test_chosen_mark_stays_inside_its_card_on_screen(tmp_path):
+    out, _ = bl.build_mode({"slides": [OPTIONS]}, tmp_path / "p.pptx", "present")
+    slide = Presentation(str(out)).slides[0]
+    pill = next(sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text == "Recommended")
+    cards = [sh for sh in slide.shapes if sh.shape_type == 1 and sh.height > pill.height * 6]
+    assert any(c.left <= pill.left and pill.left + pill.width <= c.left + c.width and c.top <= pill.top for c in cards)
+
+
+def test_both_limits_of_a_list_are_reported_in_one_line():
+    c = ex("option_cards")
+    c["options"][0]["points"] = ["x" * 70]
+    line = next(p for p in bl.validate(c, 1) if "points[0]" in p)
+    assert "room for 64" in line and "holds at most 3 items" in line
+
+
+def test_long_result_and_open_owner_stay_on_one_line(tmp_path):
+    num = ex("big_number", result={"label": "160 x (11.5 - 3.5)", "value": "About 1,280 hours/year"})
+    ask = ex("next_steps")
+    ask.pop("present", None)
+    ask["actions"] = [{**a, "action": a["action"][:40]} for a in ask["actions"]]
+    for a in ask["actions"]:
+        a.update(owner="[DATA NEEDED: owner]", due="[DATA NEEDED]")
+    for mode in ("read", "present"):
+        out, notes = bl.build_mode({"slides": [num, ask]}, tmp_path / f"{mode}.pptx", mode)
+        assert not [n for n in notes if "overflow" in n], (mode, notes)
+        prs = Presentation(str(out))
+        value = next(sh for sh in prs.slides[0].shapes if sh.has_text_frame and sh.text_frame.text == "About 1,280 hours/year")
+        size = value.text_frame.paragraphs[0].runs[0].font.size.pt
+        assert kit.figure_width("About 1,280 hours/year", size) <= value.width / kit.EMU_PER_PX, mode
+        gap = next(sh for sh in prs.slides[1].shapes if sh.has_text_frame and sh.text_frame.text == "[DATA NEEDED: owner]")
+        gsize = gap.text_frame.paragraphs[0].runs[0].font.size.pt
+        assert kit.est_lines("[DATA NEEDED: owner]", gap.width / kit.EMU_PER_PX, gsize) == 1, mode
+
+
+def test_half_empty_boxes_are_reported():
+    thin = ex("scr_summary")
+    for col in thin["columns"]:
+        col["points"] = col["points"][:1]
+    assert any("half empty" in p or "is empty" in p for p in bl.check({"slides": [thin]}))
+    assert not any("empty" in p for p in bl.check({"slides": [ex("scr_summary")]}))
+    house = ex("strategy_house")
+    assert not any("empty" in p for p in bl.check({"slides": [house]}))
+
+
+def test_org_chart_of_names_only_is_reported():
+    chart = ex("org_chart")
+    chart.pop("highlight", None)
+    for r in chart["reports"]:
+        r.pop("team", None)
+    assert any("org_chart" in p and "empty" in p for p in bl.check({"slides": [chart]}))
+    assert not any("empty" in p and "pre-read" in p for p in bl.check({"slides": [ex("org_chart")]}))
+
+
+def test_line_repeated_in_every_box_is_reported():
+    c = ex("four_box")
+    for b in c["boxes"]:
+        b["points"] = b["points"][:1] + ["Status today: to be confirmed"]
+    assert any("written 4 times" in p for p in checks.padding_notes(c, 1))
+    assert checks.padding_notes(ex("four_box"), 1) == []
+
+
+def test_deck_of_words_in_boxes_is_reported():
+    boxes = [ex("scr_summary"), ex("option_cards"), ex("strategy_house"), ex("plain_table")]
+    deck = [ex("cover_hero")] + boxes + [ex("funnel"), ex("big_number"), ex("next_steps")]
+    notes = checks.boxes_notes(deck, "pre-read")
+    assert len(notes) == 1 and "4 of 6 content slides are words in boxes" in notes[0]
+    assert any("words in boxes" in p for p in bl.check({"slides": deck}))
+    assert not any("words in boxes" in p for p in bl.check({"slides": deck, "words_in_boxes_ok": "a list of policies"}))
+    assert checks.boxes_notes([ex("funnel"), ex("chevron_flow"), ex("big_number"), ex("scr_summary"), ex("option_cards")], "pre-read") == []
+
+
+def test_dictated_brief_gives_no_false_alarm():
+    spec = {"slides": [{"layout": "text_points", "title": "40 depots handle 3,000 parcels a week on a budget of ₹2 Cr",
+                        "points": [{"head": "We looked at 40 depots"}, {"head": "The survey budget is ₹2 Cr"}]}]}
+    brief = ("So basically I want to show where the desk stands. Initially we looked at around 40 depots, like roughly 3,000 parcels a week.\n"
+             "The budget for the survey is 2 crore.")
+    assert checks.brief_text_problems(spec, brief)[0] == []
+    assert checks.brief_text_problems(spec, "The warehouse roof needs urgent repair before winter.")[0]
+
+
+def test_assumed_mark_names_the_figures_and_whole_slides_are_counted():
+    assert kit.assumed_mark([{"figure": "32", "what": "x"}, {"figure": "30", "what": "y"}]) == "Assumed, not measured: 32, 30."
+    assert kit.assumed_mark(True) == kit.ASSUMED_MARK
+    whole = ex("funnel", assumed=True)
+    spec = {"assumed_figures": True, "slides": [whole, ex("big_number", assumed=[{"figure": "1,280", "what": "Hours saved"}])]}
+    n = len(bl.figures_on(whole))
+    assert n > 1 and bl.assumed_count(spec) == n + 1
+    assert bl.assumed_rows(spec)[0][1] == f"All {n} figures"
+    assert bl.with_assumed(spec)["slides"][-1]["title"].startswith(f"{n + 1} figures")
+
+
+def test_computed_rate_in_a_title_is_a_claim_to_trace():
+    bare = {"layout": "text_points", "title": "Only 30% of ideas pass both filters, so we need twice the intake", "points": [{"head": "Intake is too small"}]}
+    kinds = [(k, w) for k, w, _ in claim_checks.claims_on(bare)]
+    assert ("computed figure", "30%") in kinds and ("computed figure", "twice") in kinds
+    shown = {**bare, "points": [{"head": "12 of 40 ideas passed, which is 30%"}, {"head": "Intake must be twice as large"}]}
+    assert not [k for k, _, _ in claim_checks.claims_on(shown) if k == "computed figure"]
+
+
+def test_takeaways_colour_only_the_figure_the_title_is_about():
+    c = ex("numbered_takeaways")
+    assert bl.accents(c) == []                      # the title covers all four points
+    assert bl.accents({**c, "highlight": 1}) == [c["points"][0]["headline"]]

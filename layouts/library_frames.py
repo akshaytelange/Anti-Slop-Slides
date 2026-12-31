@@ -277,15 +277,21 @@ def strategy_house(d: Deck, s, c):
     room = BODY_H - roof_h - base_h - 2 * GAP
     w = (BODY_W - GAP * (n - 1)) / n
     head_h = 64 if big else 48
-    need = max(d.bullets_need(p.get("points") or [], w - 48) for p in ps)
-    ph = gy(min(room, max(room * 0.6, 16 + head_h + 24 + need + 16)))   # as tall as the longest pillar needs
+    # The house stands on the whole body: the pillars reach from the roof to the foundation. A short
+    # list is set at the larger size and opens up, so two points a pillar do not leave the slide half empty.
+    ph = gy(room)
+    top_in = 16 + head_h + 24
+    lists = [p.get("points") or [] for p in ps]
+    most = max(len(lst) for lst in lists)
+    size = T_HEAD if most * d.bullets_step(lists, w - 48, T_HEAD) <= ph - top_in - 16 else T_BODY
+    row = d.bullets_step(lists, w - 48, size)   # one row height for every pillar, so the points line up across the house
     for i, p in enumerate(ps):
         x = X0 + i * (w + GAP)
         d.box(s, x, py, w, ph, fill="card", line="line")
         d.text(s, x + 24, py + 16, w - 48, head_h, [[(p["name"], {"bold": True, "size": T_HEAD})]], anchor="m")
         d.line(s, x + 24, py + 16 + head_h + 8, x + w - 24, py + 16 + head_h + 8)
-        top = py + 16 + head_h + 24
-        d.bullets(s, x + 24, top, w - 48, py + ph - 16 - top, p.get("points") or [])
+        top = py + top_in
+        d.bullets(s, x + 24, top, w - 48, py + ph - 16 - top, p.get("points") or [], size=size, spread=1.6, step=row)
     by = py + ph + GAP
     d.box(s, X0, by, BODY_W, base_h, fill="panel")
     d.text(s, X0 + 24, by + 8, BODY_W - 48, base_h - 16, [[(c["base_name"], B)] + ([("   " + c["base"], MUTED)] if c.get("base") else [])],

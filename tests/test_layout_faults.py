@@ -167,8 +167,8 @@ def test_assumed_figures_are_marked_on_the_slide_and_listed_once_in_both_version
         out, notes = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode)
         prs = Presentation(str(out))
         assert notes == []
-        assert any("Illustrative figures: assumed, not measured." in t for t in texts(prs.slides[0]))
-        assert not any("Illustrative figures" in t for t in texts(prs.slides[1]))
+        assert any("Assumed, not measured: " in t for t in texts(prs.slides[0]))   # the mark names the figures
+        assert not any("ssumed, not measured" in t for t in texts(prs.slides[1]))
         last = " ".join(texts(prs.slides[-1]))
         if mode == "read":   # the pre-read lists them in an appendix after its last slide
             assert "2 figures in this deck are assumed" in last and "240" in last and "Suppliers with complete documents" in last

@@ -26,6 +26,36 @@ RANKING = re.compile(r"\b(best|worst|fastest|slowest|cheapest|safest|easiest|sim
 JUDGEMENT = re.compile(r"\b(judge?ments?|estimates?|estimated|assum\w+|expect\w*|our view|not measured|hypothes\w+)\b", re.I)
 
 
+# A rate or a multiple in a title is worked out from other figures, so it is a claim to trace like
+# any other: the slide shows the working, or the basis is recorded.
+DERIVED = re.compile(r"\b\d+(?:\.\d+)?\s?%|\b(?:twice|thrice|doubl\w+|tripl\w+|halv\w+|half|\d+(?:\.\d+)?\s?(?:x|times))\b", re.I)
+WORKING_KEYS = ("working", "result", "values", "bars", "series", "stages", "rows", "points", "tiles", "items", "segments", "groups", "drivers")
+
+
+def computed_in_title(slide):
+    """Rates and multiples the title states that the slide itself does not show or work out."""
+    title = str(slide.get("title") or "")
+    body = " ".join(str(t) for k in WORKING_KEYS if slide.get(k) for t, _ in _texts({k: slide[k]})) + " " + _numbers_of({k: slide.get(k) for k in WORKING_KEYS})
+    out = []
+    for m in DERIVED.finditer(title):
+        word = m.group(0)
+        digits = re.sub(r"[^\d.]", "", word)
+        if digits and re.search(rf"(?<![\d.]){re.escape(digits)}(?![\d])", body):
+            continue
+        if not digits and re.search(rf"\b{re.escape(word)}\b", body, re.I):
+            continue
+        out.append(word)
+    return out
+
+
+def _numbers_of(node) -> str:
+    if isinstance(node, dict):
+        return " ".join(_numbers_of(v) for v in node.values())
+    if isinstance(node, list):
+        return " ".join(_numbers_of(v) for v in node)
+    return f"{node:g}" if isinstance(node, (int, float)) and not isinstance(node, bool) else ""
+
+
 def _texts(node, key=""):
     """Yield (text, is_cell) for every visible string on a slide."""
     if isinstance(node, dict):
@@ -59,6 +89,8 @@ def claims_on(slide):
                     if m and not (kind == "ranking" and re.search(r"\d", sentence)):
                         found.append((kind, m.group(0), sentence))
                         break
+    for word in computed_in_title(slide):
+        found.append(("computed figure", word, f"{word} in the title: show the working on the slide, or record what it is worked out from"))
     if slide.get("type") == "harvey_matrix":
         found.append(("rating", "scores", "the Harvey ball scores"))
     return found

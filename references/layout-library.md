@@ -16,7 +16,8 @@ Do this per slide, after the storyline is written and before any slide is built.
 2. **Describe the content's shape**: how many items, whether they are in order, whether they are numbers, and whether one item matters more than the rest.
 3. **Ask the catalog**: `python3 layouts/build_layouts.py suggest "<the question>" --items <n>`. Read the top results' "use when" and "not when" lines in `layouts/CATALOG.md`. Choose the first whose "not when" does not apply.
 4. **Check that the content fits**: `python3 layouts/build_layouts.py check spec.json`. If it reports too many items or too many characters, shorten the text or split the slide. Never shrink the font to force a fit.
-5. **Rotate.** Do not use the same layout on three slides in a row. If the content repeats in shape, the storyline probably has slides that should merge.
+5. **Picture before cards.** If the content is amounts, a sequence, a structure or positions on a scale, pick the layout that draws that shape. Card and table layouts are the fallback for a plain list of points. `check` reports a deck where more than half of the content slides (and at least three) are words in boxes; set `"words_in_boxes_ok": "<why>"` in the spec only when the content truly is lists.
+6. **Rotate.** Do not use the same layout on three slides in a row. If the content repeats in shape, the storyline probably has slides that should merge.
 
 Quick guide by question:
 
@@ -30,7 +31,7 @@ Quick guide by question:
 | How are we doing on our measures? | `kpi_dashboard` | `bullet` |
 | How has it changed over time? | `line_chart` | `stacked_column`, `line_panels` |
 | What changes, aspect by aspect? | `before_after` | `grouped_column` (numbers), `dumbbell` |
-| Which option wins and why? | `option_cards` | `harvey_matrix`, `comparison_table`, `matrix_2x2` |
+| Which option wins and why? | The figure the options differ on, drawn: `range_bars`, `chart_callout`, `harvey_matrix` | `option_cards` (with `pros` and `cons` when both sides matter), `comparison_table`, `matrix_2x2` |
 | How does it work, step by step? | `chevron_flow` | `swimlane` (several teams), `diagram` (branches, loops) |
 | Why is this a problem? | `cause_chain` | `driver_tree`, `waterfall` |
 | What happens when? | `roadmap` | `timeline` (owners, Gantt) |

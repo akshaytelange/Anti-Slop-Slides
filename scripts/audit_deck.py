@@ -95,7 +95,7 @@ OPEN_ITEM_PATTERNS = [
     r"\[source\s+needed[^\]]*\]?",
     r"\btbd\b",
     # The mark the layout library prints on a slide whose figures are assumed (build_layouts.py, "assumed").
-    r"illustrative figures: assumed, not measured",
+    r"assumed, not measured",
 ]
 
 GENERIC_TITLES = {
@@ -1063,7 +1063,8 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
                 })
 
         # A short closing ask is good practice; asking for more there would only invite padding
-        if not is_cover and not (is_closing and total_slides > 1):
+        # The list of assumed figures is as long as the deck makes it; a short one is not a thin slide.
+        if not is_cover and not (is_closing and total_slides > 1) and not is_assumed_list(title_entry[1] if title_entry else ""):
             empty = empty_foot_share(slide, slide_h, title_entry[0] if title_entry else None)
             if empty >= 0.40:
                 findings.append({

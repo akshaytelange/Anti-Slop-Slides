@@ -110,7 +110,14 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                     if len(sub) > mx:
                         out.append(f"{where}[{i}].{k}: {len(sub)} items, holds at most {mx}.")
                     for j, v in enumerate(sub):
+                        before = len(out)
                         _chars(f"{where}[{i}].{k}[{j}]", v, cap, out)
+                        if len(out) > before:   # both limits in one line, so the rewrite is done once
+                            out[-1] = out[-1].replace(f"room for {cap}.", f"room for {cap} (\"{k}\" holds at most {mx} items of {cap} characters each).")
+                if lid == "option_cards":
+                    for i, item in enumerate(val):
+                        if item.get("points") and (item.get("pros") or item.get("cons")):
+                            out.append(f"{where}[{i}]: give \"points\", or \"pros\" and \"cons\", not both.")
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
@@ -155,6 +162,23 @@ def assumed_figures(spec: dict) -> list[tuple[list[int], str, str]]:
     return [(nums, fig, what) for nums, fig, what in seen.values()]
 
 
+def figures_on(c: dict) -> set[str]:
+    """The distinct figures a slide shows, dates and years apart."""
+    import checks
+    return set().union(*[checks.numbers_in(s, words=False) for s in checks.strings({k: v for k, v in c.items() if k != "title"})] or [set()]) \
+        | checks.numbers_in(c.get("title") or "", words=False)
+
+
+def assumed_count(spec: dict) -> int:
+    """How many figures the deck marks as assumed. A slide marked whole counts every figure on it,
+    so the list's title does not say "4 figures" for four slides full of them."""
+    total = 0
+    for nums, fig, _ in assumed_figures(spec):
+        whole = [n for n in nums if spec["slides"][n - 1].get("assumed") is True]
+        total += sum(max(1, len(figures_on(spec["slides"][n - 1]))) for n in whole) if whole else 1
+    return total
+
+
 def assumed_text(spec: dict) -> str:
     """The list as plain text: for the presenter's notes and for the reply to the person."""
     return "\n".join(f"- {fig}" + (f": {what}" if what else "") + f" (slide {', '.join(map(str, nums))})" for nums, fig, what in assumed_figures(spec))
@@ -166,7 +190,8 @@ def assumed_rows(spec: dict) -> list[tuple[int, str, str]]:
     for n, c in enumerate(spec["slides"], 1):
         a = c.get("assumed")
         if a is True:
-            rows.append((n, "All figures", "Every figure on this slide"))
+            k = len(figures_on(c))
+            rows.append((n, f"All {k} figures" if k > 1 else "The figure", "Every figure on this slide"))
         for it in a if isinstance(a, list) else []:
             it = it if isinstance(it, dict) else {"figure": it}
             rows.append((n, str(it.get("figure") or ""), str(it.get("what") or "")))
@@ -265,7 +290,7 @@ def with_assumed(spec: dict, mode: str = "read") -> dict:
             c["source"] = (ASSUMED_MARK + " " + src).strip()
         slides.append(c)
     chunks = [rows[i:i + ASSUMED_PER_SLIDE] for i in range(0, len(rows), ASSUMED_PER_SLIDE)] if mode == "read" else []
-    n = len(rows)
+    n = assumed_count(spec)
     for k, chunk in enumerate(chunks, 1):
         slide = {"layout": "plain_table",
                  "title": f"{n} figures in this deck are assumed, not measured" if n > 1 else "One figure in this deck is assumed, not measured",
@@ -346,6 +371,9 @@ def accents(c: dict) -> list[str]:
         out += [str(cats[i])] if isinstance(i, int) and 0 <= i < len(cats) else []
     elif lid == "funnel":
         out += pick(c.get("stages") or [], c.get("highlight"), "label")
+    elif lid == "numbered_takeaways":
+        from library import takeaway_hot
+        out += pick([p for p in c.get("points") or []], takeaway_hot(c), "headline")
     elif lid == "stage_points":
         out += pick(c.get("points") or [], (c.get("highlight") or 0) - 1, "head")
     elif lid == "flow_focus":
@@ -492,7 +520,7 @@ def content_notes(spec: dict) -> list[str]:
     library_deck = any("layout" in c and "type" not in c for c in spec.get("slides") or [])
     out = []
     for n, c in enumerate(spec.get("slides") or [], 1):
-        out += checks.qualifier_notes(c, n) + checks.title_proof_notes(c, n) + checks.ask_notes(c, n, library_deck)
+        out += checks.qualifier_notes(c, n) + checks.title_proof_notes(c, n) + checks.ask_notes(c, n, library_deck) + checks.padding_notes(c, n)
     return out
 
 
@@ -511,6 +539,8 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
     probs += one_look(spec["slides"], "pre-read") + ([] if only_read else present_spec(spec)[2])
+    if not spec.get("words_in_boxes_ok"):
+        probs += checks.boxes_notes(spec["slides"], "pre-read")
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
         import contextlib
         import io
@@ -621,6 +651,8 @@ def build_both(spec: dict, out: Path, strict: bool = True, spec_dir: Path | None
 
 
 def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[Path, list[str]]:
+    import checks
+    import kit
     mode = getattr(deck_class, "mode", "read")
     problems = [p for i, c in enumerate(spec["slides"], 1) for p in validate(c, i, mode)]
     if problems and strict:
@@ -629,8 +661,12 @@ def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[
     d.assumed_ok = spec.get("assumed_figures") is True
     for c in spec["slides"]:
         s = d.slide()
-        with body_from(body_top(d, c)):
+        y0 = body_top(d, c)
+        with body_from(y0):
             REGISTRY[c["layout"]]["fn"](d, s, c)
+        if c["layout"] in checks.SPACE_CHECKED and not any(w.startswith(f"slide {d._n}:") and "empty" in w for w in d.warnings):
+            for note in checks.space_notes(s, lambda v: v / kit.EMU_PER_PX, y0, kit.BODY_Y1):
+                d.advise(f"({c['layout']}) {note}")
     d.save(out)
     # The presentation was checked slide by slide against the screen capacity before it was drawn
     # (present_spec), under the pre-read's slide numbers; it is not reported a second time here.
@@ -877,7 +913,7 @@ def main():
     elif a.cmd == "assumptions":
         spec = json.loads(Path(a.spec).read_text())
         rows = assumed_figures(spec)
-        print("\n".join(assumed_problems(spec)) or ("No figure is marked as assumed." if not rows else f"{len(rows)} assumed figure(s):"))
+        print("\n".join(assumed_problems(spec)) or ("No figure is marked as assumed." if not rows else f"{assumed_count(spec)} assumed figure(s):"))
         print(assumed_text(spec))
     elif a.cmd == "catalog":
         print(f"Wrote catalog.json and CATALOG.md ({write_catalog()} layouts)")

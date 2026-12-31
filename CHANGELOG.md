@@ -2,6 +2,22 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: half-empty presentation slides and decks of text boxes (2026-12-31)
+
+Two more test decks on the current skill showed a presentation that was emptier than its pre-read, and a deck that was mostly cards.
+
+- **Screen cards hold what the pre-read holds.** On screen `scr_summary` keeps three points a column (was one), `option_cards` three points a card (was one), `strategy_house` two points a pillar (was one) and `big_number` four rows of working (was three). Lines too long for the screen stay in the notes and the ones that fit are kept. Short lists open up into their card, and rows line up across cards. `strategy_house` fills the body in both versions.
+- **Pros and cons.** An option in `option_cards` takes `pros` and `cons` in place of `points`; each is drawn under its own label (`pros_label`, `cons_label`).
+- **Nothing overflows.** The "Recommended" mark takes its own row when it does not fit beside the name. A long result in `big_number` stays on one line. `[DATA NEEDED: owner]` and `[DATA NEEDED]` in `next_steps` are set small on one line. The `big_number` context holds 75 characters, the two centred lines it has room for (was 110).
+- **Both limits at once.** A line over the length of a list inside a card is reported with how many such lines the card holds.
+- **New checks.** `check` measures the drawn slide and reports boxes about half empty (`scr_summary`, `option_cards`, `strategy_house`, `org_chart`, `four_box`), including an organisation chart of names with nothing under them; a line repeated in every box; and a deck where more than half of the content slides are words in boxes (`"words_in_boxes_ok": "<why>"` in the spec accepts it).
+- **Choosing a layout.** `SKILL.md` no longer names card layouts as the first choice for a summary or a set of options: draw amounts, sequence, structure or scale first, and keep cards for plain lists.
+- **False alarms gone.** The brief coverage check ignores filler words of a dictated brief and unit words ("crore" against "Cr"). The design review compares where top-anchored titles start, so a two-line title is no longer reported as moved. The audit no longer calls a short list of assumed figures an empty slide. The critic does not ask for a number in the title of a cover, organisation chart, team, roles or table slide.
+- **Assumed figures.** The footer mark names the assumed figures when the slide lists them ("Assumed, not measured: 32, 30"), and the list counts every figure of a slide marked whole.
+- **Critic.** A rate or multiple in a title ("30%", "twice") that the slide does not show or work out is listed under claims to trace.
+- **Colour.** `numbered_takeaways` colours only the figure of the point the title is about (`"highlight"`), and none when the title covers them all.
+- Still open: other card layouts (`three_pillars`, `before_now`, `case_study`, `quote_wall`, `pros_cons`, `team`) leave space in their own examples and are not measured yet; `suggest` still ranks by words.
+
 ## Unreleased: faults from a rerun on a smaller model (2026-12-31)
 
 A smaller model was run again on one brief after the checks above were added. Its deck was better, and the run showed faults in the skill itself.

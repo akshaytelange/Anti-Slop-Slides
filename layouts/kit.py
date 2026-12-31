@@ -131,6 +131,17 @@ def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
 
 
 ASSUMED_MARK = "Illustrative figures: assumed, not measured."
+
+
+def assumed_mark(assumed) -> str:
+    """The footer mark of a slide with assumed figures. When the slide names them, the mark names
+    them too, so the reader is not told that every figure on the slide is illustrative when one is."""
+    figs = [str(it.get("figure") if isinstance(it, dict) else it or "").strip() for it in assumed] if isinstance(assumed, list) else []
+    figs = [f for f in dict.fromkeys(figs) if f]
+    named = "Assumed, not measured: " + ", ".join(figs) + "."
+    return named if figs and len(figs) <= 4 and len(named) <= 80 else ASSUMED_MARK
+
+
 _ECHO = re.compile(r"\b(illustrative|assumed (?:figure|number|value)s?|(?:figure|number|value)s? (?:are |is )?assumed|not (?:yet )?measured|made[- ]up)\b", re.I)
 
 
@@ -379,6 +390,15 @@ class Deck:
                       anchor="m", shape=c, fit=False)
         return c
 
+    def shown(self, size: float) -> float:
+        """The size a text asked for at `size` is drawn at in this version of the deck."""
+        return snap(size)
+
+    def one_line_size(self, txt, w, sizes, bold=False) -> float:
+        """The first of `sizes` at which the text stays on one line in a width w, and the last when none does.
+        For a cell that must not wrap, such as a date or a placeholder."""
+        return next((sz for sz in sizes if est_lines(str(txt), w, self.shown(sz), bold) == 1), sizes[-1])
+
     def pill_w(self, label, least=64, size=T_CAPTION):
         """The width a pill needs for its label."""
         return max(least, math.ceil((len(str(label)) * size * 0.78 + 32) / 8) * 8)
@@ -415,16 +435,24 @@ class Deck:
             return 0.0
         return len(items) * (max(est_lines(str(i), w - 16, size) for i in items) * size * 1.65 + 22)
 
-    def bullets(self, s, x, y, w, h, items, size=T_BODY, color="ink", spread=1.0):
+    @staticmethod
+    def bullets_step(lists, w, size=T_BODY) -> float:
+        """One natural row height for several lists drawn side by side, so their rows line up across cards."""
+        items = [i for lst in lists for i in (lst or []) if i != ""]
+        return (max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 22) if items else 0.0
+
+    def bullets(self, s, x, y, w, h, items, size=T_BODY, color="ink", spread=1.0, step=None):
         """Evenly spaced bullet points inside a height h. size="auto" uses the
         larger reading size when the list fits at it, so a short list does not
         sit small in a large box. spread lets a short list open up to that many
-        times its natural spacing, so it fills a box that has grown to the body height."""
+        times its natural spacing, so it fills a box that has grown to the body height.
+        step is the natural row height when it is shared with the lists beside this one (bullets_step)."""
         if not items:
             return
         if size == "auto":
             size = T_HEAD if self.bullets_need(items, w, T_HEAD) <= h else T_BODY
-        step = min(h / len(items), (max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 22) * spread)
+        natural = step or (max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 22)
+        step = min(h / len(items), natural * spread)
         for i, it in enumerate(items):
             if it == "":
                 continue
@@ -462,7 +490,7 @@ class Deck:
         paras = []
         if c.get("assumed"):
             # Assumed figures are named as such on the slide itself, in both versions, ahead of the source.
-            paras.append((ASSUMED_MARK + "  ", {"bold": True, "color": "ink"}))
+            paras.append((assumed_mark(c["assumed"]) + "  ", {"bold": True, "color": "ink"}))
         if bits:
             paras.append(("  ".join(bits), {}))
         if paras:

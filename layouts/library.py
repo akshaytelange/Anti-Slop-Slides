@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pptx.enum.shapes import MSO_SHAPE
 
-from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, T_TITLE, W, X0, X1, Deck, est_lines, figure_size)
+from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, T_TITLE, W, X0, X1, Deck, est_lines, figure_size, figure_width)
 
 REGISTRY: dict[str, dict] = {}
 B = {"bold": True}
@@ -283,11 +283,11 @@ def one_page_case(d: Deck, s, c):
                       sub={"points": (4, 90)})},
         {"title": "Onboarding takes six weeks because five teams ask in sequence, so we should ask once",
          "columns": [{"label": "Situation", "headline": "New suppliers wait 42 days before the first order",
-                      "points": ["Target is 10 days", "Three suppliers walked away last year"]},
+                      "points": ["Target is 10 days", "Three suppliers walked away last year", "Each one costs about a week of sourcing"]},
                      {"label": "Findings", "headline": "Waiting between teams causes most of the delay",
-                      "points": ["31 of the 42 days are queue time", "Suppliers are asked for the same file three times"]},
+                      "points": ["31 of the 42 days are queue time", "Suppliers are asked for the same file three times", "No one owns a case from start to end"]},
                      {"label": "Recommendation", "headline": "Move to one intake form with one owner",
-                      "points": ["Pilot in two categories from April", "Review results on 30 June"]}],
+                      "points": ["Pilot in two categories from April", "One named owner in each category", "Review results on 30 June"]}],
          "source": "Process timing study (placeholder data)"})
 def scr_summary(d: Deck, s, c):
     d.header(s, c)
@@ -302,7 +302,8 @@ def scr_summary(d: Deck, s, c):
         d.pill(s, x + 24, BODY_Y0 + 24, col["label"], fill="accent" if last else "panel", color="FFFFFF" if last else "ink")
         d.text(s, x + 24, BODY_Y0 + 64, w - 48, 64, col["headline"], size=T_HEAD, bold=True)
         d.line(s, x + 24, BODY_Y0 + 136, x + w - 24, BODY_Y0 + 136)
-        d.bullets(s, x + 24, BODY_Y0 + 152, w - 48, h - 168, col.get("points") or [], size=T_HEAD)
+        d.bullets(s, x + 24, BODY_Y0 + 152, w - 48, h - 168, col.get("points") or [], size=T_HEAD, spread=1.5,
+                  step=d.bullets_step([k.get("points") for k in cols], w - 48, T_HEAD))
         if not last:
             d.arrow(s, x + w + 4, BODY_Y0 + h / 2, x + w + gap - 4, BODY_Y0 + h / 2, color="muted", w=1.75)
 
@@ -338,11 +339,25 @@ def three_pillars(d: Deck, s, c):
             d.text(s, x + 24, by - 56, w - 48, 32, mid(p, "proof_label"), size=T_SMALL, color="muted")
 
 
+def takeaway_hot(c: dict) -> int | None:
+    """0-based index of the takeaway whose figure carries the accent: the one "highlight" names,
+    else the one point whose figure the title quotes, else none."""
+    pts = c.get("points") or []
+    hi = c.get("highlight")
+    if isinstance(hi, int) and not isinstance(hi, bool):
+        return hi - 1 if 1 <= hi <= len(pts) and pts[hi - 1].get("number") else None
+    title = str(c.get("title", ""))
+    by_figure = [i for i, p in enumerate(pts) if p.get("number") and str(p["number"]) in title]
+    return by_figure[0] if len(by_figure) == 1 else None
+
+
 @layout("numbered_takeaways", "Numbered takeaways", "Summary",
         "What are the main points, in order of importance?",
         "Three to five conclusions of unequal weight, each with one line of evidence and an optional proving number.",
         "Points are parallel and equal (use three_pillars).",
-        {"points": S("list", required=True, min_items=3, max_items=5, fields={"headline": 80, "detail": 130, "number": 10, "number_label": 22})},
+        {"points": S("list", required=True, min_items=3, max_items=5, fields={"headline": 80, "detail": 130, "number": 10, "number_label": 22}),
+         "highlight": S("int", note="1-based number of the point the title is about; its figure carries the accent. Left out, the point "
+                        "whose figure the title quotes gets it, and no figure is coloured when the title covers them all")},
         {"title": "Queue time, not work time, explains the six-week onboarding",
          "points": [{"headline": "31 of 42 days are spent waiting between teams", "detail": "Each team starts only when the previous one finishes.", "number": "74%", "number_label": "of elapsed time"},
                     {"headline": "Suppliers send the same file three times on average", "detail": "Finance, quality and legal each ask separately.", "number": "3.1", "number_label": "repeat requests"},
@@ -352,6 +367,7 @@ def three_pillars(d: Deck, s, c):
 def numbered_takeaways(d: Deck, s, c):
     d.header(s, c)
     pts = c["points"]
+    hot = takeaway_hot(c)
     gap = 16
     rh = (BODY_H - gap * (len(pts) - 1)) / len(pts)
     for i, p in enumerate(pts):
@@ -364,7 +380,7 @@ def numbered_takeaways(d: Deck, s, c):
                size=T_BODY, anchor="m", gap=4)
         if num:
             d.line(s, X1 - 224, y + 16, X1 - 224, y + rh - 16)
-            d.text(s, X1 - 208, y + 6, 192, rh * 0.58, num, size=30, bold=True, color="accent", anchor="b", fit=False)
+            d.text(s, X1 - 208, y + 6, 192, rh * 0.58, num, size=30, bold=True, color="accent" if i == hot else "ink", anchor="b", fit=False)
             d.text(s, X1 - 208, y + rh * 0.6 + 4, 192, rh * 0.36, mid(p, "number_label"), size=T_SMALL, color="muted")
 
 
@@ -374,7 +390,7 @@ def numbered_takeaways(d: Deck, s, c):
         "Cost, saving or benefit slides where one number carries the message and the reader will ask how you got it.",
         "There is no single headline figure, or its parts are unknown (never show a bare number with nothing behind it).",
         {"number": S(required=True, max_chars=12), "number_label": S(required=True, max_chars=60),
-         "context": S(max_chars=110), "working_heading": S(max_chars=36),
+         "context": S(max_chars=75, note="Two centred lines under the number; a longer remark belongs in the lead or the note"), "working_heading": S(max_chars=36),
          "working": S("list", required=True, min_items=2, max_items=4, fields={"label": 44, "value": 22, "note": 70}),
          "result": S("row", fields={"label": 44, "value": 22})},
         {"title": "The pilot saves about 1,280 staff hours a year across two categories",
@@ -395,7 +411,7 @@ def big_number(d: Deck, s, c):
     d.text(s, X0 + 32, BODY_Y0 + 236, lw - 64, 64, c["number_label"], size=20, bold=True, align="c", floor=16)
     if c.get("context"):
         d.line(s, X0 + 152, BODY_Y0 + 318, X0 + lw - 152, BODY_Y0 + 318, color="accent", w=1.5)
-        d.text(s, X0 + 40, BODY_Y0 + 338, lw - 80, 120, c["context"], size=15, color="ink", align="c", floor=12)
+        d.text(s, X0 + 24, BODY_Y0 + 338, lw - 48, 120, c["context"], size=15, color="ink", align="c", floor=12)
     x = X0 + lw + 32
     w = X1 - x
     cy = d.card(s, x, BODY_Y0, w, BODY_H, mid(c, "working_heading", "How the number is worked out"))
@@ -403,11 +419,21 @@ def big_number(d: Deck, s, c):
     res = c.get("result")
     avail = BODY_H - 72 - (92 if res else 0)
     rh = min(112, avail / len(rows))
+    inner = w - 48
+
+    def value(y, h, txt, color="ink"):
+        """A value stays on one line: it takes the width it needs, at the large size where that
+        leaves its label 40% of the row, and one size down otherwise. Returns the width it took."""
+        size = next((sz for sz in (26, T_HEAD) if figure_width(txt, d.shown(sz)) + 16 <= inner * 0.6), T_HEAD)
+        vw = min(inner * 0.6, max(120, figure_width(txt, d.shown(size)) * 1.08 + 16))
+        d.text(s, x + w - 24 - vw, y, vw, h, txt, size=size, bold=True, color=color, align="r", anchor="m", fit=False)
+        return vw
+
     for i, r in enumerate(rows):
         y = cy + 4 + i * rh
-        d.text(s, x + 24, y + 4, w - 248, rh - 12, [[(r["label"], {"size": 17, "bold": True})], [(mid(r, "note"), {"color": "muted", "size": T_BODY})]],
+        vw = value(y + 4, rh - 12, r["value"])
+        d.text(s, x + 24, y + 4, inner - vw - 16, rh - 12, [[(r["label"], {"size": 17, "bold": True})], [(mid(r, "note"), {"color": "muted", "size": T_BODY})]],
                size=17, anchor="m", gap=2)
-        d.text(s, x + w - 224, y + 4, 196, rh - 12, r["value"], size=26, bold=True, align="r", anchor="m", fit=False)
         if i < len(rows) - 1 or not res:
             d.line(s, x + 24, y + rh - 4, x + w - 24, y + rh - 4)
     if res:
@@ -415,8 +441,8 @@ def big_number(d: Deck, s, c):
         # A total row, as in a table: heavier rule above, value in the accent.
         # No filled block here, so the big number stays the one heavy element.
         d.line(s, x + 24, y, x + w - 24, y, color="ink", w=1.5)
-        d.text(s, x + 24, y, w - 288, 80, res["label"], size=17, color="muted", anchor="m")
-        d.text(s, x + w - 240, y, 216, 80, res["value"], size=26, bold=True, color="accent", align="r", anchor="m", fit=False)
+        vw = value(y, 80, res["value"], "accent")
+        d.text(s, x + 24, y, inner - vw - 16, 80, res["label"], size=17, color="muted", anchor="m")
 
 
 @layout("kpi_dashboard", "KPI tiles with two detail panels", "Numbers",
@@ -535,10 +561,13 @@ def before_after(d: Deck, s, c):
 
 @layout("option_cards", "Options side by side with the chosen one marked", "Comparison",
         "Which options did we consider, and why did one win?",
-        "Two to four alternatives, each with a short verdict; one is chosen.",
+        "Two to four alternatives, each with a short verdict; one is chosen. Give each option its \"points\", or its "
+        "\"pros\" and \"cons\" when the reader should see what speaks for and against each one.",
         "Options are scored on many criteria (use harvey_matrix or comparison_table in build_deck.py).",
         {"options": S("list", required=True, min_items=2, max_items=4, fields={"name": 28, "summary": 90, "verdict": 70, "chosen": None},
-                      sub={"points": (3, 64)}), "chosen_label": S(max_chars=14)},
+                      sub={"points": (3, 64), "pros": (3, 50), "cons": (3, 50)},
+                      note="Each option lists \"points\", or \"pros\" and \"cons\" (drawn under their own labels), not both"),
+         "chosen_label": S(max_chars=14), "pros_label": S(max_chars=14), "cons_label": S(max_chars=14)},
         {"title": "One intake form beats a shared inbox and a full portal on speed to start",
          "chosen_label": "Chosen",
          "options": [{"name": "Shared inbox", "summary": "All teams read supplier emails in one mailbox.", "points": ["No build needed", "Still five separate requests"], "verdict": "Does not remove repeat requests"},
@@ -550,20 +579,54 @@ def option_cards(d: Deck, s, c):
     ops = c["options"]
     gap = 24
     w = (BODY_W - gap * (len(ops) - 1)) / len(ops)
+    big = on_screen(d)
     foot = 104 if any(o.get("verdict") for o in ops) else 16
-    h = fit_h(136 + max(d.bullets_need(o.get("points") or [], w - 48, T_HEAD) for o in ops) + foot)
+    # Without a summary line (the screen drops it) the points start right under the name.
+    tag = mid(c, "chosen_label", "Chosen")
+    pw = d.pill_w(tag, 88)           # as wide as its word needs: "Recommended" is wider than "Chosen"
+    # The mark sits beside the name where both fit on one line. Where they do not (a long word, the
+    # larger screen type), it takes a row of its own above the names, in every card, so the names stay level.
+    own_row = any(o.get("chosen") and figure_width(o["name"], d.shown(T_HEAD)) + pw + 8 > w - 48 for o in ops)
+    up = 32 if own_row else 0
+    head = (136 if any(o.get("summary") for o in ops) else 80) + up
+    lab_h = 36 if big else 28
+
+    def groups(o):
+        """What a card lists: its points, or its pros and its cons, each under a label."""
+        if o.get("pros") or o.get("cons"):
+            return [(lab, items) for lab, items in ((mid(c, "pros_label", "Pros"), o.get("pros")), (mid(c, "cons_label", "Cons"), o.get("cons"))) if items]
+        return [("", o.get("points") or [])]
+
+    def need(o, size):
+        step = d.bullets_step([items for k in ops for _, items in groups(k)], w - 48, size)
+        return sum((lab_h if lab else 0) + len(items) * step for lab, items in groups(o))
+
+    # The larger size where every card's list fits at it, so a short list does not sit small in a tall card.
+    size = T_HEAD if head + max(need(o, T_HEAD) for o in ops) + foot <= BODY_H else T_BODY
+    h = fit_h(head + max(need(o, size) for o in ops) + foot)
+    row = d.bullets_step([items for o in ops for _, items in groups(o)], w - 48, size)   # rows line up across the cards
     for i, o in enumerate(ops):
         x = X0 + i * (w + gap)
         on = bool(o.get("chosen"))
         d.box(s, x, BODY_Y0, w, h, fill="tint" if on else "card", line="accent" if on else "line", lw=1.75 if on else 0.75)
-        tag = mid(c, "chosen_label", "Chosen")
-        pw = d.pill_w(tag, 88)           # as wide as its word needs: "Recommended" is wider than "Chosen"
-        d.text(s, x + 24, BODY_Y0 + 24, w - 48 - (pw + 8 if on else 0), 24, o["name"], size=T_HEAD, bold=True, color="ink", anchor="m")
+        d.text(s, x + 24, BODY_Y0 + 24 + up, w - 48 - (0 if own_row or not on else pw + 8), 24, o["name"], size=T_HEAD, bold=True, color="ink", anchor="m")
         if on:
-            d.pill(s, x + w - 24 - pw, BODY_Y0 + 24, tag, w=pw)
-        d.text(s, x + 24, BODY_Y0 + 56, w - 48, 56, mid(o, "summary"), size=T_BODY, color="muted")
-        d.line(s, x + 24, BODY_Y0 + 120, x + w - 24, BODY_Y0 + 120)
-        d.bullets(s, x + 24, BODY_Y0 + 136, w - 48, h - 136 - foot, o.get("points") or [], size=T_HEAD)
+            d.pill(s, x + w - 24 - pw, BODY_Y0 + (20 if own_row else 24), tag, w=pw)
+        if any(k.get("summary") for k in ops):
+            d.text(s, x + 24, BODY_Y0 + 56 + up, w - 48, 56, mid(o, "summary"), size=T_BODY, color="muted")
+        d.line(s, x + 24, BODY_Y0 + head - 16, x + w - 24, BODY_Y0 + head - 16)
+        y, room = BODY_Y0 + head, h - head - foot
+        gs = groups(o)
+        mine = need(o, size)
+        # A short list opens up into the card, at most to one and a half times its natural spacing.
+        stretch = min(1.5, room / mine) if mine else 1.0
+        for lab, items in gs:
+            if lab:
+                d.text(s, x + 24, y, w - 48, lab_h - 8, lab, size=T_BODY, bold=True, color="accent" if on else "muted", anchor="m")
+                y += lab_h
+            part = len(items) * row * stretch
+            d.bullets(s, x + 24, y, w - 48, part, items, size=size, spread=1.5, step=row)
+            y += part
         if o.get("verdict"):
             d.tbox(s, x + 16, BODY_Y0 + h - 88, w - 32, 72, [[(o["verdict"], B)]], fill="accent" if on else "chip", line=None,
                    color="FFFFFF" if on else "ink", size=T_BODY + 1, align="c")
@@ -989,11 +1052,19 @@ def next_steps(d: Deck, s, c):
         d.text(s, X0 + 24, ay + 16, lw - 48, BODY_Y1 - ay - 40, c["ask_detail"], size=15, color="FFFFFF", floor=12)
     x = X0 + lw + 32
     w = X1 - x
-    ow, dw = (200 if d.mode == "present" else 168), 128   # the date column holds "31 Mar 2027" on one line; "[DATA NEEDED: owner]" needs the wider owner column in screen type
+    acts = c["actions"]
+    # An owner or a date still to be named is written "[DATA NEEDED: owner]". It is a gap to fill, not
+    # content, so it is set small enough to stay on one line and never takes room from the action.
+    open_item = lambda v: str(v).lstrip().startswith("[")   # noqa: E731
+    ow, dw = (200 if d.mode == "present" else 168), 128   # the date column holds "31 Mar 2027" on one line
+    if any(open_item(mid(a, "due")) for a in acts):
+        dw = 144
+    osize = {id(a): d.one_line_size(mid(a, "owner"), ow, (15 if d.mode == "present" else T_BODY + 1, T_BODY, T_CAPTION)) if open_item(mid(a, "owner"))
+             else (15 if d.mode == "present" else T_BODY + 1) for a in acts}
+    dsize = {id(a): d.one_line_size(mid(a, "due"), dw, (15, T_BODY, T_CAPTION), bold=True) for a in acts}
     d.text(s, x + 64, BODY_Y0, 304, 24, "Action", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - ow - dw - 16, BODY_Y0, ow, 24, "Owner", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - dw - 16, BODY_Y0, dw, 24, "By", size=T_SMALL, color="muted", bold=True, align="r")
-    acts = c["actions"]
     top = BODY_Y0 + 32
     gap = 16
     rh = min(160, (BODY_Y1 - top - gap * (len(acts) - 1)) / len(acts))  # with 3+ rows the last ends level with the ask panel
@@ -1002,8 +1073,11 @@ def next_steps(d: Deck, s, c):
         d.box(s, x, y, w, rh, fill="card", line="line")
         d.circle(s, x + 32, y + rh / 2, 15, i + 1, fill="panel", color="ink")
         d.text(s, x + 64, y + 6, w - ow - dw - 96, rh - 12, a["action"], size=15, bold=True, anchor="m", floor=12)
-        d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=15 if d.mode == "present" else T_BODY + 1, floor=T_BODY, anchor="m")
-        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=15, bold=True, color="ink", align="r", anchor="m", wrap=False)
+        gap_o, gap_d = open_item(mid(a, "owner")), open_item(mid(a, "due"))
+        d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=osize[id(a)], floor=T_CAPTION if gap_o else T_BODY, anchor="m",
+               color="muted" if gap_o else "ink", wrap=not gap_o)
+        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=dsize[id(a)], bold=True, color="muted" if gap_d else "ink", align="r",
+               anchor="m", wrap=False, floor=T_CAPTION)
 
 
 @layout("risk_pairs", "Risks paired with what we do about them", "Close",

@@ -105,12 +105,23 @@ class PresentDeck(Deck):
         # Text may shrink one step, never under the smallest size of its kind.
         return P_CAPTION if big <= P_BODY else (P_BODY if big <= P_HEAD else big)
 
-    def bullets(self, s, x, y, w, h, items, size=kit.T_BODY, color="ink", spread=1.0):
-        return self._run(super().bullets, s, x, y, w, h, items, size=P_BODY if size == "auto" else up(size), color=color, spread=spread)
+    def bullets(self, s, x, y, w, h, items, size=kit.T_BODY, color="ink", spread=1.0, step=None):
+        return self._run(super().bullets, s, x, y, w, h, items, size=P_BODY if size == "auto" else up(size), color=color, spread=spread, step=step)
+
+    @staticmethod
+    def bullets_step(lists, w, size=kit.T_BODY) -> float:
+        return Deck.bullets_step(lists, w, up(size))
 
     @staticmethod
     def bullets_need(items, w, size=kit.T_BODY) -> float:
         return Deck.bullets_need(items, w, up(size))
+
+    def shown(self, size: float) -> float:
+        return up(size)
+
+    def pill_w(self, label, least=64, size=kit.T_CAPTION):
+        # Measured at the size the pill is drawn at, so a layout that reserves room for it reserves enough.
+        return super().pill_w(label, least, P_CAPTION)
 
     def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=26, size=kit.T_CAPTION + 1, w=None, **kw):
         if w:   # a width chosen for the reading size is too narrow for projected type
@@ -147,17 +158,18 @@ DROP = ("lead", "note")
 # speaker notes. Layouts with a composition of their own for the screen are in STAGE below.
 PRESENT: dict[str, dict] = {
     "cover_split": {"subtitle": {"max_chars": 80}, "meta": {"max_chars": 60}, "steps": {"fields": {"text": 44}}},
-    "scr_summary": {"columns": {"fields": {"headline": 50}, "sub": {"points": (1, 44)}}},
+    "scr_summary": {"columns": {"fields": {"headline": 50}, "sub": {"points": (3, 44)}}},
     "three_pillars": {"pillars": {"max_items": 3, "fields": {"text": 70, "proof_label": 24}}},
     "numbered_takeaways": {"points": {"max_items": 4, "fields": {"headline": 56, "detail": 0, "number_label": 16}}},
-    "big_number": {"context": {"drop": True}, "working": {"max_items": 3, "fields": {"label": 30, "note": 0}}},
+    "big_number": {"context": {"drop": True}, "working": {"max_items": 4, "fields": {"label": 30, "note": 0}}},
     "kpi_dashboard": {"tiles": {"max_items": 3, "fields": {"label": 20, "delta": 16}}, "panels": {"sub": {"points": (2, 44)}}},
     "chart_callout": {"categories": {"max_items": 6, "item_chars": 18}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}}},
     "plain_table": {"columns": {"item_chars": 22}, "rows": {"max_items": 5, "sub": {"cells": (5, 44)}}},
     "separate_or_joined": {"left": {"fields": {"name": 30, "verdict": 44, "centre": 20}}, "right": {"fields": {"name": 30, "verdict": 44, "centre": 20}},
                            "left_points": {"max_items": 2, "item_chars": 34}, "right_points": {"max_items": 2, "item_chars": 34}},
     "before_after": {"rows": {"max_items": 5, "fields": {"aspect": 16, "left": 40, "right": 40}}},
-    "option_cards": {"options": {"max_items": 3, "fields": {"name": 20, "summary": 0, "verdict": 36}, "sub": {"points": (1, 36)}}},
+    "option_cards": {"options": {"max_items": 3, "fields": {"name": 20, "summary": 0, "verdict": 36},
+                                 "sub": {"points": (3, 40), "pros": (2, 26), "cons": (2, 26)}}},
     "chevron_flow": {"steps": {"max_items": 5, "fields": {"name": 14, "number_label": 14}, "sub": {"details": (2, 30)}},
                      "branch": {"drop": True}},
     "cause_chain": {"key_effect": {"max_chars": 50}, "chain": {"fields": {"cause": 50, "fact": 0}, "sub": {"effects": (1, 44)}}},
@@ -200,7 +212,7 @@ PRESENT: dict[str, dict] = {
     "waffle": {"groups": {"max_items": 3, "fields": {"label": 44, "note": 0}}},
     "nine_box": {"reading": {"drop": True}, "items": {"max_items": 9}, "x_levels": {"item_chars": 10}, "y_levels": {"item_chars": 10}},
     "strategy_house": {"goal": {"max_chars": 60}, "base": {"drop": True}, "base_name": {"max_chars": 28},
-                       "pillars": {"max_items": 4, "sub": {"points": (1, 44)}}},
+                       "pillars": {"max_items": 4, "sub": {"points": (2, 44)}}},
     "value_chain": {"support": {"fields": {"text": 0}}, "primary": {"max_items": 5, "fields": {"figure": 10, "text": 0}}},
 }
 
@@ -625,7 +637,10 @@ def _auto(c: dict, entry: dict, explicit=frozenset()) -> dict:
                         item[k] = first_sentence(item[k], cap)
                 for k, (mx, cap) in slot.get("sub", {}).items():
                     if item.get(k):
-                        item[k] = [first_sentence(v, cap) for v in item[k][:mx]]
+                        # The screen keeps the first line and, up to its limit, the further lines short
+                        # enough for it. A line too long for the screen is spoken; it is in the notes.
+                        lines = [first_sentence(v, cap) for v in item[k]]
+                        item[k] = (lines[:1] + [v for v in lines[1:] if not cap or len(str(v)) <= cap])[:mx]
         out[name] = val
     # Lists that run in step (a chart's categories and its values) are cut to the same length.
     if "categories" in out:
@@ -686,7 +701,7 @@ def notes_for(slide: dict) -> str:
     if slide.get("note"):
         lines += ["", str(slide["note"])]
     if slide.get("assumed"):
-        lines += ["", kit.ASSUMED_MARK]
+        lines += ["", kit.assumed_mark(slide["assumed"])]
     if slide.get("source"):
         src = str(slide["source"])
         lines += ["", src if src.lower().startswith("source") else "Source: " + src]
