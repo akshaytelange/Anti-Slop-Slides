@@ -26,7 +26,7 @@ MODES = ("read", "present")
 # ---- type on a projected slide --------------------------------------------
 # Reading sizes map to four projected sizes: 14 (source line only), 18 (body,
 # the smallest text a room can read), 20 (headings) and 28 (title).
-PRESENT_SIZES = (14, 18, 20, 28, 36, 48, 96)
+PRESENT_SIZES = (14, 18, 20, 28, 36, 48, 72, 96)
 P_CAPTION, P_BODY, P_HEAD, P_TITLE = 14, 18, 20, 28
 
 
@@ -367,7 +367,7 @@ def _points(key, head, text=None, number=None, number_label=None, tag=None, mark
             for field, src in (("text", text), ("number", number), ("number_label", number_label), ("tag", tag)):
                 if src and it.get(src) not in (None, ""):
                     p[field] = it[src]
-            if p.get("number") and len(str(p["number"])) > 6:
+            if p.get("number") and len(str(p["number"])) > 12:   # a sentence, not a figure
                 p["text"] = " ".join(str(x) for x in (p.pop("number"), p.pop("number_label", "")) if x)
             if mark and it.get(mark):
                 hi = i + 1
@@ -393,6 +393,27 @@ def _quote(c: dict) -> list[dict]:
     ev = (c.get("evidence") or [{}])[0]
     return [{"layout": "stage_quote", "title": c["title"], "quote": c["quote"], "who": c.get("attribution") or "",
              "number": ev.get("number"), "number_text": ev.get("text"), "source": c.get("source")}]
+
+
+_summary_points = _points("items", "headline", number="number", number_label="number_label")
+
+
+def summary_slide(c: dict) -> list[dict] | None:
+    """The screen version of the chart builder's executive summary (type exec_summary).
+
+    Its ledger is written to be read: a question, a claim, the evidence and a figure on every
+    row. Enlarged to screen sizes those rows run into each other, so on screen it becomes the
+    claims alone, large, with their figures (stage_points); questions, evidence and the ask are
+    spoken and kept in the speaker notes. More than four rows make two slides."""
+    items = c.get("items") or []
+    if len(items) < 2 or not all(isinstance(it, dict) and it.get("headline") for it in items):
+        return None
+    entry = __import__("library").REGISTRY["stage_points"]
+    parts = _summary_points({**c, "items": [{**it, "headline": str(it["headline"]).rstrip(".")} for it in items]})
+    hot = c.get("highlight")
+    if isinstance(hot, int) and len(parts) == 1 and 1 <= hot <= len(items):
+        parts[0]["highlight"] = hot
+    return [_auto({k: v for k, v in part.items() if v not in (None, "", [])}, entry) for part in parts]
 
 
 # The presentation composition of a pre-read layout, where it is a different

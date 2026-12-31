@@ -185,3 +185,44 @@ def test_shared_checks_and_layouts_match_the_saved_list():
     sys.path.insert(0, str(ROOT / "scripts"))
     import check_skill_files
     assert check_skill_files.changed() == []
+
+
+FIGURES = ["£2.57m", "₹29.5 lakh", "₹1,20,000", "₹4.2 crore", "1,280", "38%"]
+
+
+def _lines(shape):
+    """Lines a one-paragraph figure needs in its box, by the kit's own width estimate."""
+    import kit
+    size = shape.text_frame.paragraphs[0].runs[0].font.size.pt
+    return kit.figure_width(shape.text_frame.text, size) / (shape.width / kit.EMU_PER_PX), size
+
+
+@pytest.mark.parametrize("figure", FIGURES)
+def test_a_big_figure_keeps_its_unit_on_one_line(figure, tmp_path):
+    """A figure is never broken from its unit or trimmed: it steps down a size instead."""
+    import kit
+    big = {"layout": "big_number", **REGISTRY["big_number"]["example"], "number": figure}
+    cover = {"layout": "cover_hero", **REGISTRY["cover_hero"]["example"], "number": figure}
+    spec = {"slides": [cover, big]}
+    assert [p for c in spec["slides"] for p in bl.validate(c, 1)] == []
+    for mode in ("read", "present"):
+        out, problems = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode, strict=False)
+        assert not [p for p in problems if " number" in p]
+        for slide in Presentation(out).slides:
+            shown = [sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text == figure]
+            assert shown, f"{figure} is not on the slide whole"
+            share, size = _lines(shown[0])
+            assert share <= 1.0, f"{figure} at {size} pt needs {share:.2f} of its box width"
+            assert size in kit.T_DISPLAY
+    assert kit.figure_size("38%", 376) == 96 and kit.figure_size("₹29.5 lakh", 376) < 96
+
+
+def test_figures_stay_whole_beside_four_points(tmp_path):
+    pts = [{"head": f"Point {i}", "number": n, "number_label": "a year"} for i, n in enumerate(FIGURES[:4], 1)]
+    c = {"layout": "stage_points", "title": "Four points, each with its figure and unit", "points": pts, "source": "Placeholder"}
+    assert bl.validate(c, 1) == []
+    out, _ = bl.build_mode({"slides": [c]}, tmp_path / "p.pptx", "present")
+    slide = Presentation(out).slides[0]
+    for n in FIGURES[:4]:
+        sh = next(s for s in slide.shapes if s.has_text_frame and s.text_frame.text == n)
+        assert _lines(sh)[0] <= 1.0

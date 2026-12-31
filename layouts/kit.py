@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from pathlib import Path
 
 from lxml import etree
@@ -37,7 +38,7 @@ BODY_W, BODY_H = X1 - X0, BODY_Y1 - BODY_Y0
 # a size of its own. Big figures use one of three display sizes.
 T_TITLE, T_HEAD, T_BODY, T_CAPTION = 24, 15, 12.5, 10
 T_SMALL = FLOOR = T_BODY
-T_DISPLAY = (36, 48, 96)
+T_DISPLAY = (36, 48, 72, 96)
 GRID = 4  # every edge sits on a 4 px lattice; gaps between boxes are multiples of 8
 
 THEMES_PATH = Path(__file__).resolve().parent.parent / "themes.json"
@@ -90,6 +91,34 @@ def fit_h(need: float, share: float = 0.8) -> float:
     a share of the body and never more than the body. Empty space then sits
     under the group, not inside each box."""
     return gy(min(BODY_H, max(BODY_H * share, need)))
+
+
+def figure_width(txt: str, size: float) -> float:
+    """Rough width in px of a bold figure on one line, in Calibri or Lato-like type."""
+    em = 0.0
+    for ch in str(txt):
+        if ch.isdigit():
+            em += 0.58
+        elif ch in ".,:;'":
+            em += 0.28
+        elif ch == " ":
+            em += 0.26
+        elif ch in "mwMW%":
+            em += 0.90
+        elif ch in "il|!":
+            em += 0.30
+        elif ch.isupper() or ch in "₹£$€¥+-−–=<>~":
+            em += 0.66
+        else:
+            em += 0.56
+    return em * size * 96 / 72
+
+
+def figure_size(txt: str, w_px: float, sizes=(96, 72, 48, 36)) -> int:
+    """The largest display size at which a figure fits on one line with its unit.
+    A figure is never broken or trimmed to keep it large: "£2.57m", "₹29.5 lakh"
+    and "₹1,20,000" each stay whole and step down a size instead."""
+    return next((sz for sz in sizes if figure_width(txt, sz) <= w_px), sizes[-1])
 
 
 def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
@@ -241,7 +270,7 @@ class Deck:
         return sh
 
     def text(self, s, x, y, w, h, paras, size=T_BODY, color="ink", bold=False, align="l", anchor="t",
-             shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True):
+             shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True, wrap=True):
         """paras: a string, or a list of paragraphs. A paragraph is a string or
         a list of (text, {bold, color, size}) runs. Shrinks to fit the box."""
         paras = paras if isinstance(paras, list) else [paras]
@@ -267,7 +296,7 @@ class Deck:
                 self.warnings.append(f"slide {self._n}: text may overflow its box: \"{snippet}...\"")
         sh = shape or s.shapes.add_textbox(self.E(x), self.E(y), self.E(w), self.E(h))
         tf = sh.text_frame
-        tf.word_wrap = True
+        tf.word_wrap = wrap   # a big figure is set with wrap=False, so its unit never drops to a second line
         tf.margin_left = tf.margin_right = self.E(pad)
         tf.margin_top = tf.margin_bottom = 0
         tf.vertical_anchor = {"t": MSO_ANCHOR.TOP, "m": MSO_ANCHOR.MIDDLE, "b": MSO_ANCHOR.BOTTOM}[anchor]
@@ -383,7 +412,7 @@ class Deck:
         self.footer(s, c)
 
     def footer(self, s, c):
-        bits = [b for b in (c.get("note"), ("Source: " + c["source"]) if c.get("source") else None) if b]
+        bits = [b for b in (c.get("note"), ("Source: " + re.sub(r"^\s*sources?\s*:\s*", "", str(c["source"]), flags=re.I)) if c.get("source") else None) if b]
         if bits:
             self.text(s, X0, 680, BODY_W - 80, 28, "  ".join(bits), size=T_CAPTION, color="muted", floor=9)
         self.text(s, X1 - 60, 684, 60, 16, str(self._n), size=T_CAPTION, color="muted", align="r", fit=False)

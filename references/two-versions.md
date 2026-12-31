@@ -89,6 +89,8 @@ The mapping is `STAGE` and the projected limits are `PRESENT`, both in `layouts/
 - At most 3 or 4 items in a group. More than that belongs in the pre-read.
 - Show the number, say the explanation.
 - If a projected slide still looks full after the rule, split it with a list of `"present"` blocks.
+- **The executive summary has its own screen version.** A `type: exec_summary` slide is written to be read: question, claim, evidence and figure on every row. On screen it becomes the claims alone, large, each with its figure (`stage_points`); more than four rows make two slides, and the questions, the evidence and the ask go to the speaker notes. Give the slide a `"present"` block to choose the wording yourself, or name a library layout in it (`"present": {"layout": "stage_statement", "statement": "..."}`).
+- **A figure keeps its unit.** Large figures are set at the largest of 96, 72, 48 or 36 pt at which the whole figure fits on one line: "£2.57m", "₹29.5 lakh", "₹1,20,000". Never shorten a figure or move its unit to the label to make it bigger.
 - **Nothing leaves the screen unnoticed.** When a list holds more than the presentation slide can show, rows that stand on their own (comparison rows, risks, quotes, team members) continue on a second slide with the same title. Where a list cannot be split (a heat table, a chart's categories), the build and `check` print a line naming the slide, the list and how many items are only in the speaker notes; `check` exits 1 until you split the slide or choose what the screen shows in a `"present"` block. Commentary beside an exhibit (extra insights, evidence) is spoken and kept in the notes by rule, without a message.
 
 ## 6. Check both

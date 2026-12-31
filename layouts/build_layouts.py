@@ -128,7 +128,17 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
         full = modes.notes_for(c)
         if "type" in c:      # chart and table slides from build_deck.py keep their exhibit and lose the side text
             over = c.get("present") or {}
-            made = [{k: v for k, v in {**c, **over}.items() if k != "present" and (k not in CHART_TALK or k in over)}]
+            said: list[str] = []
+            if isinstance(over, dict) and over.get("layout") in REGISTRY:
+                # The author moved this slide to a library layout for the screen.
+                lay = {"title": c.get("title"), "source": c.get("source"), **over}
+                made = modes.to_present({k: v for k, v in lay.items() if v not in (None, "")}, REGISTRY[over["layout"]], said)
+            elif c["type"] == "exec_summary" and not over and modes.summary_slide(c):
+                made = modes.summary_slide(c)
+            else:
+                made = [{k: v for k, v in {**c, **over}.items() if k != "present" and (k not in CHART_TALK or k in over)}]
+            problems += [f"slide {n} {m}" for m in said]
+            problems += [p for m in made if "layout" in m for p in validate(m, n, "present")]
         elif c.get("layout") in REGISTRY:
             said: list[str] = []
             made = modes.to_present(c, REGISTRY[c["layout"]], said)

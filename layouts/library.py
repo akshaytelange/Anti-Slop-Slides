@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pptx.enum.shapes import MSO_SHAPE
 
-from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, T_TITLE, W, X0, X1, Deck, est_lines)
+from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, T_TITLE, W, X0, X1, Deck, est_lines, figure_size)
 
 REGISTRY: dict[str, dict] = {}
 B = {"bold": True}
@@ -81,7 +81,7 @@ def cover_split(d: Deck, s, c):
         "The brand template supplies its own cover. Never use a generic stock photo; with no real photo, leave image out.",
         {"title": S(required=True, max_chars=60, note="Deck title, not a sentence"),
          "subtitle": S(max_chars=110), "meta": S(max_chars=60, note="Audience or date"),
-         "number": S(max_chars=8, note="The headline figure of the deck"), "number_label": S(max_chars=44),
+         "number": S(max_chars=12, note="The headline figure of the deck"), "number_label": S(max_chars=44),
          "steps": S("list", max_items=3, fields={"head": 44}),
          "image": S("path", note="A photo you have the right to use; it fills the right half")},
         {"title": "Supplier onboarding in ten days", "subtitle": "Why it takes six weeks today and what would change it",
@@ -111,7 +111,8 @@ def cover_hero(d: Deck, s, c):
     steps = c.get("steps") or []
     ty = y + 48
     if c.get("number"):
-        d.text(s, x + 48, ty, w - 96, 136, c["number"], size=96, bold=True, color="accent", anchor="b", fit=False, snap_grid=False)
+        d.text(s, x + 48, ty, w - 96, 136, c["number"], size=figure_size(c["number"], w - 96), bold=True, color="accent", anchor="b", fit=False,
+               snap_grid=False)
         d.text(s, x + 48, ty + 152, w - 96, 56, mid(c, "number_label"), size=T_HEAD, bold=True, snap_grid=False)
         ty += 248
     if steps:
@@ -331,7 +332,7 @@ def numbered_takeaways(d: Deck, s, c):
         "What is the one figure that proves the point, and how is it worked out?",
         "Cost, saving or benefit slides where one number carries the message and the reader will ask how you got it.",
         "There is no single headline figure, or its parts are unknown (never show a bare number with nothing behind it).",
-        {"number": S(required=True, max_chars=10), "number_label": S(required=True, max_chars=60),
+        {"number": S(required=True, max_chars=12), "number_label": S(required=True, max_chars=60),
          "context": S(max_chars=110), "working_heading": S(max_chars=36),
          "working": S("list", required=True, min_items=2, max_items=4, fields={"label": 44, "value": 22, "note": 70}),
          "result": S("row", fields={"label": 44, "value": 22})},
@@ -348,8 +349,8 @@ def big_number(d: Deck, s, c):
     d.header(s, c)
     lw = 424
     d.box(s, X0, BODY_Y0, lw, BODY_H, fill="tint")
-    d.text(s, X0 + 24, BODY_Y0 + 72, lw - 48, 152, c["number"], size=96 if len(c["number"]) <= 6 else 72, bold=True,
-           color="accent", anchor="b", align="c", fit=False)
+    d.text(s, X0 + 24, BODY_Y0 + 72, lw - 48, 152, c["number"], size=figure_size(c["number"], lw - 48), bold=True,
+           color="accent", anchor="b", align="c", fit=False, wrap=False)
     d.text(s, X0 + 32, BODY_Y0 + 236, lw - 64, 64, c["number_label"], size=20, bold=True, align="c", floor=16)
     if c.get("context"):
         d.line(s, X0 + 152, BODY_Y0 + 318, X0 + lw - 152, BODY_Y0 + 318, color="accent", w=1.5)

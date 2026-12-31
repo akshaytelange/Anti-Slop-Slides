@@ -47,7 +47,7 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 - Section / Exhibit header and lead text: 15 pt
 - Body / Table: 12.5 pt Regular (Bold sparingly for lead row or key figure)
 - Caption / Source footer: 10 pt Regular, muted gray
-- Big figures only: 36, 48 or 96 pt. No other sizes; the layout kit snaps to this scale and `design_review.py` reports a fifth text size.
+- Big figures only: 36, 48, 72 or 96 pt, the largest at which the figure fits on one line with its unit ("£2.57m", "₹29.5 lakh", "₹1,20,000"). Never drop or abbreviate a unit to make a figure fit. No other sizes; the layout kit snaps to this scale and `design_review.py` reports a fifth text size.
 
 **Spacing:** an eight-point grid. Gaps between boxes and padding are multiples of 8 px on the 1280 x 720 page.
 

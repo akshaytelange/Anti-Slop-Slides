@@ -7,16 +7,18 @@ already the projected capacity, so it is not reduced again.
 """
 from __future__ import annotations
 
-from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_HEAD, T_TITLE, X0, X1, Deck
+import math
+
+from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_HEAD, T_TITLE, X0, X1, Deck, est_lines, figure_size, figure_width
 from library import B, S, _hot, _ramp, layout
 
 FAMILY = "Presentation"
 MUTED = {"color": "muted"}
 
 
-def _display(*texts, limit=8):
-    """Big figures share one size on a slide: 96 pt when all are short, else 48."""
-    return 96 if all(len(str(t)) <= limit for t in texts) else 48
+def _display(*texts, width=400):
+    """Big figures share one size on a slide: the largest at which every one fits its width whole."""
+    return min(figure_size(str(t), width) for t in texts)
 
 
 @layout("from_to", "One measure, from and to", FAMILY,
@@ -31,7 +33,7 @@ def _display(*texts, limit=8):
          "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"})
 def from_to(d: Deck, s, c):
     d.header(s, c)
-    size = _display(c["from_value"], c["to_value"])
+    size = _display(c["from_value"], c["to_value"], width=(BODY_W - 96) / 2)
     states = bool(c.get("before") or c.get("now"))
     band = 232 if states else BODY_H
     if c.get("label"):
@@ -54,7 +56,7 @@ def from_to(d: Deck, s, c):
         "What is the one number?",
         "One figure that carries the slide, with what it measures and up to three inputs behind it.",
         "The audience must follow the arithmetic line by line; that belongs in the pre-read (big_number).",
-        {"number": S(required=True, max_chars=10), "number_label": S(required=True, max_chars=50), "formula": S(max_chars=44),
+        {"number": S(required=True, max_chars=12), "number_label": S(required=True, max_chars=50), "formula": S(max_chars=44),
          "working": S("list", max_items=3, fields={"label": 30, "value": 12})},
         {"title": "The pilot saves about 1,280 staff hours a year across two categories",
          "number": "1,280", "number_label": "staff hours saved a year", "formula": "160 x (11.5 - 3.5)",
@@ -67,7 +69,7 @@ def stage_number(d: Deck, s, c):
     ph = 312 if work else BODY_H
     d.box(s, X0, BODY_Y0, BODY_W, ph, fill="tint")
     nw = 560
-    d.text(s, X0 + 48, BODY_Y0, nw, ph, c["number"], size=_display(c["number"], limit=6), bold=True, color="accent", anchor="m", fit=False)
+    d.text(s, X0 + 48, BODY_Y0, nw, ph, c["number"], size=_display(c["number"], width=nw), bold=True, color="accent", anchor="m", fit=False)
     d.text(s, X0 + 48 + nw + 32, BODY_Y0 + 48, BODY_W - nw - 128, ph - 96,
            [[(c["number_label"], B)]] + ([[(c["formula"], MUTED)]] if c.get("formula") else []), size=T_TITLE, anchor="m", gap=12)
     if work:
@@ -101,6 +103,8 @@ def stage_steps(d: Deck, s, c):
     hot = _hot(c, n)
     shades = _ramp(d, n, hot)
     y = BODY_Y0 + ch + 16
+    # One figure size for every step: the largest at which the longest one ("45 min") stays on one line.
+    big = min([figure_size(str(st["big"]), cw - 48, sizes=(48, 36)) for st in steps if st.get("big")] or [48])
     for i, st in enumerate(steps):
         last = i == hot
         d.chevron(s, X0 + i * (w - overlap), BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
@@ -109,7 +113,7 @@ def stage_steps(d: Deck, s, c):
         d.box(s, x, y, cw, BODY_Y1 - y, fill="tint" if last else "card", line=None if last else "line")
         h = BODY_Y1 - y
         if st.get("big"):
-            d.text(s, x + 24, y + 24, cw - 48, h / 2 - 24, st["big"], size=48, bold=True, color="accent" if last else "ink",
+            d.text(s, x + 24, y + 24, cw - 48, h / 2 - 24, st["big"], size=big, bold=True, color="accent" if last else "ink",
                    anchor="b", fit=False)
             d.text(s, x + 24, y + h / 2 + 8, cw - 48, h / 2 - 32, st.get("text") or "", size=T_HEAD, color="muted")
         else:
@@ -120,7 +124,7 @@ def stage_steps(d: Deck, s, c):
         "What are the few points to remember?",
         "Two to four points, each one short line, with an optional figure. One point may be marked as the one that matters most.",
         "More than four points, or points that need their reasoning on the slide (use numbered_takeaways or text_points in the pre-read).",
-        {"points": S("list", required=True, min_items=2, max_items=4, fields={"head": 56, "text": 64, "number": 6, "number_label": 22, "tag": 16}),
+        {"points": S("list", required=True, min_items=2, max_items=4, fields={"head": 90, "text": 64, "number": 12, "number_label": 22, "tag": 16}),
          "highlight": S("int", note="1-based index of the point that carries the accent")},
         {"title": "Queue time, not work time, explains the six-week onboarding",
          "points": [{"head": "31 of 42 days are spent waiting", "number": "74%", "number_label": "of elapsed time"},
@@ -135,7 +139,10 @@ def stage_points(d: Deck, s, c):
     gap = 16
     rh = (BODY_H - gap * (n - 1)) / n
     has_num = any(p.get("number") for p in pts)
-    nw = 264 if has_num else 0
+    # Four rows put the figure beside its label, so the figure column is as wide as the longest
+    # figure needs on one line ("£2.57m", "₹29.5 lakh"): a figure is never broken from its unit.
+    fw = max([104] + [math.ceil(figure_width(str(p["number"]), 36) / 8) * 8 + 8 for p in pts if p.get("number")])
+    nw = max(264, fw + (160 if rh < 136 else 32)) if has_num else 0
     for i, p in enumerate(pts):
         y, on = BODY_Y0 + i * (rh + gap), i == hi
         d.box(s, X0, y, BODY_W, rh, fill="tint" if on else "card", line=None if on else "line")
@@ -143,15 +150,18 @@ def stage_points(d: Deck, s, c):
         tw = 56 if not p.get("tag") else 200
         d.text(s, X0 + 32, y, tw, rh, lead, size=T_HEAD, bold=True, color="muted", anchor="m")
         tx = X0 + 32 + tw + 16
-        d.text(s, tx, y + 12, X1 - tx - nw - 48, rh - 24,
-               [[(p["head"], {"bold": True, "size": T_TITLE})]] + ([[(p["text"], MUTED)]] if p.get("text") else []), size=T_HEAD, anchor="m", gap=4)
+        # A head that would run past its row beside a wide figure steps down one size instead of spilling.
+        hw = X1 - tx - nw - 48
+        hs = T_TITLE if all(est_lines(q["head"], hw, 28, True) <= (2 if rh < 136 else 3) for q in pts) else T_HEAD
+        d.text(s, tx, y + 12, hw, rh - 24,
+               [[(p["head"], {"bold": True, "size": hs})]] + ([[(p["text"], MUTED)]] if p.get("text") else []), size=T_HEAD, anchor="m", gap=4)
         if p.get("number"):
             x = X1 - nw
             d.line(s, x - 16, y + 16, x - 16, y + rh - 16)
             colour = "accent" if on or (hi < 0 and i == 0) else "ink"
             if rh < 136:   # four rows: the figure and its label sit side by side
-                d.text(s, x, y + 8, 104, rh - 16, p["number"], size=36, bold=True, color=colour, anchor="m", fit=False)
-                d.text(s, x + 112, y + 8, nw - 136, rh - 16, p.get("number_label") or "", size=T_BODY, color="muted", anchor="m")
+                d.text(s, x, y + 8, fw, rh - 16, p["number"], size=36, bold=True, color=colour, anchor="m", fit=False)
+                d.text(s, x + fw + 8, y + 8, nw - fw - 32, rh - 16, p.get("number_label") or "", size=T_BODY, color="muted", anchor="m")
             else:
                 d.text(s, x, y + 8, nw - 24, rh * 0.6 - 8, p["number"], size=36, bold=True, color=colour, anchor="b", fit=False)
                 d.text(s, x, y + rh * 0.6 + 4, nw - 24, rh * 0.4 - 16, p.get("number_label") or "", size=T_BODY, color="muted")

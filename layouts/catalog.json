@@ -87,7 +87,7 @@
    "number": {
     "type": "text",
     "required": false,
-    "max_chars": 8,
+    "max_chars": 12,
     "note": "The headline figure of the deck"
    },
    "number_label": {
@@ -578,7 +578,7 @@
    "number": {
     "type": "text",
     "required": true,
-    "max_chars": 10
+    "max_chars": 12
    },
    "number_label": {
     "type": "text",
@@ -5062,7 +5062,7 @@
    "number": {
     "type": "text",
     "required": true,
-    "max_chars": 10
+    "max_chars": 12
    },
    "number_label": {
     "type": "text",
@@ -5215,9 +5215,9 @@
     "min_items": 2,
     "max_items": 4,
     "fields": {
-     "head": 56,
+     "head": 90,
      "text": 64,
-     "number": 6,
+     "number": 12,
      "number_label": 22,
      "tag": 16
     }
