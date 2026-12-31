@@ -245,7 +245,7 @@ def roles_along_flow(d: Deck, s, c):
         cy = ly + 28
         on = bool(ln.get("highlight"))
         if on:
-            d.box(s, X0 - 12, ly + 4, BODY_W + 24, lane_h - 8, fill="tint")
+            d.box(s, lx - 8, ly + 4, X1 - lx + 8, lane_h - 8, fill="tint")   # behind the track only, inside the margins; the name stays on the left edge
         elif j and not lanes[j - 1].get("highlight"):
             d.line(s, X0, ly, X1, ly, dash=True)
         d.text(s, X0, ly + 14, 184, 56 if big else 28, [[(ln["name"], B)]], size=T_HEAD, color="accent" if on else "ink")

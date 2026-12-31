@@ -12,6 +12,9 @@ A test deck came out as cards on five of its seven content slides. The cause was
 - **`suggest`** lists picture layouts first and card layouts last, marked LAST RESORT.
 - **New layouts.** Section 2 of the layout guide says which drawing to make for which kind of message and how to test a sketch.
 - The shipped examples record why their summary slide is a text box.
+- **What still looked boxy in the cold test.** `roadmap` no longer draws a card under each arrow: each phase is a bar that starts where the one before ends and sits a step lower, with its work under it. `chart_callout` keeps one callout panel and sets further notes as plain lines. `share_bars` starts under the title. The shaded row of `roles_along_flow` stays inside the margins.
+- **No slide around missing content.** `check` fails when a layout's main text (a quote, the one figure, the ask) is only a `[DATA NEEDED]` placeholder: leave the slide out and list the item as open.
+- `check` lists what the chart builder refused instead of stopping with a traceback.
 
 ## Unreleased: four layouts that draw the message (2026-12-31)
 

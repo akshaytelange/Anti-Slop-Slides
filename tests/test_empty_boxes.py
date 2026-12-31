@@ -259,3 +259,28 @@ def test_build_refuses_a_text_box_without_its_record(tmp_path):
     r = subprocess.run(cmd, capture_output=True, text=True)
     assert r.returncode != 0 and "last resort" in r.stderr
     assert subprocess.run(cmd + ["--loose"], capture_output=True).returncode == 0
+
+
+def test_no_slide_is_built_around_a_missing_quote():
+    c = ex("quote_evidence")
+    assert not any("placeholder" in p for p in bl.validate(c, 1))
+    c["quote"] = "[DATA NEEDED: two customer complaints, word for word]"
+    assert any("main content is a placeholder" in p for p in bl.validate(c, 1))
+
+
+def test_chart_keeps_one_callout_panel_and_roadmap_draws_no_cards(tmp_path):
+    from pptx.util import Emu
+    c = ex("chart_callout")
+    c.pop("present", None)
+    c["insights"] = c["insights"][:1] * 3
+    r = ex("roadmap")
+    r.pop("present", None)
+    out, _ = bl.build_mode({"slides": [c, r]}, tmp_path / "c.pptx", "read")
+    chart, road = Presentation(str(out)).slides
+    px = lambda v: v / 9525   # noqa: E731
+    panels = [sh for sh in chart.shapes if sh.shape_type == 1 and px(sh.left) > 800 and px(sh.height) > 60]
+    assert len(panels) == 1
+    tall = [sh for sh in road.shapes if sh.shape_type == 1 and px(sh.height) > 100 and px(sh.width) > 150]
+    assert not tall                                   # no card under an arrow
+    bars = sorted((px(sh.left), px(sh.top)) for sh in road.shapes if sh.shape_type == 1 and 10 <= px(sh.height) <= 14 and px(sh.width) > 150)
+    assert len(bars) == len(r["phases"]) and [b[1] for b in bars] == sorted(b[1] for b in bars)

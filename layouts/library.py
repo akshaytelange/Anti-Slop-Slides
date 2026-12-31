@@ -511,18 +511,28 @@ def chart_callout(d: Deck, s, c):
     x = X0 + cw + 24
     w = X1 - x
     ins = c["insights"]
-    gap = 16
-    ih = (BODY_H - gap * (len(ins) - 1)) / len(ins)
     # The tint goes to the insight that carries the title's figure, wherever it stands; else the first.
     from modes import numbers
     lead = next((i for i, it in enumerate(ins) if numbers(c["title"]) & numbers(it)), 0)
+    # One callout beside the chart, and no more: further notes are plain lines under a rule, so
+    # the column never becomes a stack of text panels.
+    n = len(ins)
+    lead_h = BODY_H if n == 1 else BODY_H * (0.5 if n == 2 else 0.4)
+    rest_h = (BODY_H - lead_h) / max(1, n - 1)
+    y = BODY_Y0
     for i, it in enumerate(ins):
-        y = BODY_Y0 + i * (ih + gap)
-        d.box(s, x, y, w, ih, fill="tint" if i == lead else "panel")
-        # A single insight is the slide's statement: set it large, so the panel beside the chart is not half empty.
-        head = T_TITLE if len(ins) == 1 else 17
-        d.text(s, x + 24, y + 16, w - 48, ih - 32, [[(it["head"], {"bold": True, "size": head, "color": "ink"})], [(mid(it, "text"), {})]],
-               size=15, anchor="m", gap=12 if len(ins) == 1 else 6, floor=12)
+        if i == lead:
+            d.box(s, x, y, w, lead_h, fill="tint")
+            head = T_TITLE if n == 1 else 17
+            d.text(s, x + 24, y + 16, w - 48, lead_h - 32, [[(it["head"], {"bold": True, "size": head, "color": "ink"})], [(mid(it, "text"), {})]],
+                   size=15, anchor="m", gap=12 if n == 1 else 6, floor=12)
+            y += lead_h
+        else:
+            if y > BODY_Y0:
+                d.line(s, x, y + 16, x + w, y + 16)
+            d.text(s, x, y + 32, w, rest_h - 40, [[(it["head"], {"bold": True, "color": "ink"})], [(mid(it, "text"), {"color": "muted"})]],
+                   size=T_BODY, gap=6)
+            y += rest_h
 
 
 # --------------------------------------------------------------- comparison
@@ -814,30 +824,33 @@ def roadmap(d: Deck, s, c):
     hot = _hot(c, n)
     shades = _ramp(d, n, hot)
     bottom = BODY_Y1 - (110 if ms else 0)
-    cw0 = (BODY_W - 16 * (n - 1)) / n
-    # A short plan is set one size larger and opened up, so the phase cards fill the height they have.
-    size = T_HEAD if max(d.bullets_need(q.get("items") or [], cw0 - 32, T_HEAD) for q in ph) + 80 <= bottom - BODY_Y0 - 72 else T_BODY
+    cgap = 16
+    cw = (BODY_W - cgap * (n - 1)) / n
+    y = BODY_Y0 + 72
+    size = T_HEAD if max(d.bullets_need(q.get("items") or [], cw - 16, T_HEAD) for q in ph) * 1.5 + 56 <= (bottom - y) * 0.6 else T_BODY
+    need = max(d.bullets_need(q.get("items") or [], cw - 16, size) for q in ph)
+    spread = 1.0
+    block = 56 + need * spread
+    # The arrows are the time axis. Under it each phase is a bar that starts where the one before
+    # ends and sits one step lower, so the plan reads as work laid along time, not as cards.
+    drop = max(0.0, min(96.0, (bottom - y - block) / max(1, n - 1)))
+    drop = drop - drop % 8 if drop >= 16 else 0
     for i, p in enumerate(ph):
         x = X0 + i * (w - overlap)
         d.chevron(s, x, BODY_Y0, w, 56, p["name"], fill=shades[i], first=i == 0, overlap=overlap,
                   color="FFFFFF" if i == hot else "ink")
-        cgap = 16
-        cw = (BODY_W - cgap * (n - 1)) / n  # cards share the arrows' outer edges
         cx = X0 + i * (cw + cgap)
-        y = BODY_Y0 + 72
-        need = max(d.bullets_need(q.get("items") or [], cw - 32, size) for q in ph)
-        # The cards reach the foot of the slide when the items, opened up to three times their
-        # height, can fill them; a sparser plan keeps shorter cards and is reported as half empty.
-        open_up = 3 if need * 3 + 80 >= bottom - y else 2
-        ch = min(bottom - y, need * open_up + 80)
-        d.box(s, cx, y, cw, ch, fill="card", line="line")
-        d.text(s, cx + 16, y + 16, cw - 32, 24, mid(p, "dates"), size=T_HEAD, bold=True, color="ink")
-        d.line(s, cx + 16, y + 48, cx + cw - 16, y + 48)
-        d.bullets(s, cx + 16, y + 64, cw - 32, ch - 72, p.get("items") or [], size=size, spread=max(2, min(3, (ch - 80) / max(need, 1))))
-    _empty_below(d, BODY_Y0 + 72 + ch + (110 if ms else 0),
+        by = y + i * drop
+        if drop:
+            d.line(s, cx, BODY_Y0 + 56, cx, by, dash=True)
+        d.box(s, cx, by, cw, 12, fill="accent" if i == hot else "grey", radius=0)
+        d.text(s, cx, by + 20, cw, 24, mid(p, "dates"), size=T_HEAD, bold=True, color="accent" if i == hot else "ink")
+        d.bullets(s, cx, by + 52, cw - 16, block - 52, p.get("items") or [], size=size, spread=spread)
+    ch = (n - 1) * drop + block
+    _empty_below(d, y + ch + (110 if ms else 0),
                  "Add dated \"milestones\" under the phases, or a third item to each phase.")
     if ms:
-        y = BODY_Y0 + 72 + ch + 64
+        y = min(BODY_Y1 - 46, BODY_Y0 + 72 + ch + 64)
         d.line(s, X0 + 8, y, X1 - 8, y, color="muted", w=1.5)
         step = (BODY_W - 24) / len(ms)
         for i, m in enumerate(ms):

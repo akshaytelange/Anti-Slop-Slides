@@ -140,6 +140,14 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             out.append(f"slide {n} ({lid}) bars: every bar needs a numeric \"value\" to be drawn to scale.")
         elif vals and vals[-1] != max(vals):
             out.append(f"slide {n} ({lid}) bars: the last bar is the target and must be the largest. For amounts that do not rise to a target use chart_callout.")
+    for key, slot in REGISTRY[lid]["slots"].items():
+        # A layout is chosen for content that exists. One whose main text is only a placeholder is an open item, not a slide.
+        if slot.get("required") and isinstance(c.get(key), str) and re.fullmatch(r"\s*\[(?:DATA|SOURCE) NEEDED[^\]]*\]\s*", c[key]) \
+                and key in ("quote", "number", "value", "ask", "goal", "centre", "statement"):
+            out.append(f"slide {n} ({lid}) {key}: the layout's main content is a placeholder. Do not build a slide around content you do not "
+                       "have: leave it out and list the item as open in the handover, or show what you do have with a layout that fits it.")
+    if lid == "quote_wall" and any(re.fullmatch(r"\s*\[(?:DATA|SOURCE) NEEDED[^\]]*\]\s*", str(q.get("quote") or "")) for q in c.get("quotes") or []):
+        out.append(f"slide {n} ({lid}) quotes: a quote is a placeholder. Show only the quotes you have, or leave the slide out and list it as open.")
     if lid == "stream_flow":
         vals = [x.get("value") for x in (c.get("stages") or []) + (c.get("outlets") or [])]
         st = [x.get("value") for x in c.get("stages") or []]
@@ -591,6 +599,9 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
                             probs.append(w)
             except SystemExit as e:
                 probs.append(str(e))
+            except ValueError as e:
+                # The chart builder stops at the first slide that does not fit; list what it said instead of a traceback.
+                probs += [ln.strip() for ln in str(e).splitlines()[1:] if ln.strip() and ln.strip() not in probs] or [str(e)]
     return list(dict.fromkeys(probs))
 
 
