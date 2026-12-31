@@ -98,7 +98,7 @@ class Deck:
         self.link = {
             "page": (base, 0), "card": (BG1, 0), "FFFFFF": (BG1, 0),
             "ink": (MSO_THEME_COLOR.TEXT_1, 0), "muted": (MSO_THEME_COLOR.TEXT_2, 0),
-            "line": (base, -0.15), "panel": (base, -0.05), "chip": (base, -0.05), "grey": (base, -0.35),
+            "line": (base, -0.15), "panel": (base, -0.05), "chip": (base, -0.05), "grey": (BG1, -0.35),
             "accent": (A1, 0), "tint": (A1, "tint"),
         }
         if own_scheme:
