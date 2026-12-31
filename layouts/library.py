@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pptx.enum.shapes import MSO_SHAPE
 
-from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, W, X0, X1, Deck, est_lines)
+from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, T_TITLE, W, X0, X1, Deck, est_lines)
 
 REGISTRY: dict[str, dict] = {}
 B = {"bold": True}
@@ -445,8 +445,10 @@ def chart_callout(d: Deck, s, c):
     for i, it in enumerate(ins):
         y = BODY_Y0 + i * (ih + gap)
         d.box(s, x, y, w, ih, fill="tint" if i == 0 else "panel")
-        d.text(s, x + 24, y + 16, w - 48, ih - 32, [[(it["head"], {"bold": True, "size": 17, "color": "ink"})], [(mid(it, "text"), {})]],
-               size=15, anchor="m", gap=6, floor=12)
+        # A single insight is the slide's statement: set it large, so the panel beside the chart is not half empty.
+        head = T_TITLE if len(ins) == 1 else 17
+        d.text(s, x + 24, y + 16, w - 48, ih - 32, [[(it["head"], {"bold": True, "size": head, "color": "ink"})], [(mid(it, "text"), {})]],
+               size=15, anchor="m", gap=12 if len(ins) == 1 else 6, floor=12)
 
 
 # --------------------------------------------------------------- comparison
@@ -506,9 +508,11 @@ def option_cards(d: Deck, s, c):
         x = X0 + i * (w + gap)
         on = bool(o.get("chosen"))
         d.box(s, x, BODY_Y0, w, h, fill="tint" if on else "card", line="accent" if on else "line", lw=1.75 if on else 0.75)
-        d.text(s, x + 24, BODY_Y0 + 24, w - 48 - (96 if on else 0), 24, o["name"], size=T_HEAD, bold=True, color="ink", anchor="m")
+        tag = mid(c, "chosen_label", "Chosen")
+        pw = d.pill_w(tag, 88)           # as wide as its word needs: "Recommended" is wider than "Chosen"
+        d.text(s, x + 24, BODY_Y0 + 24, w - 48 - (pw + 8 if on else 0), 24, o["name"], size=T_HEAD, bold=True, color="ink", anchor="m")
         if on:
-            d.pill(s, x + w - 112, BODY_Y0 + 24, mid(c, "chosen_label", "Chosen"), w=88)
+            d.pill(s, x + w - 24 - pw, BODY_Y0 + 24, tag, w=pw)
         d.text(s, x + 24, BODY_Y0 + 56, w - 48, 56, mid(o, "summary"), size=T_BODY, color="muted")
         d.line(s, x + 24, BODY_Y0 + 120, x + w - 24, BODY_Y0 + 120)
         d.bullets(s, x + 24, BODY_Y0 + 136, w - 48, h - 136 - foot, o.get("points") or [], size=T_HEAD)

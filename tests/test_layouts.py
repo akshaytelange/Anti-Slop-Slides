@@ -150,3 +150,38 @@ def test_a_twelve_month_column_line_builds_in_both_versions(tmp_path, monkeypatc
     assert len(cut["categories"]) == len(cut["columns"]) == len(cut["line"]) == 8
     out, _ = bl.build_mode(spec, tmp_path / "c.pptx", mode="present", strict=False)
     assert out.exists()
+
+
+def test_rows_the_screen_cannot_hold_are_never_dropped_silently():
+    risks = {"layout": "risk_pairs", **REGISTRY["risk_pairs"]["example"]}
+    risks["risks"] = [{"risk": f"Risk {i}", "level": "High", "mitigation": f"Plan {i}"} for i in range(1, 5)]
+    shown, _, said = bl.present_spec({"slides": [risks]})
+    assert [len(s["risks"]) for s in shown["slides"]] == [2, 2]          # continued on a second slide
+    assert any("continue on 1 more slide" in m for m in said)
+    heat = {"layout": "heat_table", **REGISTRY["heat_table"]["example"]}
+    heat["rows"] = [{"name": f"r{i}", "values": heat["rows"][0]["values"]} for i in range(7)]
+    shown, _, said = bl.present_spec({"slides": [heat]})
+    assert len(shown["slides"]) == 1 and any("first 6 of 7" in m and "speaker notes" in m for m in said)
+    five = {"layout": "before_after", **REGISTRY["before_after"]["example"]}
+    five["rows"] = five["rows"] + [{"aspect": "Audit", "left": "Every job", "right": "One in ten"}]
+    shown, _, said = bl.present_spec({"slides": [five]})
+    assert len(shown["slides"][0]["rows"]) == 5 and said == []
+
+
+def test_a_long_chosen_label_fits_its_pill(tmp_path):
+    c = {"layout": "option_cards", **REGISTRY["option_cards"]["example"], "chosen_label": "Recommended"}
+    out, _ = bl.build({"slides": [c]}, tmp_path / "o.pptx")
+    pill = next(sh for sh in Presentation(out).slides[0].shapes if sh.has_text_frame and sh.text_frame.text == "Recommended")
+    assert pill.width >= Deck().pill_w("Recommended") * 9525 * 0.99
+
+
+def test_claim_basis_is_allowed_on_a_layout_slide():
+    c = {"layout": "big_number", **REGISTRY["big_number"]["example"], "claim_basis": [{"claim": "None", "basis": "file"}]}
+    assert bl.validate(c, 1) == []
+
+
+def test_shared_checks_and_layouts_match_the_saved_list():
+    """Fails when a script or shared layout changed without `check_skill_files.py --update`."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_skill_files
+    assert check_skill_files.changed() == []

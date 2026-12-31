@@ -114,7 +114,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Are related things grouped, edges aligned, and spacing even? Is any box half empty or the page lopsided?
    - Is it readable (12 pt or more, enough contrast, short lines), and does the title sit in the same place as on every other slide?
 
-   Fix layout problems in the layout so later decks start right, and content problems in the spec (shorten, split or change layout). For chart slides also use [references/data-storytelling.md](references/data-storytelling.md). Then check:
+   Fix content problems in the spec (shorten, split or change layout). A fault in a shared layout is reported, not patched during a deck run (see step 7). For chart slides also use [references/data-storytelling.md](references/data-storytelling.md). Then check:
    1. The title is the takeaway, and the accented element is the one the title names.
    2. Keep titles aligned. Adaptive charts omit decorative title and footer rules.
    3. No text overlaps, is clipped, or crosses a line.
@@ -126,7 +126,9 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 7. **Fix and repeat.** Fix what steps 5 and 6 found, then rebuild, re-audit and re-render. Stop after 3 rounds even if issues remain.
 
-8. **Stop and report.** Stop when the audit is `READY` (or `DRAFT` with only open items), the critic has no `HIGH` issue except open items, and every slide passes the step 6 checklist. Then give the user: the deck path, the title list, the audit status, the open items you need from them, and any assumptions you made. If you stopped after 3 rounds with issues left, list them.
+   **A deck run never changes the checks or the shared layouts.** Do not edit anything in `scripts/` or any `layouts/*.py` to make a deck pass: not the audit, not the design review, not the critic, not a layout another deck uses. Fix the slide (shorten, split, choose another layout, or add a new one under `layouts/custom/`). If you believe a check is wrong or a shared layout has a fault, leave it as it is, keep the finding, and report it to the user with the slide and the exact message. Before you report, run `python3 scripts/check_skill_files.py`; if it names a file, undo that change.
+
+8. **Stop and report.** Stop when the audit is `READY` (or `DRAFT` with only open items), the critic has no `HIGH` issue except open items, and every slide passes the step 6 checklist. Then give the user: the deck path, the title list, the audit status, the open items you need from them, and any assumptions you made. If you stopped after 3 rounds with issues left, list them. Include the result of `scripts/check_skill_files.py` and any check you think is wrong.
 
 ### Pick each slide's layout from the library
 

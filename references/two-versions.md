@@ -89,6 +89,7 @@ The mapping is `STAGE` and the projected limits are `PRESENT`, both in `layouts/
 - At most 3 or 4 items in a group. More than that belongs in the pre-read.
 - Show the number, say the explanation.
 - If a projected slide still looks full after the rule, split it with a list of `"present"` blocks.
+- **Nothing leaves the screen unnoticed.** When a list holds more than the presentation slide can show, rows that stand on their own (comparison rows, risks, quotes, team members) continue on a second slide with the same title. Where a list cannot be split (a heat table, a chart's categories), the build and `check` print a line naming the slide, the list and how many items are only in the speaker notes; `check` exits 1 until you split the slide or choose what the screen shows in a `"present"` block. Commentary beside an exhibit (extra insights, evidence) is spoken and kept in the notes by rule, without a message.
 
 ## 6. Check both
 

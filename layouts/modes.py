@@ -138,7 +138,7 @@ PRESENT: dict[str, dict] = {
     "big_number": {"context": {"drop": True}, "working": {"max_items": 3, "fields": {"label": 30, "note": 0}}},
     "kpi_dashboard": {"tiles": {"max_items": 3, "fields": {"label": 20, "delta": 16}}, "panels": {"sub": {"points": (2, 44)}}},
     "chart_callout": {"categories": {"max_items": 6, "item_chars": 18}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}}},
-    "before_after": {"rows": {"max_items": 4, "fields": {"aspect": 16, "left": 40, "right": 40}}},
+    "before_after": {"rows": {"max_items": 5, "fields": {"aspect": 16, "left": 40, "right": 40}}},
     "option_cards": {"options": {"max_items": 3, "fields": {"name": 20, "summary": 0, "verdict": 36}, "sub": {"points": (1, 36)}}},
     "chevron_flow": {"steps": {"max_items": 5, "fields": {"name": 14, "number_label": 14}, "sub": {"details": (1, 30)}},
                      "branch": {"drop": True}},
@@ -229,7 +229,44 @@ def first_sentence(text: str, cap: int) -> str:
     return parts[0].rstrip(".") if len(parts) > 1 and len(parts[0]) <= cap + 1 else text
 
 
-def to_present(slide: dict, entry: dict) -> list[dict]:
+# Layouts whose main list is a set of independent rows: when the screen holds
+# fewer than the pre-read, the rest continue on a second slide.
+SPLIT = {"before_after": "rows", "risk_pairs": "risks", "quote_wall": "quotes", "team": "members",
+         "waffle": "groups", "range_bars": "rows"}
+
+
+def _chunks(items: list, cap: int, lo: int) -> list[list] | None:
+    """Split a list into the fewest even parts of at most `cap` items, each with at least `lo`."""
+    k = math.ceil(len(items) / cap)
+    size = math.ceil(len(items) / k)
+    parts = [items[i:i + size] for i in range(0, len(items), size)]
+    if len(parts[-1]) < lo and len(parts) > 1:       # even out the last two parts
+        both = parts[-2] + parts[-1]
+        half = math.ceil(len(both) / 2)
+        parts[-2:] = [both[:half], both[half:]]
+    return parts if all(lo <= len(x) <= cap for x in parts) else None
+
+
+# Commentary beside an exhibit: the screen keeps the first and the presenter says the rest,
+# which is the documented rule (two-versions.md), so it is not reported.
+TALK = {"insights", "evidence", "approach", "milestones"}
+
+
+def _cut_notes(c: dict, slots: dict, explicit) -> list[str]:
+    """Name every list of content the screen limit would shorten, so nothing leaves the slide unnoticed."""
+    out = []
+    for name, slot in slots.items():
+        val, cap = c.get(name), slot.get("max_items")
+        if name in explicit or name in TALK or not cap:
+            continue
+        items = val.get("items") if isinstance(val, dict) else val
+        if isinstance(items, list) and len(items) > cap:
+            out.append(f"({c['layout']}) {name}: the presentation slide shows the first {cap} of {len(items)}; the other "
+                       f"{len(items) - cap} are only in the speaker notes. Split the slide, or choose what the screen shows in a \"present\" block.")
+    return out
+
+
+def to_present(slide: dict, entry: dict, messages: list[str] | None = None) -> list[dict]:
     """The projected slide (or slides) for one pre-read slide.
 
     "present" in the slide is the author's own wording for the screen: a dict of
@@ -251,11 +288,23 @@ def to_present(slide: dict, entry: dict) -> list[dict]:
             parts = STAGE[c["layout"]](c)
         else:
             parts = [c]
+            key = SPLIT.get(c["layout"])
+            if key and key not in o and isinstance(c.get(key), list):
+                slot = present_slots(entry)[key]
+                cap, lo = slot.get("max_items"), slot.get("min_items") or 1
+                rows = _chunks(c[key], cap, lo) if cap and len(c[key]) > cap else None
+                if rows:
+                    parts = [{**c, key: part} for part in rows]
+                    if messages is not None:
+                        messages.append(f"({c['layout']}) {key}: {len(c[key])} do not fit one presentation slide, so they "
+                                        f"continue on {len(rows) - 1} more slide(s) with the same title.")
         for part in parts:
             part = {k: v for k, v in part.items() if v not in (None, "", [])}
             if part["layout"] != slide["layout"]:   # another layout: keep only the fields it has
                 part = {k: v for k, v in part.items() if k == "layout" or k in REGISTRY[part["layout"]]["slots"]}
             keep = set(o) - {"layout"} if part["layout"] == slide["layout"] else set()
+            if messages is not None:
+                messages += _cut_notes(part, present_slots(REGISTRY[part["layout"]]), keep)
             made.append(_auto(part, REGISTRY[part["layout"]], explicit=keep))
     return made
 

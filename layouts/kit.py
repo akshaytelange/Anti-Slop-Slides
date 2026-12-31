@@ -319,6 +319,10 @@ class Deck:
                       anchor="m", shape=c, fit=False)
         return c
 
+    def pill_w(self, label, least=64, size=T_CAPTION):
+        """The width a pill needs for its label."""
+        return max(least, math.ceil((len(str(label)) * size * 0.78 + 32) / 8) * 8)
+
     def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=24, size=T_CAPTION, w=None, line=None):
         w = w or max(64, len(label) * size * 0.78 + 32)
         p = self.box(s, x, y, w, h, fill=fill, radius=h / 2, line=line)

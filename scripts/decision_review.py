@@ -108,6 +108,10 @@ def matches_display(token, expected):
     return shown == expected.quantize(Decimal(1).scaleb(shown.as_tuple().exponent), rounding=ROUND_HALF_UP)
 
 
+LAYOUT_ROLES = {"next_steps": "decision_ask", "one_page_case": "exec_summary", "scr_summary": "exec_summary",
+                "numbered_takeaways": "exec_summary", "text_points": "exec_summary"}
+
+
 def displays(slide, name):
     """Compare explicit decision claims, never arbitrary mentions in body text."""
     if slide.get("scenario"):
@@ -127,17 +131,22 @@ def displays(slide, name):
     title = slide.get("title") or ""
     yield from claims(title)
     yield from claims(slide.get("ask") or "")
-    if slide.get("type") == "exec_summary":
-        for item in slide.get("items", []):
+    if slide.get("type") == "exec_summary" or LAYOUT_ROLES.get(slide.get("layout")) == "exec_summary":
+        # Summary layouts from the library keep their rows under points or columns, with a head or headline.
+        rows = slide.get("items") or slide.get("points") or slide.get("columns") or []
+        for item in rows:
             if not isinstance(item, dict):
                 yield from claims(item)
                 continue
             if item.get("scenario"):
                 continue
-            headline = item.get("headline") or ""
+            headline = item.get("headline") or item.get("head") or ""
             yield from claims(headline)
             if not qualified(headline):
-                yield from claims(item.get("detail") or "")
+                yield from claims(item.get("detail") or item.get("text") or "")
+                number, label = item.get("number"), item.get("number_label") or ""
+                if number and re.search(label_pattern, str(label), re.I) and not qualified(label):
+                    yield str(number)
 
     if qualified(title):
         return
@@ -224,7 +233,9 @@ def decision_checks(spec):
 
     required = {"exec_summary", "decision_ask"}
     for page, slide in enumerate(slides, 1):
-        kind = slide.get("type")
+        # A layout-library slide plays the same part as the chart builder's type: next_steps closes
+        # the deck with the ask, and the summary layouts open it.
+        kind = slide.get("type") or LAYOUT_ROLES.get(slide.get("layout"))
         required.discard(kind)
         try:
             values = list(displays(slide, name))

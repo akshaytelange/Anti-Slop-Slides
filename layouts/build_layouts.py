@@ -107,7 +107,8 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                         _chars(f"{where}[{i}].{k}[{j}]", v, cap, out)
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present"}
+    # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -129,7 +130,9 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
             over = c.get("present") or {}
             made = [{k: v for k, v in {**c, **over}.items() if k != "present" and (k not in CHART_TALK or k in over)}]
         elif c.get("layout") in REGISTRY:
-            made = modes.to_present(c, REGISTRY[c["layout"]])
+            said: list[str] = []
+            made = modes.to_present(c, REGISTRY[c["layout"]], said)
+            problems += [f"slide {n} {m}" for m in said]
             problems += [p for m in made for p in validate(m, n, "present")]
         else:
             made = [c]

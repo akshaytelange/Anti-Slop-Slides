@@ -200,3 +200,16 @@ def test_no_block_still_checks_actions_and_copies(spec, tmp_path):
     result = checks(spec, tmp_path)
     assert {"Missing owner", "Missing deadline", "Repeated slide"} <= set(result)
     assert "Displayed value mismatch" not in result
+
+
+def test_a_library_closing_slide_counts_as_the_ask(spec, tmp_path):
+    """next_steps is the catalog's closing layout, so the decision review reads the ask from it."""
+    base = checks(spec, tmp_path)
+    old = spec["slides"][-1]
+    spec["slides"][-1] = {"layout": "next_steps", "title": old["title"], "ask": old["ask"],
+                          "actions": [{"action": a["action"], "owner": a["owner"], "date": a["due"]} for a in old["actions"]]}
+    after = checks(spec, tmp_path)
+    assert "Missing decisive number" not in after
+    assert after.count("Missing decisive number") == base.count("Missing decisive number")
+    spec["slides"][-1]["ask"] = "Defer automation"
+    assert "Missing decisive number" in checks(spec, tmp_path)
