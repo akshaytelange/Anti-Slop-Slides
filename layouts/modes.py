@@ -681,7 +681,7 @@ def _say(v, depth=0) -> list[str]:
 
 SKIP_IN_NOTES = ("layout", "type", "title", "lead", "source", "note", "present", "image", "current", "highlight", "chosen",
                  "target", "native_chart", "unit", "number_format", "max_value", "low_is_dark", "part", "all_steps", "first",
-                 "assumed", "emphasis", "linked", "status_words", "claim_basis", "section", "focus", "focus_payer", "parts")
+                 "assumed", "emphasis", "linked", "status_words", "claim_basis", "section", "focus", "focus_payer", "parts", "no_picture")
 # How a table is drawn (width, alignment), not what it says.
 DRAWING_KEYS = {"width", "align", "is_status", "bold", "color", "fill", "numeric"}
 
@@ -721,7 +721,7 @@ NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 def numbers(obj) -> set[str]:
     if isinstance(obj, dict):
-        return set().union(*[numbers(v) for k, v in obj.items() if k not in ("layout", "type", "current", "highlight", "chosen", "part", "first", "emphasis", "focus", "focus_payer", "payer", "lane", "stage", "fails", "parts")] or [set()])
+        return set().union(*[numbers(v) for k, v in obj.items() if k not in ("layout", "type", "current", "highlight", "chosen", "part", "first", "emphasis", "focus", "focus_payer", "payer", "lane", "stage", "fails", "parts", "no_picture")] or [set()])
     if isinstance(obj, list):
         return set().union(*[numbers(v) for v in obj] or [set()])
     if isinstance(obj, bool) or obj is None:

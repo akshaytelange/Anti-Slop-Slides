@@ -2,6 +2,17 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: a text box is the last resort (2026-12-31)
+
+A test deck came out as cards on five of its seven content slides. The cause was structural, not one sentence in the guide: card layouts accept any text, so they pass every fit check, while a picture layout fits only its own shape; `suggest` ranks by shared words and a summary question scored the card layouts highest; the step "create a layout" was reached only when "nothing fits", and a card always fits; and nothing failed.
+
+- **Strict order.** `SKILL.md` and `references/layout-library.md`: say what the message shows, compare at least two picture layouts, draw a new layout if none carries it, and only then use a card or table.
+- **The record.** A card or table slide needs `"no_picture"`: what the message shows, at least two picture layouts tried with a reason each, and the new drawing considered. `check` fails and `build` refuses without it (`--loose` still builds).
+- **`shapes`.** `build_layouts.py shapes` lists what a message can show and the layouts that draw each.
+- **`suggest`** lists picture layouts first and card layouts last, marked LAST RESORT.
+- **New layouts.** Section 2 of the layout guide says which drawing to make for which kind of message and how to test a sketch.
+- The shipped examples record why their summary slide is a text box.
+
 ## Unreleased: four layouts that draw the message (2026-12-31)
 
 Three card slides of a test deck were redrawn by hand as pictures and preferred to the boxes. The reusable ones are now layouts, drawn for both versions, in `layouts/library_pictures.py`. The catalog has 90.

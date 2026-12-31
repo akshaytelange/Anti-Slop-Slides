@@ -12,14 +12,31 @@ Every layout has two versions, a pre-read and a presentation version, built from
 
 Do this per slide, after the storyline is written and before any slide is built.
 
+**The order is strict.** (a) Say what the message shows (`python3 layouts/build_layouts.py shapes`). (b) Compare at least two picture layouts that draw it. (c) If none carries it, draw a new layout (section 2). (d) Only when (b) and (c) have both failed, use a card or table layout, with a `"no_picture"` record on the slide. Card layouts accept any text and therefore always pass a fit check; that is the reason they come last and need a record, not a reason to pick them.
+
+What counts as a text box: `scr_summary`, `exec_summary`, `one_page_case`, `three_pillars`, `numbered_takeaways`, `text_points`, `option_cards`, `pros_cons`, `before_now`, `before_after`, `four_box`, `strategy_house`, `case_study`, `quote_wall`, `risk_pairs`, `team`, `plain_table`, `comparison_table`, `stage_points`. A panel that holds a diagram, a figure with its working, a chart with a callout, the cover, a divider and the closing ask with its actions are not text boxes.
+
+The record, on the slide in the spec:
+
+```json
+"no_picture": {
+  "shows": "what the message shows, in a sentence",
+  "tried": [{"layout": "from_to", "why_not": "why it cannot carry this slide"},
+            {"layout": "big_number", "why_not": "its own reason"}],
+  "new_layout": "the drawing you considered for this message and why it fails"
+}
+```
+
+`check` fails and `build` refuses without it: at least two different picture layouts from the catalog, each with its own reason, and the new drawing that was considered. Two slides cannot share one record. Tell the user at handover which slides are text boxes and why.
+
 1. **Write the question the slide answers.** The action title is the answer. "How does it work?", "Which option wins and why?", "What is the one number?" are questions. "Process" or "Overview" are not.
 2. **Describe the content's shape**: how many items, whether they are in order, whether they are numbers, and whether one item matters more than the rest.
 3. **Ask the catalog**: `python3 layouts/build_layouts.py suggest "<the question>" --items <n>`. Read the top results' "use when" and "not when" lines in `layouts/CATALOG.md`. Choose the first whose "not when" does not apply.
 4. **Check that the content fits**: `python3 layouts/build_layouts.py check spec.json`. If it reports too many items or too many characters, shorten the text or split the slide. Never shrink the font to force a fit.
-5. **Picture before cards.** If the content is amounts, a sequence, a structure or positions on a scale, pick the layout that draws that shape. Card and table layouts are the fallback for a plain list of points. `check` reports a deck where more than half of the content slides (and at least three) are words in boxes; set `"words_in_boxes_ok": "<why>"` in the spec only when the content truly is lists.
+5. **Picture before cards.** If the content is amounts, a sequence, a structure or positions on a scale, pick the layout that draws that shape. Card and table layouts are the last resort and need the `"no_picture"` record above. `check` reports a deck where more than half of the content slides (and at least three) are words in boxes; set `"words_in_boxes_ok": "<why>"` in the spec only when the content truly is lists.
 6. **Rotate.** Do not use the same layout on three slides in a row. If the content repeats in shape, the storyline probably has slides that should merge.
 
-Quick guide by question:
+Quick guide by question. Where a row names a card or table layout, it is step (d): reach it only after the picture layouts and a new drawing have failed.
 
 | The slide answers | First choice | If that does not fit |
 |---|---|---|
@@ -79,7 +96,22 @@ Quick guide by question:
 
 Signs that nothing fits: `suggest` returns nothing useful (it matches words, so it nearly always lists something; the list is not a verdict), every candidate's "not when" applies, or the content would have to be bent (padding with filler, dropping facts) to fit.
 
-Then compose a new layout rather than forcing one:
+**Which drawing to make.** Start from what the message shows, not from the words it uses:
+
+| The message shows | Draw | The accent goes on |
+|---|---|---|
+| amounts, or a gap | lengths or areas to one scale, with the figure on each | the amount the title names, or the gap |
+| a share | one whole cut into its parts | the part the title names |
+| a change | the two states side by side, joined by what changed | the new state |
+| a flow that loses or splits | a band whose width is the amount, branches leaving it | what is left, or what was lost |
+| an order | marks along one line, left to right | the step the title names |
+| who does what, when | roles as rows, stages as columns, a mark where each acts | the role the title is about |
+| who serves or owns whom | nodes and the links between them | the link or node that differs |
+| a position | a line or a field with a mark for each item | the item the title names |
+
+Then test the sketch with three questions. Could a reader state the title from the drawing with the words covered? Does each mark carry a fact (a size, a place, a link), or is it decoration around text? Is there one thing the eye lands on first, and is it the title's claim? If the answer to any is no, change the drawing before writing code. A grid of rounded rectangles with a heading and bullets in each is a card layout under a new name: it does not count as a drawing.
+
+Then compose the new layout rather than forcing one:
 
 1. Copy `layouts/custom/_template.py` to `layouts/custom/<id>.py`.
 2. Fill in the catalog entry: the question it answers, when to use it, when not to, the slots and their limits, and placeholder example content.

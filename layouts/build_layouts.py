@@ -152,7 +152,7 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -571,6 +571,7 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
     probs += one_look(spec["slides"], "pre-read") + ([] if only_read else present_spec(spec)[2])
+    probs += checks.no_picture_problems(spec["slides"], {e["id"] for e in all_entries()})
     if not spec.get("words_in_boxes_ok"):
         probs += checks.boxes_notes(spec["slides"], "pre-read")
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
@@ -870,6 +871,7 @@ def main():
     asm = sub.add_parser("assumptions"); asm.add_argument("spec")
     cov = sub.add_parser("coverage"); cov.add_argument("spec")
     cov.add_argument("--brief", help="The brief as the person wrote it, saved as a text file. Its points, steps and figures are compared with the slides.")
+    sub.add_parser("shapes")
     sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
     th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
     th.add_argument("--font", default="Calibri"); th.add_argument("--background", default="#FFFFFF")
@@ -894,6 +896,10 @@ def main():
             sys.exit(1 if probs else 0)
         if a.theme:
             spec["theme"] = a.theme
+        import checks
+        unproved = checks.no_picture_problems(spec["slides"], {e["id"] for e in all_entries()})
+        if unproved and not a.loose:
+            raise SystemExit("Not built: a text box is the last resort and needs its record.\n  " + "\n  ".join(unproved))
         mode = "both" if a.cmd == "both" else a.mode
         spec_dir = Path(a.spec).resolve().parent
         if mode == "both":
@@ -949,11 +955,25 @@ def main():
         print(assumed_text(spec))
     elif a.cmd == "catalog":
         print(f"Wrote catalog.json and CATALOG.md ({write_catalog()} layouts)")
+    elif a.cmd == "shapes":
+        import checks
+        print("What does the slide's message show? Match it to a row, then compare that row's layouts (limits <layout>, CATALOG.md).\n")
+        for what, drawn, ids in checks.SHAPES:
+            print(f"{what}\n    drawn as: {drawn}\n    layouts:  {', '.join(ids)}")
+        print("\nNo row fits, or every layout in the row fails: draw a new layout for this message (layouts/custom/_template.py, "
+              "references/layout-library.md section 2).\nWords in boxes come last, and only with a \"no_picture\" record on the slide.")
     elif a.cmd == "suggest":
-        hits = suggest(a.query, a.items)
+        import checks
+        hits = suggest(a.query, a.items, top=8)
+        # Pictures first: a text box is listed last whatever its score, and only as the last resort.
+        hits = [h for h in hits if h[1]["id"] not in checks.TEXT_BOXES][:5] + [h for h in hits if h[1]["id"] in checks.TEXT_BOXES][:2]
         if not hits:
             print("No layout fits. Compose a new one: copy layouts/custom/_template.py (see references/layout-library.md).")
+        said_last = False
         for score, e in hits:
+            if e["id"] in checks.TEXT_BOXES and not said_last:
+                said_last = True
+                print("LAST RESORT (words in boxes; needs a \"no_picture\" record of the pictures tried and the new drawing considered):")
             print(f"{e['id']:<20} [{e['engine']}] {e['name']}\n{'':<20} answers: {e['answers']}\n{'':<20} not when: {e['avoid_when']}")
         if hits:
             # The ranking matches words, so it always returns its nearest layouts, fitting or not.

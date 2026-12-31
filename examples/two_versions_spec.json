@@ -22,6 +22,7 @@
   },
   {
    "layout": "one_page_case",
+   "no_picture": {"shows": "A whole case on one page for a reader who sees no other slide: before, now, how it works, what is needed and the results", "tried": [{"layout": "from_to", "why_not": "Carries the change from six weeks to ten days but drops how it works and what is still open"}, {"layout": "big_number", "why_not": "Shows one figure with its working, and this page has several results of equal weight"}], "new_layout": "A timeline of one supplier's onboarding before and after was sketched; it shows the time saved but leaves no place for what is needed next, which a reader of this single page must get"},
    "title": "One intake form cut supplier onboarding from six weeks to ten days",
    "lead": "The pilot ran with 40 suppliers in two categories from January to March.",
    "before": "Five teams each asked the supplier for documents. Requests arrived by email in no fixed order.",

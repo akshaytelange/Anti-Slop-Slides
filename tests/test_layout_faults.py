@@ -469,7 +469,7 @@ def test_table_rows_reach_the_foot_of_the_slide_under_a_title_with_no_lead(tmp_p
     path = tmp_path / "s.json"
     path.write_text(json.dumps(spec))
     out = tmp_path / "d.pptx"
-    subprocess.run([sys.executable, str(root / "layouts" / "build_layouts.py"), "build", str(path), str(out)],
+    subprocess.run([sys.executable, str(root / "layouts" / "build_layouts.py"), "build", str(path), str(out), "--loose"],
                    check=True, capture_output=True)
     slide = Presentation(str(out)).slides[-1]
     body = [sh for sh in slide.shapes if sh.top is not None and 100 < sh.top / 9525 < 660]

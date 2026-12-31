@@ -126,7 +126,7 @@ def test_deck_of_words_in_boxes_is_reported():
     notes = checks.boxes_notes(deck, "pre-read")
     assert len(notes) == 1 and "4 of 6 content slides are words in boxes" in notes[0]
     assert any("words in boxes" in p for p in bl.check({"slides": deck}))
-    assert not any("words in boxes" in p for p in bl.check({"slides": deck, "words_in_boxes_ok": "a list of policies"}))
+    assert not any("content slides are words in boxes" in p for p in bl.check({"slides": deck, "words_in_boxes_ok": "a list of policies"}))
     assert checks.boxes_notes([ex("funnel"), ex("chevron_flow"), ex("big_number"), ex("scr_summary"), ex("option_cards")], "pre-read") == []
 
 
@@ -217,3 +217,45 @@ def test_custom_layout_gets_the_higher_body_start():
         assert mod.BODY_Y0 == kit.BODY_TOP
     finally:
         del sys.modules["custom_probe"]
+
+
+# ---- a text box is the last resort ----------------------------------------------------------
+RECORD = {"shows": "A list of four house rules with nothing to measure or order",
+          "tried": [{"layout": "chevron_flow", "why_not": "The rules have no order to follow"},
+                    {"layout": "heat_table", "why_not": "There is no scale to place the rules on"}],
+          "new_layout": "Icons beside each rule were considered; they would decorate the words and prove nothing"}
+
+
+def test_text_box_slide_needs_a_record_of_the_pictures_tried():
+    c = ex("three_pillars")
+    assert any("no record of the pictures tried" in p for p in bl.check({"slides": [c]}))
+    assert not any("no_picture" in p or "no record" in p for p in bl.check({"slides": [{**c, "no_picture": RECORD}]}))
+    assert not any("no record" in p for p in bl.check({"slides": [ex("stream_flow"), ex("next_steps"), ex("big_number")]}))
+
+
+def test_record_must_name_real_picture_layouts_and_a_new_drawing():
+    known = {e["id"] for e in bl.all_entries()}
+    def said(rec):
+        return " ".join(checks.no_picture_problems([{**ex("three_pillars"), "no_picture": rec}], known))
+    assert "not a picture layout" in said({**RECORD, "tried": [{"layout": "option_cards", "why_not": "It is also a set of cards"}, RECORD["tried"][0]]})
+    assert "at least two" in said({**RECORD, "tried": RECORD["tried"][:1]})
+    assert "repeat" in said({**RECORD, "tried": [{**t, "why_not": "It does not fit this slide"} for t in RECORD["tried"]]})
+    assert "new_layout" in said({**RECORD, "new_layout": "none"})
+    two = [{**ex("three_pillars"), "no_picture": RECORD}, {**ex("four_box"), "no_picture": RECORD}]
+    assert "same as slide 1" in " ".join(checks.no_picture_problems(two, known))
+
+
+def test_every_layout_named_under_a_shape_exists_and_is_a_picture():
+    known = {e["id"] for e in bl.all_entries()}
+    for _, _, ids in checks.SHAPES:
+        assert set(ids) <= known - checks.TEXT_BOXES - checks.NOT_CONTENT
+
+
+def test_build_refuses_a_text_box_without_its_record(tmp_path):
+    import json, subprocess
+    spec = tmp_path / "s.json"
+    spec.write_text(json.dumps({"slides": [ex("three_pillars")]}))
+    cmd = [sys.executable, str(ROOT / "layouts" / "build_layouts.py"), "build", str(spec), str(tmp_path / "d.pptx")]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    assert r.returncode != 0 and "last resort" in r.stderr
+    assert subprocess.run(cmd + ["--loose"], capture_output=True).returncode == 0

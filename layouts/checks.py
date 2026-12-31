@@ -33,7 +33,7 @@ want wants wanted need needs needed think thinks know knows mean means say says 
 see look going gonna get gets got let lets put make makes made show shows shown showing give gives given include includes take takes
 slide slides deck presentation page pages
 crore crores lakh lakhs lac lacs million millions billion billions thousand thousands percent percentage rupee rupees inr usd dollars""".split())
-SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points")
+SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points")
 
 
 def _num(tok: str) -> str:
@@ -116,7 +116,7 @@ def brief_qualifier_notes(spec: dict, brief: str) -> list[str]:
     for m in re.finditer(rf"(?<![\w.])(?:[£$€₹]\s?)?({NUM})\s?(%?)", plain):
         only_qualified.pop((_num(m.group(1)), bool(m.group(2))), None)
     for n, c in enumerate(spec.get("slides") or [], 1):
-        for text in strings(c, skip=("layout", "type", "present", "assumed", "claim_basis", "section", "highlight", "emphasis")):
+        for text in strings(c, skip=("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "emphasis")):
             m = BARE.match(text)
             if not m or len(text.strip()) > 16 or SYMBOL.match(text) or QUALIFIED.search(text):
                 continue
@@ -256,7 +256,7 @@ def brief_text_problems(spec: dict, brief: str) -> tuple[list[str], list[str]]:
     Returns (problems, advice): points of the brief whose words reach no slide, steps that were
     merged, qualifiers that were dropped; and figures of the brief that are on no slide."""
     slides = spec.get("slides") or []
-    deck_words = stems(" ".join(strings(slides, skip=("layout", "type", "assumed", "claim_basis", "highlight", "emphasis"))))
+    deck_words = stems(" ".join(strings(slides, skip=("layout", "type", "assumed", "claim_basis", "no_picture", "highlight", "emphasis"))))
     waived = [stems(w if isinstance(w, str) else w.get("point", "")) for w in spec.get("brief_not_on_slides") or []]
     problems = []
     for item in brief_items(brief):
@@ -271,7 +271,7 @@ def brief_text_problems(spec: dict, brief: str) -> tuple[list[str], list[str]]:
         problems.append(f"brief: \"{item[:110]}\" is on no slide (not found: {', '.join(missing)}). Put it on a slide, or, if it is an "
                         "instruction and not content, list it under \"brief_not_on_slides\" in the spec.")
     problems += chain_problems(spec, brief) + brief_qualifier_notes(spec, brief)
-    deck_nums = set().union(*[numbers_in(s) for s in strings(slides, skip=("layout", "type", "claim_basis", "highlight", "emphasis"))] or [set()])
+    deck_nums = set().union(*[numbers_in(s) for s in strings(slides, skip=("layout", "type", "claim_basis", "no_picture", "highlight", "emphasis"))] or [set()])
     body = "\n".join(LIST_ITEM.sub("", ln) for ln in brief.splitlines() if not ln.strip().startswith("#"))
     lost = sorted(numbers_in(body, words=False) - deck_nums, key=lambda x: float(x) if re.fullmatch(r"[\d.]+", x) else 0)
     advice = [f"brief: these figures of the brief are on no slide: {', '.join(lost)}. Check each one was left out on purpose."] if lost else []
@@ -281,7 +281,7 @@ def brief_text_problems(spec: dict, brief: str) -> tuple[list[str], list[str]]:
 def point_on_slides(point: str, slides: list[dict]) -> bool:
     """A brief point is covered by the slides it names only if they say something about it."""
     need = {w for w in stems(point) if not w[0].isdigit()}
-    have = stems(" ".join(strings(slides, skip=("layout", "type", "assumed", "claim_basis", "highlight", "emphasis"))))
+    have = stems(" ".join(strings(slides, skip=("layout", "type", "assumed", "claim_basis", "no_picture", "highlight", "emphasis"))))
     return not need or bool(need & have)
 
 
@@ -401,6 +401,79 @@ TEXT_BOXES = {"scr_summary", "three_pillars", "numbered_takeaways", "text_points
               "team", "stage_points", "exec_summary", "comparison_table"}
 # Slides that are not content to be pictured: covers, dividers, the agenda and the closing ask.
 NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "agenda", "next_steps", "decision_ask", "stage_statement"}
+
+# What a message can show, and the layouts that draw it. `shapes` prints this; a slide is matched
+# to a row before any layout is chosen, and a text box is what is left when no row applies.
+SHAPES = [
+    ("amounts, or a gap between amounts", "lengths and areas to scale",
+     ["big_number", "chart_callout", "rising_bars_ask", "range_bars", "bullet", "dumbbell", "waterfall", "tornado", "kpi_dashboard"]),
+    ("a share of a whole", "one whole cut into its parts",
+     ["waffle", "share_bars", "marimekko", "stacked_column", "venn"]),
+    ("a change between two states or over time", "the two states joined, or a line through time",
+     ["from_to", "line_chart", "line_panels", "column_line", "maturity_stairs", "dumbbell"]),
+    ("a flow that loses or splits amounts", "a band whose width is the amount",
+     ["stream_flow", "funnel", "flow_bands", "waterfall"]),
+    ("steps in an order, or dates", "marks along a line, in order",
+     ["chevron_flow", "roadmap", "timeline", "journey_map", "flow_focus", "cycle_loop", "stage_steps"]),
+    ("who does what, and when", "roles as rows across the stages",
+     ["roles_along_flow", "swimlane", "raci", "hub_cadence"]),
+    ("who serves, owns or reports to whom", "nodes and the links between them",
+     ["org_chart", "hub_spoke", "who_serves_whom", "who_pays", "value_chain", "separate_or_joined"]),
+    ("causes, or a breakdown into parts", "a tree or a chain",
+     ["issue_tree", "driver_tree", "cause_chain", "pyramid"]),
+    ("positions on one or two scales", "marks placed on the scale",
+     ["matrix_2x2", "nine_box", "scatter_bubble", "heat_table", "harvey_matrix", "rag_matrix", "speed_control", "tile_map"]),
+    ("evidence in someone's words or a picture", "the quote or the image itself, with the finding beside it",
+     ["quote_evidence", "image_callouts", "stage_quote"]),
+]
+NO_PICTURE = "no_picture"
+
+
+def box_slides(slides: list[dict]) -> list[tuple[int, dict]]:
+    """Content slides drawn as words in boxes (the list of assumed figures and continuation pages are not counted)."""
+    return [(n, c) for n, c in enumerate(slides, 1)
+            if (c.get("layout") or c.get("type")) in TEXT_BOXES and str(c.get("part") or "1 of").startswith("1 of")
+            and not (c.get("layout") == "plain_table" and (c.get("columns") or [])[1:2] == ["Assumed figure"])]
+
+
+def no_picture_problems(slides: list[dict], known: set[str]) -> list[str]:
+    """A text box is the last resort. Each one must record what its message shows, the picture
+    layouts that were compared and why each fails, and the new drawing that was considered.
+    Without that record the deck does not pass."""
+    out, seen = [], {}
+    how = ('Record it on the slide: "no_picture": {"shows": "<what the message shows>", "tried": [{"layout": "<picture layout>", '
+           '"why_not": "<why it cannot carry this slide>"}, {...}], "new_layout": "<the drawing you considered and why it fails>"}. '
+           "Run `build_layouts.py shapes` for the picture layouts by what a message shows.")
+    for n, c in box_slides(slides):
+        lid = c.get("layout") or c.get("type")
+        rec = c.get(NO_PICTURE)
+        if not isinstance(rec, dict):
+            out.append(f"slide {n} ({lid}): words in boxes with no record of the pictures tried first. Work out what the message shows, "
+                       f"compare at least two picture layouts, then consider drawing a new one; keep the boxes only if all of that fails. {how}")
+            continue
+        bad = []
+        if len(str(rec.get("shows") or "").split()) < 4:
+            bad.append('"shows" must say in a sentence what the message shows')
+        tried = [t for t in rec.get("tried") or [] if isinstance(t, dict)]
+        ids = {t.get("layout") for t in tried}
+        wrong = sorted(str(i) for i in ids if i not in known or i in TEXT_BOXES or i in NOT_CONTENT)
+        if wrong:
+            bad.append(f'"tried" names {", ".join(wrong)}, which {"is" if len(wrong) == 1 else "are"} not a picture layout in the catalog')
+        if len(ids - set(wrong)) < 2:
+            bad.append('"tried" needs at least two different picture layouts')
+        if any(len(str(t.get("why_not") or "").split()) < 5 for t in tried):
+            bad.append('every "tried" entry needs its own "why_not" of a few words')
+        if len({str(t.get("why_not")).strip().lower() for t in tried}) < len(tried):
+            bad.append('the "why_not" lines repeat; each layout fails for its own reason')
+        if len(str(rec.get("new_layout") or "").split()) < 8:
+            bad.append('"new_layout" must describe the drawing you considered and why it fails')
+        key = (str(rec.get("shows") or "").strip().lower(), str(rec.get("new_layout") or "").strip().lower())
+        if not bad and key in seen:
+            bad.append(f"the record is the same as slide {seen[key]}'s; each slide is judged on its own message")
+        seen.setdefault(key, n)
+        if bad:
+            out.append(f"slide {n} ({lid}) no_picture: " + "; ".join(bad) + ".")
+    return out
 
 
 def boxes_notes(slides: list[dict], version: str) -> list[str]:
