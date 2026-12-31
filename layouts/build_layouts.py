@@ -160,7 +160,7 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -557,10 +557,12 @@ def content_notes(spec: dict) -> list[str]:
     """What the slides say, checked slide by slide: a figure that lost its qualifier, a chart that
     does not show the figure its title states, a closing ask that is one decision cut in parts."""
     import checks
+    import draft_checks
     library_deck = any("layout" in c and "type" not in c for c in spec.get("slides") or [])
     out = []
     for n, c in enumerate(spec.get("slides") or [], 1):
         out += checks.qualifier_notes(c, n) + checks.title_proof_notes(c, n) + checks.ask_notes(c, n, library_deck) + checks.padding_notes(c, n)
+        out += draft_checks.content_notes(c, n)
     return out
 
 
@@ -570,11 +572,13 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     when they draw (an area left empty, text that may not fit)."""
     import tempfile
     import checks
+    import draft_checks
     only_read = pre_read_only(spec)
-    probs = assumed_problems(spec) + brief_problems(spec) + content_notes(spec)
     brief = brief_text(spec, spec_dir)
+    probs = draft_checks.handover_problems(spec, bool(brief)) + assumed_problems(spec) + brief_problems(spec) + content_notes(spec)
+    probs += draft_checks.derived_problems(spec, brief) + draft_checks.term_notes(spec, brief)
     if brief:
-        probs += checks.brief_text_problems(spec, brief)[0]
+        probs += checks.brief_text_problems(spec, brief)[0] + draft_checks.figure_problems(spec, brief)
     spec = with_assumed(spec)
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
@@ -880,6 +884,7 @@ def main():
     sub.add_parser("catalog")
     li = sub.add_parser("limits"); li.add_argument("layout")
     asm = sub.add_parser("assumptions"); asm.add_argument("spec")
+    st = sub.add_parser("storyline", help="The few lines to show the person before anything is built"); st.add_argument("spec")
     cov = sub.add_parser("coverage"); cov.add_argument("spec")
     cov.add_argument("--brief", help="The brief as the person wrote it, saved as a text file. Its points, steps and figures are compared with the slides.")
     sub.add_parser("shapes")
@@ -911,6 +916,10 @@ def main():
         unproved = checks.no_picture_problems(spec["slides"], {e["id"] for e in all_entries()})
         if unproved and not a.loose:
             raise SystemExit("Not built: a text box is the last resort and needs its record.\n  " + "\n  ".join(unproved))
+        import draft_checks
+        unread = draft_checks.handover_problems(spec, bool(brief_text(spec, Path(a.spec).resolve().parent)))
+        if unread and not a.loose:
+            raise SystemExit("Not built: a deck is built for a named reader, from a saved brief.\n  " + "\n  ".join(unread))
         mode = "both" if a.cmd == "both" else a.mode
         spec_dir = Path(a.spec).resolve().parent
         if mode == "both":
@@ -959,6 +968,11 @@ def main():
         for line in advice:
             print("advice:", line)
         sys.exit(1 if bad or not rows else 0)
+    elif a.cmd == "storyline":
+        import draft_checks
+        spec = json.loads(Path(a.spec).read_text())
+        names = {e["id"]: e["name"] for e in all_entries()}
+        print(draft_checks.storyline(spec, brief_text(spec, Path(a.spec).resolve().parent), names))
     elif a.cmd == "assumptions":
         spec = json.loads(Path(a.spec).read_text())
         rows = assumed_figures(spec)

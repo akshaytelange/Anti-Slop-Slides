@@ -1,0 +1,413 @@
+"""Checks for the faults a person otherwise has to point out after the first draft.
+
+A deck can pass every fit and wording check and still be wrong for its reader. These five rules
+come from corrections people made to first drafts, each one stated for any deck:
+
+  figures    every figure on a slide was given, sourced, assumed on request, or worked out and
+             shown with its working; a rate or an average needs the person's own ask
+  periods    one picture carries one period, unless comparing the periods is the message
+  measures   two measures of the same things (count and value) are shown for every item or none
+  reader     the deck names its reader, the questions that reader will ask and where each is
+             answered, and uses no short form the reader would not know
+  storyline  the few lines the person approves before anything is built (`storyline`)
+
+`build_layouts.py check` runs them; `build` refuses a deck without its reader and its brief.
+"""
+from __future__ import annotations
+
+import ast
+import operator
+import re
+
+import checks
+from checks import DATE, NUM, stems, strings
+
+# Keys that hold structure (which row, which step), not a figure the reader sees as a claim.
+STRUCT = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis",
+          "source", "brief_points", "lane", "stage", "fails", "parts", "part", "current", "sequence", "compares_periods", "researched",
+          "one_measure_ok", "reader_asks", "x", "y", "size", "level", "score", "scores")
+UNIT = r"%|percent|cr\b|crores?\b|lakhs?\b|lacs?\b|mn\b|bn\b|m\b|k\b|million\b|billion\b|thousand\b"
+FIGURE = re.compile(rf"(?<![A-Za-z\d.,])(?P<cur>[£$€₹]\s?)?(?P<num>{NUM})(?P<unit>\s?(?:{UNIT}))?", re.I)
+RATE = re.compile(r"(?<!\bin )(?<!\bwithin )(?<!\bfor )(?<!\bover )(?<!\bafter )(?<!\bin under )\b(?:per|a|an|each|every)\s+(?:month|week|day|year|quarter|hour|case|idea|item|person|head|unit|team|site|order|customer)\b"
+                  r"|\baverages?\b|\bon average\b|\bavg\b|\bmean\b", re.I)
+PLACEHOLDER = re.compile(r"\[(?:DATA|SOURCE) NEEDED[^\]]*\]|\[XX\]", re.I)
+SAMPLE = "layout_sample"   # a gallery or a sample of layouts: no brief, no reader
+
+
+def _val(tok: str) -> float | None:
+    try:
+        return float(tok.replace(",", "").rstrip("."))
+    except ValueError:
+        return None
+
+
+def _key(tok: str) -> str:
+    v = _val(tok)
+    return tok if v is None else f"{v:g}"
+
+
+def figures(text: str) -> list[tuple[str, bool, str]]:
+    """The figures a text states: (number, whether it carries a currency, a unit or a percent sign, the words as written)."""
+    text = PLACEHOLDER.sub(" ", DATE.sub(" ", str(text)))
+    return [(_key(m.group("num")), bool(m.group("cur") or m.group("unit")), m.group(0).strip()) for m in FIGURE.finditer(text)]
+
+
+def _claims(tok: str, marked: bool) -> bool:
+    """A figure worth tracing: one with a unit, a decimal, or a count too large to be "three options"."""
+    v = _val(tok)
+    return v is not None and (marked or v >= 13 or v != int(v))
+
+
+def slide_texts(c: dict) -> list[str]:
+    return strings({k: v for k, v in c.items()}, skip=STRUCT)
+
+
+def known_numbers(text: str) -> set[str]:
+    return {_key(n) for n in checks.numbers_in(text)}
+
+
+# ----------------------------------------------------------- where every figure comes from
+OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.USub: operator.neg}
+
+
+def work_out(working: str) -> float | None:
+    """The value of a working written as plain arithmetic ("50 / (15 / 50)", "25 - 5 - 3"). Units and
+    words around the numbers are ignored; anything that is not arithmetic gives None."""
+    txt = str(working).split("=")[0]
+    txt = txt.replace("×", "*").replace("÷", "/").replace("−", "-").replace("–", "-").replace(",", "")
+    txt = re.sub(r"(\d[\d.]*)\s?%", r"(\1/100)", txt)
+    txt = re.sub(r"(?<=[\d)])\s*[xX]\s*(?=[\d(])", "*", txt)
+    txt = re.sub(r"(?<=[A-Za-z])-|-(?=[A-Za-z])", " ", txt)   # a hyphen inside a word is not a minus
+    txt = re.sub(r"[^\d.+\-*/() ]", " ", txt)
+    if not re.search(r"\d\s*[-+*/]\s*[\d(]", txt):
+        return None
+
+    def ev(node):
+        if isinstance(node, ast.Expression):
+            return ev(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return float(node.value)
+        if isinstance(node, ast.BinOp) and type(node.op) in OPS:
+            return OPS[type(node.op)](ev(node.left), ev(node.right))
+        if isinstance(node, ast.UnaryOp) and type(node.op) in OPS:
+            return OPS[type(node.op)](ev(node.operand))
+        raise ValueError
+    try:
+        return ev(ast.parse(" ".join(txt.split()), mode="eval"))
+    except (SyntaxError, ValueError, ZeroDivisionError, TypeError):
+        return None
+
+
+def derived(spec: dict) -> list[dict]:
+    return [d for d in spec.get("derived") or [] if isinstance(d, dict)]
+
+
+def _first_figure(text) -> str | None:
+    got = figures(str(text))
+    return got[0][0] if got else None
+
+
+def _quoted_in(quote: str, brief: str) -> bool:
+    need = {w for w in stems(quote) if not w[0].isdigit()}
+    return bool(need) and len(need & stems(brief)) >= 0.6 * len(need)
+
+
+def derived_problems(spec: dict, brief: str | None) -> list[str]:
+    """A figure the author worked out is a claim nobody gave them. Each needs its working, which
+    must give the figure, and the assumption the working rests on. A rate or an average also
+    needs the person's own words asking for it, because it treats unlike things as alike."""
+    out = []
+    given = known_numbers(brief or "")
+    mine = {_first_figure(d.get("figure")) for d in derived(spec)}
+    assumed = {n for c in spec.get("slides") or [] for a in (c.get("assumed") if isinstance(c.get("assumed"), list) else [])
+               for n, _, _ in figures(a.get("figure") if isinstance(a, dict) else a)}
+    for i, d in enumerate(derived(spec), 1):
+        fig, name = _first_figure(d.get("figure")), str(d.get("figure") or f"entry {i}")
+        if fig is None:
+            out.append(f"derived {i}: \"figure\" must state the figure as the slide writes it (\"about 165\").")
+            continue
+        got = work_out(d.get("working") or "")
+        if got is None:
+            out.append(f"derived \"{name}\": \"working\" must be the arithmetic that gives it, written with the figures it starts from "
+                       "(\"50 / (15 / 50)\"), so that anyone can check it.")
+        else:
+            want = _val(fig)
+            loose = bool(re.search(r"about|around|roughly|nearly|almost|~|≈|c\.", name, re.I))
+            if "%" in name and abs(got * 100 - want) < abs(got - want):
+                got *= 100   # a share worked out as a fraction and written as a percentage
+            if abs(got - want) > max(abs(want) * (0.06 if loose else 0.006), 0.5 if loose else 0.05):
+                out.append(f"derived \"{name}\": the working gives {got:g}, not {want:g}. Correct the figure or the working; a total and "
+                           "its parts must add up before the person sees them.")
+            if brief is not None:
+                loose_ends = [n for n, _, _ in figures(str(d.get("working")).split("=")[0]) if n not in given | mine | assumed and _val(n) not in (100.0, 1.0)]
+                if loose_ends:
+                    out.append(f"derived \"{name}\": the working starts from {', '.join(loose_ends)}, which the brief does not give. "
+                               "Start from the person's figures, or declare that figure too.")
+        if len(str(d.get("assumes") or "").split()) < 4:
+            out.append(f"derived \"{name}\": \"assumes\" must say what has to be true for the working to hold (\"the same share passes "
+                       "next year\"), or \"nothing: it is the rest of the total\". The person knows whether it is true; you do not.")
+        if RATE.search(f"{name} {d.get('what') or ''}") and not (brief and _quoted_in(str(d.get("asked") or ""), brief)):
+            out.append(f"derived \"{name}\": a rate or an average treats every item as the same size, and the person may know they are not. "
+                       "Keep it only if they asked for it: quote their words in \"asked\". Otherwise take it off the slides, and if you "
+                       "think it helps, offer it as a question.")
+    return out
+
+
+def figure_problems(spec: dict, brief: str) -> list[str]:
+    """Every figure on a slide is one the person gave, one from a named outside source, one they
+    asked to have assumed, or one that was worked out and declared. Anything else was made up
+    along the way, however reasonable it looks."""
+    out = []
+    given = known_numbers(brief)
+    worked = {_first_figure(d.get("figure")) for d in derived(spec)}
+    asked_rates = {_first_figure(d.get("figure")) for d in derived(spec) if _quoted_in(str(d.get("asked") or ""), brief)}
+    for n, c in enumerate(spec.get("slides") or [], 1):
+        if c.get("researched") or c.get("assumed") is True or (c.get("layout") or c.get("type")) in ("cover", "cover_split", "cover_hero"):
+            continue
+        marked = {num for a in (c.get("assumed") if isinstance(c.get("assumed"), list) else [])
+                  for num, _, _ in figures(a.get("figure") if isinstance(a, dict) else a)}
+        new, rates = {}, {}
+        for text in slide_texts(c):
+            found = figures(text)
+            for num, unit, written in found:
+                if _claims(num, unit) and num not in given | worked | marked:
+                    new.setdefault(num, written)
+            if RATE.search(text) and not RATE.search(brief):
+                for num, _, written in found:
+                    if num not in asked_rates:
+                        rates.setdefault(num, text.strip()[:60])
+        if new:
+            shown = ", ".join(sorted(new.values(), key=lambda w: _val(_first_figure(w) or "0") or 0))
+            out.append(f"slide {n}: shows {shown}, which the brief does not give and the spec does not declare. If you worked it out, list "
+                       "it under \"derived\" with its \"working\" and what it \"assumes\", so the person sees it before the slides. If the "
+                       "person gave it later, add their words to the brief file. If it comes from an outside source, set \"researched\": "
+                       "true on the slide and name the source. If the person asked for an assumed figure, mark it \"assumed\". "
+                       "If nobody asked for it, take it out.")
+        if rates:
+            out.append(f"slide {n}: states a rate or an average (\"{next(iter(rates.values()))}\") that the brief does not. It treats every "
+                       "item as the same size. Take it out, or declare it under \"derived\" with the person's own words in \"asked\".")
+    return out
+
+
+# ----------------------------------------------------------- one period on one picture
+PERIODS = (("last", r"\blast (?:year|quarter|month)\b|\bprevious (?:year|quarter)\b|\bprior year\b"),
+           ("now", r"\bthis (?:year|quarter|month)\b|\bcurrent (?:year|quarter)\b|\bso far\b|\bto date\b|\bytd\b"),
+           ("next", r"\bnext (?:year|quarter|month)\b|\bfollowing year\b|\bnext fy\b"))
+FISCAL = re.compile(r"\bFY\s?'?(\d{2,4})(?:[-/]\d{2,4})?\b", re.I)
+# Layouts whose shape is a run through time or a before and an after: there the periods are the axis.
+TIME_LAYOUTS = {"from_to", "line_chart", "line_panels", "column_line", "maturity_stairs", "dumbbell", "chevron_flow", "roadmap", "timeline",
+                "journey_map", "flow_focus", "cycle_loop", "stage_steps", "grouped_column", "stacked_column", "time_matrix", "before_after",
+                "before_now", "waterfall", "histogram", "bullet", "hub_cadence"}
+SUMMARIES = {"scr_summary", "exec_summary", "one_page_case", "numbered_takeaways", "text_points"}
+
+
+def periods_on(c: dict) -> list[str]:
+    text = " ".join(slide_texts(c))
+    seen = [name for name, pat in PERIODS if re.search(pat, text, re.I)]
+    seen += sorted({"FY" + m[-2:] for m in FISCAL.findall(text)})
+    return seen
+
+
+def period_notes(c: dict, n: int) -> list[str]:
+    """Figures of two periods on one picture read as one run: this year's result beside next
+    year's target looks like progress towards it. One picture, one period, unless the
+    comparison is the message, and then the slide says why."""
+    kind = c.get("layout") or c.get("type")
+    if kind in TIME_LAYOUTS | SUMMARIES | checks.NOT_CONTENT:
+        return []
+    seen = periods_on(c)
+    if len(seen) < 2 or len({num for t in slide_texts(c) for num, unit, _ in figures(t)}) < 2:
+        return []
+    if len(str(c.get("compares_periods") or "").split()) >= 5:
+        return []
+    words = {"last": "last period", "now": "this period", "next": "next period"}
+    return [f"slide {n} ({kind}): carries figures for {' and '.join(words.get(p, p) for p in seen)} in one picture. A reader takes them as "
+            "one run, so a result and a later target look like parts of the same total. Give each period its own slide. If comparing "
+            "the periods is the message, say why in \"compares_periods\" on the slide (a sentence), keep the periods visibly apart, "
+            "and tell the person in the storyline."]
+
+
+# ----------------------------------------------------------- measures that belong together
+def _measures(item: dict) -> tuple[set[str], set[str], bool]:
+    money, bare = set(), set()
+    texts = strings(item, skip=STRUCT)
+    for t in texts:
+        for num, unit, written in figures(t):
+            if "%" in written or "percent" in written.lower():
+                continue   # a share is a third kind of measure, and is not paired here
+            (money if unit else bare).add(num)
+    return money, bare - money, any(PLACEHOLDER.search(t) for t in texts)
+
+
+def paired_notes(c: dict, n: int) -> list[str]:
+    """Where some items of a list give a count and a value ("25 cases, 15 Cr") and others only one,
+    the reader cannot follow either measure through. Show both for every item, or ask."""
+    if c.get("one_measure_ok") or c.get("researched") or c.get("layout") == "compare_rows":
+        return []   # an outside source states what it states; unknown cells say so
+    out = []
+    for key, val in c.items():
+        items = [it for it in val if isinstance(it, dict)] if isinstance(val, list) and key not in STRUCT else []
+        if len(items) < 2:
+            continue
+        got = [(it, *_measures(it)) for it in items]
+        both = [it for it, money, bare, _ in got if money and bare]
+        half = [it for it, money, bare, open_ in got if bool(money) != bool(bare) and not open_]
+        if both and half:
+            name = lambda it: str(next((it.get(k) for k in ("label", "name", "head", "stage", "heading") if it.get(k)), "an item"))  # noqa: E731
+            out.append(f"slide {n} ({c.get('layout') or c.get('type')}) {key}: {', '.join(name(it) for it in both[:2])} "
+                       f"{'gives' if len(both) == 1 else 'give'} both a count and a value, and {', '.join(name(it) for it in half[:3])} "
+                       f"{'gives' if len(half) == 1 else 'give'} only one. Measures of the same things travel together: show both for "
+                       "every item. If the person did not give the other one, ask for it, or write [DATA NEEDED: ...] in its place. "
+                       "If one measure is all this slide is about, drop the other everywhere or set \"one_measure_ok\": \"why\".")
+    return out
+
+
+# ----------------------------------------------------------- the reader
+KNOWN_TERMS = set("""CEO CFO CIO COO CTO CMO CHRO CXO MD VP HR IT AI UK US USA EU UAE FY YTD KPI ROI OK ID PDF TV VAT GST USD INR EUR GBP
+AM PM NA TBC TBD FAQ DATA NEEDED SOURCE XX II III IV""".split())
+TERM = re.compile(r"(?<![A-Za-z\d&-])([A-Z][A-Z&]{1,4})s?(?![A-Za-z\d-])")
+SMALL = {"of", "and", "the", "for", "to", "in", "on", "a", "an"}
+
+
+def _spelled_out(term: str, text: str) -> bool:
+    words = [w for w in re.findall(r"[A-Za-z]+", text) if w.lower() not in SMALL]
+    letters = [w[0].upper() for w in words]
+    k = len(term.replace("&", ""))
+    want = list(term.replace("&", ""))
+    return any(letters[i:i + k] == want for i in range(len(letters) - k + 1))
+
+
+def reader_problems(spec: dict) -> list[str]:
+    """Before anything is built, the deck names who reads it, the questions that reader will ask
+    on seeing it, and the slide that answers each. A question with no slide is an open item the
+    person hears about, not a surprise in the room."""
+    if spec.get(SAMPLE):
+        return []
+    r = spec.get("reader")
+    how = ('Add at the top of the spec: "reader": {"who": "<the audience, by role>", "asks": [{"q": "<a question they will ask>", '
+           '"slide": <number>}, {"q": "...", "open": "<why the deck cannot answer it yet>"}], "knows": ["<short forms they use>"]}.')
+    if not isinstance(r, dict) or not str(r.get("who") or "").strip():
+        return [f"deck: no reader is named. Read the deck as the person it is for: what will they ask, doubt, or not understand? {how}"]
+    out = []
+    asks = [a for a in r.get("asks") or [] if isinstance(a, dict) and len(str(a.get("q") or "").split()) >= 4]
+    total = len(spec.get("slides") or [])
+    if len(asks) < 3:
+        out.append(f"deck: \"reader\" needs at least three questions that {r['who']} will ask, each a full question. {how}")
+    for a in asks:
+        if a.get("slide") is None and len(str(a.get("open") or "").split()) < 3:
+            out.append(f"deck: the reader's question \"{a['q'][:60]}\" names neither the slide that answers it nor, under \"open\", why "
+                       "the deck cannot answer it yet.")
+        elif a.get("slide") is not None and (not isinstance(a["slide"], int) or not 1 <= a["slide"] <= total):
+            out.append(f"deck: the reader's question \"{a['q'][:60]}\" points to slide {a['slide']}, and the deck has {total} slides.")
+    if len(asks) >= 3 and len({a.get("slide") for a in asks if a.get("slide")}) <= 1 and total > 3:
+        out.append("deck: every reader question points to the same slide. Ask what they would want to know about each part of the deck.")
+    return out
+
+
+def term_notes(spec: dict, brief: str | None = None) -> list[str]:
+    """A short form the reader has to decode stops them reading. Each one is spelled out once in
+    the deck, or listed as one this reader uses."""
+    if spec.get(SAMPLE):
+        return []
+    r = spec.get("reader") if isinstance(spec.get("reader"), dict) else {}
+    knows = KNOWN_TERMS | {str(k).upper() for k in r.get("knows") or []}
+    slides = spec.get("slides") or []
+    deck = " ".join(s for c in slides for s in slide_texts(c))
+    where: dict[str, int] = {}
+    for n, c in enumerate(slides, 1):
+        for text in slide_texts(c):
+            for term in TERM.findall(PLACEHOLDER.sub(" ", text)):
+                if term not in knows and not _spelled_out(term, deck) and not text.isupper():
+                    where.setdefault(term, n)
+    if not where:
+        return []
+    listed = ", ".join(f"{t} (slide {n})" for t, n in sorted(where.items(), key=lambda kv: kv[1]))
+    return [f"deck: {listed} {'is' if len(where) == 1 else 'are'} never spelled out. Would {r.get('who') or 'the reader'} know "
+            f"{'it' if len(where) == 1 else 'each one'} at a glance? Write the words in full where it first appears, or, if the reader "
+            "uses the short form daily, list it under \"reader\": {\"knows\": [...]}."]
+
+
+def handover_problems(spec: dict, has_brief: bool) -> list[str]:
+    """What a deck made from a brief must carry before it is built: the brief itself and its reader."""
+    if spec.get(SAMPLE):
+        return []
+    out = reader_problems(spec)
+    if not has_brief:
+        out.append("deck: no brief file. Save the brief and every answer the person gave, word for word, as a text file beside the spec "
+                   "and name it in \"brief_file\". The figures on the slides are checked against it. (Only a gallery or a sample of "
+                   f"layouts, with no brief and no reader, sets \"{SAMPLE}\": true.)")
+    return out
+
+
+# ----------------------------------------------------------- a like-for-like comparison
+def compare_notes(c: dict, n: int) -> list[str]:
+    """Rows are compared only on what every row states. A comparison starts from the question the
+    reader asks of each row; every column answers it, and an unknown cell says so."""
+    if c.get("layout") != "compare_rows":
+        return []
+    out = []
+    cols = c.get("columns") or []
+    if len(str(c.get("reader_asks") or "").split()) < 4:
+        out.append(f"slide {n} (compare_rows) reader_asks: write the question the reader asks of every row (\"How far has each one got?\"). "
+                   "The columns are the measures that answer it.")
+    for i, row in enumerate(c.get("rows") or []):
+        cells = row.get("cells") or []
+        if len(cells) != len(cols):
+            out.append(f"slide {n} (compare_rows) rows[{i}]: {len(cells)} cells for {len(cols)} columns. Every row states every measure.")
+        elif any(not str(x).strip() or str(x).strip() in ("-", "–", "—", "n/a", "N/A") for x in cells):
+            out.append(f"slide {n} (compare_rows) rows[{i}] ({row.get('name')}): a cell is empty. Say what is known: \"Not published\", "
+                       "\"None yet\", or [DATA NEEDED: ...]. Never estimate a figure for someone else.")
+        st = row.get("stage")
+        if c.get("stages") and (not isinstance(st, int) or isinstance(st, bool) or not 1 <= st <= len(c["stages"])):
+            out.append(f"slide {n} (compare_rows) rows[{i}].stage: a number from 1 to {len(c['stages'])}, the stage this row has reached.")
+    return out
+
+
+# ----------------------------------------------------------- the text the person approves
+def storyline(spec: dict, brief: str | None, names: dict[str, str]) -> str:
+    """The storyline as the person should see it before anything is built: a few short lines a
+    slide, and under them everything the author added that the person did not say."""
+    lines = []
+    if spec.get("structure"):
+        lines.append(f"Structure: {str(spec['structure']).replace('_', ' ')}")
+    if spec.get("governing_thought"):
+        lines.append(f"In one sentence: {spec['governing_thought']}")
+    r = spec.get("reader") if isinstance(spec.get("reader"), dict) else {}
+    slides = spec.get("slides") or []
+    lines.append("")
+    for n, c in enumerate(slides, 1):
+        kind = c.get("layout") or c.get("type")
+        lines.append(f"{n}. {c.get('title', '')}  [{names.get(kind, kind)}]")
+        worked = [d for d in derived(spec) if _first_figure(d.get("figure")) in {num for t in slide_texts(c) for num, _, _ in figures(t)}]
+        for d in worked:
+            lines.append(f"   Worked out by me: {d.get('figure')} = {d.get('working')}. Holds if: {d.get('assumes')}")
+        a = c.get("assumed")
+        if a is True:
+            lines.append("   Assumed: every figure on this slide")
+        elif isinstance(a, list) and a:
+            lines.append("   Assumed: " + ", ".join(str(x.get("figure") if isinstance(x, dict) else x) for x in a))
+        if c.get("compares_periods"):
+            lines.append(f"   Two periods on one picture because: {c['compares_periods']}")
+        if c.get("reader_asks"):
+            lines.append(f"   Each row answers: {c['reader_asks']} Compared on: {', '.join(map(str, c.get('columns') or []))}")
+        if isinstance(c.get("no_picture"), dict):
+            lines.append(f"   Words in boxes because: {c['no_picture'].get('new_layout', '')}")
+        opens = sorted({m for t in slide_texts(c) for m in PLACEHOLDER.findall(t)})
+        if opens:
+            lines.append("   Needed from you: " + "; ".join(o.strip("[]").split(":", 1)[-1].strip() or "a value" for o in opens))
+    if r.get("who"):
+        lines += ["", f"What {r['who']} will ask:"]
+        for a in r.get("asks") or []:
+            if isinstance(a, dict):
+                lines.append(f"- {a.get('q')} " + (f"(slide {a['slide']})" if a.get("slide") else f"(not answered: {a.get('open')})"))
+    if brief:
+        deck_nums = {num for c in slides for t in slide_texts(c) for num, _, _ in figures(t)}
+        body = "\n".join(ln for ln in brief.splitlines() if not ln.strip().startswith("#"))
+        lost = sorted({num for num, unit, _ in figures(body) if _claims(num, unit)} - deck_nums, key=lambda x: _val(x) or 0)
+        if lost:
+            lines += ["", "Figures you gave that are on no slide: " + ", ".join(lost)]
+    return "\n".join(lines)
+
+
+def content_notes(c: dict, n: int) -> list[str]:
+    return period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n)

@@ -1,9 +1,10 @@
-"""Four layouts that draw the message instead of listing it in boxes.
+"""Five layouts that draw the message instead of listing it in boxes.
 
   rising_bars_ask    amounts to scale that rise to a target, with the ask that closes the gap
   who_serves_whom    options drawn as who serves which parts, and what stops when one of them fails
   roles_along_flow   who acts at each stage as one item moves along, and what comes out of each stage
   stream_flow        a stream to scale that loses a branch at each filter and splits at the end
+  compare_rows       one row an item, the same measures for every row, and how far each has got
 
 Each replaces a card layout where the content has a shape of its own: a summary whose point is a
 gap between amounts, options that differ in who does the work, roles that act at different stages.
@@ -356,3 +357,71 @@ def stream_flow(d: Deck, s, c):
             d.text(s, tx, ty + 2, X1 - tx, 24, note, size=T_BODY, color="muted", anchor="m")
         y_in += h
         y_out += h + fan
+
+
+# ------------------------------------------------------------------ like for like
+@layout("compare_rows", "Like-for-like rows with a stage reached", "Comparison",
+        "How do these compare on the same measures, and how far has each one got?",
+        "Three to six items of one kind (companies, sites, teams, suppliers) that the reader wants to compare: one row an item, the "
+        "same two to four measures for every row, and an optional track that shows the stage each has reached. Write the reader's "
+        "question in \"reader_asks\" first; every column must answer it. An unknown cell says \"Not published\".",
+        "The cells are amounts in one unit (use chart_callout or range_bars), scores (use heat_table or harvey_matrix), or the rows "
+        "are not the same kind of thing (use plain_table).",
+        {"reader_asks": S(required=True, max_chars=90, note="The question the reader asks of every row; not drawn, shown to the person in the storyline"),
+         "item_label": S(max_chars=20), "columns": S("strings", required=True, min_items=2, max_items=4, item_chars=24),
+         "stage_label": S(max_chars=24), "stages": S("strings", min_items=3, max_items=5, item_chars=16, note="The stages in order, earliest first; each row's \"stage\" is the number it has reached"),
+         "rows": S("list", required=True, min_items=3, max_items=6, fields={"name": 26, "sub": 30, "stage": None}, sub={"cells": (4, 64)}),
+         "highlight": S("int", note="1-based number of the row the title is about")},
+        {"title": "Two of five depots already sort by machine, and ours has finished its pilot",
+         "reader_asks": "How far has each depot got with machine sorting?",
+         "item_label": "Depot", "columns": ["Lines running", "What they sort", "Who built it"],
+         "stage_label": "Stage reached", "stages": ["Planned", "Pilot", "Running", "Every shift"],
+         "rows": [{"name": "North", "sub": "Opened 2019", "stage": 4, "cells": ["6 lines", "Parcels and returns", "Own engineers"]},
+                  {"name": "East", "sub": "Opened 2021", "stage": 3, "cells": ["2 lines", "Parcels only", "Supplier A"]},
+                  {"name": "South", "sub": "Opened 2016", "stage": 2, "cells": ["1 line, on trial", "Returns only", "Supplier A"]},
+                  {"name": "West", "sub": "Opened 2023", "stage": 2, "cells": ["1 line, on trial", "Parcels only", "Own engineers"]},
+                  {"name": "Central", "sub": "Opened 2012", "stage": 1, "cells": ["None yet", "Not decided", "Not published"]}],
+         "highlight": 4, "source": "Depot survey (placeholder data)"})
+def compare_rows(d: Deck, s, c):
+    d.header(s, c)
+    rows, cols, stages = c["rows"], c["columns"], c.get("stages") or []
+    name_w = 200
+    stage_w = 208 if stages else 0
+    x_cells = X0 + name_w + (stage_w + 24 if stages else 0) + 16
+    cw = (X1 - x_cells) / len(cols)
+    head_h = 32
+    y = BODY_Y0
+    d.text(s, X0, y, name_w, head_h, mid(c, "item_label"), size=T_BODY, color="muted", anchor="m")
+    if stages:
+        d.text(s, X0 + name_w + 16, y, stage_w, head_h, mid(c, "stage_label", "Stage reached"), size=T_BODY, color="muted", anchor="m")
+    for j, col in enumerate(cols):
+        d.text(s, x_cells + j * cw, y, cw - 16, head_h, col, size=T_BODY, color="muted", anchor="m")
+    y += head_h
+    d.line(s, X0, y, X1, y, color="muted")
+    row_h = min(104, (BODY_Y1 - y) / len(rows))
+    mark = int(c.get("highlight") or 0)
+    for i, r in enumerate(rows):
+        ry = y + i * row_h
+        on = mark == i + 1
+        if on:
+            d.box(s, X0 - 8, ry + 4, X1 - X0 + 16 - 8, row_h - 8, fill="tint", radius=4)
+        elif i and mark != i:
+            d.line(s, X0, ry, X1, ry)
+        has_sub = bool(r.get("sub")) and row_h >= 64
+        d.text(s, X0 + (8 if on else 0), ry + (row_h / 2 - 24 if has_sub else 0), name_w - 8, 24 if has_sub else row_h, [[(r["name"], B)]],
+               size=T_HEAD, color="accent" if on else "ink", anchor="m")
+        if has_sub:
+            d.text(s, X0 + (8 if on else 0), ry + row_h / 2, name_w - 8, 24, r["sub"], size=T_BODY, color="muted", anchor="m")
+        if stages:
+            # The track: one segment a stage, filled as far as this row has got, with that stage's name under it.
+            k = max(0, min(len(stages), int(r.get("stage") or 0)))
+            sx, gap = X0 + name_w + 16, 4
+            seg = (stage_w - gap * (len(stages) - 1)) / len(stages)
+            ty = ry + row_h / 2 - (14 if row_h >= 56 else 5)
+            for q in range(len(stages)):
+                d.box(s, sx + q * (seg + gap), ty, seg, 10, fill=("accent" if on else "ink") if q < k else "line", radius=0)
+            if k and row_h >= 56:
+                d.text(s, sx, ty + 14, stage_w, 24, stages[k - 1], size=T_BODY, color="ink" if on else "muted", anchor="m")
+        for j, cell in enumerate((r.get("cells") or [])[:len(cols)]):
+            d.text(s, x_cells + j * cw, ry + 4, cw - 16, row_h - 8, str(cell), size=T_BODY, anchor="m",
+                   color="muted" if str(cell).strip().lower() in ("not published", "none yet", "not decided", "not known") else "ink")

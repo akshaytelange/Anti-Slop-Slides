@@ -9734,6 +9734,245 @@
   }
  },
  {
+  "id": "compare_rows",
+  "name": "Like-for-like rows with a stage reached",
+  "family": "Comparison",
+  "answers": "How do these compare on the same measures, and how far has each one got?",
+  "use_when": "Three to six items of one kind (companies, sites, teams, suppliers) that the reader wants to compare: one row an item, the same two to four measures for every row, and an optional track that shows the stage each has reached. Write the reader's question in \"reader_asks\" first; every column must answer it. An unknown cell says \"Not published\".",
+  "avoid_when": "The cells are amounts in one unit (use chart_callout or range_bars), scores (use heat_table or harvey_matrix), or the rows are not the same kind of thing (use plain_table).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "reader_asks": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "The question the reader asks of every row; not drawn, shown to the person in the storyline"
+   },
+   "item_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "columns": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "item_chars": 24
+   },
+   "stage_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "stages": {
+    "type": "strings",
+    "required": false,
+    "min_items": 3,
+    "max_items": 5,
+    "item_chars": 16,
+    "note": "The stages in order, earliest first; each row's \"stage\" is the number it has reached"
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 26,
+     "sub": 30,
+     "stage": null
+    },
+    "sub": {
+     "cells": [
+      4,
+      64
+     ]
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the row the title is about"
+   }
+  },
+  "example": {
+   "title": "Two of five depots already sort by machine, and ours has finished its pilot",
+   "reader_asks": "How far has each depot got with machine sorting?",
+   "item_label": "Depot",
+   "columns": [
+    "Lines running",
+    "What they sort",
+    "Who built it"
+   ],
+   "stage_label": "Stage reached",
+   "stages": [
+    "Planned",
+    "Pilot",
+    "Running",
+    "Every shift"
+   ],
+   "rows": [
+    {
+     "name": "North",
+     "sub": "Opened 2019",
+     "stage": 4,
+     "cells": [
+      "6 lines",
+      "Parcels and returns",
+      "Own engineers"
+     ]
+    },
+    {
+     "name": "East",
+     "sub": "Opened 2021",
+     "stage": 3,
+     "cells": [
+      "2 lines",
+      "Parcels only",
+      "Supplier A"
+     ]
+    },
+    {
+     "name": "South",
+     "sub": "Opened 2016",
+     "stage": 2,
+     "cells": [
+      "1 line, on trial",
+      "Returns only",
+      "Supplier A"
+     ]
+    },
+    {
+     "name": "West",
+     "sub": "Opened 2023",
+     "stage": 2,
+     "cells": [
+      "1 line, on trial",
+      "Parcels only",
+      "Own engineers"
+     ]
+    },
+    {
+     "name": "Central",
+     "sub": "Opened 2012",
+     "stage": 1,
+     "cells": [
+      "None yet",
+      "Not decided",
+      "Not published"
+     ]
+    }
+   ],
+   "highlight": 4,
+   "source": "Depot survey (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "columns 2-3, stages 3-4, rows 3-5",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "reader_asks": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50,
+    "note": "The question the reader asks of every row; not drawn, shown to the person in the storyline"
+   },
+   "item_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "columns": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "item_chars": 20
+   },
+   "stage_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "stages": {
+    "type": "strings",
+    "required": false,
+    "min_items": 3,
+    "max_items": 4,
+    "item_chars": 14,
+    "note": "The stages in order, earliest first; each row's \"stage\" is the number it has reached"
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 22,
+     "sub": 0,
+     "stage": null
+    },
+    "sub": {
+     "cells": [
+      3,
+      34
+     ]
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the row the title is about"
+   }
+  }
+ },
+ {
   "id": "exec_summary",
   "name": "Argument ledger",
   "family": "Summary",

@@ -3,7 +3,7 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py` and `layouts/library_pictures.py` draw the 66 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py` and `layouts/library_pictures.py` draw the 67 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
 
 Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).
@@ -33,7 +33,8 @@ The record, on the slide in the spec:
 2. **Describe the content's shape**: how many items, whether they are in order, whether they are numbers, and whether one item matters more than the rest.
 3. **Ask the catalog**: `python3 layouts/build_layouts.py suggest "<the question>" --items <n>`. Read the top results' "use when" and "not when" lines in `layouts/CATALOG.md`. Choose the first whose "not when" does not apply.
 4. **Check that the content fits**: `python3 layouts/build_layouts.py check spec.json`. If it reports too many items or too many characters, shorten the text or split the slide. Never shrink the font to force a fit.
-5. **Picture before cards.** If the content is amounts, a sequence, a structure or positions on a scale, pick the layout that draws that shape. Card and table layouts are the last resort and need the `"no_picture"` record above. `check` reports a deck where more than half of the content slides (and at least three) are words in boxes; set `"words_in_boxes_ok": "<why>"` in the spec only when the content truly is lists.
+5. **Rows that compare like with like are a picture.** Several items of one kind on the same measures (peers, sites, suppliers) go in `compare_rows`, `heat_table` or `range_bars`, after writing the question the reader asks of every row. They need no `"no_picture"` record. A table of unlike facts (`plain_table`) still does.
+6. **Picture before cards.** If the content is amounts, a sequence, a structure or positions on a scale, pick the layout that draws that shape. Card and table layouts are the last resort and need the `"no_picture"` record above. `check` reports a deck where more than half of the content slides (and at least three) are words in boxes; set `"words_in_boxes_ok": "<why>"` in the spec only when the content truly is lists.
 6. **Rotate.** Do not use the same layout on three slides in a row. If the content repeats in shape, the storyline probably has slides that should merge.
 
 Quick guide by question. Where a row names a card or table layout, it is step (d): reach it only after the picture layouts and a new drawing have failed.

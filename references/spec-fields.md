@@ -177,3 +177,19 @@ Without a `metric_bar`, the hero number is centred in the exhibit area.
 - `--target 5` draws a 5% target line on the rate chart instead of average lines.
 - When the CSV holds the numerator and denominator of the rate column (e.g. late orders and orders), the rate note gives the volume-weighted overall rate. The dual slide then shows volume beside the rate, so it does not repeat the count chart.
 - Thousands separators and the source's decimals are kept. Labels are plural nouns from the label column ("Other (4 sites)").
+
+## First-draft rules (deck level and slide level)
+
+See [first-draft-rules.md](first-draft-rules.md). `check` fails without them; `build` refuses a deck with no `reader` or no `brief_file`.
+
+| Field | Where | What it holds |
+|---|---|---|
+| `brief_file` | deck | The brief and every later answer of the person, word for word, as a text file beside the spec. Figures on slides are checked against it. |
+| `reader` | deck | `{"who": "...", "asks": [{"q": "...", "slide": n}, {"q": "...", "open": "why not answered"}], "knows": ["short forms"]}`. At least three questions. |
+| `derived` | deck | Figures you worked out: `{"figure": "about 165", "working": "50 / (15 / 50)", "assumes": "...", "asked": "the person's words, for a rate or an average"}`. |
+| `governing_thought` | deck | The answer and the ask in one sentence; printed by `storyline`. |
+| `layout_sample` | deck | `true` only for a gallery or a sample of layouts with no brief and no reader. |
+| `researched` | slide | `true` when the slide's figures come from the outside source in its `source` line. |
+| `compares_periods` | slide | Why figures of two periods share one picture (a sentence). |
+| `one_measure_ok` | slide | Why some items give a count and a value and others only one. |
+| `reader_asks` | `compare_rows` slide | The question the reader asks of every row. |

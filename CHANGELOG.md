@@ -2,6 +2,18 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: a first draft that needs fewer corrections (2026-12-31)
+
+A first draft passed every check and still came back with corrections: this year's result and next year's target on one picture, figures nobody had asked for (a monthly rate and a count worked out from an average), parts of a total given in one measure only, a peer table that compared the wrong thing, and a slide nobody needed. None of it was about looks, and nothing in the skill asked for it. Five rules now do, each enforced by `check` (`layouts/draft_checks.py`, guide in `references/first-draft-rules.md`).
+
+- **Every figure has a known origin.** A figure on a slide is in the brief file, on a slide marked `"researched"`, marked `"assumed"`, or listed under `"derived"` with its working and what it assumes. `check` redoes the working. A rate or an average needs the person's own words in `"asked"`.
+- **One period on one picture.** Figures of two periods on one slide fail unless `"compares_periods"` says why.
+- **Measures travel together.** A list where some items give a count and a value and others only one fails.
+- **Comparisons.** New layout `compare_rows`: one row an item, the same measures for every row, a track for the stage reached, and the reader's question in `"reader_asks"`. It is a picture layout, so the last-resort rule for text boxes does not push it out. `shapes` has a row for like-for-like comparisons.
+- **The reader.** A deck names its reader, at least three questions they will ask and the slide that answers each. A short form that is never spelled out fails. `build` refuses a deck with no reader or no brief file (`"layout_sample": true` for a gallery).
+- **`storyline`.** `build_layouts.py storyline spec.json` prints what the person approves before anything is built: each title with its layout and, under it, only what they did not say.
+- `SKILL.md`: the five rules, the storyline step and a five-second read as the reader in step 6; one repeated passage in the layout section cut.
+
 ## Unreleased: a text box is the last resort (2026-12-31)
 
 A test deck came out as cards on five of its seven content slides. The cause was structural, not one sentence in the guide: card layouts accept any text, so they pass every fit check, while a picture layout fits only its own shape; `suggest` ranks by shared words and a summary question scored the card layouts highest; the step "create a layout" was reached only when "nothing fits", and a card always fits; and nothing failed.
