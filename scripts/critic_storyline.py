@@ -63,8 +63,18 @@ LABEL_TITLES = {
     "thank you",
 }
 GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
+PLACEHOLDER_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED[^\]]*\]", re.IGNORECASE)
 # Layout-library slides ("layout") that play the same storyline role as a build_deck type.
 LAYOUT_ROLES = {"cover_split": "cover", "one_page_case": "exec_summary", "scr_summary": "exec_summary", "numbered_takeaways": "exec_summary", "section_divider": "agenda", "next_steps": "decision_ask", "roadmap": "timeline"}
+# The shape of the argument, chosen from the brief before titles are written
+# (references/brief-and-structure.md). Absent means answer first.
+STRUCTURES = {
+    "answer_first": "answer and ask, reasons, evidence, ask",
+    "story_arc": "setting, what changed, rising evidence, turning point, proposal, ask",
+    "exception_report": "status, what is off track, decisions needed, what is next",
+    "reference": "by topic, in lookup order",
+    "teaching": "why it matters, idea, example, practice, recap",
+}
 ANALYSIS_TYPES_EXCLUDED = {"cover", "agenda", "exec_summary", "decision_ask", "timeline", "unknown"}
 # Pages whose job is navigation or accountability, not a number: no "Unquantified title"
 NO_NUMBER_TYPES = {"timeline", "decision_ask", "agenda", "raci"}
@@ -73,7 +83,7 @@ NAME_STOP = {
     "November", "December", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "We", "Our", "The",
 }
 STATUS_WORD_RE = re.compile(r"\b(red|amber|green|at risk|on track|off track|delayed)\b", re.IGNORECASE)
-STATUS_SUBJECT_RE = re.compile(r"\b(programme|program|project|portfolio|overall)\b", re.IGNORECASE)
+STATUS_SUBJECT_RE = re.compile(r"\b(programme|program|project|portfolio|overall|rollout|roll-out|delivery|initiative|migration|launch|workstream|plan)\b", re.IGNORECASE)
 DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|cut|stop|prioritize|lock|ship)\b", re.IGNORECASE)
 
 
@@ -207,8 +217,18 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     n = len(slides)
     hypothesis_deck = _is_hypothesis_deck(spec, slides)
     to_trace: list[dict[str, Any]] = []
+    structure = spec.get("structure") if isinstance(spec, dict) else None
+    if structure is not None and structure not in STRUCTURES:
+        issues.append({
+            "slide": 1, "severity": "MEDIUM", "check": "Unknown structure",
+            "message": f'"structure" is "{structure}"; use one of: {", ".join(STRUCTURES)}.',
+        })
+        structure = None
+    # A reference or training deck argues nothing, so it may end without an ask,
+    # under the same guard as a monitoring report: it must hold no actions.
     monitoring = bool(
-        spec and spec.get("purpose") == "monitor" and "decision" not in spec
+        spec and (spec.get("purpose") == "monitor" or structure in ("reference", "teaching"))
+        and "decision" not in spec
         and not any(s.get("actions") or s.get("ask") or s.get("type") == "decision_ask"
                     for s in spec.get("slides", []))
     )
@@ -248,7 +268,9 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     # Check exec_summary right after cover on 5+ slide JSON decks
     # An agenda may sit between the cover and the answer
     opener = (slides[2] if n >= 6 and slides[1]["type"] == "agenda" else slides[1]) if n >= 2 else None
-    if n >= 5 and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
+    # A story arc, a reference document and training do not open on the answer
+    answer_opens = structure not in ("story_arc", "reference", "teaching")
+    if answer_opens and n >= 5 and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
         issues.append({
             "slide": 2,
             "severity": "LOW",
@@ -366,7 +388,9 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     for s in slides:
         if s["type"] != "rag_matrix":
             continue
-        m = re.search(r'"overall"\s*:\s*"([^"]+)"', s["raw_text"]) or re.search(r"overall[^.\"]{0,40}?" + STATUS_WORD_RE.pattern, s["raw_text"], re.IGNORECASE)
+        # A placeholder that lists the choices ("[DATA NEEDED: red, amber or green]") states no status
+        body = PLACEHOLDER_RE.sub(" ", s["raw_text"])
+        m = re.search(r'"overall"\s*:\s*"([^"]+)"', body) or re.search(r"overall[^.\"]{0,40}?" + STATUS_WORD_RE.pattern, body, re.IGNORECASE)
         if not m:
             continue
         stated = any(STATUS_SUBJECT_RE.search(t) and STATUS_WORD_RE.search(t) for t in titles_text)
@@ -422,6 +446,22 @@ def critique_storyline(path: Path) -> dict[str, Any]:
             if not s["has_due"]:
                 issues.append({"slide": idx, "severity": "HIGH", "check": "Missing deadline", "message": "Closing slide is missing confirmed due date(s)."})
 
+    # A report by exception opens on the overall status. Ask for it, or for an
+    # open item that says it is missing; never accept silence, never suggest a rating.
+    if structure == "exception_report":
+        everything = " ".join(s["raw_text"] for s in slides)
+        stated = any(STATUS_WORD_RE.search(PLACEHOLDER_RE.sub(" ", t)) for t in titles_text)
+        marked = any(re.search(r"status|rating|red|amber|green", m_.group(0), re.IGNORECASE)
+                     for m_ in PLACEHOLDER_RE.finditer(everything))
+        if not stated and not marked:
+            issues.append({
+                "slide": 2 if n >= 2 else 1, "severity": "MEDIUM", "check": "No overall status",
+                "message": "A report by exception opens on the overall status (for example on track, at risk, delayed). "
+                           "State the one the user gave in a title, or mark it [DATA NEEDED: overall status]. Do not choose one for them.",
+            })
+
+    open_items = sum(len(PLACEHOLDER_RE.findall(s["raw_text"])) for s in slides)
+
     penalties = {"HIGH": 15, "MEDIUM": 8, "LOW": 4}
     # Keep every action finding visible, but charge once per field type on
     # each slide and at most 30 points across the deck for these two checks.
@@ -441,6 +481,10 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         "slides_count": n,
         "partner_score": score,
         "verdict": verdict,
+        "open_items": open_items,
+        "claims_checked": spec is not None,
+        "structure": structure,
+        "structure_stated": spec is None or structure is not None,
         "storyline": [{"slide": s["slide"], "type": s["type"], "title": s["title"]} for s in slides],
         "issues": issues,
         "claims_to_trace": to_trace,
@@ -449,7 +493,16 @@ def critique_storyline(path: Path) -> dict[str, Any]:
 
 def print_report(rep: dict[str, Any]) -> None:
     print(f"=== PARTNER STORYLINE CRITIC: {Path(rep['file']).name} ===")
-    print(f"Score: {rep['partner_score']}/100 ({rep['verdict']}) | Slides: {rep['slides_count']} | Issues: {len(rep['issues'])}\n")
+    print(f"Score: {rep['partner_score']}/100 ({rep['verdict']}) | Slides: {rep['slides_count']} | Issues: {len(rep['issues'])}")
+    gaps = rep.get("open_items", 0)
+    if gaps:
+        print(f"Open items: {gaps} placeholder(s) still to fill. The score judges the wording only and exempts "
+              "these gaps, so it does not mean the deck is ready. Do not quote it to the user.")
+    print()
+    if rep.get("structure"):
+        print(f"Structure: {rep['structure']} ({STRUCTURES[rep['structure']]})\n")
+    elif not rep.get("structure_stated", True):
+        print('Structure: not stated. Choose one and set "structure" (references/brief-and-structure.md).\n')
     print("--- GHOST DECK (read titles aloud in 30 seconds) ---")
     for s in rep["storyline"]:
         tag = f"[{s['type']}]" if s["type"] != "slide" else ""
@@ -459,12 +512,15 @@ def print_report(rep: dict[str, Any]) -> None:
         for i in rep["issues"]:
             print(f"  [{i['severity']}] Slide {i['slide']} · {i['check']}: {i['message']}")
     else:
-        print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. Ready to build/present.")
+        print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. "
+              + ("Fill the open items before presenting." if gaps else "Ready to build/present."))
     if rep["claims_to_trace"]:
         print("\n--- CLAIMS TO TRACE (words, not numbers: where does each come from?) ---")
         for c in rep["claims_to_trace"]:
             print(f"  Slide {c['slide']} · {c['kind']}: {c['claim'][:110]}")
         print("  Record each basis in the slide's claim_basis, or reword it (e.g. \"Not measured\").")
+    elif rep.get("claims_checked"):
+        print("\n--- CLAIMS TO TRACE ---\n  None found.")
 
 
 def _safe_console() -> None:

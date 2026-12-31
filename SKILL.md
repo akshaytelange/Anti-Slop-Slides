@@ -21,8 +21,8 @@ Create clear, human-made, consulting-grade presentations that avoid repetitive A
 | Mode | Trigger | Behavior |
 |---|---|---|
 | `engagement` | "plan the engagement" | Write a short plan in `DECK.md` using `templates/ENGAGEMENT.md`. For a plan-only request, stop before drafting slides. |
-| `storyline` | "outline / draft titles" | Output `DECK.md` ghost deck (full-sentence action titles in order) only — no slides yet. |
-| `build` | "build deck from..." | Run the Deck Loop below: intake, analysis, storyline + critic, build (`csv_to_spec.py` if CSV), audit, render and review, then stop and report. |
+| `storyline` | "outline / draft titles" | Output `DECK.md` ghost deck (the structure chosen, then full-sentence action titles in order) only — no slides yet. |
+| `build` | "build deck from..." | Run the Deck Loop below: intake, analysis, structure and storyline + critic, approval of the titles as text, build (`csv_to_spec.py` if CSV), audit, render and review, then stop and report. |
 | `audit` | "audit / review / judge" | Run `audit_deck.py` (or visual rubric for screenshots) and report `FLOOR / REFLEX / FINISH` gates + `0–100` score. |
 | `distill` | "simplify / hatchet / cut clutter" | Cut ~50% of words per pass while preserving every number, owner, and date (repeatable); enforce one point per slide. |
 | `clarify` | "rewrite copy / titles" | Replace labels, buzzwords, and colon/em-dash titles with plain active sentences and specific nouns. |
@@ -31,6 +31,8 @@ Create clear, human-made, consulting-grade presentations that avoid repetitive A
 | `study` | "match this reference deck" | Run `extract_theme.py` on a real `.pptx` sample, update `themes.json` and `DECK.md`. |
 
 ## Default Palette: Neutral Corporate Slate
+
+This palette is `neutral_slate`, used when `scripts/build_deck.py` is run by itself on a chart-only spec. A new deck built with `layouts/build_layouts.py` (the usual route) takes `white_teal` unless the spec or `--theme` names another. The rules below on restraint apply to every theme.
 
 Use this flat, restrained palette unless the user supplies brand colors or reference decks:
 
@@ -55,16 +57,22 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 
 Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3 times.
 
-1. **Intake: ask once, then go.** Before writing anything, ask the user in one message:
-   - Who is in the room, and what do they decide?
-   - What is the one decision or ask?
-   - Which numbers do we have, and where do they come from?
-   - Who owns each action, and by when?
-   - Is there a brand template or reference deck?
+1. **Intake: read the brief, ask at most five short questions, then go.** Briefs are often one line. Check the brief against the nine questions in [references/brief-and-structure.md](references/brief-and-structure.md), listed here by how much the answer changes the deck. Ask, in one message, at most five of those it leaves open, in this order, each as one line with a one-line default, so that "go with your defaults" is a full answer. Take the defaults for the rest and list them in one closing line ("I will also assume: ..."):
+   1. Does the audience decide something or are they being informed, and what is the one ask?
+   2. Which points must be covered? If a message refers to points that are not in it, say so and ask; do not guess them.
+   3. Which numbers do we have, and where do they come from?
+   4. Do they already support the idea (yes, no, not known)? This chooses the structure in step 3. Skip it when there is no decision.
+   5. What hurts today?
+   6. One slide or a deck, and how long is the slot?
+   7. Presented live, read alone, or both? How much detail should each chart show?
+   8. Is this new, or an extension of something with a track record?
+   9. Who presents, who picks the final version, and is there a brand template or reference deck?
 
-   - Will it be presented live or read alone, and how much detail should each chart show?
+   Open the message with one or two lines on what you took from the brief. A gap that this brief raises by itself and that would change the answer (a figure with no currency, a request inside or on top of the budget) takes one of the five places. Never ask what the brief already answers. If the brief does not say what the thing is, say that the first draft will be a frame with marked gaps; a frame is shown as text only and is never built into slides until the user supplies the points or asks for the frame as slides. Owners and dates are not asked up front; they stay open items in the text you show in step 3.
 
-   If the user does not answer, or says to go ahead, continue with what you have. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
+   If the user does not answer, or says to go ahead, take the defaults, list them as assumptions, and continue with what you have. If a message looks dictated or cut off, state the reading you took and carry on. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
+
+   Then run three checks on the user's points yourself (same reference, section 2): **coverage** (why, what, how, how much, who, what next; add what is missing and mark it "added"), **challenge** (what this audience would push back on; offer an answer to accept or reject), and **claims of practice** (list only what the user confirms; show recommended practices as a done, planned, not planned tick list).
 
    **Optional engagement plan.** When multiple teams must coordinate or conflicting inputs could change the answer, use `templates/ENGAGEMENT.md` after intake. Fill its five prompts in `DECK.md` and update the plan as gaps close. Skip it for simple deck requests. Keep the plan off the slides unless requested.
 
@@ -83,7 +91,14 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
    If there is an engagement plan, test its competing explanations against the workstream findings. Carry unresolved inputs that could reverse the decision into the breakpoint or conditions. Recheck the decision at the planned review points.
 
-3. **Write the storyline before the slides.** Write the governing thought (one sentence: the answer and the ask), then every slide title in order. Rules:
+3. **Choose the structure, then write the storyline before the slides.** First pick one structure from the brief and say it in one line with the reason, so the user can overrule it ("Structure: answer first, because this is a funding request to a sponsor who knows the background. Say if you want a story arc instead."). Set it in the spec as `"structure"`. The choice, in full in [references/brief-and-structure.md](references/brief-and-structure.md):
+   - `answer_first` (the default): a decision or funding request, a strategy proposal to its sponsor, an incident report, any informed audience. Answer and ask, reasons, evidence, ask.
+   - `story_arc`: a case study, or an audience that is new to the problem, does not yet agree there is one, or will resist. Setting, what changed, rising evidence, turning point, proposal, ask.
+   - `exception_report`: a routine update, steering committee or monthly review. Status, what is off track, decisions needed, what is next, in the same order every time.
+   - `reference` or `teaching`: a document to look things up in, or training. No argument shape.
+   - If there is a decision and you do not know whether the audience supports the idea, write **two storylines** (answer first and story arc) on the same facts and ask, with a three-line guide on which to pick when. On a single slide the structure is the order of its parts.
+
+   Then write the governing thought (one sentence: the answer and the ask), then every slide title in order. Rules:
    - If there is an engagement plan, start with its decision. Group workstream findings by the questions the audience needs answered. Bring outstanding review points and conditions into the closing ask.
    - Reading only the titles gives the whole argument.
    - One new idea per slide. For a live presentation, a repeated chart must reveal new evidence and advance the explanation. Use [storyboards](references/chart-design.md#c-plan-a-sequence-and-test-the-handoff) when live and standalone versions need different pacing. Check the standalone version without speaker notes.
@@ -92,10 +107,11 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Every recommendation has a slide with the evidence on the criteria that decide it (for example, "Thailand first" needs a slide that compares the countries on those criteria). If the data is missing, that slide shows the criteria and marks the gaps.
    - The ask says exactly what is approved: scope, cost, owner and date.
    - For **12 or more slides**, map the evidence sections to their actual page ranges in the executive summary. Give each section a question and a short answer supported by a title in that section. Check the ranges after reordering slides. Close with the same decision and every exception, for example “Reserve A unless a crew is lost”. See the long-deck example in `references/spec-fields.md`.
-   - Run `scripts/critic_storyline.py spec.json` and fix every `HIGH` issue, except missing owners or dates that are already open items.
+   - Write a draft spec now (the `structure`, and each slide's type or layout, title and main fields; step 4 completes it), choosing each layout as described under *Pick each slide's layout* below. Run `scripts/critic_storyline.py spec.json` on it and fix every `HIGH` issue, except missing owners or dates that are already open items.
    - Go through its **Claims to trace** list: absences ("None"), absolutes, rankings and ratings. Find each one in the data or the brief and record it in the slide's `claim_basis`. If nobody measured it, write "Not measured" or remove it. The critic finds wording, not truth, so also read for invented claims it cannot spot.
+   - **Show the text and wait.** Give the user the structure line, the governing thought, every title in order with its layout in a few words, a table mapping each must-cover point to a slide, and the assumptions and open items. Build only after they approve, unless they said at the start to go straight through.
 
-4. **Build.** Write the JSON spec and run `scripts/build_deck.py`. Chart rules:
+4. **Build.** Complete the draft spec from step 3 and build both versions with `python3 layouts/build_layouts.py both spec.json out/` (it draws `layout` slides and hands `type` slides to `scripts/build_deck.py`; run `build_deck.py` directly only for a chart-only spec). When two storylines were shown, build only the one the user picked. Chart rules:
    - Choose [adaptive sizing](references/chart-design.md#adaptive-chart-sizing) for a new line chart, waterfall or bar-only ranking. Use `"chart_layout": "full_width"` when the chart carries the message. Use `"chart_layout": "commentary"` with one to three short heading/body pairs to explain a mechanism, constraint or action alongside it. Keep existing layouts during cleanup.
    - Keep a readable scale when labeling selected points. Omit unnecessary gridlines and duplicate rows of values below the axis. Use `null` for missing observations and 0 for measured zero. Distinguish pending periods from missing records. Use `first_forecast` for the first projected index in new specs. Preserve existing `forecast_from` boundaries.
    - Bars are sorted largest first by default. Set `"sort": false` only for a natural order such as time.
@@ -132,13 +148,13 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 ### Pick each slide's layout from the library
 
-After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (81 layouts: 57 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (81 layouts: 57 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`, which also draws the plain `cover`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
 
 1. Write the question the slide answers. Run `python3 layouts/build_layouts.py suggest "<question>" --items <n>` and read the "use when" and "not when" of the top results.
 2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series. On `chevron_flow` and `roadmap` the last step takes the accent; when the title names another step, set `"highlight"` to its number (1 for the first) and keep every step. Never drop a step, or switch to another layout, only to move the accent.
 3. Check the fit with `python3 layouts/build_layouts.py check spec.json`. Over the limit means shorten or split, never shrink the type.
 4. **If no layout fits, create one.** `suggest` ranks by wording and always lists its nearest layouts, so judge the fit yourself: when every candidate's "not when" applies, or the content would have to be bent or cut to fit, nothing fits. Copy `layouts/custom/_template.py`, draw it with the kit, give it a catalog entry and placeholder example, run `build_layouts.py catalog`, and tell the user a new layout was added. It is then available to every later deck.
-5. Build with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. One spec can mix visual slides (`"layout": ...`) and chart or table slides (`"type": ...`). The default theme is `white_teal`; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
+5. Build with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. One spec can mix visual slides (`"layout": ...`) and chart or table slides (`"type": ...`). The default theme is `white_teal` for any deck built with `build_layouts.py` (use this command for every new deck; say "the teal default" to the user). `neutral_slate`, described under Default Palette above, is the default only when `scripts/build_deck.py` is run directly on a chart-only spec; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
 6. Colours and fonts are linked to the PowerPoint theme in every deck the skill builds without a firm template (visual, chart-only or mixed), so the user can recolour the finished deck in PowerPoint with Design > Variants > Colors. Tell them this when you hand over the deck. In a custom layout, name colours (`accent`, `ink`, `muted`, `panel`, `tint`, `line`, `card`); never write a colour code.
 
 ### Always deliver two versions: the pre-read and the presentation
@@ -252,6 +268,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `references/data-storytelling.md` — The six data-storytelling lessons in our own words, what the builder does for each, and what is still manual.
 - `references/gates.md` — Tiered `FLOOR / REFLEX / FINISH` quality gates (`FLOOR` blocks shipping).
 - `references/rules-31-tells.md` — Full catalog of all 31 tells, signal ratings, fixes, and brand-swap notes.
+- `references/brief-and-structure.md` — What to ask when a brief is thin (nine questions with defaults), the checks to run on the user's points, which structure fits which deck (answer first, story arc, report by exception, lookup or teaching order), writing two storylines when the audience's view is unknown, and showing the text before building.
 - `references/storyline-and-charts.md` — SCQA, horizontal/vertical logic, action-title formulas, chart-selection matrix, and layout catalog.
 - `references/spec-fields.md` — Every optional JSON spec field (tracker, sticker, lead, callouts, Gantt timelines, waterfall bracket and broken axis, hero bar, decision facts and criteria) and the `agenda` / `raci` layouts.
 - `references/checklist.md` — Before-you-present QA checklist ordered by signal strength.
