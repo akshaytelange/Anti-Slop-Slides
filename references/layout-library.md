@@ -3,8 +3,10 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py` draws the 21 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py` and `layouts/library_more.py` draw the 35 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
+
+Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).
 
 ## 1. Pick a layout
 
@@ -38,6 +40,16 @@ Quick guide by question:
 | What does it look like? | `image_callouts` | `diagram` |
 | What could go wrong? | `risk_pairs` | `rag_matrix`, `matrix_2x2` |
 | What do you need from us? | `next_steps` | `decision_ask`, `raci` |
+| How big is each part of the market, and who holds it? | `marimekko` | `share_bars` (equal-sized groups) |
+| Which assumption moves the result most? | `tornado` | `waterfall` |
+| How do items sit on two measures? | `scatter_bubble` | `matrix_2x2` (scores, not measures) |
+| Where are the hot spots? | `heat_table` | `rag_matrix` |
+| How does the question break down? | `issue_tree` | `driver_tree` (numbers) |
+| What repeats? | `cycle_loop` | `chevron_flow` |
+| What level are we at? | `maturity_stairs` | `roadmap` |
+| What rests on what? | `pyramid` | `three_pillars` |
+| What speaks for and against? | `pros_cons` | `option_cards` |
+| What are the messages, in full? | `text_points` | `numbered_takeaways` |
 
 ## 2. When no layout fits
 

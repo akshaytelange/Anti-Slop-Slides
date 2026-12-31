@@ -15,7 +15,7 @@ from lxml import etree
 from pptx.oxml.ns import qn
 from pptx.util import Pt
 
-from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, T_SMALL, X0, X1, Deck
+from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_HEAD, T_SMALL, X0, X1, Deck, fit_h
 from library import B, S, layout
 
 GAP = 16
@@ -37,6 +37,24 @@ def _shade(d: Deck, shape, level: int):
         el = etree.Element(qn("a:satMod"))
         el.set("val", str(sat * 1000))
         shape.fill.fore_color._color._xClr.insert(0, el)
+
+
+def _cell(d: Deck, g, x, y, w, h, fill):
+    """One part of a drawn chart: an exact rectangle (not snapped to the grid,
+    because its size is a number) with a thin page-coloured edge instead of a gap."""
+    sh = g.shapes.add_shape(MSO_SHAPE.RECTANGLE, d.E(x), d.E(y), d.E(w), d.E(h))
+    sh.fill.solid()
+    d.paint(sh.fill.fore_color, fill)
+    d.paint(sh.line.color, "card")
+    sh.line.width = Pt(1.5)
+    d._flat(sh)
+    return sh
+
+
+def _value(d: Deck, g, x, y, w, h, label, on):
+    """A value centred on a chart part, in a text box of its own size."""
+    d.text(g, x + w / 2 - 28, y + h / 2 - 12, 56, 24, label, size=T_SMALL, bold=on, color="FFFFFF" if on else "ink",
+           align="c", anchor="m", fit=False, snap_grid=False)
 
 
 def _clip(ax, ay, bx, by, hw, hh):
@@ -73,29 +91,30 @@ def marimekko(d: Deck, s, c):
     _check_matrix(c, "columns", "shares", len(segs), "shares")
     hi = segs.index(c["highlight"]) if c.get("highlight") in segs else 0
     label_w = 152
-    x0, y0, w, h = X0, BODY_Y0 + 40, BODY_W - label_w - GAP, BODY_H - 80
+    x0, y0, w, h = X0, BODY_Y0 + 56, BODY_W - label_w - GAP, BODY_H - 96
     total = sum(col["total"] for col in cols)
     if c.get("total_label"):
         d.text(s, x0, BODY_Y0, w, 24, c["total_label"], size=T_SMALL, color="muted")
+    g = s.shapes.add_group_shape()   # one group, so the chart moves and counts as one object
+    cgap = 8
     x = x0
     for ci, col in enumerate(cols):
-        cw = (w - 4 * (len(cols) - 1)) * col["total"] / total
-        d.text(s, x, y0 - 24, cw, 20, _fmt(col["total"], c.get("unit", "")), size=T_SMALL, bold=True, align="c")
+        cw = (w - cgap * (len(cols) - 1)) * col["total"] / total
+        d.text(s, x, y0 - 24, cw, 20, _fmt(col["total"], c.get("unit", "")), size=T_SMALL, bold=True, align="c", snap_grid=False)
         y = y0 + h
         for si, share in enumerate(col["shares"]):
             sh = h * share / sum(col["shares"])
             y -= sh
             on = si == hi
             fill = "accent" if on else GREYS[min(si - (si > hi), len(GREYS) - 1)]
-            d.box(s, x, y, cw, sh - 2, fill=fill, radius=0)
+            _cell(d, g, x, y, cw, sh, fill)
             if sh >= 26 and cw >= 44:
-                d.text(s, x, y, cw, sh - 2, f"{share:g}%", size=T_SMALL, bold=on, color="FFFFFF" if on else "ink",
-                       align="c", anchor="m", fit=False)
+                _value(d, g, x, y, cw, sh, f"{share:g}%", on)
             if ci == len(cols) - 1:   # name each segment once, beside the last column, instead of a legend
-                d.text(s, x + cw + GAP, y, label_w, sh - 2, segs[si], size=T_SMALL, bold=on,
-                       color="accent" if on else "muted", anchor="m")
-        d.text(s, x, y0 + h + 8, cw, 24, col["name"], size=T_SMALL, align="c")
-        x += cw + 4
+                d.text(s, x + cw + GAP, y, label_w, sh, segs[si], size=T_SMALL, bold=on,
+                       color="accent" if on else "muted", anchor="m", snap_grid=False)
+        d.text(s, x, y0 + h + 8, cw, 24, col["name"], size=T_SMALL, align="c", snap_grid=False)
+        x += cw + cgap
 
 
 @layout("share_bars", "Share bars: how the mix differs", "Numbers",
@@ -120,6 +139,7 @@ def share_bars(d: Deck, s, c):
     step = min(128, (BODY_H - 40) / len(rows))
     bar_h = step - 24
     y0 = BODY_Y0 + 40 + (BODY_H - 40 - step * len(rows)) / 2
+    g = s.shapes.add_group_shape()
     for ri, row in enumerate(rows):
         y = y0 + ri * step
         d.text(s, X0, y, name_w, bar_h, row["name"], size=T_BODY, bold=True, anchor="m")
@@ -127,12 +147,12 @@ def share_bars(d: Deck, s, c):
         for si, share in enumerate(row["shares"]):
             sw = w * share / tot
             on = si == hi
-            d.box(s, x, y, sw - 2, bar_h, fill="accent" if on else GREYS[min(si - (si > hi), len(GREYS) - 1)], radius=0)
+            _cell(d, g, x, y, sw, bar_h, "accent" if on else GREYS[min(si - (si > hi), len(GREYS) - 1)])
             if sw >= 44:
-                d.text(s, x, y, sw - 2, bar_h, f"{share:g}%", size=T_SMALL, bold=on, color="FFFFFF" if on else "ink",
-                       align="c", anchor="m", fit=False)
+                _value(d, g, x, y, sw, bar_h, f"{share:g}%", on)
             if ri == 0:   # the first row names the parts, so no legend is needed
-                d.text(s, x, y - 28, max(sw - 2, 120), 22, segs[si], size=T_SMALL, bold=on, color="accent" if on else "muted")
+                d.text(s, x, y - 28, max(sw, 120), 22, segs[si], size=T_SMALL, bold=on, color="accent" if on else "muted",
+                       snap_grid=False)
             x += sw
 
 
@@ -205,14 +225,15 @@ def scatter_bubble(d: Deck, s, c):
     kind = XL_CHART_TYPE.BUBBLE if bubble else XL_CHART_TYPE.XY_SCATTER
     ch = s.shapes.add_chart(kind, d.E(X0), d.E(BODY_Y0), d.E(w), d.E(BODY_H), cd).chart
     ch.has_legend = ch.has_title = False
-    ch.font.name, ch.font.size = "+mn-lt", Pt(T_SMALL)
+    small = 16 if getattr(d, "mode", "read") == "present" else T_SMALL   # chart labels on a projected slide
+    ch.font.name, ch.font.size = "+mn-lt", Pt(small)
     d.paint(ch.font.color, "ink")
     for ax, label in ((ch.category_axis, c["x_label"]), (ch.value_axis, c["y_label"])):
         ax.has_major_gridlines = False
         ax.has_title = True
         ax.axis_title.text_frame.text = label
         run = ax.axis_title.text_frame.paragraphs[0].runs[0]
-        run.font.size, run.font.bold = Pt(T_SMALL), False
+        run.font.size, run.font.bold = Pt(small), False
         d.paint(run.font.color, "muted")
         d.paint(ax.format.line.color, "line")
         ax.tick_label_position = XL_TICK_LABEL_POSITION.LOW
@@ -235,7 +256,7 @@ def scatter_bubble(d: Deck, s, c):
         dl.position = XL_LABEL_POSITION.RIGHT if bubble else XL_LABEL_POSITION.ABOVE
         dl.text_frame.text = p["name"]
         run = dl.text_frame.paragraphs[0].runs[0]
-        run.font.size, run.font.bold = Pt(T_SMALL), on
+        run.font.size, run.font.bold = Pt(small), on
         d.paint(run.font.color, "accent" if on else "ink")
     if ins:
         x = X1 - side
@@ -271,17 +292,18 @@ def heat_table(d: Deck, s, c):
     cw = (BODY_W - name_w) / len(cols)
     rh = min(72, (BODY_Y1 - top - (32 if c.get("scale_note") else 0)) / len(rows))
     for j, col in enumerate(cols):
-        d.text(s, X0 + name_w + j * cw, BODY_Y0, cw - 4, 32, col, size=T_SMALL, bold=True, color="muted", align="c", anchor="b")
+        d.text(s, X0 + name_w + j * cw, BODY_Y0, cw, 32, col, size=T_SMALL, bold=True, color="muted", align="c", anchor="b")
+    g = s.shapes.add_group_shape()
     for i, r in enumerate(rows):
         y = top + i * rh
-        d.text(s, X0, y, name_w - 16, rh - 4, r["name"], size=T_BODY, bold=True, anchor="m")
+        d.text(s, X0, y, name_w - 16, rh, r["name"], size=T_BODY, bold=True, anchor="m")
         for j, v in enumerate(r["values"]):
             t = (v - lo) / ((hi - lo) or 1)
             t = 1 - t if c.get("low_is_dark") else t
             k = min(4, int(t * 5))
-            cell = d.box(s, X0 + name_w + j * cw, y, cw - 4, rh - 4, fill="accent", radius=0)
+            cell = _cell(d, g, X0 + name_w + j * cw, y, cw, rh, "accent")
             _shade(d, cell, k)
-            d.text(s, 0, 0, cw - 4, rh - 4, _fmt(v, c.get("unit", "")), size=T_BODY, bold=k >= 3, color="FFFFFF" if k >= 3 else "ink",
+            d.text(g, 0, 0, cw, rh, _fmt(v, c.get("unit", "")), size=T_BODY, bold=k >= 3, color="FFFFFF" if k >= 3 else "ink",
                    align="c", anchor="m", shape=cell, fit=False)
     if c.get("scale_note"):
         d.text(s, X0, top + len(rows) * rh + 8, BODY_W, 20, c["scale_note"], size=T_SMALL, color="muted")
@@ -312,8 +334,43 @@ def text_points(d: Deck, s, c):
         x, y = X0 + col * (cw + 48), BODY_Y0 + row * rh
         if row:
             d.line(s, x, y, x + cw, y)
-        d.text(s, x, y + 16, cw, rh - 32, [[(p["head"], B)]] + ([[(p["text"], {"size": T_BODY + 1})]] if p.get("text") else []),
+        d.text(s, x, y + 16, cw, rh - 32, [[(p["head"], B)]] + ([[(p["text"], {"size": T_BODY})]] if p.get("text") else []),
                size=T_HEAD, gap=8, anchor="t" if p.get("text") else "m")
+
+
+@layout("before_now", "Before and now, with what it delivered", "Summary",
+        "What changed, and what did it deliver?",
+        "A change told in two states with one to three results. The light form of one_page_case, and its presentation version.",
+        "The reader needs how it was done and what is still open (use one_page_case), or the change has several aspects (use before_after).",
+        {"before": S(required=True, max_chars=140), "now": S(required=True, max_chars=140),
+         "results": S("list", min_items=1, max_items=3, fields={"label": 24, "value": 40})},
+        {"title": "One intake form cut supplier onboarding from six weeks to ten days",
+         "before": "Five teams each asked the supplier for documents, by email and in no fixed order.",
+         "now": "The supplier fills one form. One owner routes it and chases anything missing.",
+         "results": [{"label": "Time to onboard", "value": "42 days to 10 days"}, {"label": "Repeat requests", "value": "3.1 to 0.4 per supplier"}],
+         "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"})
+def before_now(d: Deck, s, c):
+    d.header(s, c)
+    res = c.get("results") or []
+    rw = 336 if res else 0
+    w = (BODY_W - (rw + 48 if rw else 0) - 48) / 2
+    h = fit_h(0, 0.72)
+    for i, (lab, key, fill, pill) in enumerate((("Before", "before", "panel", "muted"), ("Now", "now", "tint", "accent"))):
+        x = X0 + i * (w + 48)
+        d.box(s, x, BODY_Y0, w, h, fill=fill)
+        d.pill(s, x + 24, BODY_Y0 + 24, lab, fill=pill)
+        d.text(s, x + 24, BODY_Y0 + 72, w - 48, h - 96, c[key], size=T_HEAD)
+    d.arrow(s, X0 + w + 8, BODY_Y0 + h / 2, X0 + w + 40, BODY_Y0 + h / 2, color="muted", w=1.5)
+    if res:
+        x = X1 - rw
+        d.line(s, x - 24, BODY_Y0, x - 24, BODY_Y0 + h)
+        rh = h / len(res)
+        for i, r in enumerate(res):
+            y = BODY_Y0 + i * rh
+            if i:
+                d.line(s, x, y, X1, y)
+            d.text(s, x, y + 16, rw, rh - 32, [[(r["label"], MUTED)], [(r["value"], {"bold": True, "size": T_HEAD, "color": "accent" if i == 0 else "ink"})]],
+                   size=T_BODY, anchor="m", gap=4)
 
 
 # --------------------------------------------------------------- comparison
@@ -323,23 +380,26 @@ def text_points(d: Deck, s, c):
         "Several options are compared (use option_cards) or the two sides share the same aspects (use before_after).",
         {"pros": S("card", required=True, fields={"heading": 28}, min_items=2, max_items=4, item_chars=90),
          "cons": S("card", required=True, fields={"heading": 28}, min_items=2, max_items=4, item_chars=90),
-         "verdict": S(required=True, max_chars=130)},
+         "verdict": S(required=True, max_chars=110), "verdict_heading": S(max_chars=24)},
         {"title": "The case for rolling out now is stronger than the case for waiting for the portal",
          "pros": {"heading": "For rolling out now", "items": ["Ten-day onboarding is proven in two categories", "No new system or budget is needed", "Suppliers asked for it in 27 of 40 interviews"]},
          "cons": {"heading": "Against", "items": ["Documents are still uploaded to the ERP by hand", "Case owners need about 30% of their time", "The portal will replace the form in nine months"]},
-         "verdict": "Roll out now: the manual upload costs about two hours a week, far less than the wait it removes.",
+         "verdict": "Roll out now: the manual upload costs two hours a week, far less than the wait.",
          "source": "Pilot review workshop (placeholder)"})
 def pros_cons(d: Deck, s, c):
     d.header(s, c)
-    vh = 72
-    h = BODY_H - vh - GAP
-    w = (BODY_W - GAP) / 2
+    vw = 304
+    w = (BODY_W - vw - 2 * GAP) / 2
+    need = max(d.bullets_need(c[k]["items"], w - 48) for k in ("pros", "cons")) + 88
+    h = fit_h(need, 0.6)
     for i, key in enumerate(("pros", "cons")):
         x = X0 + i * (w + GAP)
         cy = d.card(s, x, BODY_Y0, w, h, c[key]["heading"], fill="card")
-        d.bullets(s, x + 24, cy + 8, w - 48, BODY_Y0 + h - cy - 24, c[key]["items"], size=T_BODY + 1)
-    v = d.box(s, X0, BODY_Y1 - vh, BODY_W, vh, fill="accent")
-    d.text(s, 0, 0, BODY_W, vh, c["verdict"], size=T_HEAD, bold=True, color="FFFFFF", anchor="m", shape=v, pad=24)
+        d.bullets(s, x + 24, cy + 8, w - 48, BODY_Y0 + h - cy - 24, c[key]["items"], size=T_BODY)
+    x = X1 - vw    # the verdict sits beside the arguments, where the eye ends, and carries the accent
+    d.box(s, x, BODY_Y0, vw, h, fill="accent")
+    d.text(s, x + 24, BODY_Y0 + 16, vw - 48, 24, c.get("verdict_heading") or "Where we land", size=T_BODY, color="FFFFFF")
+    d.text(s, x + 24, BODY_Y0 + 56, vw - 48, h - 80, c["verdict"], size=T_HEAD, bold=True, color="FFFFFF")
 
 
 # ------------------------------------------------------------------ process
@@ -374,7 +434,7 @@ def issue_tree(d: Deck, s, c):
         y, on = BODY_Y0 + i * (bh + GAP), i == hi
         d.line(s, spine, mids[i], bx, mids[i], color="muted")
         d.tbox(s, bx, mids[i] - 36, bw, 72, b["head"], fill="tint" if on else "card", line="accent" if on else "line",
-               size=T_BODY + 1, bold=True, pad=16)
+               size=T_BODY, bold=True, pad=16)
         leaves = b.get("leaves") or []
         if not leaves:
             continue
@@ -413,7 +473,7 @@ def cycle_loop(d: Deck, s, c):
         d.box(s, px - bw / 2, py - bh / 2, bw, bh, fill="card", line="line")
         d.circle(s, px - bw / 2 + 32, py, 16, i + 1, fill="chip", color="ink")
         d.text(s, px - bw / 2 + 60, py - bh / 2 + 8, bw - 76, bh - 16,
-               [[(st["name"], B)]] + ([[(st["text"], {**MUTED, "size": T_SMALL})]] if st.get("text") else []), size=T_BODY + 1, anchor="m", gap=2)
+               [[(st["name"], B)]] + ([[(st["text"], {**MUTED, "size": T_SMALL})]] if st.get("text") else []), size=T_BODY, anchor="m", gap=2)
     for i in range(n):   # each arrow runs from the edge of one box to the edge of the next
         (x1, y1), (x2, y2) = pos[i], pos[(i + 1) % n]
         a = _clip(x1, y1, x2, y2, bw / 2 + 8, bh / 2 + 8)
@@ -464,7 +524,7 @@ def maturity_stairs(d: Deck, s, c):
         "The levels are steps in time (use chevron_flow) or stages of maturity (use maturity_stairs).",
         {"levels": S("list", required=True, min_items=3, max_items=5, fields={"name": 22, "text": 110}, note="Top level first"),
          "highlight": S("int", note="1-based index of the level the title is about")},
-        {"title": "Faster onboarding rests on one owner per case; the form and the review only work once that is in place",
+        {"title": "Faster onboarding rests on one named owner per case",
          "highlight": 3,
          "levels": [{"name": "Ten-day onboarding", "text": "The result the supplier sees"},
                     {"name": "Parallel checks", "text": "Finance, quality and legal work from the same file at the same time"},
@@ -483,12 +543,14 @@ def pyramid(d: Deck, s, c):
         on = i == hi
         sh = d.box(s, cx - wb / 2, y, wb, lh, fill="accent" if on else "panel", shape=MSO_SHAPE.TRAPEZOID)
         sh.adjustments[0] = ((wb - wt) / 2) / min(wb, lh)
-        d.text(s, cx - wb / 2, y, wb, lh, level["name"] if i else "", size=T_BODY + 1, bold=True, color="FFFFFF" if on else "ink",
-               align="c", anchor="m", pad=wb * 0.18)
+        if i:
+            iw = (wb + wt) / 2 - 32
+            d.text(s, cx - iw / 2, y, iw, lh, level["name"], size=T_BODY, bold=True, color="FFFFFF" if on else "ink",
+                   align="c", anchor="m", snap_grid=False)
         tx = X0 + pw + 40
         d.line(s, cx + (wb + wt) / 4 + 8, y + lh / 2, tx - 12, y + lh / 2, color="line")
         d.text(s, tx, y, X1 - tx, lh, [[(level["name"], {"bold": True, "color": "accent" if on else "ink"})]]
-               + ([[(level["text"], MUTED)]] if level.get("text") else []), size=T_BODY + 1, anchor="m", gap=4)
+               + ([[(level["text"], MUTED)]] if level.get("text") else []), size=T_BODY, anchor="m", gap=4)
 
 
 # ----------------------------------------------------------------- evidence
@@ -496,19 +558,17 @@ def pyramid(d: Deck, s, c):
         "What do different people say about it?",
         "Two to four real quotes from different people or groups that together show a pattern.",
         "You have one quote (use quote_evidence) or no real quotes. Never write a quote yourself.",
-        {"quotes": S("list", required=True, min_items=2, max_items=4, fields={"quote": 170, "who": 60}),
-         "takeaway": S(max_chars=120)},
+        {"quotes": S("list", required=True, min_items=2, max_items=4, fields={"quote": 170, "who": 60})},
         {"title": "Suppliers of every size describe the same problem in their own words",
          "quotes": [{"quote": "[Placeholder quote. Replace with a real one from the interview notes.]", "who": "Small supplier, packaging (placeholder)"},
                     {"quote": "[Placeholder quote. Replace with a real one from the interview notes.]", "who": "Mid-size supplier, logistics (placeholder)"},
                     {"quote": "[Placeholder quote. Replace with a real one from the interview notes.]", "who": "Large supplier, raw materials (placeholder)"}],
-         "takeaway": "27 of 40 suppliers named repeat requests as their main frustration.",
+         "lead": "27 of 40 suppliers named repeat requests as their main frustration.",
          "source": "Supplier interviews (placeholder)"})
 def quote_wall(d: Deck, s, c):
     d.header(s, c)
     qs = c["quotes"]
-    th = 64 if c.get("takeaway") else 0
-    h = BODY_H - (th + GAP if th else 0)
+    h = fit_h(0, 0.72)
     w = (BODY_W - GAP * (len(qs) - 1)) / len(qs)
     for i, q in enumerate(qs):
         x = X0 + i * (w + GAP)
@@ -517,6 +577,3 @@ def quote_wall(d: Deck, s, c):
         d.text(s, x + 24, BODY_Y0 + 80, w - 48, h - 176, q["quote"], size=T_HEAD)
         d.line(s, x + 24, BODY_Y0 + h - 80, x + 72, BODY_Y0 + h - 80, color="muted", w=1.5)
         d.text(s, x + 24, BODY_Y0 + h - 68, w - 48, 48, q["who"], size=T_SMALL, color="muted")
-    if th:
-        t = d.box(s, X0, BODY_Y1 - th, BODY_W, th, fill="tint")
-        d.text(s, 0, 0, BODY_W, th, c["takeaway"], size=T_HEAD, bold=True, anchor="m", shape=t, pad=24)

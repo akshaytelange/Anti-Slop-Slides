@@ -249,8 +249,12 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     # Exceptions, both deliberate: a word in the title coloured to name the mark is the key to
     # the colour, not another place; and shapes that touch (a line and its end dot) are one mark.
     acc = [sh for sh in shapes if uses_accent(sh._element, accent) and not (title and sh is title[0])]
+    # Shapes grouped into one drawn chart (a Marimekko, share bars) are one place, like a native chart.
+    in_group = lambda sh: sh._element.getparent().tag.endswith("}grpSp")  # noqa: E731
+    drawn_charts = {id(sh._element.getparent()) for sh in acc if in_group(sh)}
     charts = [sh for sh in shapes if getattr(sh, "has_chart", False)]
-    acc_n = accent_places(acc) + sum(1 for sh in charts if uses_accent(sh.chart._chartSpace, accent))
+    acc_n = accent_places([sh for sh in acc if not in_group(sh)]) + len(drawn_charts) \
+        + sum(1 for sh in charts if uses_accent(sh.chart._chartSpace, accent))
     if acc_n > ACCENT_MAX:
         rules.append(f"accent: used in {acc_n} places, limit {ACCENT_MAX}. Keep it for what the title names; make the rest neutral.")
 

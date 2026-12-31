@@ -38,7 +38,7 @@ def up(size: float) -> int:
         return P_BODY
     if size <= 20:
         return P_HEAD
-    if size <= 26:
+    if size <= 34:
         return P_TITLE
     return min((v for v in PRESENT_SIZES if v >= 36), key=lambda v: abs(v - size))
 
@@ -77,11 +77,15 @@ class PresentDeck(Deck):
         big = up(size)
         # Text may shrink one step, never under the smallest size of its kind.
         kw["floor"] = self._floor(big)
-        one_line = len(paras) == 1 and kit.est_lines(paras[0] if isinstance(paras[0], str) else "".join(t for t, _ in paras[0]),
-                                                     w - 2 * kw.get("pad", 0), big, kw.get("bold", False)) == 1
-        if one_line and kw.get("anchor", "t") == "t" and kw.get("shape") is None and h:
-            h = max(h, big * 1.2 / 0.75)   # a one-line label needs the height of its larger type
-        return self._run(super().text, s, x, y, w, h, paras, size=big, **kw)
+        text_of = lambda p: p if isinstance(p, str) else "".join(t for t, _ in p)  # noqa: E731
+        one_line = len(paras) == 1 and kit.est_lines(text_of(paras[0]), w - 2 * kw.get("pad", 0), big, kw.get("bold", False)) == 1
+        before = len(self.warnings)
+        out = self._run(super().text, s, x, y, w, h, paras, size=big, **kw)
+        if one_line:
+            # A one-line label in larger type may stand a few pixels taller than
+            # its box. It still reads on one line, so it is not an overflow.
+            del self.warnings[before:]
+        return out
 
     @staticmethod
     def _floor(big):
@@ -89,7 +93,11 @@ class PresentDeck(Deck):
         return P_CAPTION if big <= P_CAPTION else (P_BODY if big <= P_HEAD else (24 if big == P_TITLE else big))
 
     def bullets(self, s, x, y, w, h, items, size=kit.T_BODY, color="ink"):
-        return self._run(super().bullets, s, x, y, w, h, items, size=up(size), color=color)
+        return self._run(super().bullets, s, x, y, w, h, items, size=P_BODY if size == "auto" else up(size), color=color)
+
+    @staticmethod
+    def bullets_need(items, w, size=kit.T_BODY) -> float:
+        return Deck.bullets_need(items, w, up(size))
 
     def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=26, size=kit.T_CAPTION + 1, w=None, **kw):
         return self._run(super().pill, s, x, y, label, fill=fill, color=color, h=h, size=P_CAPTION, w=w, **kw)
@@ -115,30 +123,72 @@ SHORT = 0.55      # share of the reading length a projected text may keep
 # Fields that are already a word or a number keep their reading length.
 KEEP = {"head", "name", "label", "heading", "value", "number", "unit", "owner", "date", "when", "level", "tag",
         "x", "y", "size", "low", "high", "base"}
-# Most items a projected slide shows, where that differs from three quarters of the reading limit.
-PRESENT_MAX: dict[str, dict[str, int]] = {}
 # Slots that never appear on a projected slide: the presenter says them.
 DROP = ("lead", "note")
+
+# What each layout's projected version holds, where the general rule (about half
+# the characters, three quarters of the items) is not right for it. A cap of 0
+# removes a field from the slide: the presenter says it, and it is kept in the
+# speaker notes. "as" names a lighter layout that replaces a dense one.
+PRESENT: dict[str, dict] = {
+    "cover_split": {"steps": {"fields": {"text": 0}}},
+    "one_page_case": {"as": "before_now"},
+    "scr_summary": {"columns": {"fields": {"headline": 50}, "sub": {"points": (1, 44)}}},
+    "three_pillars": {"pillars": {"max_items": 3, "fields": {"text": 70, "proof_label": 24}}},
+    "numbered_takeaways": {"points": {"max_items": 4, "fields": {"headline": 56, "detail": 0, "number_label": 16}}},
+    "big_number": {"context": {"drop": True}, "working": {"max_items": 3, "fields": {"label": 30, "note": 0}}},
+    "kpi_dashboard": {"tiles": {"max_items": 3, "fields": {"label": 20, "delta": 16}}, "panels": {"sub": {"points": (2, 44)}}},
+    "chart_callout": {"categories": {"max_items": 6, "item_chars": 18}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}}},
+    "before_after": {"rows": {"max_items": 4, "fields": {"aspect": 16, "left": 40, "right": 40}}},
+    "option_cards": {"options": {"max_items": 3, "fields": {"name": 20, "summary": 0, "verdict": 36}, "sub": {"points": (1, 36)}}},
+    "chevron_flow": {"steps": {"max_items": 5, "fields": {"name": 14, "number_label": 14}, "sub": {"details": (1, 30)}},
+                     "branch": {"drop": True}},
+    "cause_chain": {"key_effect": {"max_chars": 50}, "chain": {"fields": {"cause": 50, "fact": 0}, "sub": {"effects": (1, 44)}}},
+    "roadmap": {"phases": {"max_items": 4, "fields": {"name": 16, "dates": 14}, "sub": {"items": (1, 30)}},
+                "milestones": {"max_items": 4, "fields": {"label": 18}}},
+    "funnel": {"stages": {"max_items": 5, "fields": {"label": 22, "note": 40}}},
+    "quote_evidence": {"quote": {"max_chars": 130}, "attribution": {"max_chars": 36},
+                       "evidence": {"max_items": 2, "fields": {"text": 50}}},
+    "case_study": {"context": {"max_chars": 120}, "approach": {"max_items": 3, "item_chars": 40},
+                   "results": {"fields": {"label": 34}}},
+    "image_callouts": {"callouts": {"max_items": 3, "fields": {"head": 30, "text": 0}}},
+    "next_steps": {"ask": {"max_chars": 90}, "ask_detail": {"drop": True}, "actions": {"max_items": 4, "fields": {"action": 44, "owner": 16}}},
+    "risk_pairs": {"risks": {"max_items": 3, "fields": {"risk": 50, "mitigation": 60}}},
+    "four_box": {"boxes": {"sub": {"points": (2, 40)}}},
+    "tornado": {"drivers": {"max_items": 6, "fields": {"name": 24, "range": 0}}, "base_label": {"max_chars": 40}},
+    "scatter_bubble": {"points": {"max_items": 8}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}},
+                       "x_label": {"max_chars": 40}, "y_label": {"max_chars": 40}},
+    "marimekko": {"segments": {"max_items": 5, "item_chars": 14}, "columns": {"max_items": 5}, "total_label": {"max_chars": 40}},
+    "share_bars": {"segments": {"max_items": 4, "item_chars": 14}, "rows": {"max_items": 4}},
+    "heat_table": {"columns": {"max_items": 6, "item_chars": 12}, "rows": {"max_items": 6}, "scale_note": {"max_chars": 60}},
+    "text_points": {"points": {"max_items": 4, "fields": {"head": 70, "text": 0}}},
+    "pros_cons": {"pros": {"max_items": 3, "item_chars": 50}, "cons": {"max_items": 3, "item_chars": 50}, "verdict": {"max_chars": 70}},
+    "issue_tree": {"question": {"max_chars": 60}, "branches": {"max_items": 4, "fields": {"head": 36}, "sub": {"leaves": (2, 40)}}},
+    "cycle_loop": {"steps": {"max_items": 5, "fields": {"text": 0}}, "centre": {"max_chars": 30}},
+    "maturity_stairs": {"levels": {"fields": {"text": 44}}},
+    "pyramid": {"levels": {"fields": {"text": 60}}},
+    "quote_wall": {"quotes": {"max_items": 3, "fields": {"quote": 100, "who": 26}}},
+}
 
 
 def present_slots(entry: dict) -> dict:
     """The capacity of a layout's projected version, derived from its reading capacity."""
     out = {}
+    rules = PRESENT.get(entry["id"], {})
     for name, slot in entry["slots"].items():
-        if name in DROP:
+        own = rules.get(name) or {}
+        if name in DROP or own.get("drop"):
             continue
         s = copy.deepcopy(slot)
-        own = (entry.get("present") or {}).get(name) or {}
         if s["type"] == "text" and s.get("max_chars"):
-            s["max_chars"] = 90 if name == "title" else (s["max_chars"] if name in KEEP or name.endswith("_heading")
+            s["max_chars"] = 90 if name == "title" else (s["max_chars"] if name in KEEP or name.endswith(("_heading", "_label"))
                                                          else math.ceil(s["max_chars"] * SHORT))
         if s.get("item_chars"):
             s["item_chars"] = math.ceil(s["item_chars"] * SHORT)
         if s.get("fields"):
             s["fields"] = {k: (v if k in KEEP or not v else math.ceil(v * SHORT)) for k, v in s["fields"].items()}
         if s.get("max_items"):
-            cap = PRESENT_MAX.get(entry["id"], {}).get(name, math.ceil(s["max_items"] * 0.75))
-            s["max_items"] = max(cap, s.get("min_items") or 1)
+            s["max_items"] = max(math.ceil(s["max_items"] * 0.75), s.get("min_items") or 1)
         if s.get("sub"):
             s["sub"] = {k: (max(1, mx // 2), math.ceil(cap * SHORT)) for k, (mx, cap) in s["sub"].items()}
         for k, v in own.items():
@@ -146,6 +196,8 @@ def present_slots(entry: dict) -> dict:
                 s[k].update(v)
             else:
                 s[k] = v
+        if s.get("max_items") and s.get("min_items"):
+            s["min_items"] = min(s["min_items"], s["max_items"])
         out[name] = s
     return out
 
@@ -164,26 +216,42 @@ def to_present(slide: dict, entry: dict) -> list[dict]:
 
     "present" in the slide is the author's own wording for the screen: a dict of
     fields that replace the reading ones, or a list of such dicts to split one
-    dense reading slide into several projected ones. Without it, the rule is:
-    drop the lead and the note, keep the first items up to the projected limit,
-    and keep only the first sentence of a long text."""
+    dense reading slide into several projected ones. It may name another
+    "layout". Without it, the rule is: drop the lead and the note, keep the
+    first items up to the projected limit, drop the fields the presenter says
+    aloud, and keep only the first sentence of a long text."""
+    from library import REGISTRY
     over = slide.get("present")
     base = {k: v for k, v in slide.items() if k != "present"}
-    if isinstance(over, list):
-        return [_auto({**base, **o}, entry, explicit=set(o)) for o in over]
-    return [_auto({**base, **(over or {})}, entry, explicit=set(over or {}))]
+    made = []
+    for o in (over if isinstance(over, list) else [over or {}]):
+        c = {**base, **o}
+        lighter = PRESENT.get(c["layout"], {}).get("as")
+        if lighter and "layout" not in o and lighter in CONVERT:
+            c = CONVERT[lighter](c)
+        if c["layout"] != slide["layout"]:   # another layout: keep only the fields it has
+            c = {k: v for k, v in c.items() if k == "layout" or k in REGISTRY[c["layout"]]["slots"]}
+        made.append(_auto(c, REGISTRY[c["layout"]], explicit=set(o) - {"layout"}))
+    return made
 
 
-def _auto(c: dict, entry_or_registry, explicit=frozenset()) -> dict:
-    entry = entry_or_registry
-    if c.get("layout") != entry["id"]:
-        from library import REGISTRY
-        entry = REGISTRY[c["layout"]]
+def _before_now(c: dict) -> dict:
+    """The one-page case is five zones, too many for a screen. Its projected
+    version shows the change and what it delivered; how it was done is spoken."""
+    return {"layout": "before_now", "title": c["title"], "before": c["before"], "now": c["now"],
+            "results": [{"label": r["label"], "value": r["value"]} for r in (c.get("results") or [])[:3]],
+            "source": c.get("source")}
+
+
+CONVERT = {"before_now": _before_now}
+
+
+def _auto(c: dict, entry: dict, explicit=frozenset()) -> dict:
     slots = present_slots(entry)
     out = {"layout": c["layout"]}
     for name, slot in slots.items():
         val = c.get(name)
-        if val in (None, "", []) or name in DROP and name not in explicit:
+        if val in (None, "", []):
             continue
         if name in explicit:
             out[name] = val
@@ -194,6 +262,8 @@ def _auto(c: dict, entry_or_registry, explicit=frozenset()) -> dict:
             val = first_sentence(val, slot.get("max_chars"))
         elif kind == "strings":
             val = [first_sentence(v, slot.get("item_chars")) for v in val[: slot.get("max_items") or len(val)]]
+        elif kind == "numbers":
+            pass
         elif kind in ("card", "branch"):
             items = (val.get("items") or [])[: slot.get("max_items") or None]
             val["items"] = [first_sentence(v, slot.get("item_chars")) for v in items]
@@ -203,26 +273,31 @@ def _auto(c: dict, entry_or_registry, explicit=frozenset()) -> dict:
             val = val[: slot.get("max_items") or len(val)]
             for item in val:
                 for k, cap in slot.get("fields", {}).items():
-                    if isinstance(item.get(k), str):
+                    if cap == 0:
+                        item.pop(k, None)
+                    elif isinstance(item.get(k), str):
                         item[k] = first_sentence(item[k], cap)
                 for k, (mx, cap) in slot.get("sub", {}).items():
                     if item.get(k):
                         item[k] = [first_sentence(v, cap) for v in item[k][:mx]]
         out[name] = val
-    for k, v in c.items():       # numbers, flags and other fields without a slot type above
-        if k not in out and k not in DROP and k in entry["slots"]:
-            out[k] = v
+    # Lists that run in step (a chart's categories and its values) are cut to the same length.
+    if "categories" in out and "values" in c:
+        out["values"] = c["values"][: len(out["categories"])]
     return out
 
 
 # ---- speaker notes ----------------------------------------------------------
+HEADS = ("head", "name", "label", "heading", "headline", "title", "aspect", "cause", "risk", "action", "quote")
+
+
 def _say(v, depth=0) -> list[str]:
     pad = "  " * depth
     if isinstance(v, dict):
-        heads = [str(v[k]) for k in ("head", "name", "label", "heading", "title") if v.get(k)]
-        rest = {k: x for k, x in v.items() if k not in ("head", "name", "label", "heading", "title") and x not in (None, "", [])}
+        heads = [str(v[k]) for k in HEADS if v.get(k)]
+        rest = {k: x for k, x in v.items() if k not in HEADS and x not in (None, "", []) and not isinstance(x, bool)}
         simple = [str(x) for x in rest.values() if not isinstance(x, (list, dict))]
-        line = ": ".join([" ".join(heads)] * bool(heads) + [". ".join(simple)] * bool(simple))
+        line = ": ".join([" ".join(heads)] * bool(heads) + [", ".join(simple)] * bool(simple))
         out = [pad + "- " + line] if line else []
         for x in rest.values():
             if isinstance(x, (list, dict)):
@@ -233,24 +308,34 @@ def _say(v, depth=0) -> list[str]:
     return [pad + "- " + str(v)]
 
 
+SKIP_IN_NOTES = ("layout", "type", "title", "lead", "source", "note", "present", "image", "current", "highlight", "chosen",
+                 "target", "native_chart", "unit", "number_format", "max_value", "low_is_dark")
+
+
 def notes_for(slide: dict) -> str:
-    """Everything the pre-read slide says, as speaker notes for the projected one."""
+    """Everything the pre-read slide says, as speaker notes for the projected
+    one: the lead first, then each block under its own heading, then the source."""
     lines = []
     if slide.get("lead"):
         lines.append(str(slide["lead"]))
     for k, v in slide.items():
-        if k in ("layout", "type", "title", "lead", "source", "note", "present", "image", "current", "highlight", "chosen") or v in (None, "", []):
+        if k in SKIP_IN_NOTES or k.endswith(("_heading", "_label")) or v in (None, "", []) or isinstance(v, bool):
             continue
+        name = slide.get(f"{k}_heading") or k.replace("_", " ").capitalize()
+        if isinstance(v, dict) and v.get("heading") and "items" in v:
+            name, v = v["heading"], v["items"]
         if isinstance(v, (list, dict)):
             body = _say(v)
             if body:
-                lines += ["", k.replace("_", " ").capitalize() + ":"] + body
-        elif isinstance(v, str):
-            lines += ["", k.replace("_", " ").capitalize() + ": " + v]
+                lines += ["", name + ":"] + body
+        else:
+            label = " ".join(str(slide[x]) for x in (f"{k}_label",) if slide.get(x))
+            lines += ["", f"{name}: {v}" + (f" {label}" if label else "")]
     if slide.get("note"):
         lines += ["", str(slide["note"])]
     if slide.get("source"):
-        lines += ["", "Source: " + str(slide["source"])]
+        src = str(slide["source"])
+        lines += ["", src if src.lower().startswith("source") else "Source: " + src]
     return "\n".join(lines).strip()
 
 

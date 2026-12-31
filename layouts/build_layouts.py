@@ -30,6 +30,7 @@ import library  # noqa: E402
 from library import REGISTRY  # noqa: E402
 import library_more  # noqa: E402,F401  (registers the added layouts)
 import modes  # noqa: E402
+import present_examples  # noqa: E402,F401  (example wording for the presentation version)
 
 
 def load_custom():
@@ -138,17 +139,28 @@ def read_spec(spec: dict) -> dict:
     return {**spec, "slides": [{k: v for k, v in c.items() if k != "present"} for c in spec["slides"]]}
 
 
-def _finish_present(path: Path, notes: list[str]):
-    """Write the speaker notes and enlarge the labels of native charts."""
+def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = frozenset()):
+    """Write the speaker notes. Slides drawn by build_deck.py (chart_slides,
+    0-based) are set in reading sizes, so their text is moved to the projected
+    sizes here; native charts get projected label sizes on every slide."""
     from pptx import Presentation
+    from pptx.oxml.ns import qn
     from pptx.util import Pt
     prs = Presentation(str(path))
-    for slide, note in zip(prs.slides, notes):
+    for i, (slide, note) in enumerate(zip(prs.slides, notes)):
         if note:
             slide.notes_slide.notes_text_frame.text = note
         for sh in slide.shapes:
-            if getattr(sh, "has_chart", False) and (sh.chart.font.size is None or sh.chart.font.size < Pt(16)):
-                sh.chart.font.size = Pt(16)
+            if getattr(sh, "has_chart", False):
+                if sh.chart.font.size is None or sh.chart.font.size < Pt(16):
+                    sh.chart.font.size = Pt(16)
+                for el in sh.chart._chartSpace.iter(qn("a:defRPr"), qn("a:rPr")):
+                    if el.get("sz") and int(el.get("sz")) < 1600:
+                        el.set("sz", "1600")
+        if i in chart_slides:
+            for el in slide._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
+                if el.get("sz"):
+                    el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
     prs.save(str(path))
 
 
@@ -182,7 +194,7 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
     else:
         out, warnings = build(made, out, strict=strict and mode == "read", deck_class=modes.PresentDeck if mode == "present" else Deck)
     if notes is not None:
-        _finish_present(out, notes)
+        _finish_present(out, notes, {i for i, c in enumerate(made["slides"]) if "type" in c})
     return out, problems + [w for w in warnings if w not in problems]
 
 
