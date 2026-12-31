@@ -102,7 +102,12 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented. Use `[XX]` for an unfilled value only in a draft. For conventions required by the brief, record the reason in `DECK.md` and repeat the corresponding `--allow` flags from `references/gates.md` on every audit. Check every geometric overlap against the render.
 
-6. **Render and look at every slide.** Run `scripts/render_slides.py deck.pptx --sheet` and open each PNG. Check:
+6. **Render and review every slide like a designer.** This is the one visual review; the audit cannot tell whether a slide looks good. Run `python3 scripts/design_review.py deck.pptx --out review/`. It renders every slide, writes `squint_sheet.png` (each slide beside a blurred copy) and prints where to look. It is not a score. Open the blurred copy first, then the full picture, and answer the eight questions in [references/design-review.md](references/design-review.md):
+   - Where does the eye go first, and is that what the title names? Is everything else quieter (accent on the proof only)?
+   - Are related things grouped, edges aligned, and spacing even? Is any box half empty or the page lopsided?
+   - Is it readable (12 pt or more, enough contrast, short lines), and does the title sit in the same place as on every other slide?
+
+   Fix layout problems in the layout so later decks start right, and content problems in the spec (shorten, split or change layout). For chart slides also use [references/data-storytelling.md](references/data-storytelling.md). Then check:
    1. The title is the takeaway, and the accented element is the one the title names.
    2. Keep titles aligned. Adaptive charts omit decorative title and footer rules.
    3. No text overlaps, is clipped, or crosses a line.
@@ -221,6 +226,8 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `scripts/critic_storyline.py` — Partner-level storyline critic for JSON specs or `.pptx` files (scores argument strength `0–100`, flags hedged/unquantified/label/compound titles, layout pacing, repeated exhibits or messages, unsupported recommendations, a missing overall status, and missing closing owners/deadlines; never asks for numbers on `[DATA NEEDED]` slides or hypothesis decks).
 - `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**25 flat consulting layouts**: `cover`, `agenda`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, `harvey_matrix`, `swimlane`, `driver_tree`, `raci`, `line_panels`, `time_matrix` and `diagram`) + `--theme` switcher + **`--template firm.pptx`** Slide Master support. Optional fields are listed in `references/spec-fields.md`.
 - `scripts/diagram_profile.py` — Writes a diagram-design profile from a deck theme, so flowcharts and other diagrams match the deck.
+- `scripts/design_review.py` — Renders the deck, writes a squint sheet and lists what a designer would look at on each slide: competing focal points, accent overuse, faint text, near-miss alignment, half-empty boxes, long lines, a title that moves. A list of where to look, not a score.
+- `references/design-review.md` — The designer review: eight questions to ask of every rendered slide, the interface design principles behind them, and which principles do not apply to slides.
 - `scripts/render_slides.py` — Multi-backend slide-to-PNG renderer (PowerPoint COM → LibreOffice → Pillow wireframe QA fallback) with `--sheet` contact sheet export for fast visual inspection.
 - `scripts/audit_deck.py` — Automated `.pptx` auditor returning a **0–100 Anti-Slop Score**, top 3 priority fixes, storyline printout, **title-vs-data math cross-check**, and chart/density/color/shadow checks.
 - `scripts/fix_deck.py` — Safe non-destructive `.pptx` sanitizer (strips drop shadows, normalizes fonts, removes full-height edge strips).

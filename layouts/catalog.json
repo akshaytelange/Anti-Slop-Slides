@@ -1068,6 +1068,11 @@
     "required": false,
     "max_chars": 24
    },
+   "key_effect": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   },
    "chain": {
     "type": "list",
     "required": true,
@@ -1089,6 +1094,7 @@
    "title": "Asking in sequence made onboarding slow and frustrating for suppliers",
    "left_heading": "What happened",
    "right_heading": "What it led to",
+   "key_effect": "First orders slipped past the season start",
    "chain": [
     {
      "cause": "Five teams each asked the supplier for documents",
