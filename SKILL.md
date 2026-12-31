@@ -59,6 +59,8 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Who owns each action, and by when?
    - Is there a brand template or reference deck?
 
+   - Will it be presented live or read alone, and how much detail should each chart show?
+
    If the user does not answer, or says to go ahead, continue with what you have. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
 
    **Optional engagement plan.** When multiple teams must coordinate or conflicting inputs could change the answer, use `templates/ENGAGEMENT.md` after intake. Fill its five prompts in `DECK.md` and update the plan as gaps close. Skip it for simple deck requests. Keep the plan off the slides unless requested.
@@ -68,7 +70,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Ranking by impact on the goal, not only by size.
    - What-if: the result if the top 1, 2 or 3 items are fixed (for example, the network rate after fixing the worst sites).
    - Cost, saving, payback, or share of budget for any ask.
-   - Check that every total, share and difference adds up. Verify the population, denominator and elapsed period before comparing results. Show counts alongside rates when the two rankings disagree. Test the competing explanation. Use optional [evidence checks](references/chart-design.md) for declared claims in JSON. These are separate from the visual audit.
+   - Check that every total, share and difference adds up. Recompute each number that will appear on a slide from the source and keep the working; "looks about right" is not a check. Verify the population, denominator and elapsed period before comparing results. Show counts alongside rates when the two rankings disagree. Test the competing explanation. Use optional [evidence checks](references/chart-design.md) for declared claims in JSON. These are separate from the visual audit.
 
    If the brief gives no data, say in the title or lead slide that the deck is a hypothesis, put no precise numbers on slides, and list the data that would test each claim.
 
@@ -94,7 +96,9 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Choose [adaptive sizing](references/chart-design.md#adaptive-chart-sizing) for a new line chart, waterfall or bar-only ranking. Use `"chart_layout": "full_width"` when the chart carries the message. Use `"chart_layout": "commentary"` with one to three short heading/body pairs to explain a mechanism, constraint or action alongside it. Keep existing layouts during cleanup.
    - Keep a readable scale when labeling selected points. Omit unnecessary gridlines and duplicate rows of values below the axis. Use `null` for missing observations and 0 for measured zero. Distinguish pending periods from missing records. Use `first_forecast` for the first projected index in new specs. Preserve existing `forecast_from` boundaries.
    - Bars are sorted largest first by default. Set `"sort": false` only for a natural order such as time.
-   - Accent only the bar, point or row that the title talks about. Everything else stays gray. On a `waterfall`, set `highlight` to the step the title names.
+   - Accent only the bar, point or row that the title talks about. Everything else stays gray. On a `waterfall`, set `highlight` to the step the title names. On a `diverging_bar`, set `focus_side` (`"pos"` or `"neg"`) to the side the title is about; the other side stays gray.
+   - Name the highlighted item in the title. The builder writes that word in the accent colour, so the sentence and the mark read as one (`title_accent` sets it by hand). A comparison line named in the title gets its name and last value at its end.
+   - Label the data itself, never a separate legend. The builder names series on the marks. See [data storytelling](references/data-storytelling.md) for the six lessons the chart rules follow.
    - When the title states a breakpoint or threshold on a `line_chart`, put it on the line with `marks`.
    - One number format per chart: use the same unit and decimals as the title (`prefix`, `suffix`, `decimals` on `waterfall`).
    - Page furniture: deck `sections` + slide `section` for the tracker, and `sticker: "Preliminary"` (or `"Hypothesis"`) until the numbers are final.
@@ -103,7 +107,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented. Use `[XX]` for an unfilled value only in a draft. For conventions required by the brief, record the reason in `DECK.md` and repeat the corresponding `--allow` flags from `references/gates.md` on every audit. Check every geometric overlap against the render.
 
 6. **Render and look at every slide.** Run `scripts/render_slides.py deck.pptx --sheet` and open each PNG. Check:
-   1. The title is the takeaway, and the accented element is the one the title names.
+   1. The title is the takeaway, and the accented element is the one the title names. Do the eyes test: look for three seconds and note the first two things you see. They must be the title and the mark it names; if not, gray out or remove whatever won.
    2. Keep titles aligned. Adaptive charts omit decorative title and footer rules.
    3. No text overlaps, is clipped, or crosses a line.
    4. Bars are sorted, labels sit at the bar ends, and only one element uses the accent.
@@ -210,6 +214,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 
 - `themes.json` — Swappable flat palettes (`white_teal` for the layout library, `warm_teal`, `neutral_slate` default for charts, `violet_flat`, `executive_charcoal`, `forest_ops`).
 - `templates/DECK.md` — Per-project design & storyline lock (keeps Slide 18 consistent with Slide 2).
+- `references/data-storytelling.md` — The six data-storytelling lessons in our own words, what the builder does for each, and what is still manual.
 - `references/gates.md` — Tiered `FLOOR / REFLEX / FINISH` quality gates (`FLOOR` blocks shipping).
 - `references/rules-31-tells.md` — Full catalog of all 31 tells, signal ratings, fixes, and brand-swap notes.
 - `references/storyline-and-charts.md` — SCQA, horizontal/vertical logic, action-title formulas, chart-selection matrix, and layout catalog.

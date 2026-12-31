@@ -151,6 +151,13 @@ Without a `metric_bar`, the hero number is centred in the exhibit area.
 - `takeaways` (1–3 `{heading, body}`) sit in a right-hand column, as in `chart_table`.
 - Without `svg` the builder still checks the PNG's shape and resolution, but cannot check label size; give `alt` or the audit flags a picture without alt text.
 
+## Focus fields on chart slides
+
+- `title_accent`: a phrase or list of phrases in the title to write in the accent colour. Without it, the builder colours the name of the highlighted series, bar, row or step when the title contains it as a whole word. `"title_accent": false` keeps the title plain.
+- `focus_side` on `diverging_bar`: `"neg"` (default) or `"pos"`. That side takes steps of the accent; the other side is gray. No second colour is used.
+- `line_chart`: a gray series whose `name` appears in the title is labelled at its end with its name and last value.
+- `dumbbell`, `grouped_column`, `stacked_column`: the two series names are written on the marks (first row, first pair, last column). There is no legend. With `native_chart: true` a one-line key sits at the top left.
+
 ## CSV converter (`scripts/csv_to_spec.py`)
 
 - `--target 5` draws a 5% target line on the rate chart instead of average lines.

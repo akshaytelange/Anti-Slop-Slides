@@ -2,6 +2,19 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: data storytelling pass on charts (2026-12-31)
+
+A check of every chart type against the six lessons of *Storytelling with Data*. Guide: `references/data-storytelling.md`.
+
+- **Title words tied to the data.** The name of the highlighted series, bar, row or step is written in the accent colour in the title and commentary (`title_accent` to set or switch off).
+- **Commentary headings are in the text colour**, not the accent. The accent is kept for the data and the words that name it.
+- **Legends replaced by labels on the marks** in `dumbbell`, `grouped_column` and `stacked_column`.
+- **Line charts name a comparison line** at its end when the title names it, and keep two close end labels apart.
+- **Diverging bars use one accent.** One side is gray, the other is steps of the accent (`focus_side`). The fixed red ramp is gone, so the chart follows PowerPoint's Colors menu.
+- **Dumbbell:** with a highlighted row, the other rows' dots are gray.
+- **Lookup table (`time_matrix`):** plain header over a thin rule instead of a dark header block.
+- Skill steps: one more intake question (live or read-alone, level of detail), recompute every number, and a three-second eyes test on every render.
+
 ## Unreleased: layout library (2026-12-31)
 
 - Added `layouts/`: 21 visual layouts drawn as editable shapes (cover, divider, one-page case, situation-findings-recommendation, pillars, numbered takeaways, big number with working, KPI dashboard, chart with insight column, before and after, option cards, arrow steps, cause chain, roadmap, funnel, quote with evidence, case study, image with callouts, next steps, risks with responses, four-box grid).

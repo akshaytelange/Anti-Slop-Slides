@@ -296,6 +296,19 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
             theme["muted"],
         )
     events = {(e["series"], e["index"]): e["text"] for e in s.get("events", [])}
+    # A grey comparison line that the title names gets its name and last value at its end,
+    # so the reader can find it without a legend.
+    any_focus = any(item.get("highlight") for item in s["series"])
+    named = {
+        j for j in ids
+        if len(ids) > 1 and any_focus and not s["series"][j].get("highlight")
+        and re.search(r"(?<!\w)" + re.escape(str(s["series"][j]["name"])) + r"(?!\w)", str(s.get("title", "")))
+    }
+    ends = {}
+    for j in ids:
+        if s["series"][j].get("highlight") or j in named:
+            idx = max(i for i, xval in enumerate(values[j]) if xval is not None)
+            ends[j] = (idx, values[j][idx])
     for k, (j, dashed, v) in enumerate(lines):
         ser = chart.series[k]
         row = s["series"][j]
@@ -331,6 +344,9 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
             selected.add(last)
             if f is not None:
                 selected.add(actual)
+        if j in named:
+            selected.add(last)
+            color = theme["muted"]
         for i, val in enumerate(v):
             if val is None or (dashed and i == f - 1):
                 continue
@@ -359,11 +375,16 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
                 and val > low + 0.12 * (high - low)
             )
             below = trough or val > high - 0.14 * (high - low)
+            if i == last and j in ends:
+                # Two labelled lines ending close together: the higher label goes above, the lower below
+                near = [val2 for j2, (i2, val2) in ends.items() if j2 != j and i2 == i and abs(val2 - val) < 0.12 * (high - low)]
+                if near:
+                    below = val < min(near) or (val == min(near) and j > min(j2 for j2 in ends if j2 != j))
             label.position = (
                 XL_LABEL_POSITION.BELOW if below else XL_LABEL_POSITION.ABOVE
             )
             title = (
-                (row["name"] + "  " if len(ids) > 1 and i == last and (not adaptive or s.get("end_labels", True)) else "")
+                (row["name"] + "  " if len(ids) > 1 and i == last and (not adaptive or s.get("end_labels", True) or j in ends and named) else "")
                 + fmt(val)
                 + s.get("unit", "")
             )
@@ -416,7 +437,7 @@ def matrix(api, slide, theme, s, values):
                 )
             cell.fill.solid()
             cell.fill.fore_color.rgb = (
-                theme["ink"] if not r else theme["track"] if focus else theme["bg"]
+                theme["track"] if focus else theme["bg"]
             )
             cell.text = text
             p = cell.text_frame.paragraphs[0]
@@ -427,9 +448,12 @@ def matrix(api, slide, theme, s, values):
                 Pt(12 if nc > 10 else 14),
                 not r or not c or focus,
             )
+            # The header is plain bold text over a thin rule. A dark header block
+            # would be the heaviest thing on the page and pull the eye off the numbers.
             font.color.rgb = (
-                theme["bg"] if not r else theme["accent"] if focus else theme["ink"]
+                theme["accent"] if focus and r else theme["muted"] if not r else theme["ink"]
             )
+    api.add_rule(slide, api.M_LEFT, Inches(2.16) + table.rows[0].height, api.CONTENT_W, theme["ink"], height_pt=1.0)
 
 
 def render(api, slide, theme, s, page, source):
