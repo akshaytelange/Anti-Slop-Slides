@@ -240,3 +240,27 @@ def test_a_two_line_title_keeps_a_top_margin_on_the_projected_slide(tmp_path):
     title.text_frame.paragraphs[0].line_spacing = 1.2      # as it was: the second line reaches the edge
     title.top -= bl.TITLE_DROP * 9525
     assert design_review.title_text_top(title, 28) < design_review.TOP_MARGIN
+
+
+EXAMPLE_SPECS = sorted((ROOT / "examples").glob("*_spec.json"))
+
+
+@pytest.mark.parametrize("path", EXAMPLE_SPECS, ids=lambda p: p.name)
+def test_every_example_spec_builds_in_both_versions(path, tmp_path):
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    done = bl.build_both(spec, tmp_path / "ex.pptx", spec_dir=path.parent)
+    for mode, (out, notes) in done.items():
+        assert notes == [], f"{path.name}, {mode}: {notes}"
+        assert len(Presentation(str(out)).slides) >= len(spec["slides"])
+
+
+def test_a_label_too_long_for_the_screen_is_named_and_the_deck_is_still_written(tmp_path):
+    """Also in a deck that mixes chart slides and layouts, which is built by build_deck.py."""
+    spec = json.loads((ROOT / "examples" / "layout_library_spec.json").read_text(encoding="utf-8"))
+    number = next(sl for sl in spec["slides"] if sl.get("layout") == "big_number")
+    number["present"]["working"][1]["label"] = "Staff hours per supplier, before"     # 32 characters, room for 30
+    assert any("type" in sl for sl in spec["slides"])
+    done = bl.build_both(spec, tmp_path / "long.pptx", spec_dir=tmp_path)
+    out, notes = done["present"]
+    assert out.exists() and len(Presentation(str(out)).slides) >= len(spec["slides"])
+    assert len(notes) == 1 and "working[1].label: 32 characters, room for 30" in notes[0] and '"present" block' in notes[0]

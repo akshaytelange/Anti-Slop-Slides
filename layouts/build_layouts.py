@@ -200,13 +200,18 @@ def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, prese
     fd, name = tempfile.mkstemp(suffix=".json", prefix=".spec-", dir=spec_dir)
     os.close(fd)   # Windows cannot delete a file that still has an open handle
     tmp = Path(name)
-    old = shared.Deck
+    old, old_validate = shared.Deck, shared.validate
     try:
         tmp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
         shared.Deck = modes.PresentDeck if present else old
+        if present:
+            # The projected slides were already checked against the projected capacity
+            # (present_spec), and anything too long is reported by name. build_deck.py
+            # would check them again against the reading capacity and stop without a deck.
+            shared.validate = lambda *a, **k: []
         build_deck.build_from_spec(tmp, out, theme or spec.get("theme") or "white_teal")
     finally:
-        shared.Deck = old
+        shared.Deck, shared.validate = old, old_validate
         tmp.unlink(missing_ok=True)
 
 
