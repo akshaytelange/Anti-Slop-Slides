@@ -5366,6 +5366,107 @@
   "engine": "layouts"
  },
  {
+  "id": "separate_or_joined",
+  "name": "Separate parts beside parts joined by a hub",
+  "family": "Comparison",
+  "answers": "Should the parts work on their own, or be guided by one centre?",
+  "use_when": "A choice between a scattered set-up and a central one, with three to six named parts (departments, sites, teams). The picture carries the argument: the same parts, once unconnected and once linked to a hub.",
+  "avoid_when": "More than two options (use option_cards), or the options differ in something other than how the parts are connected.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "parts": {
+    "type": "strings",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "item_chars": 14
+   },
+   "left": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "name": 30,
+     "verdict": 60,
+     "centre": 20
+    }
+   },
+   "right": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "name": 30,
+     "verdict": 60,
+     "centre": 20
+    }
+   },
+   "left_points": {
+    "type": "strings",
+    "required": false,
+    "max_items": 3,
+    "item_chars": 56
+   },
+   "right_points": {
+    "type": "strings",
+    "required": false,
+    "max_items": 3,
+    "item_chars": 56
+   },
+   "chosen_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 14
+   }
+  },
+  "example": {
+   "title": "Each site can plan its own stock, or one planning team can guide them all",
+   "parts": [
+    "North",
+    "South",
+    "East",
+    "West"
+   ],
+   "left": {
+    "name": "Each site on its own",
+    "centre": "No one in charge",
+    "verdict": "Quick to start, hard to control"
+   },
+   "right": {
+    "name": "One planning team",
+    "centre": "Planning",
+    "verdict": "One view of stock, sites still decide"
+   },
+   "left_points": [
+    "Four sets of rules",
+    "Nobody sees the total"
+   ],
+   "right_points": [
+    "One set of rules",
+    "One view of the total"
+   ],
+   "chosen_label": "Recommended",
+   "source": "Placeholder"
+  },
+  "engine": "layouts"
+ },
+ {
   "id": "exec_summary",
   "name": "Argument ledger",
   "family": "Summary",
