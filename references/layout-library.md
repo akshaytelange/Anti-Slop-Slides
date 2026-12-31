@@ -3,7 +3,7 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py`, `layouts/library_more.py` and `layouts/library_present.py` draw the 41 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py` and `layouts/library_present.py` draw the 48 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
 
 Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).
@@ -50,6 +50,13 @@ Quick guide by question:
 | What rests on what? | `pyramid` | `three_pillars` |
 | What speaks for and against? | `pros_cons` | `option_cards` |
 | What are the messages, in full? | `text_points` | `numbered_takeaways` |
+| How did a rate move while the size changed? | `column_line` | `line_chart`, `grouped_column` (one unit) |
+| How are the cases spread? | `histogram` | `chart_callout` (named groups) |
+| Where do the methods put the value? | `range_bars` | `tornado` (swings around a base) |
+| Where does each part go? | `flow_bands` | `funnel` (one path) |
+| What do these things share? | `venn` | `three_pillars` |
+| Which regions are high or low? | `tile_map` | `image_callouts` (your own map picture) |
+| Who is on the team? | `team` | `raci` (who decides what) |
 
 ## 2. When no layout fits
 

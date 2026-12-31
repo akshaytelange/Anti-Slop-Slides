@@ -9,7 +9,7 @@ Sources:
 - Ocor (formerly Deckary), guide to slide types. https://ocor.ai/blog/pillar-slide-types-guide
 - StrategyU, slide layouts. https://strategyu.co/slide-layouts
 
-## Covered (65 layouts, six of them presentation layouts)
+## Covered (72 layouts, six of them presentation layouts)
 
 | What consulting decks use | Layout here |
 |---|---|
@@ -56,17 +56,26 @@ Sources:
 | Word cloud, gears, honeycomb, puzzle pieces | Decoration without structure; these read as template filler | A layout that states the relation |
 | Named frameworks (Five Forces, 7-S, PESTEL, 3C, 4P, Ansoff, BCG matrix) | Each is a shape already here with fixed labels | `four_box`, `matrix_2x2`, `three_pillars`, `comparison_table`, or a custom layout |
 
+## Added in the second pass
+
+| Type | Layout here | How it is drawn |
+|---|---|---|
+| Combination chart (columns with a line) | `column_line` | One native chart. Each series has its own hidden scale and is labelled directly, so there is no second axis to misread |
+| Histogram | `histogram` | Native column chart with touching bands, from raw values or from counts; the marked share is shown as a figure |
+| Football field (valuation ranges) | `range_bars` | Range bars per method with one marker line for the figure they are compared with |
+| Sankey or flow diagram | `flow_bands` | Two sides, bands sized by value, the flows of one side marked |
+| Venn diagram | `venn` | Two or three see-through circles with the overlap marked |
+| Team and biography slide | `team` | Cards with a round photo, or the person's initials when there is no photo |
+| Geographic map | `tile_map` | A schematic map: one equal tile per region, placed where it roughly lies |
+
 ## Still missing
 
-| Type | What it needs | Until then |
+| Type | Why | Until then |
 |---|---|---|
-| Geographic map (choropleth, bubble map) | Map shapes with usage rights | `chart_table` by region, or the user's own map in `image_callouts` |
-| Combination chart (columns with a line) | Two chart types in one native chart | `line_chart` beside `grouped_column`, or `time_matrix` |
-| Sankey or flow diagram | Curved flows sized by value | `funnel` for one path, `diagram` for several |
-| Venn diagram | Overlapping translucent shapes | `three_pillars` with the shared point in the title |
-| Histogram and box plot | Binning and quartiles from raw data | `chart_callout` with the bins as categories |
-| Football field (valuation ranges) | Range bars with a marker | `tornado` shows ranges around a base |
-| Team and biography slide | Photos | `comparison_table` |
+| Geographic map with true borders (choropleth, bubble map) | No border file is stored here. The public-domain sets draw disputed borders in ways that are not accepted in every country, so the choice of map belongs to the user | `tile_map`, or the user's own map picture in `image_callouts` |
+| Box plot | Quartiles from raw data | `histogram`, `dumbbell` |
+| Sankey with more than two levels | Needs automatic routing of flows | `flow_bands` for two levels, `diagram` for more |
+| Organisation chart | Reporting lines between boxes | `team`, `issue_tree` |
 | Appendix divider, question slide | Only a title | `section_divider` |
 
 If a brief needs one of these, compose it as a custom layout (see [layout-library.md](layout-library.md), section 2) and tell the user.
