@@ -78,7 +78,7 @@ The tracker and sticker sit in the top margin, outside the title band. The audit
 | `takeaways` | `chart_table` (no table) | One to three `{"heading", "body"}` blocks in a right-hand column beside the chart (about one third of the width). Use them for the "so what" of the exhibit. Not with `table_*` fields. Distinct from `commentary`, which switches the slide to the adaptive layout. |
 | `prefix`, `suffix`, `decimals` | `waterfall` | One number format for every label, matching the title (e.g. `"$"`, `"M"`, `1`). |
 | `bracket` | `waterfall` | `true`, or `{"label": "..."}`: a bracket from the start level to the end bar, labelled with the change and its share. |
-| `highlight` | `waterfall` | The step the title names (one label, or a list). Only that step takes the accent. Without it, every decrease does. |
+| `highlight` | `waterfall` | The step the title names (one label, or a list). Only that step takes the accent. Without it, the largest step does. |
 | `marks` | `line_chart` | Up to 3 `{"x", "label"}` points the reader must find, such as a breakpoint: `{"x": "26.2%", "label": "Break-even at 26%"}`. `x` is a category, or a number between two numeric categories. The dot sits on the highlighted line (or on `series`), at the value read off that line, with a drop line to the axis. Between categories the value assumes a straight line, so mark a computed breakpoint only where the relation is linear. |
 | `axis_from` | `waterfall` | Starts the value axis above zero. Adds break marks and the note "Value axis starts at X, not zero." The builder raises an error if a lever bar would be cut. |
 | `highlight_quadrant` | `matrix_2x2` | `top_left`, `top_right`, `bottom_left` or `bottom_right` (default `top_right`): the only quadrant label in the accent. |
@@ -150,6 +150,14 @@ Without a `metric_bar`, the hero number is centred in the exhibit area.
 - The builder reads the SVG: `<title>` and `<desc>` become the alt text (or set `alt`), and it refuses labels that would print under 12 pt or a PNG under 150 dpi.
 - `takeaways` (1–3 `{heading, body}`) sit in a right-hand column, as in `chart_table`.
 - Without `svg` the builder still checks the PNG's shape and resolution, but cannot check label size; give `alt` or the audit flags a picture without alt text.
+
+## Focus fields on chart slides
+
+- `title_accent`: a phrase or list of phrases in the title to write in the accent colour. Without it, the builder colours the name of the highlighted series, bar, row or step when the title contains it as a whole word. `"title_accent": false` keeps the title plain.
+- `highlight` on `waterfall`: the step (or list of steps) that takes the accent. Without it the largest step does; `[]` leaves every step gray.
+- `focus_side` on `diverging_bar`: `"neg"` (default) or `"pos"`. That side takes steps of the accent; the other side is gray. No second colour is used.
+- `line_chart`: a gray series whose `name` appears in the title is labelled at its end with its name and last value.
+- `dumbbell`, `grouped_column`, `stacked_column`: the two series names are written on the marks (first row, first pair, last column). There is no legend. With `native_chart: true` a one-line key sits at the top left.
 
 ## CSV converter (`scripts/csv_to_spec.py`)
 

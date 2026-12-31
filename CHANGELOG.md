@@ -2,6 +2,30 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: designer review (2026-12-31)
+
+- Added `references/design-review.md`: eight questions to ask of every rendered slide, drawn from interface design principles (hierarchy, quietening the secondary, grouping, alignment, spacing, balance, legibility, consistency), with a list of the principles that do not apply to slides.
+- Added `scripts/design_review.py`: renders the deck, writes a squint sheet (each slide beside a blurred copy) and lists where to look on each slide. It is not a score.
+- Step 6 of the Deck Loop is now this review. It is the one visual review step, for chart slides too.
+- Layouts: the accent now marks only what proves the title. Card headings, arrows, bullets, number circles and dates are neutral. `one_page_case` shows the first result large; `big_number` ends in a plain total row; `cause_chain` takes a `key_effect`; `chevron_flow` cards share the arrows' edges and their details line up; `next_steps` keeps the accent for the ask.
+- The title ends at the same place on every slide, chart slides included, and chart slides in a mixed deck no longer carry a rule under the title.
+- Fixed white text on light grey arrows and funnel bars (contrast below 3 to 1).
+
+## Unreleased: data storytelling pass on charts (2026-12-31)
+
+A check of every chart type against the six lessons of *Storytelling with Data*. Guide: `references/data-storytelling.md`.
+
+- **Title words tied to the data.** The name of the highlighted series, bar, row or step is written in the accent colour in the title and commentary (`title_accent` to set or switch off).
+- **Commentary headings are in the text colour**, not the accent. The accent is kept for the data and the words that name it.
+- **Legends replaced by labels on the marks** in `dumbbell`, `grouped_column` and `stacked_column`.
+- **Line charts name a comparison line** at its end when the title names it, and keep two close end labels apart.
+- **Diverging bars use one accent.** One side is gray, the other is steps of the accent (`focus_side`). The fixed red ramp is gone, so the chart follows PowerPoint's Colors menu.
+- **Dumbbell:** with a highlighted row, the other rows' dots are gray.
+- **Lookup table (`time_matrix`):** plain header over a thin rule instead of a dark header block.
+- **Waterfall:** only one step takes the accent. Without `highlight` it is the largest step (it used to be every decrease). `"highlight": []` leaves all steps gray.
+- **Every deck follows PowerPoint's Colors menu**, including decks made only of chart slides. The audit now reads theme-linked colours.
+- Skill steps: one more intake question (live or read-alone, level of detail), and recompute every number that goes on a slide.
+
 ## Unreleased: layout library (2026-12-31)
 
 - Added `layouts/`: 21 visual layouts drawn as editable shapes (cover, divider, one-page case, situation-findings-recommendation, pillars, numbered takeaways, big number with working, KPI dashboard, chart with insight column, before and after, option cards, arrow steps, cause chain, roadmap, funnel, quote with evidence, case study, image with callouts, next steps, risks with responses, four-box grid).

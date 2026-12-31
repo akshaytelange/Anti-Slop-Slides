@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pptx.enum.shapes import MSO_SHAPE
 
-from kit import (BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, W, X0, X1, Deck)
+from kit import (BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, W, X0, X1, Deck, est_lines)
 
 REGISTRY: dict[str, dict] = {}
 B = {"bold": True}
@@ -120,42 +120,61 @@ def one_page_case(d: Deck, s, c):
     d.header(s, c)
     y, h = BODY_Y0, BODY_H
     ph = (h - 18) / 2
-    for i, (lab, key, fill) in enumerate([("Before", "before", "panel"), ("Now", "now", "tint")]):
+    # Before is quiet, Now carries the accent: the eye goes to the new state.
+    for i, (lab, key, fill, pill) in enumerate([("Before", "before", "panel", "muted"), ("Now", "now", "tint", "accent")]):
         yy = y + i * (ph + 18)
         d.box(s, X0, yy, 262, ph, fill=fill)
-        d.pill(s, X0 + 20, yy + 18, lab)
-        d.text(s, X0 + 20, yy + 58, 222, ph - 74, c[key], size=T_BODY)
-    d.arrow(s, X0 + 131, y + ph + 1, X0 + 131, y + ph + 17, color="accent")
+        d.pill(s, X0 + 20, yy + 20, lab, fill=pill)
+        d.text(s, X0 + 20, yy + 62, 222, ph - 82, c[key], size=15, floor=13)
+    d.arrow(s, X0 + 131, y + ph + 1, X0 + 131, y + ph + 17, color="muted")
     x = X0 + 280
     cy = d.card(s, x, y, 262, h, c["how"]["heading"])
-    d.bullets(s, x + 20, cy + 6, 222, h - 80, c["how"]["items"])
+    items = c["how"]["items"]
+    step = (BODY_Y1 - 20 - cy - 6) / len(items)
+    for i, it in enumerate(items):
+        yy = cy + 6 + i * step
+        if i:
+            d.line(s, x + 20, yy - 1, x + 242, yy - 1)
+        d.text(s, x + 20, yy + 14, 222, step - 28, [[(str(i + 1), {"bold": True, "color": "muted", "size": T_SMALL})], [(it, {})]],
+               size=T_BODY + 1, gap=4, floor=12)
     x += 280
     cy = d.card(s, x, y, 262, h, c["what"]["heading"])
     items = c["what"]["items"]
-    ch = min(78, (h - 74 - 12 * (len(items) - 1)) / len(items))
+    ch = (BODY_Y1 - 20 - cy - 6 - 12 * (len(items) - 1)) / len(items)
     for i, it in enumerate(items):
-        d.tbox(s, x + 20, cy + 6 + i * (ch + 12), 222, ch, it, fill="chip", line=None, align="c", size=T_BODY)
+        d.tbox(s, x + 20, cy + 6 + i * (ch + 12), 222, ch, it, fill="chip", line=None, align="l", size=T_BODY + 1, pad=16)
     x += 280
     w = X1 - x
     facts = c.get("facts") or []
-    rh_total = h if not facts else h * 0.56
+    rh_total = h if not facts else h * 0.58
     cy = d.card(s, x, y, w, rh_total, mid(c, "results_heading", "Results"))
     res = c["results"]
-    rh = min(64, (rh_total - 70 - 8 * (len(res) - 1)) / len(res))
-    for i, r in enumerate(res):
-        yy = cy + 2 + i * (rh + 8)
-        d.box(s, x + 16, yy, w - 32, rh, fill="tint", radius=6)
-        d.text(s, x + 28, yy + 4, w - 56, rh - 8, [[(r["label"], {"color": "muted", "size": T_CAPTION + 1})], [(r["value"], B)]],
-               size=T_BODY, anchor="m")
+    # The first result is the proof of the title: it alone is large and in the
+    # accent. The others are plain rows, so nothing competes with it.
+    hero = 96
+    d.box(s, x + 16, cy + 2, w - 32, hero, fill="tint", radius=6)
+    d.text(s, x + 30, cy + 2, w - 60, hero, [[(res[0]["label"], {"color": "muted", "size": T_SMALL, "bold": False})],
+                                              [(res[0]["value"], {"bold": True, "color": "accent", "size": 24})]],
+           size=24, anchor="m", gap=2, floor=18)
+    rest = res[1:]
+    if rest:
+        top = cy + 2 + hero + 8
+        rh = (y + rh_total - 14 - top) / len(rest)
+        for i, r in enumerate(rest):
+            yy = top + i * rh
+            if i:
+                d.line(s, x + 20, yy, x + w - 20, yy)
+            d.text(s, x + 20, yy + 2, w - 40, rh - 4, [[(r["label"], {"color": "muted", "size": T_SMALL})], [(r["value"], B)]],
+                   size=T_BODY + 1, anchor="m")
     if facts:
         fy = y + rh_total + 18
         fh = h - rh_total - 18
         cy = d.card(s, x, fy, w, fh, mid(c, "facts_heading", "Open points"))
-        row = (fh - 62) / len(facts)
+        row = (fy + fh - 12 - cy + 6) / len(facts)
         for i, f in enumerate(facts):
-            yy = cy + i * row
-            d.text(s, x + 20, yy, 128, row - 4, f["label"], size=T_SMALL, color="muted", anchor="m")
-            d.text(s, x + 152, yy, w - 170, row - 4, f["value"], size=T_SMALL, anchor="m")
+            yy = cy - 6 + i * row
+            d.text(s, x + 20, yy, 118, row - 4, f["label"], size=T_SMALL, color="muted", anchor="m")
+            d.text(s, x + 142, yy, w - 162, row - 4, f["value"], size=T_SMALL, anchor="m")
             if i < len(facts) - 1:
                 d.line(s, x + 20, yy + row - 2, x + w - 20, yy + row - 2)
 
@@ -188,7 +207,7 @@ def scr_summary(d: Deck, s, c):
         d.line(s, x + 22, BODY_Y0 + 160, x + w - 22, BODY_Y0 + 160)
         d.bullets(s, x + 22, BODY_Y0 + 180, w - 44, BODY_H - 200, col.get("points") or [], size=T_BODY + 1)
         if not last:
-            d.arrow(s, x + w + 5, BODY_Y0 + BODY_H / 2, x + w + gap - 5, BODY_Y0 + BODY_H / 2, color="accent", w=1.75)
+            d.arrow(s, x + w + 5, BODY_Y0 + BODY_H / 2, x + w + gap - 5, BODY_Y0 + BODY_H / 2, color="muted", w=1.75)
 
 
 @layout("three_pillars", "Parallel pillars", "Summary",
@@ -209,12 +228,12 @@ def three_pillars(d: Deck, s, c):
     for i, p in enumerate(ps):
         x = X0 + i * (w + gap)
         d.box(s, x, BODY_Y0, w, BODY_H, fill="card", line="line")
-        d.circle(s, x + 44, BODY_Y0 + 46, 22, i + 1, size=15)
-        d.text(s, x + 24, BODY_Y0 + 84, w - 48, 60, p["head"], size=19, bold=True, color="accent", floor=15)
+        d.circle(s, x + 44, BODY_Y0 + 46, 20, i + 1, size=15, fill="panel", color="ink")
+        d.text(s, x + 24, BODY_Y0 + 84, w - 48, 60, p["head"], size=19, bold=True, color="ink", floor=15)
         has_proof = bool(p.get("proof"))
         d.text(s, x + 24, BODY_Y0 + 150, w - 48, BODY_H - (300 if has_proof else 170), mid(p, "text"), size=15, floor=12)
         if has_proof:
-            d.line(s, x + 24, BODY_Y1 - 132, x + w - 24, BODY_Y1 - 132, color="accent", w=1.5)
+            d.line(s, x + 24, BODY_Y1 - 132, x + w - 24, BODY_Y1 - 132)
             d.text(s, x + 28, BODY_Y1 - 126, w - 56, 60, p["proof"], size=40, bold=True, color="accent", anchor="m", fit=False)
             d.text(s, x + 28, BODY_Y1 - 62, w - 56, 40, mid(p, "proof_label"), size=T_SMALL, color="ink")
 
@@ -238,7 +257,7 @@ def numbered_takeaways(d: Deck, s, c):
     for i, p in enumerate(pts):
         y = BODY_Y0 + i * (rh + gap)
         d.box(s, X0, y, BODY_W, rh, fill="card", line="line")
-        d.circle(s, X0 + 44, y + rh / 2, 20, i + 1, size=14)
+        d.circle(s, X0 + 44, y + rh / 2, 18, i + 1, size=14, fill="panel", color="ink")
         num = p.get("number")
         tw = BODY_W - 100 - (230 if num else 24)
         d.text(s, X0 + 84, y + 8, tw, rh - 16, [[(p["headline"], {"bold": True, "size": 16})], [(mid(p, "detail"), {"color": "muted"})]],
@@ -289,12 +308,15 @@ def big_number(d: Deck, s, c):
         d.text(s, x + 24, y + 4, w - 250, rh - 12, [[(r["label"], {"size": 17, "bold": True})], [(mid(r, "note"), {"color": "muted", "size": T_BODY})]],
                size=17, anchor="m", gap=2)
         d.text(s, x + w - 220, y + 4, 196, rh - 12, r["value"], size=26, bold=True, align="r", anchor="m", fit=False)
-        d.line(s, x + 24, y + rh - 4, x + w - 24, y + rh - 4)
+        if i < len(rows) - 1 or not res:
+            d.line(s, x + 24, y + rh - 4, x + w - 24, y + rh - 4)
     if res:
         y = BODY_Y1 - 96
-        d.box(s, x + 16, y, w - 32, 78, fill="accent", radius=6)
-        d.text(s, x + 34, y, w - 290, 78, res["label"], size=17, color="FFFFFF", anchor="m")
-        d.text(s, x + w - 250, y, 216, 78, res["value"], size=26, bold=True, color="FFFFFF", align="r", anchor="m", fit=False)
+        # A total row, as in a table: heavier rule above, value in the accent.
+        # No filled block here, so the big number stays the one heavy element.
+        d.line(s, x + 24, y, x + w - 24, y, color="ink", w=1.5)
+        d.text(s, x + 24, y, w - 290, 78, res["label"], size=17, color="muted", anchor="m")
+        d.text(s, x + w - 240, y, 216, 78, res["value"], size=26, bold=True, color="accent", align="r", anchor="m", fit=False)
 
 
 @layout("kpi_dashboard", "KPI tiles with two detail panels", "Numbers",
@@ -365,7 +387,7 @@ def chart_callout(d: Deck, s, c):
     for i, it in enumerate(ins):
         y = BODY_Y0 + i * (ih + gap)
         d.box(s, x, y, w, ih, fill="tint" if i == 0 else "panel")
-        d.text(s, x + 22, y + 18, w - 44, ih - 36, [[(it["head"], {"bold": True, "size": 17, "color": "accent"})], [(mid(it, "text"), {})]],
+        d.text(s, x + 22, y + 18, w - 44, ih - 36, [[(it["head"], {"bold": True, "size": 17, "color": "ink"})], [(mid(it, "text"), {})]],
                size=15, anchor="m", gap=6, floor=12)
 
 
@@ -397,10 +419,10 @@ def before_after(d: Deck, s, c):
     rh = (BODY_Y1 - top - 12) / len(rows)
     for i, r in enumerate(rows):
         y = top + i * rh
-        d.text(s, X0, y, aw - 16, rh - 10, r["aspect"], size=15, bold=True, color="accent", anchor="m")
+        d.text(s, X0, y, aw - 16, rh - 10, r["aspect"], size=15, bold=True, color="ink", anchor="m")
         d.tbox(s, xl + 16, y, cw - 32, rh - 10, r["left"], line=None, size=15, pad=16)
         d.tbox(s, xr + 16, y, cw - 32, rh - 10, [[(r["right"], B)]], line=None, size=15, pad=16)
-        d.arrow(s, xl + cw + 8, y + (rh - 10) / 2, xr - 8, y + (rh - 10) / 2, color="accent", w=1.5)
+        d.arrow(s, xl + cw + 8, y + (rh - 10) / 2, xr - 8, y + (rh - 10) / 2, color="muted", w=1.5)
 
 
 @layout("option_cards", "Options side by side with the chosen one marked", "Comparison",
@@ -462,47 +484,60 @@ def chevron_flow(d: Deck, s, c):
     shades = _ramp(d, n)
     bottom = BODY_Y1 - (124 if br else 0)
     has_num = any(st.get("number") for st in steps)
+    gap = 12
+    cw = (BODY_W - gap * (n - 1)) / n  # cards share the arrows' outer edges
+    size = T_BODY if n <= 5 else T_SMALL
+    rows = max(len(st.get("details") or []) for st in steps) or 1
+    avail = bottom - (BODY_Y0 + ch + 14) - 28 - (84 if has_num else 0)
+    row_h = min(avail / rows, max(est_lines(str(t), cw - 48, size) for st in steps for t in (st.get("details") or [""])) * size * 1.65 + 22)
     for i, st in enumerate(steps):
         x = X0 + i * (w - overlap)
+        last = i == n - 1
         d.chevron(s, x, BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
-                  color="FFFFFF" if i == n - 1 or i >= n / 2 else "ink")
-        cx, cw = x + 4, w - overlap - 12
+                  color="FFFFFF" if last else "ink")
+        cx = X0 + i * (cw + gap)
         y = BODY_Y0 + ch + 14
-        d.box(s, cx, y, cw, bottom - y, fill="card", line="line")
-        ty = y + 14
-        if has_num:
-            if st.get("number"):
-                d.text(s, cx + 16, ty, cw - 32, 46, st["number"], size=32, bold=True, color="accent", anchor="m", fit=False)
-                d.text(s, cx + 16, ty + 46, cw - 32, 22, mid(st, "number_label"), size=T_SMALL, color="muted")
-            d.line(s, cx + 16, ty + 76, cx + cw - 16, ty + 76)
-            ty += 88
-        d.bullets(s, cx + 16, ty, cw - 30, bottom - ty - 10, st.get("details") or [], size=T_BODY if n <= 5 else T_SMALL)
+        bottom_c = min(bottom, y + 18 + rows * row_h + (84 if has_num else 0) + 6)  # as tall as the content, no taller
+        d.box(s, cx, y, cw, bottom_c - y, fill="card", line="line")
+        # Details start at the same height in every card. A key number, where
+        # a step has one, sits at the foot; only the last step's is in the accent.
+        foot = 84 if has_num else 0
+        # One row height for all cards, so the details line up across steps.
+        d.bullets(s, cx + 16, y + 18, cw - 30, rows * row_h, (st.get("details") or []) + [""] * (rows - len(st.get("details") or [])),
+                  size=size)
+        if st.get("number"):
+            fy = bottom_c - foot - 4
+            d.line(s, cx + 16, fy, cx + cw - 16, fy)
+            d.text(s, cx + 16, fy + 8, cw - 32, 42, st["number"], size=32, bold=True, color="accent" if last else "ink",
+                   anchor="m", fit=False)
+            d.text(s, cx + 16, fy + 52, cw - 32, 22, mid(st, "number_label"), size=T_SMALL, color="muted")
     if br:
-        y = bottom + 16
+        y = bottom_c + 16
         d.box(s, X0, y, BODY_W, BODY_Y1 - y, fill="panel")
-        d.text(s, X0 + 20, y, 170, BODY_Y1 - y, br["label"], size=15, bold=True, color="accent", anchor="m")
+        d.text(s, X0 + 20, y, 170, BODY_Y1 - y, br["label"], size=15, bold=True, color="ink", anchor="m")
         items = br["items"]
         iw = (BODY_W - 210 - 14 * (len(items) - 1) - 16) / len(items)
         for i, it in enumerate(items):
             x = X0 + 210 + i * (iw + 14)
             d.tbox(s, x, y + 14, iw, BODY_Y1 - y - 28, it, size=T_SMALL, pad=14)
             if i:
-                d.arrow(s, x - 13, y + (BODY_Y1 - y) / 2, x - 1, y + (BODY_Y1 - y) / 2, color="accent")
+                d.arrow(s, x - 13, y + (BODY_Y1 - y) / 2, x - 1, y + (BODY_Y1 - y) / 2, color="muted")
 
 
 def _ramp(d: Deck, n: int):
-    """Grey steps that deepen towards the last one, which alone carries the accent."""
-    return [("grey", -0.30 - 0.22 * i / max(1, n - 1)) for i in range(n - 1)] + ["accent"]
+    """Light grey steps that deepen a little towards the last one, which alone carries the accent."""
+    return [("grey", -0.08 - 0.14 * i / max(1, n - 1)) for i in range(n - 1)] + ["accent"]
 
 
 @layout("cause_chain", "What happened and what it led to", "Process",
         "Why is this a problem? What causes what?",
         "Two or three linked causes on the left, each with one or two effects to the right; good for explaining why the old way failed.",
         "Causes are quantified drivers of one metric (use driver_tree or waterfall in build_deck.py).",
-        {"left_heading": S(max_chars=24), "right_heading": S(max_chars=24),
+        {"left_heading": S(max_chars=24), "right_heading": S(max_chars=24), "key_effect": S(max_chars=80),
          "chain": S("list", required=True, min_items=2, max_items=3, fields={"cause": 90, "fact": 50}, sub={"effects": (2, 80)})},
         {"title": "Asking in sequence made onboarding slow and frustrating for suppliers",
          "left_heading": "What happened", "right_heading": "What it led to",
+         "key_effect": "First orders slipped past the season start",
          "chain": [{"cause": "Five teams each asked the supplier for documents", "fact": "3.1 repeat requests per supplier", "effects": ["Suppliers sent the same file several times", "Three suppliers withdrew last year"]},
                    {"cause": "Each team started only when the previous one finished", "fact": "31 of 42 days were queue time", "effects": ["First orders slipped past the season start"]},
                    {"cause": "No one owned the case end to end", "effects": ["Stalled cases surfaced only on complaint", "Buyers chased status by phone"]}],
@@ -518,7 +553,7 @@ def cause_chain(d: Deck, s, c):
     rh = (BODY_Y1 - top - gap * (len(chain) - 1)) / len(chain)
     for i, ch in enumerate(chain):
         y = top + i * (rh + gap)
-        paras = [[(ch["cause"], {"size": 15})]] + ([[(ch["fact"], {"bold": True, "color": "accent"})]] if ch.get("fact") else [])
+        paras = [[(ch["cause"], {"size": 15})]] + ([[(ch["fact"], {"bold": True, "color": "ink"})]] if ch.get("fact") else [])
         d.tbox(s, X0, y, lw, rh, paras, fill="panel", line=None, size=T_BODY + 1, pad=20, gap=6)
         if i < len(chain) - 1:
             d.arrow(s, X0 + lw / 2, y + rh + 3, X0 + lw / 2, y + rh + gap - 3)
@@ -528,8 +563,11 @@ def cause_chain(d: Deck, s, c):
         px = X0 + lw
         for j, e in enumerate(effs):
             x = ex + j * (ew + 40)
-            d.arrow(s, px + 8, y + rh / 2, x - 8, y + rh / 2, color="accent", w=1.5)
-            d.tbox(s, x, y + 10, ew, rh - 20, e, size=15, pad=18)
+            d.arrow(s, px + 8, y + rh / 2, x - 8, y + rh / 2, color="muted", w=1.5)
+            # The one effect the title is about carries the weight; the rest stay plain.
+            key = e == c.get("key_effect")
+            d.tbox(s, x, y, ew, rh, [[(e, {"bold": key, "size": 18 if key else 15})]], size=15, pad=20,
+                   fill="accent" if key else "card", line=None if key else "line", color="FFFFFF" if key else "ink")
             px = x + ew
 
 
@@ -558,11 +596,11 @@ def roadmap(d: Deck, s, c):
     for i, p in enumerate(ph):
         x = X0 + i * (w - overlap)
         d.chevron(s, x, BODY_Y0, w, 58, p["name"], fill=shades[i], first=i == 0, overlap=overlap,
-                  color="FFFFFF" if i == n - 1 or i >= n / 2 else "ink")
+                  color="FFFFFF" if i == n - 1 else "ink")
         cx, cw = x + 4, w - overlap - 12
         y = BODY_Y0 + 70
         d.box(s, cx, y, cw, bottom - y, fill="card", line="line")
-        d.text(s, cx + 18, y + 14, cw - 36, 26, mid(p, "dates"), size=16, bold=True, color="accent")
+        d.text(s, cx + 18, y + 14, cw - 36, 26, mid(p, "dates"), size=16, bold=True, color="ink")
         d.line(s, cx + 18, y + 48, cx + cw - 18, y + 48)
         d.bullets(s, cx + 18, y + 62, cw - 34, bottom - y - 72, p.get("items") or [], size=T_BODY + 1)
     if ms:
@@ -572,7 +610,7 @@ def roadmap(d: Deck, s, c):
         for i, m in enumerate(ms):
             cx = X0 + 10 + step * (i + 0.5)
             d.box(s, cx - 9, y - 9, 18, 18, fill="accent", shape=MSO_SHAPE.DIAMOND)
-            d.text(s, cx - step / 2 + 6, y - 36, step - 12, 20, mid(m, "date"), size=T_SMALL, bold=True, color="accent", align="c")
+            d.text(s, cx - step / 2 + 6, y - 36, step - 12, 20, mid(m, "date"), size=T_SMALL, bold=True, color="ink", align="c")
             d.text(s, cx - step / 2 + 6, y + 16, step - 12, 40, m["label"], size=T_SMALL, align="c")
 
 
@@ -610,7 +648,7 @@ def funnel(d: Deck, s, c):
         d.text(s, X0, y, lab_w, rh, g["label"], size=15, bold=on, anchor="m")
         b = d.box(s, cx - w / 2, y, w, rh, fill="accent" if on else "grey", radius=4)
         d.text(s, 0, 0, w, rh, f"{g['value']:,}" if isinstance(g["value"], (int, float)) else str(g["value"]), size=20, bold=True,
-               color="FFFFFF", align="c", anchor="m", shape=b, fit=False)
+               color="FFFFFF" if on else "ink", align="c", anchor="m", shape=b, fit=False)
         nx = cx + max_w / 2 + 26
         if i:
             prev = float(st[i - 1]["value"]) or 1.0
@@ -698,9 +736,9 @@ def case_study(d: Deck, s, c):
     step = (h - 70) / len(ap)
     for i, a in enumerate(ap):
         yy = cy + 2 + i * step
-        d.circle(s, x + 38, yy + (step - 10) / 2, 16, i + 1)
+        d.circle(s, x + 38, yy + (step - 10) / 2, 16, i + 1, fill="panel", color="ink")
         if i < len(ap) - 1:
-            d.line(s, x + 38, yy + (step - 10) / 2 + 17, x + 38, yy + step + (step - 10) / 2 - 17, color="accent")
+            d.line(s, x + 38, yy + (step - 10) / 2 + 17, x + 38, yy + step + (step - 10) / 2 - 17)
         d.text(s, x + 68, yy, w2 - 90, step - 10, a, size=15, anchor="m", floor=12)
     x += w2 + 22
     w3 = X1 - x
@@ -734,7 +772,7 @@ def image_callouts(d: Deck, s, c):
     d.picture(s, X0 + 14, BODY_Y0 + 14, iw - 28, BODY_H - 28, c.get("image"), need=mid(c, "image_need", "image"))
     x = X0 + iw + 30
     w = X1 - x
-    d.text(s, x, BODY_Y0, w, 26, mid(c, "callouts_heading", "What to notice"), size=T_HEAD, bold=True, color="accent")
+    d.text(s, x, BODY_Y0, w, 26, mid(c, "callouts_heading", "What to notice"), size=T_HEAD, bold=True, color="ink")
     cs = c["callouts"]
     top = BODY_Y0 + 40
     gap = 14
@@ -742,7 +780,7 @@ def image_callouts(d: Deck, s, c):
     for i, k in enumerate(cs):
         y = top + i * (rh + gap)
         d.box(s, x, y, w, rh, fill="panel")
-        d.circle(s, x + 36, y + rh / 2, 18, i + 1)
+        d.circle(s, x + 36, y + rh / 2, 16, i + 1, fill="card", color="ink", line="line")
         d.text(s, x + 68, y + 8, w - 88, rh - 16, [[(k["head"], {"bold": True, "size": 15})], [(mid(k, "text"), {})]], size=T_BODY, anchor="m", gap=3)
 
 
@@ -766,10 +804,15 @@ def next_steps(d: Deck, s, c):
     lw = 380
     d.box(s, X0, BODY_Y0, lw, BODY_H, fill="accent")
     d.text(s, X0 + 28, BODY_Y0 + 30, lw - 56, 22, mid(c, "ask_label", "Decision needed"), size=T_BODY, color="FFFFFF", bold=True, fit=False)
-    d.text(s, X0 + 28, BODY_Y0 + 70, lw - 56, 230, c["ask"], size=24, color="FFFFFF", bold=True, floor=17)
+    # The ask and its detail read as one block, centred in the panel under the label.
+    ask_h = min(230, est_lines(c["ask"], lw - 56, 24, True) * 24 * 1.2 / 0.75)
+    det_h = (46 + est_lines(c["ask_detail"], lw - 56, 15) * 15 * 1.2 / 0.75) if c.get("ask_detail") else 0
+    top = BODY_Y0 + 66 + max(0, (BODY_H - 66 - 40 - ask_h - det_h) / 2)
+    d.text(s, X0 + 28, top, lw - 56, ask_h + 8, c["ask"], size=24, color="FFFFFF", bold=True, floor=17)
     if c.get("ask_detail"):
-        d.line(s, X0 + 28, BODY_Y1 - 150, X0 + lw - 28, BODY_Y1 - 150, color="FFFFFF")
-        d.text(s, X0 + 28, BODY_Y1 - 134, lw - 56, 110, c["ask_detail"], size=15, color="FFFFFF", floor=12)
+        ay = top + ask_h + 28
+        d.line(s, X0 + 28, ay, X0 + 92, ay, color="FFFFFF", w=1.5)
+        d.text(s, X0 + 28, ay + 18, lw - 56, BODY_Y1 - ay - 40, c["ask_detail"], size=15, color="FFFFFF", floor=12)
     x = X0 + lw + 30
     w = X1 - x
     ow, dw = 190, 100
@@ -779,14 +822,14 @@ def next_steps(d: Deck, s, c):
     acts = c["actions"]
     top = BODY_Y0 + 32
     gap = 12
-    rh = min(104, (BODY_Y1 - top - gap * (len(acts) - 1)) / len(acts))
+    rh = min(160, (BODY_Y1 - top - gap * (len(acts) - 1)) / len(acts))  # with 3+ rows the last ends level with the ask panel
     for i, a in enumerate(acts):
         y = top + i * (rh + gap)
         d.box(s, x, y, w, rh, fill="card", line="line")
-        d.circle(s, x + 32, y + rh / 2, 17, i + 1)
+        d.circle(s, x + 32, y + rh / 2, 15, i + 1, fill="panel", color="ink")
         d.text(s, x + 60, y + 6, w - ow - dw - 100, rh - 12, a["action"], size=15, bold=True, anchor="m", floor=12)
         d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=T_BODY + 1, anchor="m")
-        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=15, bold=True, color="accent", align="r", anchor="m")
+        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=15, bold=True, color="ink", align="r", anchor="m")
 
 
 @layout("risk_pairs", "Risks paired with what we do about them", "Close",
@@ -819,7 +862,7 @@ def risk_pairs(d: Deck, s, c):
         d.text(s, X0 + 22, y + 8, lw - 44 - (110 if level else 0), rh - 16, r["risk"], size=16, bold=True, anchor="m", floor=13)
         if level:
             d.pill(s, X0 + lw - 108, y + rh / 2 - 13, level, fill=lvl.get(level.lower(), "muted"), w=88)
-        d.arrow(s, X0 + lw + 10, y + rh / 2, rx - 10, y + rh / 2, color="accent", w=1.5)
+        d.arrow(s, X0 + lw + 10, y + rh / 2, rx - 10, y + rh / 2, color="muted", w=1.5)
         d.tbox(s, rx, y, X1 - rx, rh, r["mitigation"], size=15, pad=22)
 
 

@@ -59,6 +59,8 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Who owns each action, and by when?
    - Is there a brand template or reference deck?
 
+   - Will it be presented live or read alone, and how much detail should each chart show?
+
    If the user does not answer, or says to go ahead, continue with what you have. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
 
    **Optional engagement plan.** When multiple teams must coordinate or conflicting inputs could change the answer, use `templates/ENGAGEMENT.md` after intake. Fill its five prompts in `DECK.md` and update the plan as gaps close. Skip it for simple deck requests. Keep the plan off the slides unless requested.
@@ -68,7 +70,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Ranking by impact on the goal, not only by size.
    - What-if: the result if the top 1, 2 or 3 items are fixed (for example, the network rate after fixing the worst sites).
    - Cost, saving, payback, or share of budget for any ask.
-   - Check that every total, share and difference adds up. Verify the population, denominator and elapsed period before comparing results. Show counts alongside rates when the two rankings disagree. Test the competing explanation. Use optional [evidence checks](references/chart-design.md) for declared claims in JSON. These are separate from the visual audit.
+   - Check that every total, share and difference adds up. Recompute each number that will appear on a slide from the source and keep the working; "looks about right" is not a check. Verify the population, denominator and elapsed period before comparing results. Show counts alongside rates when the two rankings disagree. Test the competing explanation. Use optional [evidence checks](references/chart-design.md) for declared claims in JSON. These are separate from the visual audit.
 
    If the brief gives no data, say in the title or lead slide that the deck is a hypothesis, put no precise numbers on slides, and list the data that would test each claim.
 
@@ -94,7 +96,9 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Choose [adaptive sizing](references/chart-design.md#adaptive-chart-sizing) for a new line chart, waterfall or bar-only ranking. Use `"chart_layout": "full_width"` when the chart carries the message. Use `"chart_layout": "commentary"` with one to three short heading/body pairs to explain a mechanism, constraint or action alongside it. Keep existing layouts during cleanup.
    - Keep a readable scale when labeling selected points. Omit unnecessary gridlines and duplicate rows of values below the axis. Use `null` for missing observations and 0 for measured zero. Distinguish pending periods from missing records. Use `first_forecast` for the first projected index in new specs. Preserve existing `forecast_from` boundaries.
    - Bars are sorted largest first by default. Set `"sort": false` only for a natural order such as time.
-   - Accent only the bar, point or row that the title talks about. Everything else stays gray. On a `waterfall`, set `highlight` to the step the title names.
+   - Accent only the bar, point or row that the title talks about. Everything else stays gray. On a `waterfall`, set `highlight` to the step the title names (without it, only the largest step takes the accent). On a `diverging_bar`, set `focus_side` (`"pos"` or `"neg"`) to the side the title is about; the other side stays gray.
+   - Name the highlighted item in the title. The builder writes that word in the accent colour, so the sentence and the mark read as one (`title_accent` sets it by hand). A comparison line named in the title gets its name and last value at its end.
+   - Label the data itself, never a separate legend. The builder names series on the marks. See [data storytelling](references/data-storytelling.md) for the six lessons the chart rules follow.
    - When the title states a breakpoint or threshold on a `line_chart`, put it on the line with `marks`.
    - One number format per chart: use the same unit and decimals as the title (`prefix`, `suffix`, `decimals` on `waterfall`).
    - Page furniture: deck `sections` + slide `section` for the tracker, and `sticker: "Preliminary"` (or `"Hypothesis"`) until the numbers are final.
@@ -102,7 +106,12 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented. Use `[XX]` for an unfilled value only in a draft. For conventions required by the brief, record the reason in `DECK.md` and repeat the corresponding `--allow` flags from `references/gates.md` on every audit. Check every geometric overlap against the render.
 
-6. **Render and look at every slide.** Run `scripts/render_slides.py deck.pptx --sheet` and open each PNG. Check:
+6. **Render and review every slide like a designer.** This is the one visual review; the audit cannot tell whether a slide looks good. Run `python3 scripts/design_review.py deck.pptx --out review/`. It renders every slide, writes `squint_sheet.png` (each slide beside a blurred copy) and prints where to look. It is not a score. Open the blurred copy first, then the full picture, and answer the eight questions in [references/design-review.md](references/design-review.md):
+   - Where does the eye go first, and is that what the title names? Is everything else quieter (accent on the proof only)?
+   - Are related things grouped, edges aligned, and spacing even? Is any box half empty or the page lopsided?
+   - Is it readable (12 pt or more, enough contrast, short lines), and does the title sit in the same place as on every other slide?
+
+   Fix layout problems in the layout so later decks start right, and content problems in the spec (shorten, split or change layout). For chart slides also use [references/data-storytelling.md](references/data-storytelling.md). Then check:
    1. The title is the takeaway, and the accented element is the one the title names.
    2. Keep titles aligned. Adaptive charts omit decorative title and footer rules.
    3. No text overlaps, is clipped, or crosses a line.
@@ -125,7 +134,7 @@ After the storyline and before building, choose a layout for every slide from `l
 3. Check the fit with `python3 layouts/build_layouts.py check spec.json`. Over the limit means shorten or split, never shrink the type.
 4. **If no layout fits, create one.** Copy `layouts/custom/_template.py`, draw it with the kit, give it a catalog entry and placeholder example, run `build_layouts.py catalog`, and tell the user a new layout was added. It is then available to every later deck.
 5. Build with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. One spec can mix visual slides (`"layout": ...`) and chart or table slides (`"type": ...`). The default theme is `white_teal`; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
-6. Colours and fonts are linked to the PowerPoint theme, so the user can recolour the finished deck in PowerPoint with Design > Variants > Colors. Tell them this when you hand over the deck. In a custom layout, name colours (`accent`, `ink`, `muted`, `panel`, `tint`, `line`, `card`); never write a colour code.
+6. Colours and fonts are linked to the PowerPoint theme in every deck the skill builds without a firm template (visual, chart-only or mixed), so the user can recolour the finished deck in PowerPoint with Design > Variants > Colors. Tell them this when you hand over the deck. In a custom layout, name colours (`accent`, `ink`, `muted`, `panel`, `tint`, `line`, `card`); never write a colour code.
 
 ### Chart and table layouts
 
@@ -210,6 +219,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 
 - `themes.json` — Swappable flat palettes (`white_teal` for the layout library, `warm_teal`, `neutral_slate` default for charts, `violet_flat`, `executive_charcoal`, `forest_ops`).
 - `templates/DECK.md` — Per-project design & storyline lock (keeps Slide 18 consistent with Slide 2).
+- `references/data-storytelling.md` — The six data-storytelling lessons in our own words, what the builder does for each, and what is still manual.
 - `references/gates.md` — Tiered `FLOOR / REFLEX / FINISH` quality gates (`FLOOR` blocks shipping).
 - `references/rules-31-tells.md` — Full catalog of all 31 tells, signal ratings, fixes, and brand-swap notes.
 - `references/storyline-and-charts.md` — SCQA, horizontal/vertical logic, action-title formulas, chart-selection matrix, and layout catalog.
@@ -221,6 +231,8 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 - `scripts/critic_storyline.py` — Partner-level storyline critic for JSON specs or `.pptx` files (scores argument strength `0–100`, flags hedged/unquantified/label/compound titles, layout pacing, repeated exhibits or messages, unsupported recommendations, a missing overall status, and missing closing owners/deadlines; never asks for numbers on `[DATA NEEDED]` slides or hypothesis decks).
 - `scripts/build_deck.py` — General-purpose JSON-to-PPTX builder (**25 flat consulting layouts**: `cover`, `agenda`, `exec_summary`, `chart_table`, `dual_ranked`, `hero_metric`, `comparison_table`, `timeline`, `decision_ask`, `waterfall`, `line_chart`, `matrix_2x2`, `rag_matrix`, `grouped_column`, `stacked_column`, `dumbbell`, `bullet`, `diverging_bar`, `harvey_matrix`, `swimlane`, `driver_tree`, `raci`, `line_panels`, `time_matrix` and `diagram`) + `--theme` switcher + **`--template firm.pptx`** Slide Master support. Optional fields are listed in `references/spec-fields.md`.
 - `scripts/diagram_profile.py` — Writes a diagram-design profile from a deck theme, so flowcharts and other diagrams match the deck.
+- `scripts/design_review.py` — Renders the deck, writes a squint sheet and lists what a designer would look at on each slide: competing focal points, accent overuse, faint text, near-miss alignment, half-empty boxes, long lines, a title that moves. A list of where to look, not a score.
+- `references/design-review.md` — The designer review: eight questions to ask of every rendered slide, the interface design principles behind them, and which principles do not apply to slides.
 - `scripts/render_slides.py` — Multi-backend slide-to-PNG renderer (PowerPoint COM → LibreOffice → Pillow wireframe QA fallback) with `--sheet` contact sheet export for fast visual inspection.
 - `scripts/audit_deck.py` — Automated `.pptx` auditor returning a **0–100 Anti-Slop Score**, top 3 priority fixes, storyline printout, **title-vs-data math cross-check**, and chart/density/color/shadow checks.
 - `scripts/fix_deck.py` — Safe non-destructive `.pptx` sanitizer (strips drop shadows, normalizes fonts, removes full-height edge strips).

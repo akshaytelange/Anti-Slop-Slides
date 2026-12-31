@@ -169,7 +169,10 @@ def add_text(
     align=PP_ALIGN.LEFT,
     valign=MSO_ANCHOR.TOP,
     line_spacing: float = 1.18,
+    accent_phrases: list[str] | None = None,
 ):
+    """`accent_phrases` are words in the text that name the highlighted data.
+    They take the accent colour, so the sentence and the mark read as one."""
     tb = slide.shapes.add_textbox(x, y, w, h)
     disable_shadow(tb)
     tf = tb.text_frame
@@ -184,13 +187,90 @@ def add_text(
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = align
         p.line_spacing = line_spacing
-        r = p.add_run()
-        r.text = line_txt
-        r.font.name = theme["font"]
-        r.font.size = size
-        r.font.bold = bold
-        r.font.color.rgb = color if color is not None else theme["ink"]
+        pieces = [(line_txt, False)]
+        if accent_phrases:
+            pattern = "|".join(r"(?<!\w)" + re.escape(ph) + r"(?!\w)" for ph in sorted(accent_phrases, key=len, reverse=True))
+            pieces, pos = [], 0
+            for m in re.finditer(pattern, line_txt):
+                pieces += [(line_txt[pos:m.start()], False), (m.group(0), True)]
+                pos = m.end()
+            pieces.append((line_txt[pos:], False))
+            pieces = [pc for pc in pieces if pc[0]] or [("", False)]
+        for piece, focal in pieces:
+            r = p.add_run()
+            r.text = piece
+            r.font.name = theme["font"]
+            r.font.size = size
+            r.font.bold = bold
+            r.font.color.rgb = theme["accent"] if focal else color if color is not None else theme["ink"]
     return tb
+
+
+def focus_phrases(spec: dict[str, Any] | None, text: str) -> list[str]:
+    """Names of the highlighted data that also appear in `text` (the title).
+
+    Sources: `title_accent` (a phrase or list, or false to switch this off), the
+    highlighted series, bars, rows or categories, and a `highlight` label. Only
+    whole-word matches count, so a title that does not name the focus stays plain."""
+    if not spec or spec.get("title_accent") is False:
+        return []
+    found: list[str] = []
+    given = spec.get("title_accent")
+    if given:
+        found += [given] if isinstance(given, str) else list(given)
+    hi = spec.get("highlight")
+    if isinstance(hi, str):
+        found.append(hi)
+    elif isinstance(hi, list):
+        found += [h for h in hi if isinstance(h, str)]
+    for side in ("left", "right"):
+        if isinstance(spec.get(side), dict) and isinstance(spec[side].get("highlight"), str):
+            found.append(spec[side]["highlight"])
+    for key in ("series", "bars", "rows", "categories", "steps", "points"):
+        for item in spec.get(key) or []:
+            if isinstance(item, dict) and item.get("highlight") is True:
+                name = item.get("name") or item.get("label")
+                if name:
+                    found.append(str(name).replace("\n", " "))
+    out = []
+    for ph in found:
+        if ph and ph not in out and re.search(r"(?<!\w)" + re.escape(ph) + r"(?!\w)", text):
+            out.append(ph)
+    return out
+
+
+def lighter(rgb: RGBColor, amount: float) -> RGBColor:
+    """A lighter step of a colour, the same way PowerPoint makes "Lighter 40%".
+    The step is remembered so the saved file can point it at the theme colour."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0)
+    # Half the saturation as well, so a light step is calm and not a second bright colour
+    r, g, b = colorsys.hls_to_rgb(h, l * (1 - amount) + amount, sat * 0.5)
+    out = RGBColor(int(round(r * 255)), int(round(g * 255)), int(round(b * 255)))
+    _LIGHTER[str(out)] = (str(rgb), amount)
+    return out
+
+
+_LIGHTER: dict[str, tuple[str, float]] = {}
+# Set to False to keep fixed colour codes in the file (used by tests that read colours back).
+LINK_THEME = True
+
+
+def link_lighter_steps(prs, theme: dict[str, Any]) -> None:
+    """Point lighter steps of the accent at the theme accent, so the Colors
+    dropdown in PowerPoint recolours them together with the accent itself."""
+    accent = str(theme["accent"])
+    for slide in prs.slides:
+        for el in slide._element.iter(qn("a:srgbClr")):
+            base, amount = _LIGHTER.get((el.get("val") or "").upper(), (None, 0))
+            if base != accent:
+                continue
+            el.tag = qn("a:schemeClr")
+            el.set("val", "accent1")
+            for tag, val in (("a:satMod", 0.5), ("a:lumMod", 1 - amount), ("a:lumOff", amount)):
+                child = OxmlElement(tag)
+                child.set("val", str(int(round(val * 100000))))
+                el.append(child)
 
 
 def add_line(slide, x1, y1, x2, y2, color: RGBColor, width_pt: float = 0.75, dashed: bool = False):
@@ -310,7 +390,8 @@ def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: 
     # Under a tracker row a two-line title steps down to 20 pt so it clears the row
     size = SZ_TITLE if lines == 1 or (lines == 2 and not furniture) else Pt(18 if furniture and lines > 2 else 20)
     add_text(slide, theme, M_LEFT, title_top, CONTENT_W, TITLE_RULE_Y - Inches(0.06) - title_top, title,
-             size=size, bold=True, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.04)
+             size=size, bold=True, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.04,
+             accent_phrases=focus_phrases(_PAGE.get("spec"), title))
     add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
     add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.42), CONTENT_W - Inches(0.8), Inches(0.25), footer, size=SZ_FOOTER, color=theme["muted"])
     add_text(slide, theme, SLIDE_W - M_RIGHT - Inches(0.6), SLIDE_H - Inches(0.42), Inches(0.6), Inches(0.25), str(page_num), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
@@ -1405,20 +1486,26 @@ def add_native_bar_chart(slide, theme, x, y, w, h, rows: list[tuple[str, float, 
 
 
 def waterfall_highlights(spec) -> set[str]:
-    """Step labels named in `highlight` (one label or a list). Empty when the field is absent."""
+    """Step labels that take the accent: those named in `highlight` (one label or a list).
+
+    Without the field, the single largest step is highlighted, so a bridge never shows a row of
+    accent bars. `"highlight": []` leaves every step gray."""
+    deltas = [st for st in spec["steps"] if st.get("kind", "delta") == "delta"]
+    if "highlight" not in spec or spec["highlight"] is None:
+        if not deltas:
+            return set()
+        return {str(max(deltas, key=lambda st: abs(float(st.get("value") or 0)))["label"])}
     named = spec.get("highlight") or []
     named = {named} if isinstance(named, str) else {str(n) for n in named}
-    steps = {str(st["label"]) for st in spec["steps"] if st.get("kind", "delta") == "delta"}
+    steps = {str(st["label"]) for st in deltas}
     if named - steps:
         raise ValueError(f"waterfall highlight {sorted(named - steps)} is not a delta step. Choose from {sorted(steps)}")
     return named
 
 
 def _delta_color(theme, named: set[str], label: str, val: float):
-    """With `highlight`, only the named steps take the accent. Without it, every decrease does."""
-    if named:
-        return theme["accent"] if label in named else theme["muted"]
-    return theme["muted"] if val >= 0 else theme["accent"]
+    """Only the highlighted steps take the accent. Every other step is gray."""
+    return theme["accent"] if label in named else theme["muted"]
 
 
 def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
@@ -1577,11 +1664,11 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
     s_base.format.fill.background()
     s_base.format.line.fill.background()
 
-    # Series styling: Total=charcoal, Increase=muted gray, Decrease=accent (unless `highlight` names the steps)
+    # Series styling: Total=charcoal, steps gray; the highlighted step is recoloured per point below
     styles = [
         (1, theme["bar_total"]),
         (2, theme["muted"]),
-        (3, theme["accent"]),
+        (3, theme["muted"]),
     ]
     for s_idx, col in styles:
         ser = chart.series[s_idx]
@@ -1592,7 +1679,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
         ser.has_data_labels = False
         vals = list(ser.values)
         for p_idx, v in enumerate(vals):
-            if v and named and s_idx in (2, 3):
+            if v and s_idx in (2, 3) and str(cats[p_idx]) in named:
                 fill = ser.points[p_idx].format.fill
                 fill.solid()
                 fill.fore_color.rgb = _delta_color(theme, named, str(cats[p_idx]), v)
@@ -2047,6 +2134,16 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.45), spec["note"], size=SZ_FOOTER, color=theme["muted"])
 
 
+def _series_key(slide, theme, x, y, items) -> None:
+    """A one-line key where direct labels cannot be placed (native charts).
+    It sits at the top left, where reading starts, and each name is written in its series colour."""
+    for name, fill, ink in items:
+        add_rect(slide, x, y + Inches(0.05), Inches(0.16), Inches(0.16), fill)
+        w = Inches(_text_width_in(name, SZ_FOOTER.pt) + 0.25)
+        add_text(slide, theme, x + Inches(0.22), y, w, Inches(0.26), name, size=SZ_FOOTER, color=ink, bold=True)
+        x += Inches(0.22) + w + Inches(0.2)
+
+
 def render_grouped_column(slide, theme, spec, page_num, default_source):
     """Flat Before-vs-After grouped vertical column chart with optional magnitude-shaded % change row.
 
@@ -2093,24 +2190,11 @@ def render_grouped_column(slide, theme, spec, page_num, default_source):
             dl.font.size = SZ_FOOTER
             dl.font.bold = (s_idx == 1)
             dl.font.color.rgb = theme["ink"] if s_idx == 1 else theme["muted"]
-        # Compact inline 2-item legend at top right
-        leg_y = Inches(1.58)
-        leg_x = SLIDE_W - M_RIGHT - Inches(2.65)
-        add_rect(slide, leg_x, leg_y + Inches(0.05), Inches(0.16), Inches(0.16), theme["rule"])
-        add_text(slide, theme, leg_x + Inches(0.22), leg_y, Inches(1.05), Inches(0.26), before_lbl, size=SZ_FOOTER, color=theme["muted"])
-        add_rect(slide, leg_x + Inches(1.30), leg_y + Inches(0.05), Inches(0.16), Inches(0.16), accent_override)
-        add_text(slide, theme, leg_x + Inches(1.52), leg_y, Inches(1.10), Inches(0.26), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True)
+        _series_key(slide, theme, M_LEFT, Inches(1.92), [(before_lbl, theme["bar_ctx"], theme["muted"]), (after_lbl, accent_override, accent_override)])
         if spec.get("note"):
             add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
         return
 
-    # Minimal 2-item inline legend at top right (before gray vs after accent)
-    leg_y = Inches(1.58)
-    leg_x = SLIDE_W - M_RIGHT - Inches(2.65)
-    add_rect(slide, leg_x, leg_y + Inches(0.05), Inches(0.16), Inches(0.16), theme["rule"])
-    add_text(slide, theme, leg_x + Inches(0.22), leg_y, Inches(1.05), Inches(0.26), before_lbl, size=SZ_FOOTER, color=theme["muted"])
-    add_rect(slide, leg_x + Inches(1.30), leg_y + Inches(0.05), Inches(0.16), Inches(0.16), accent_override)
-    add_text(slide, theme, leg_x + Inches(1.52), leg_y, Inches(1.10), Inches(0.26), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True)
 
     cats = spec["categories"]
     n = max(len(cats), 1)
@@ -2157,6 +2241,11 @@ def render_grouped_column(slide, theme, spec, page_num, default_source):
         if a_val > 0:
             add_rect(slide, ax, base_y - ah, bar_w, ah, accent_override)
         add_text(slide, theme, ax, base_y - ah - Inches(0.28), bar_w, Inches(0.24), a_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
+        if i == 0:
+            # Name the two series on the first pair itself, so the eye never leaves the bars for a legend
+            name_w = Inches(1.6)
+            add_text(slide, theme, bx + bar_w - name_w, base_y - bh - Inches(0.56), name_w, Inches(0.26), before_lbl, size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.RIGHT)
+            add_text(slide, theme, ax, base_y - ah - Inches(0.56), name_w, Inches(0.26), after_lbl, size=SZ_FOOTER, color=accent_override, bold=True)
 
         # Category label & short descriptor cleanly aligned beneath baseline (zero boxes, zero connectors)
         lbl_w = slot_w - Inches(0.12)
@@ -2207,9 +2296,11 @@ def render_stacked_column(slide, theme, spec, page_num, default_source):
     cagr = spec.get("cagr")  # optional {"label": "CAGR (2012-21)", "total": "-1%", "top": "6%", "base": "-4%"}
     has_cagr = bool(cagr)
     chart_left = M_LEFT
-    chart_w = Inches(10.15) if has_cagr else CONTENT_W
+    native = bool(spec.get("native_chart", False))
+    # Shape columns leave room on the right for the names of the two parts
+    chart_w = Inches(10.15) if has_cagr else CONTENT_W if native else CONTENT_W - Inches(1.5)
 
-    if spec.get("native_chart", False):
+    if native:
         data = CategoryChartData()
         data.categories = [str(c) for c in cats]
         data.add_series(base_lbl, base_vals)
@@ -2237,12 +2328,8 @@ def render_stacked_column(slide, theme, spec, page_num, default_source):
             dl.font.size = SZ_FOOTER
             dl.font.bold = (s_idx == 1)
             dl.font.color.rgb = txt_col
-        leg_y = Inches(1.58)
-        leg_x = SLIDE_W - M_RIGHT - Inches(2.90)
-        add_rect(slide, leg_x, leg_y + Inches(0.04), Inches(0.16), Inches(0.16), accent_override)
-        add_text(slide, theme, leg_x + Inches(0.22), leg_y, Inches(1.20), Inches(0.24), top_lbl, size=SZ_FOOTER, color=theme["ink"])
-        add_rect(slide, leg_x + Inches(1.48), leg_y + Inches(0.04), Inches(0.16), Inches(0.16), theme["rule"])
-        add_text(slide, theme, leg_x + Inches(1.70), leg_y, Inches(1.20), Inches(0.24), base_lbl, size=SZ_FOOTER, color=theme["muted"])
+        if not has_cagr:  # with a CAGR column the two parts are already named there, in their colours
+            _series_key(slide, theme, SLIDE_W - M_RIGHT - Inches(2.90), Inches(1.58), [(top_lbl, accent_override, accent_override), (base_lbl, theme["rule"], theme["muted"])])
         if has_cagr:
             rx = chart_left + chart_w + Inches(0.32)
             rw = SLIDE_W - M_RIGHT - rx
@@ -2283,13 +2370,14 @@ def render_stacked_column(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, bx - Inches(0.06), base_y - bh - th - Inches(0.28), bar_w + Inches(0.12), Inches(0.24), tot_str, size=SZ_FOOTER, color=theme["ink"], bold=True, align=PP_ALIGN.CENTER)
         add_text(slide, theme, cx - slot_w / 2, base_y + Inches(0.12), slot_w, Inches(0.28), str(cat), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.CENTER)
 
-    # Centered compact 2-item legend directly under X-axis
-    leg_y = base_y + Inches(0.50)
-    leg_x = chart_left + chart_w / 2 - Inches(1.45)
-    add_rect(slide, leg_x, leg_y + Inches(0.04), Inches(0.16), Inches(0.16), accent_override)
-    add_text(slide, theme, leg_x + Inches(0.22), leg_y, Inches(1.25), Inches(0.24), top_lbl, size=SZ_FOOTER, color=theme["ink"])
-    add_rect(slide, leg_x + Inches(1.52), leg_y + Inches(0.04), Inches(0.16), Inches(0.16), theme["rule"])
-    add_text(slide, theme, leg_x + Inches(1.74), leg_y, Inches(1.25), Inches(0.24), base_lbl, size=SZ_FOOTER, color=theme["muted"])
+    # Name the two parts right beside the last column, each in its own colour (no legend to look up)
+    if base_vals and not has_cagr:
+        last_x = chart_left + slot_w * (n - 0.5) + bar_w / 2 + Inches(0.10)
+        end_bh = plot_h * (base_vals[-1] / safe_max)
+        end_th = plot_h * (top_vals[-1] / safe_max)
+        name_w = SLIDE_W - M_RIGHT - last_x
+        add_text(slide, theme, last_x, base_y - end_bh - end_th / 2 - Inches(0.13), name_w, Inches(0.26), top_lbl, size=SZ_FOOTER, color=accent_override, bold=True, valign=MSO_ANCHOR.MIDDLE)
+        add_text(slide, theme, last_x, base_y - end_bh / 2 - Inches(0.13), name_w, Inches(0.26), base_lbl, size=SZ_FOOTER, color=theme["muted"], bold=True, valign=MSO_ANCHOR.MIDDLE)
 
     # Optional right-side CAGR summary column aligned visually with total / top / base
     if has_cagr:
@@ -2301,9 +2389,9 @@ def render_stacked_column(slide, theme, spec, page_num, default_source):
         last_bh = plot_h * (base_vals[-1] / safe_max) if base_vals else Inches(0.5)
         last_th = plot_h * (top_vals[-1] / safe_max) if top_vals else Inches(0.5)
         if cagr.get("top"):
-            add_text(slide, theme, rx, base_y - last_bh - last_th / 2 - Inches(0.16), rw, Inches(0.32), str(cagr["top"]), size=SZ_BODY, color=accent_override, bold=True, align=PP_ALIGN.CENTER)
+            add_text(slide, theme, rx, base_y - last_bh - last_th / 2 - Inches(0.26), rw, Inches(0.52), f"{top_lbl}\n{cagr['top']}", size=SZ_BODY, color=accent_override, bold=True, align=PP_ALIGN.CENTER, line_spacing=1.0)
         if cagr.get("base"):
-            add_text(slide, theme, rx, base_y - last_bh / 2 - Inches(0.16), rw, Inches(0.32), str(cagr["base"]), size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
+            add_text(slide, theme, rx, base_y - last_bh / 2 - Inches(0.26), rw, Inches(0.52), f"{base_lbl}\n{cagr['base']}", size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER, line_spacing=1.0)
 
     if spec.get("note"):
         add_text(slide, theme, M_LEFT, Inches(6.28), CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
@@ -2319,22 +2407,6 @@ def render_dumbbell(slide, theme, spec, page_num, default_source):
     after_lbl = str(spec.get("after_label", "After"))
     unit = str(spec.get("unit", ""))
     rows = spec["rows"]  # [{"label": ..., "before": ..., "after": ..., "delta_label": ...}]
-
-    # Compact inline legend at top right
-    leg_y = Inches(1.60)
-    leg_x = SLIDE_W - M_RIGHT - Inches(2.65)
-    b_dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, leg_x, leg_y + Inches(0.05), Inches(0.15), Inches(0.15))
-    b_dot.fill.solid()
-    b_dot.fill.fore_color.rgb = theme["muted"]
-    b_dot.line.fill.background()
-    disable_shadow(b_dot)
-    add_text(slide, theme, leg_x + Inches(0.21), leg_y, Inches(1.05), Inches(0.24), before_lbl, size=SZ_FOOTER, color=theme["muted"], valign=MSO_ANCHOR.MIDDLE)
-    a_dot = slide.shapes.add_shape(MSO_SHAPE.OVAL, leg_x + Inches(1.28), leg_y + Inches(0.05), Inches(0.15), Inches(0.15))
-    a_dot.fill.solid()
-    a_dot.fill.fore_color.rgb = theme["accent"]
-    a_dot.line.fill.background()
-    disable_shadow(a_dot)
-    add_text(slide, theme, leg_x + Inches(1.49), leg_y, Inches(1.10), Inches(0.24), after_lbl, size=SZ_FOOTER, color=theme["ink"], bold=True, valign=MSO_ANCHOR.MIDDLE)
 
     all_vals = [float(r["before"]) for r in rows] + [float(r["after"]) for r in rows]
     min_v = float(spec.get("min_value", 0.0))
@@ -2356,13 +2428,16 @@ def render_dumbbell(slide, theme, spec, page_num, default_source):
     available_h = 3.80 if spec.get("note") else 4.25
     step = Inches(min(0.68, available_h / n))
     dot_d = Inches(0.20)
-    ty = Inches(2.38)
+    ty = Inches(2.50)
     row_font = SZ_FOOTER if n >= 9 else SZ_BODY
 
-    for r in rows:
+    any_hi = any(r.get("highlight") for r in rows)
+    for r_idx, r in enumerate(rows):
         bv = float(r["before"])
         av = float(r["after"])
         hi_row = bool(r.get("highlight", False))
+        # When one row is the point, only its end dot takes the accent
+        after_col = theme["accent"] if hi_row or not any_hi else theme["bar_total"]
         cy = ty + step / 2
         bx = plot_x + plot_w * max(0.0, min(1.0, (bv - min_v) / span))
         ax = plot_x + plot_w * max(0.0, min(1.0, (av - min_v) / span))
@@ -2382,9 +2457,19 @@ def render_dumbbell(slide, theme, spec, page_num, default_source):
 
         ad = slide.shapes.add_shape(MSO_SHAPE.OVAL, int(round(ax - dot_d / 2)), int(round(cy - dot_d / 2)), dot_d, dot_d)
         ad.fill.solid()
-        ad.fill.fore_color.rgb = theme["accent"]
+        ad.fill.fore_color.rgb = after_col
         ad.line.fill.background()
         disable_shadow(ad)
+        if r_idx == 0:
+            # Name the two dots on the first row itself instead of in a legend
+            name_w, name_y = Inches(1.7), ty - Inches(0.20)
+            left_x, right_x = min(bx, ax), max(bx, ax)
+            left_is_before = bx <= ax
+            if abs(ax - bx) < Inches(0.02):
+                add_text(slide, theme, ax - name_w / 2, name_y, name_w, Inches(0.24), f"{before_lbl} = {after_lbl}", size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
+            else:
+                add_text(slide, theme, left_x - name_w + dot_d / 2, name_y, name_w, Inches(0.24), before_lbl if left_is_before else after_lbl, size=SZ_FOOTER, color=theme["muted"] if left_is_before else after_col, bold=True, align=PP_ALIGN.RIGHT)
+                add_text(slide, theme, right_x - dot_d / 2, name_y, name_w, Inches(0.24), after_lbl if left_is_before else before_lbl, size=SZ_FOOTER, color=after_col if left_is_before else theme["muted"], bold=True)
 
         # Smart non-overlapping outside labels
         b_txt = f"{int(round(bv))}{unit}" if abs(bv - round(bv)) < 1e-6 else f"{bv:.1f}{unit}"
@@ -2506,10 +2591,27 @@ def render_diverging_bar(slide, theme, spec, page_num, default_source):
     neg_labels = spec["neg_labels"]  # ordered near-center -> outer-right (e.g. ["Probably would not", "Definitely would not"])
     rows = spec["rows"]              # [{"label": ..., "pos": [...], "neg": [...], "highlight": bool}]
 
-    pos_ramp = [RGBColor(0xCB, 0xD5, 0xE1), RGBColor(0x94, 0xA3, 0xB8), RGBColor(0x47, 0x55, 0x69)]
-    neg_ramp = [RGBColor(0xDC, 0x26, 0x26), RGBColor(0x99, 0x1B, 0x1B), RGBColor(0x7F, 0x1D, 0x1D)]
-    pos_text = [RGBColor(0x1E, 0x29, 0x3B), RGBColor(0x1E, 0x29, 0x3B), RGBColor(0xFF, 0xFF, 0xFF)]
-    neg_text = [RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0xFF, 0xFF, 0xFF)]
+    # One side is context in greys. The side the title is about (`focus_side`, default "neg")
+    # takes steps of the single accent. On both sides the strongest answer is the darkest.
+    white = RGBColor(0xFF, 0xFF, 0xFF)
+    focus_side = spec.get("focus_side", "neg")
+    if focus_side not in ("pos", "neg"):
+        raise ValueError('diverging_bar focus_side must be "pos" or "neg"')
+
+    def ramp(n: int, focal: bool):
+        if focal:
+            steps = [theme["accent"], lighter(theme["accent"], 0.45), lighter(theme["accent"], 0.72)]
+            inks = [white, white, theme["ink"]]
+        else:
+            steps = [theme["bar_total"], theme["bar_ctx"], theme["rule"]]
+            inks = [white, theme["ink"], theme["ink"]]
+        if n == 2:
+            steps, inks = [steps[0], steps[1]], [inks[0], inks[1]]
+        return steps[:max(n, 1)] + [steps[-1]] * max(0, n - 3), inks[:max(n, 1)] + [inks[-1]] * max(0, n - 3)
+
+    # pos lists run outer -> centre, neg lists run centre -> outer
+    pos_ramp, pos_text = ramp(len(pos_labels), focus_side == "pos")
+    neg_ramp, neg_text = (list(reversed(part)) for part in ramp(len(neg_labels), focus_side == "neg"))
 
     longest_lbl = max((len(str(r["label"])) for r in rows), default=12)
     label_w = Inches(min(2.65, max(1.65, longest_lbl * 0.088 + 0.18)))
@@ -3033,6 +3135,7 @@ def build_from_spec(
         slide = prs.slides.add_slide(blank)
         _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, spec)
         _PAGE["deck"] = spec
+        _PAGE["spec"] = slide_spec
         _PAGE["base"] = spec_path.resolve().parent
         try:
             if chart_layout.enabled(slide_spec):
@@ -3054,9 +3157,19 @@ def build_from_spec(
         finally:
             _PAGE["furniture"] = False
             _PAGE.pop("deck", None)
+            _PAGE.pop("spec", None)
             _PAGE.pop("base", None)
 
-    if library_deck is not None and not resolved_tpl:
+    if not resolved_tpl and (LINK_THEME or library_deck is not None):
+        # Every deck without a firm template stores its palette as the file's theme and points its
+        # accent, text and muted colours at it, so PowerPoint's Colors menu recolours charts too.
+        if library_deck is None:
+            layouts_dir = str(SCRIPT_DIR.parent / "layouts")
+            if layouts_dir not in sys.path:
+                sys.path.insert(0, layouts_dir)
+            import build_layouts
+            library_deck = build_layouts.Deck(resolved_theme, prs=prs, own_scheme=True)
+        link_lighter_steps(prs, theme)
         library_deck.link_fixed_colours()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))

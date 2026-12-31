@@ -37,6 +37,9 @@ Check every slide. Every "no" is a fix.
 - [ ] Charts and accompanying tables sorted in the **same order**?
 - [ ] Zero-value bars render cleanly (no sliver artifact)?
 - [ ] Does each chart have minimal gridlines, muted context, one highlighted point, and a plain-text annotation?
+- [ ] Is every series named on the marks themselves, with no separate legend to look up?
+- [ ] Eyes test: in three seconds, are the first two things you see the title and the mark it names?
+- [ ] Is the highlighted item named in the title, in the same colour as its mark?
 - [ ] Does the deck end on a decision or ask, not `"Challenges and Future Prospects"`?
 - [ ] Title-slide subtitle is a few words (audience, date) or omitted?
 - [ ] One typeface, regular and bold only, 3–4 consistent sizes?
