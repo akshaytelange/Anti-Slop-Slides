@@ -44,9 +44,12 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 
 **Typography:** One typeface (`Calibri` or `Arial`, or brand font), Regular and Bold only. Four boardroom-readable sizes across the deck:
 - Title: 24 pt Bold
-- Section / Exhibit header: 15 pt Bold
-- Body / Table: 12.5–13 pt Regular (Bold sparingly for lead row or key figure)
+- Section / Exhibit header and lead text: 15 pt
+- Body / Table: 12.5 pt Regular (Bold sparingly for lead row or key figure)
 - Caption / Source footer: 10 pt Regular, muted gray
+- Big figures only: 36, 48 or 96 pt. No other sizes; the layout kit snaps to this scale and `design_review.py` reports a fifth text size.
+
+**Spacing:** an eight-point grid. Gaps between boxes and padding are multiples of 8 px on the 1280 x 720 page.
 
 ## Required Workflow: the Deck Loop
 
@@ -106,7 +109,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 5. **Audit.** Run `scripts/audit_deck.py deck.pptx`. Fix every `FLOOR` and `REFLEX` finding. `DRAFT (N open items)` means the deck is clean but has gaps that only the user can fill; run with `--final` before the deck is presented. Use `[XX]` for an unfilled value only in a draft. For conventions required by the brief, record the reason in `DECK.md` and repeat the corresponding `--allow` flags from `references/gates.md` on every audit. Check every geometric overlap against the render.
 
-6. **Render and review every slide like a designer.** This is the one visual review; the audit cannot tell whether a slide looks good. Run `python3 scripts/design_review.py deck.pptx --out review/`. It renders every slide, writes `squint_sheet.png` (each slide beside a blurred copy) and prints where to look. It is not a score. Open the blurred copy first, then the full picture, and answer the eight questions in [references/design-review.md](references/design-review.md):
+6. **Render and review every slide like a designer.** This is the one visual review; the audit cannot tell whether a slide looks good. Run `python3 scripts/design_review.py deck.pptx --out review/`. It renders every slide, writes `squint_sheet.png` (each slide beside a blurred copy) and prints `RULE` lines (exact rules that are broken: text sizes, contrast, line length, accent count, the 8 px grid, alignment, title position; fix all of them, `--strict` fails while any remain) and `LOOK` lines (where to use judgement). It is not a score. Open the blurred copy first, then the full picture, and answer the eight questions in [references/design-review.md](references/design-review.md):
    - Where does the eye go first, and is that what the title names? Is everything else quieter (accent on the proof only)?
    - Are related things grouped, edges aligned, and spacing even? Is any box half empty or the page lopsided?
    - Is it readable (12 pt or more, enough contrast, short lines), and does the title sit in the same place as on every other slide?

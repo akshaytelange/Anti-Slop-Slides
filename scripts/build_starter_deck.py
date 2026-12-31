@@ -300,7 +300,7 @@ def build_deck(out_path: Path) -> None:
                 size=Pt(34), color=PALETTE["ink"], bold=True)
     add_rule(s1, M_LEFT, Inches(3.72), Inches(1.4), color=PALETTE["accent"], height_pt=2.5)
     add_textbox(s1, M_LEFT, Inches(3.98), Inches(8.5), Inches(0.45), "Operations Leadership  |  Q2 2026",
-                size=Pt(13), color=PALETTE["muted"])
+                size=Pt(12.5), color=PALETTE["muted"])
 
     # ------------------------------------------------------------------
     # Slide 2: Executive Summary (three findings, then the decision in its own band)
