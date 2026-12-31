@@ -219,7 +219,12 @@ PRESENT: dict[str, dict] = {
                         "points": {"max_items": 2, "item_chars": 60}},
     "who_serves_whom": {"options": {"max_items": 3, "fields": {"name": 22, "caption": 50}, "sub": {"providers": (2, 10), "pros": (2, 30), "cons": (1, 30)}}},
     "roles_along_flow": {"stages": {"max_items": 6, "item_chars": 10}, "lanes": {"max_items": 4, "fields": {"name": 24, "role": 0}},
-                         "acts": {"max_items": 16, "fields": {"text": 30}}, "outputs": {"max_items": 6, "item_chars": 14}},
+                         "acts": {"max_items": 24, "fields": {"text": 26}}, "outputs": {"max_items": 6, "item_chars": 14},
+                         "meeting": {"fields": {"name": 26, "sub": 50}}, "agenda": {"max_items": 3, "fields": {"head": 24, "text": 0}}},
+    "whole_and_part": {"total": {"fields": {"figure": 30, "sub": 30}}, "kept": {"fields": {"label": 34}}, "out_text": {"max_chars": 80},
+                       "parts": {"max_items": 4, "fields": {"figure": 22, "label": 20, "sub": 24}}},
+    "compare_rows": {"reader_asks": {"max_chars": 90}, "stage_basis": {"max_chars": 110}, "columns": {"max_items": 3, "item_chars": 20}, "stages": {"item_chars": 14},
+                     "rows": {"max_items": 5, "fields": {"name": 22, "sub": 0}, "sub": {"cells": (3, 34)}}},
     "value_chain": {"support": {"fields": {"text": 0}}, "primary": {"max_items": 5, "fields": {"figure": 10, "text": 0}}},
 }
 
@@ -276,7 +281,7 @@ def first_sentence(text: str, cap: int) -> str:
 # Layouts whose main list is a set of independent rows: when the screen holds
 # fewer than the pre-read, the rest continue on a second slide.
 SPLIT = {"chevron_flow": "steps", "roadmap": "phases", "before_after": "rows", "risk_pairs": "risks", "quote_wall": "quotes", "team": "members",
-         "waffle": "groups", "range_bars": "rows", "plain_table": "rows"}
+         "waffle": "groups", "range_bars": "rows", "plain_table": "rows", "compare_rows": "rows"}
 
 
 def _chunks(items: list, cap: int, lo: int) -> list[list] | None:
@@ -681,7 +686,8 @@ def _say(v, depth=0) -> list[str]:
 
 SKIP_IN_NOTES = ("layout", "type", "title", "lead", "source", "note", "present", "image", "current", "highlight", "chosen",
                  "target", "native_chart", "unit", "number_format", "max_value", "low_is_dark", "part", "all_steps", "first",
-                 "assumed", "emphasis", "linked", "status_words", "claim_basis", "section", "focus", "focus_payer", "parts", "no_picture")
+                 "assumed", "emphasis", "linked", "status_words", "claim_basis", "section", "focus", "focus_payer", "parts", "no_picture",
+                 "reader_asks", "compares_periods", "researched", "one_measure_ok", "rows_found")
 # How a table is drawn (width, alignment), not what it says.
 DRAWING_KEYS = {"width", "align", "is_status", "bold", "color", "fill", "numeric"}
 

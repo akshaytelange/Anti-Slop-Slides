@@ -129,8 +129,14 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             if o.get("fails") is not None and (not isinstance(o["fails"], int) or isinstance(o["fails"], bool) or not 1 <= o["fails"] <= len(provs)):
                 out.append(f"slide {n} ({lid}) options[{i}].fails: the number of the provider that fails, 1 to {len(provs)} (1 is the first). "
                            "Leave it out when none is shown failing.")
+    import icons
+    out += icons.icon_notes(c, n)
     if lid == "roles_along_flow":
+        seen = set()
         for i, a in enumerate(c.get("acts") or []):
+            if (a.get("lane"), a.get("stage")) in seen:
+                out.append(f"slide {n} ({lid}) acts[{i}]: a second entry for lane {a.get('lane')} at stage {a.get('stage')}. One line a role a stage.")
+            seen.add((a.get("lane"), a.get("stage")))
             for key, top in (("lane", len(c.get("lanes") or [])), ("stage", len(c.get("stages") or []))):
                 if not isinstance(a.get(key), int) or not 1 <= a[key] <= top:
                     out.append(f"slide {n} ({lid}) acts[{i}].{key}: a number from 1 to {top}.")
@@ -157,10 +163,27 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             out.append(f"slide {n} ({lid}) stages: the stream only narrows, so the values must fall from left to right.")
         if len(c.get("gates") or []) != max(0, len(st) - 1):
             out.append(f"slide {n} ({lid}) gates: one filter between each pair of stages, so {max(0, len(st) - 1)} for {len(st)} stages.")
+    if lid == "whole_and_part":
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0   # noqa: E731
+        tot, kept = (c.get("total") or {}).get("value"), (c.get("kept") or {}).get("value")
+        raw = [p.get("value") for p in c.get("parts") or []]
+        vals = [v for v in raw if v is not None]
+        if not (num(tot) and num(kept) and vals and all(num(v) for v in vals)):
+            out.append(f"slide {n} ({lid}): the total and the kept part need a numeric \"value\" above zero in the main measure, and at "
+                       "least one state needs one. A state whose amount is not known takes \"value\": null and is drawn as not yet split; "
+                       "never draw a guess.")
+        elif len(vals) < len(raw) and sum(vals) >= kept:
+            out.append(f"slide {n} ({lid}) parts: the known states already add up to {sum(vals):g} of {kept:g}, so nothing is left for the "
+                       "states marked as not known.")
+        elif kept > tot:
+            out.append(f"slide {n} ({lid}) kept: the kept part ({kept:g}) is larger than the whole ({tot:g}).")
+        elif len(vals) == len(raw) and abs(sum(vals) - kept) > 0.005 * kept:
+            out.append(f"slide {n} ({lid}) parts: the states add up to {sum(vals):g}, and the kept part is {kept:g}. The reader will add "
+                       "them up. Correct the split, or ask the person for the missing part.")
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -328,7 +351,9 @@ def with_assumed(spec: dict, mode: str = "read") -> dict:
             c = {k: v for k, v in c.items() if k != "assumed"}
             c["source"] = (ASSUMED_MARK + " " + src).strip()
         slides.append(c)
-    chunks = [rows[i:i + ASSUMED_PER_SLIDE] for i in range(0, len(rows), ASSUMED_PER_SLIDE)] if mode == "read" else []
+    # The list is for the author, not the reader: it goes in the notes of the last slide of both versions and in the
+    # hand-over message (`assumptions`). Only a deck that asks for it gets it as an appendix slide of the pre-read.
+    chunks = [rows[i:i + ASSUMED_PER_SLIDE] for i in range(0, len(rows), ASSUMED_PER_SLIDE)] if mode == "read" and spec.get("assumed_appendix") else []
     n = assumed_count(spec)
     for k, chunk in enumerate(chunks, 1):
         slide = {"layout": "plain_table",
@@ -557,10 +582,12 @@ def content_notes(spec: dict) -> list[str]:
     """What the slides say, checked slide by slide: a figure that lost its qualifier, a chart that
     does not show the figure its title states, a closing ask that is one decision cut in parts."""
     import checks
+    import draft_checks
     library_deck = any("layout" in c and "type" not in c for c in spec.get("slides") or [])
     out = []
     for n, c in enumerate(spec.get("slides") or [], 1):
         out += checks.qualifier_notes(c, n) + checks.title_proof_notes(c, n) + checks.ask_notes(c, n, library_deck) + checks.padding_notes(c, n)
+        out += draft_checks.content_notes(c, n)
     return out
 
 
@@ -570,16 +597,20 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     when they draw (an area left empty, text that may not fit)."""
     import tempfile
     import checks
+    import draft_checks
     only_read = pre_read_only(spec)
-    probs = assumed_problems(spec) + brief_problems(spec) + content_notes(spec)
     brief = brief_text(spec, spec_dir)
+    probs = draft_checks.handover_problems(spec, bool(brief)) + assumed_problems(spec) + brief_problems(spec) + content_notes(spec)
+    probs += draft_checks.derived_problems(spec, brief) + draft_checks.term_notes(spec, brief)
     if brief:
-        probs += checks.brief_text_problems(spec, brief)[0]
+        probs += checks.brief_text_problems(spec, brief)[0] + draft_checks.figure_problems(spec, brief) + draft_checks.few_more_notes(spec, brief)
     spec = with_assumed(spec)
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
     probs += one_look(spec["slides"], "pre-read") + ([] if only_read else present_spec(spec)[2])
     probs += checks.no_picture_problems(spec["slides"], {e["id"] for e in all_entries()})
+    import icons
+    probs += icons.undecided_notes([sl for sl in spec["slides"] if sl.get("layout") in REGISTRY])
     if not spec.get("words_in_boxes_ok"):
         probs += checks.boxes_notes(spec["slides"], "pre-read")
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
@@ -676,6 +707,13 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
         out, warnings = build(made, out, strict=strict and mode == "read", deck_class=modes.PresentDeck if mode == "present" else Deck)
     if notes is not None:
         _finish_present(out, notes, {i for i, c in enumerate(made["slides"]) if "type" in c})
+    elif spec.get("_assumed_text") and not spec.get("assumed_appendix"):
+        from pptx import Presentation
+        prs = Presentation(str(out))
+        if len(prs.slides):
+            tf = prs.slides[len(prs.slides) - 1].notes_slide.notes_text_frame
+            tf.text = (tf.text + "\n\nAssumed figures in this deck (not measured):\n" + spec["_assumed_text"]).strip()
+            prs.save(str(out))
     return out, bad + problems + [w for w in warnings if w not in problems]
 
 
@@ -825,6 +863,12 @@ def words(t: str) -> set[str]:
     return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in STOP and len(w) > 1}
 
 
+EACH_ASK = re.compile(r"\b(?:compare[sd]?|side by side|(?:where|how far|what stage|status|progress|standing)\b.{0,40}\b(?:each|every)"
+                      r"|(?:each|every)\b.{0,40}\b(?:stand|stands|got|reached|delivered|status)|who owns (?:each|every|which)"
+                      r"|owns? each|furthest along)\b", re.I)
+ONE_AMOUNT_ASK = re.compile(r"\b(?:how much|how many|share of|grown|growth|trend|over (?:time|\w+ years)|steps? to|largest|smallest|biggest)\b", re.I)
+
+
 def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[float, dict]]:
     q = words(query)
     parts = len(re.findall(r"\b(?:what|why|how|who|when|which)\b", query.lower()))
@@ -836,6 +880,11 @@ def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[fl
         # asks for the whole story on a page is a summary, whatever its nouns are
         if e.get("family") == "Summary" and (parts >= 3 or SUMMARY_ASK.search(query)):
             score += 4
+        # "Where does each one stand", "who owns each", "how do these compare": the same questions
+        # asked of every item of one kind, whatever the items are. A question about one amount,
+        # a trend, a share or steps in order is left to the chart or the flow.
+        if e["id"] == "compare_rows":
+            score += -4 if ONE_AMOUNT_ASK.search(query) else 4 if EACH_ASK.search(query) else 0
         if items and e["engine"] == "layouts":
             caps = [(s.get("min_items") or 1, s["max_items"]) for s in e["slots"].values() if s.get("required") and s.get("max_items")]
             if caps and not any(lo <= items <= hi for lo, hi in caps):
@@ -880,9 +929,11 @@ def main():
     sub.add_parser("catalog")
     li = sub.add_parser("limits"); li.add_argument("layout")
     asm = sub.add_parser("assumptions"); asm.add_argument("spec")
+    st = sub.add_parser("storyline", help="The few lines to show the person before anything is built"); st.add_argument("spec")
     cov = sub.add_parser("coverage"); cov.add_argument("spec")
     cov.add_argument("--brief", help="The brief as the person wrote it, saved as a text file. Its points, steps and figures are compared with the slides.")
     sub.add_parser("shapes")
+    sub.add_parser("icons")
     sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
     th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
     th.add_argument("--font", default="Calibri"); th.add_argument("--background", default="#FFFFFF")
@@ -911,6 +962,10 @@ def main():
         unproved = checks.no_picture_problems(spec["slides"], {e["id"] for e in all_entries()})
         if unproved and not a.loose:
             raise SystemExit("Not built: a text box is the last resort and needs its record.\n  " + "\n  ".join(unproved))
+        import draft_checks
+        unread = draft_checks.handover_problems(spec, bool(brief_text(spec, Path(a.spec).resolve().parent)))
+        if unread and not a.loose:
+            raise SystemExit("Not built: a deck is built for a named reader, from a saved brief.\n  " + "\n  ".join(unread))
         mode = "both" if a.cmd == "both" else a.mode
         spec_dir = Path(a.spec).resolve().parent
         if mode == "both":
@@ -959,6 +1014,11 @@ def main():
         for line in advice:
             print("advice:", line)
         sys.exit(1 if bad or not rows else 0)
+    elif a.cmd == "storyline":
+        import draft_checks
+        spec = json.loads(Path(a.spec).read_text())
+        names = {e["id"]: e["name"] for e in all_entries()}
+        print(draft_checks.storyline(spec, brief_text(spec, Path(a.spec).resolve().parent), names))
     elif a.cmd == "assumptions":
         spec = json.loads(Path(a.spec).read_text())
         rows = assumed_figures(spec)
@@ -966,6 +1026,9 @@ def main():
         print(assumed_text(spec))
     elif a.cmd == "catalog":
         print(f"Wrote catalog.json and CATALOG.md ({write_catalog()} layouts)")
+    elif a.cmd == "icons":
+        import icons
+        print(icons.decisions_text([e["id"] for e in all_entries()]))
     elif a.cmd == "shapes":
         import checks
         print("What does the slide's message show? Match it to a row, then compare that row's layouts (limits <layout>, CATALOG.md).\n")

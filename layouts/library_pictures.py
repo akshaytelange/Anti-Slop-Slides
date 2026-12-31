@@ -1,9 +1,11 @@
-"""Four layouts that draw the message instead of listing it in boxes.
+"""Six layouts that draw the message instead of listing it in boxes.
 
   rising_bars_ask    amounts to scale that rise to a target, with the ask that closes the gap
   who_serves_whom    options drawn as who serves which parts, and what stops when one of them fails
   roles_along_flow   who acts at each stage as one item moves along, and what comes out of each stage
   stream_flow        a stream to scale that loses a branch at each filter and splits at the end
+  whole_and_part     a whole, the part of it that is kept, and where that part stands, by value
+  compare_rows       one row an item, the same measures for every row, and how far each has got
 
 Each replaces a card layout where the content has a shape of its own: a summary whose point is a
 gap between amounts, options that differ in who does the work, roles that act at different stages.
@@ -202,72 +204,101 @@ def who_serves_whom(d: Deck, s, c):
 
 
 # ------------------------------------------------------------------ process
-@layout("roles_along_flow", "Who acts at each stage as one item moves along", "Process",
-        "Who does what as one item moves through the stages, and what comes out of each stage?",
-        "Three to six stages and two to four roles that act at different stages. The role that works beside all the others can "
-        "be marked, and a last row can say what comes out of each stage.",
+@layout("roles_along_flow", "Who acts at each stage, with the regular meeting that holds it together", "Process",
+        "What does each role do at each stage, and what regular meeting or output keeps it moving?",
+        "Three to six stages as process arrows and two to four roles as rows, with what each role does at each stage written in "
+        "plain words under the stage. A band at the foot can show the one regular meeting and its agenda, a row can say what "
+        "comes out of each stage, and each role can carry a small icon.",
         "Each role acts once and hands over (use chevron_flow), or the point is the reporting line (use org_chart).",
         {"stages": S("strings", required=True, min_items=3, max_items=6, item_chars=14),
-         "lanes": S("list", required=True, min_items=2, max_items=4, fields={"name": 24, "role": 34, "highlight": None},
-                    note="\"highlight\": true on the one role the title is about, or the one that works beside the others; it carries the accent"),
-         "acts": S("list", required=True, min_items=2, max_items=16, fields={"lane": None, "stage": None, "text": 40},
+         "lanes": S("list", required=True, min_items=2, max_items=4, fields={"name": 24, "role": 34, "highlight": None, "icon": None},
+                    note="\"highlight\": true on the one role the title is about. \"icon\": person, people, gear, calendar, document, screen "
+                         "or building, on every role or on none"),
+         "acts": S("list", required=True, min_items=2, max_items=24, fields={"lane": None, "stage": None, "text": 40},
                    note="One entry for each thing a role does: \"lane\" and \"stage\" are numbers (1 for the first), \"text\" what it does there"),
-         "outputs_label": S(max_chars=20), "outputs": S("strings", max_items=6, item_chars=24, note="What comes out of each stage, in stage order")},
-        {"title": "Three roles act along the way and the returns desk works at every stage",
+         "outputs_label": S(max_chars=20), "outputs": S("strings", max_items=6, item_chars=24, note="What comes out of each stage, in stage order"),
+         "meeting": S("row", fields={"name": 40, "sub": 90}, note="The one regular meeting, drawn as a band at the foot: its name and rhythm, and a line on who chairs it"),
+         "agenda": S("list", max_items=3, fields={"head": 30, "text": 70}, note="Up to three standing items of the meeting")},
+        {"title": "Each role acts at every stage, and a weekly review keeps the depots moving",
          "stages": ["Survey", "Approve", "Fit", "Go live", "Review"],
-         "lanes": [{"name": "Regional head", "role": "One sponsor in each region"},
-                   {"name": "Depot manager", "role": "Owns the depot"},
-                   {"name": "Returns desk", "role": "Works beside every stage", "highlight": True}],
-         "acts": [{"lane": 1, "stage": 2, "text": "Sponsors the depot"}, {"lane": 1, "stage": 4, "text": "Clears what blocks the start"},
-                  {"lane": 2, "stage": 1, "text": "Opens the depot for the survey"}, {"lane": 2, "stage": 2, "text": "Signs off the plan"},
-                  {"lane": 2, "stage": 5, "text": "Owns the weekly volume"},
-                  {"lane": 3, "stage": 1, "text": "Measures floor and volume"}, {"lane": 3, "stage": 3, "text": "Sets the fitting standard"},
-                  {"lane": 3, "stage": 4, "text": "Checks the depot"}, {"lane": 3, "stage": 5, "text": "Tracks the volume"}],
-         "outputs_label": "What comes out", "outputs": ["Survey report", "Signed plan", "Sorting line", "First parcels", "Weekly figures"],
-         "source": "Proposed roles (placeholder)"})
+         "lanes": [{"name": "Regional head", "role": "Sponsors the region", "icon": "person"},
+                   {"name": "Depot managers", "role": "Own each depot", "icon": "people"},
+                   {"name": "Returns desk", "role": "Works with both", "icon": "gear"}],
+         "acts": [{"lane": 1, "stage": 1, "text": "Sets the region's target"}, {"lane": 1, "stage": 2, "text": "Sponsors the depot"},
+                  {"lane": 1, "stage": 3, "text": "Clears what blocks work"}, {"lane": 1, "stage": 4, "text": "Opens the line"},
+                  {"lane": 1, "stage": 5, "text": "Reviews the saving"},
+                  {"lane": 2, "stage": 1, "text": "Open the depot to survey"}, {"lane": 2, "stage": 2, "text": "Sign off the plan"},
+                  {"lane": 2, "stage": 3, "text": "Free the floor space"}, {"lane": 2, "stage": 4, "text": "Train the shift"},
+                  {"lane": 2, "stage": 5, "text": "Own the weekly volume"},
+                  {"lane": 3, "stage": 1, "text": "Measures floor and volume"}, {"lane": 3, "stage": 2, "text": "Checks the saving"},
+                  {"lane": 3, "stage": 3, "text": "Sets the fitting standard"}, {"lane": 3, "stage": 4, "text": "Checks the depot"},
+                  {"lane": 3, "stage": 5, "text": "Tracks the volume"}],
+         "meeting": {"name": "Depot review, every week", "sub": "45 minutes, chaired by the regional head."},
+         "agenda": [{"head": "Saving against plan", "text": "Fitted and due, by depot"},
+                    {"head": "Blocked depots", "text": "Decided in the room"},
+                    {"head": "Next to go live", "text": "What starts before the next review"}],
+         "source": "Proposed roles and review rhythm (placeholder)"})
 def roles_along_flow(d: Deck, s, c):
+    import icons
     d.header(s, c)
     big = on_screen(d)
     stages, lanes, acts = c["stages"], c["lanes"], c.get("acts") or []
-    outs = c.get("outputs") or []
+    outs, meet, agenda = c.get("outputs") or [], c.get("meeting") or {}, c.get("agenda") or []
     n = len(stages)
-    lx = X0 + 196
+    with_icons = all(ln.get("icon") for ln in lanes)
+    ix = 56 if with_icons else 0
+    name_w = (232 if big else 208) + (0 if with_icons else -24)
+    lx = X0 + name_w
     sw = (X1 - lx) / n
     y = BODY_Y0
     for i, st in enumerate(stages):
-        d.chevron(s, lx + i * sw, y, sw + 10, 40, st, fill="grey", color="ink", first=i == 0, size=T_BODY, overlap=10)
-    out_h = (64 if big else 48) if outs else 0
-    foot = BODY_Y1 - out_h
-    lane_h = (foot - (y + 52)) / len(lanes)
-    centre = lambda stage: lx + (int(stage) - 1) * sw + sw / 2   # noqa: E731
+        d.chevron(s, lx + i * sw, y, sw, 48, st, fill="grey", color="ink", first=i == 0, size=T_BODY if big else T_HEAD)
+    detail = any(mid(t, "text") for t in agenda)     # on screen the agenda is its three heads only
+    band_h = (128 if detail or not big else 112) if meet.get("name") else 0
+    out_h = (56 if big else 44) if outs else 0
+    foot = BODY_Y1 - band_h - (16 if band_h else 0) - out_h
+    top = y + 56
+    lane_h = min(128, (foot - top) / len(lanes))
     for j, ln in enumerate(lanes):
-        ly = y + 52 + j * lane_h
-        cy = ly + 28
+        ly = top + j * lane_h
         on = bool(ln.get("highlight"))
-        if on:
-            d.box(s, lx - 8, ly + 4, X1 - lx + 8, lane_h - 8, fill="tint")   # behind the track only, inside the margins; the name stays on the left edge
-        elif j and not lanes[j - 1].get("highlight"):
-            d.line(s, X0, ly, X1, ly, dash=True)
-        d.text(s, X0, ly + 14, 184, 56 if big else 28, [[(ln["name"], B)]], size=T_HEAD, color="accent" if on else "ink")
-        if ln.get("role"):
-            d.text(s, X0, ly + 44, 184, lane_h - 56, ln["role"], size=T_BODY, color="muted")
-        mine = sorted((a for a in acts if int(a.get("lane", 0)) == j + 1 and 1 <= int(a.get("stage", 0)) <= n), key=lambda a: int(a["stage"]))
-        if mine:
-            # The role's line runs from its first act to its last, so the eye sees where it is at work.
-            x1, x2 = centre(mine[0]["stage"]), centre(mine[-1]["stage"])
-            if on and x2 > x1:   # a bar, so the marked role's dots and its line read as one accent mark
-                d.box(s, x1, cy - 1.5, x2 - x1, 3, fill="accent", radius=0)
-            else:
-                d.line(s, x1, cy, x2, cy, color="muted", w=1.75)
-        for a in mine:
-            cx = centre(a["stage"])
-            d.circle(s, cx, cy, 10, fill="accent" if on else "ink")
-            d.text(s, cx - sw / 2 + 8, cy + 18, sw - 16, lane_h - 56, a["text"], size=T_BODY, align="c")
+        if j:
+            d.line(s, X0, ly, X1, ly)
+        has_role = bool(mid(ln, "role"))
+        if with_icons:
+            icons.draw(d, s, ln["icon"], X0, ly + lane_h / 2 - 20)
+        d.text(s, X0 + ix, ly + 8, name_w - ix - 12, lane_h / 2 - 8 if has_role else lane_h - 16, [[(ln["name"], B)]], size=T_HEAD,
+               color="accent" if on else "ink", anchor="b" if has_role else "m")
+        if has_role:
+            d.text(s, X0 + ix, ly + lane_h / 2 + 2, name_w - ix - 12, lane_h / 2 - 10, ln["role"], size=T_BODY, color="muted", anchor="t")
+        for a in acts:
+            if int(a.get("lane", 0)) == j + 1 and 1 <= int(a.get("stage", 0)) <= n:
+                d.text(s, lx + (int(a["stage"]) - 1) * sw + 4, ly + 8, sw - 8, lane_h - 16, a["text"], size=T_BODY, align="c", anchor="m")
+    end = top + lane_h * len(lanes)
     if outs:
-        d.line(s, X0, foot + 4, X1, foot + 4, color="muted")
-        d.text(s, X0, foot + 8, 184, out_h - 8, [[(mid(c, "outputs_label", "What comes out"), B)]], size=T_BODY, color="muted", anchor="m")
+        d.line(s, X0, end, X1, end, color="muted")
+        d.text(s, X0, end + 4, name_w - 12, out_h - 8, [[(mid(c, "outputs_label", "What comes out"), B)]], size=T_BODY, color="muted", anchor="m")
         for i, o in enumerate(outs[:n]):
-            d.text(s, lx + i * sw + 8, foot + 8, sw - 16, out_h - 8, o, size=T_BODY, color="muted", align="c", anchor="m")
+            d.text(s, lx + i * sw + 8, end + 4, sw - 16, out_h - 8, o, size=T_BODY, color="muted", align="c", anchor="m")
+    if band_h:
+        my = BODY_Y1 - band_h
+        d.box(s, X0, my, BODY_W, band_h, fill="accent")
+        icons.draw(d, s, "calendar", X0 + 24, my + 20, col="FFFFFF", back="accent")
+        left_w = (424 if big else 376) if agenda else BODY_W - 48
+        d.text(s, X0 + 80, my + 12, left_w - 80, 56, [[(meet["name"], B)]], size=T_HEAD, color="FFFFFF", anchor="m")
+        if mid(meet, "sub"):
+            d.text(s, X0 + 24, my + 72, left_w - 24, band_h - 84, meet["sub"], size=T_BODY, color="FFFFFF")
+        if agenda:
+            ax, m = X0 + left_w + 24, len(agenda)
+            aw = (X1 - 24 - ax - 24 * (m - 1)) / m
+            for i, t in enumerate(agenda):
+                cx = ax + i * (aw + 24)
+                cyc = my + (34 if detail else band_h / 2)
+                d.circle(s, cx + 14, cyc, 14, fill="FFFFFF")
+                d.text(s, cx, cyc - 14, 28, 28, [[(str(i + 1), B)]], size=T_BODY, color="accent", align="c", anchor="m", fit=False)
+                paras = [[(t["head"], B)]] + ([mid(t, "text")] if mid(t, "text") else [])
+                d.text(s, cx + 40, my + (20 if detail else 12), aw - 40, band_h - (32 if detail else 24), paras, size=T_BODY, color="FFFFFF", gap=4,
+                       anchor="t" if detail else "m")
 
 
 # ------------------------------------------------------------------ a stream
@@ -356,3 +387,162 @@ def stream_flow(d: Deck, s, c):
             d.text(s, tx, ty + 2, X1 - tx, 24, note, size=T_BODY, color="muted", anchor="m")
         y_in += h
         y_out += h + fan
+
+
+# ------------------------------------------------------------------ like for like
+@layout("compare_rows", "Like-for-like rows on the same measures, with an optional stage", "Comparison",
+        "How do these compare on the same measures, where does each one stand, and how far has each got?",
+        "Three to six items of one kind that the reader wants to judge side by side: companies, projects, use cases, vendors, "
+        "departments, plants, sites, teams or risks. One row an item, the same two to four measures for every row (status, owner, "
+        "what each has delivered, price, next step), and an optional row of circles for the stage each has reached; leave "
+        "\"stages\" out when there is no stage. Write the reader's question in \"reader_asks\" first; every column must answer "
+        "it. An unknown cell says \"Not published\".",
+        "One measure carries the message and it is an amount (use chart_callout or range_bars), the cells are scores (use "
+        "heat_table or harvey_matrix), the items are steps in an order or parts of a whole (use a flow or a share picture), the "
+        "items sit on dates (use a timeline), or the rows are not the same kind of thing (use plain_table).",
+        {"reader_asks": S(required=True, max_chars=90, note="The question the reader asks of every row; not drawn, shown to the person in the storyline"),
+         "item_label": S(max_chars=20), "columns": S("strings", required=True, min_items=2, max_items=4, item_chars=24),
+         "stage_label": S(max_chars=24),
+         "stage_basis": S(max_chars=150, note="Required with \"stages\": what published evidence puts a row at each stage, drawn under the rows"),
+         "stages": S("strings", min_items=3, max_items=5, item_chars=16, note="The stages in order, earliest first; each row's \"stage\" is the number it has reached"),
+         "rows": S("list", required=True, min_items=3, max_items=6, fields={"name": 26, "sub": 30, "stage": None}, sub={"cells": (4, 64)}),
+         "highlight": S("int", note="1-based number of the row the title is about")},
+        {"title": "Two of five depots already sort by machine, and ours has finished its pilot",
+         "reader_asks": "How far has each depot got with machine sorting?",
+         "item_label": "Depot", "columns": ["Lines running", "What they sort", "Who built it"],
+         "stage_label": "Stage reached", "stages": ["Planned", "Pilot", "Running", "Every shift"],
+         "stage_basis": "Stage by lines in the depot survey: none, one on trial, one or more in daily use, every shift.",
+         "rows": [{"name": "North", "sub": "Opened 2019", "stage": 4, "cells": ["6 lines", "Parcels and returns", "Own engineers"]},
+                  {"name": "East", "sub": "Opened 2021", "stage": 3, "cells": ["2 lines", "Parcels only", "Supplier A"]},
+                  {"name": "South", "sub": "Opened 2016", "stage": 2, "cells": ["1 line, on trial", "Returns only", "Supplier A"]},
+                  {"name": "West", "sub": "Opened 2023", "stage": 2, "cells": ["1 line, on trial", "Parcels only", "Own engineers"]},
+                  {"name": "Central", "sub": "Opened 2012", "stage": 1, "cells": ["None yet", "Not decided", "Not published"]}],
+         "highlight": 4, "source": "Depot survey (placeholder data)"})
+def compare_rows(d: Deck, s, c):
+    d.header(s, c)
+    rows, cols, stages = c["rows"], c["columns"], c.get("stages") or []
+    name_w = 216
+    stage_w = 168 if stages else 0
+    x_stage = X0 + name_w
+    x_cells = x_stage + (stage_w + 16 if stages else 0)
+    cw = (X1 - x_cells) / len(cols)
+    head_h = 40
+    y = BODY_Y0
+    HEAD = {"bold": True}
+    d.text(s, X0 + 12, y, name_w - 12, head_h, [[(mid(c, "item_label"), HEAD)]], size=T_HEAD, color="muted", anchor="m")
+    if stages:
+        d.text(s, x_stage, y, stage_w, head_h, [[(mid(c, "stage_label", "Stage"), HEAD)]], size=T_HEAD, color="muted", anchor="m")
+    for j, col in enumerate(cols):
+        d.text(s, x_cells + j * cw, y, cw - 16, head_h, [[(col, HEAD)]], size=T_HEAD, color="muted", anchor="m")
+    y += head_h
+    d.line(s, X0, y, X1, y, color="ink")
+    basis = mid(c, "stage_basis") if stages else ""
+    foot = 44 if basis else 0
+    row_h = min(120, (BODY_Y1 - foot - y) / len(rows))
+    end = y + row_h * len(rows)
+    d.line(s, X0, end, X1, end, color="ink")
+    if basis:
+        d.text(s, X0, end + 8, BODY_W, foot - 8, basis, size=T_BODY if len(basis) > 110 else T_HEAD, color="muted", anchor="m")
+    mark = int(c.get("highlight") or 0)
+    for i, r in enumerate(rows):
+        ry = y + i * row_h
+        on = mark == i + 1
+        if on:
+            d.box(s, X0, ry + 1, X1 - X0, row_h - 2, fill="tint", radius=0)
+        elif i and mark != i:
+            d.line(s, X0, ry, X1, ry)
+        has_sub = bool(r.get("sub")) and row_h >= 72
+        top, inner = ry + 6, row_h - 12            # inside the marked row's band
+        d.text(s, X0 + 12, top, name_w - 20, inner / 2 if has_sub else inner, [[(r["name"], B)]], size=T_HEAD, anchor="b" if has_sub else "m")
+        if has_sub:
+            d.text(s, X0 + 12, top + inner / 2 + 2, name_w - 20, inner / 2 - 2, r["sub"], size=T_BODY, color="muted", anchor="t")
+        if stages:
+            # One circle a stage, filled as far as this row has got, with that stage's name under it.
+            k = max(0, min(len(stages), int(r.get("stage") or 0)))
+            rad = 10
+            step = rad * 2 + 7   # closer than the review's touch distance, so one row of circles reads as one mark
+            named = k and row_h >= 56
+            cy = ry + row_h / 2 - (15 if named else 0)
+            for q in range(len(stages)):
+                colour = "accent" if on else "ink"
+                d.circle(s, x_stage + rad + q * step, cy, rad, fill=colour if q < k else "card", line=None if q < k else colour)
+            if named:
+                d.text(s, x_stage, cy + rad + 1, stage_w, 34, stages[k - 1], size=T_BODY, color="muted", anchor="t")
+        for j, cell in enumerate((r.get("cells") or [])[:len(cols)]):
+            quiet = str(cell).strip().lower() in ("not published", "none yet", "not decided", "not known")
+            long = max(len(str(x)) for x in (r.get("cells") or [""])) > 44 or len(rows) > 5
+            d.text(s, x_cells + j * cw, top, cw - 16, inner, str(cell), size=T_BODY if long and len(rows) > 5 else T_HEAD, anchor="m",
+                   color="muted" if quiet else "ink")
+
+
+# ------------------------------------------------------------------ a whole and its part
+@layout("whole_and_part", "A whole, the part kept, and where that part stands", "Numbers",
+        "How much was found, how much of it is kept, and how far along is the kept part?",
+        "One amount, the part of it that passed (in scope, approved, funded), and two to four states that the kept part is in. "
+        "Every bar is to scale by the main measure (the value); the second measure (the count) is written under each figure. "
+        "Use it for a pipeline or a budget in one period when the reader is held to the value, not the count.",
+        "No amount exists at all, only counts (use stream_flow), or what was dropped at each filter is the message (use stream_flow).",
+        {"total": S("row", required=True, fields={"figure": 30, "sub": 30, "value": None}),
+         "kept": S("row", required=True, fields={"label": 34, "value": None}),
+         "out_text": S(max_chars=100, note="What was left out and why, written in the rest of the top bar"),
+         "parts_heading": S(max_chars=60),
+         "parts": S("list", required=True, min_items=2, max_items=4, fields={"figure": 22, "label": 20, "sub": 24, "value": None, "highlight": None},
+                    note="The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes "
+                         "\"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. "
+                         "\"highlight\": true on the one the title is about")},
+        {"title": "Of 15 lakh of saving in scope, 6 lakh is live and 9 lakh is on its way",
+         "total": {"value": 50, "figure": "Over 50 lakh found", "sub": "40 depots surveyed"},
+         "kept": {"value": 15, "label": "15 lakh in scope, 25 depots"},
+         "out_text": "Left out by the volume check and the floor check: over 35 lakh, 15 depots",
+         "parts_heading": "Where the saving in scope stands",
+         "parts": [{"value": 6, "figure": "6 lakh", "label": "Live", "sub": "5 depots", "highlight": True},
+                   {"value": 2, "figure": "2 lakh", "label": "Being fitted", "sub": "3 depots"},
+                   {"value": 7, "figure": "7 lakh", "label": "Plan to be signed", "sub": "17 depots"}],
+         "source": "Returns desk tracker (placeholder data)"})
+def whole_and_part(d: Deck, s, c):
+    d.header(s, c)
+    tot, kept, parts = c["total"], c["kept"], c["parts"]
+    y = BODY_Y0
+    fw = kit.figure_width(tot["figure"], d.shown(T_HEAD) + 4) + 32
+    d.text(s, X0, y, fw, 32, [[(tot["figure"], B)]], size=T_HEAD, anchor="m")
+    d.text(s, X0 + fw, y, BODY_W - fw, 32, mid(tot, "sub"), size=T_HEAD, color="muted", anchor="m")
+    y1, h1 = y + 40, 64
+    kw = max(160, BODY_W * float(kept["value"]) / float(tot["value"]))
+    d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill="grey", line=None, size=T_BODY, align="c", anchor="m")
+    if kw < BODY_W - 8:
+        d.tbox(s, X0 + kw, y1, BODY_W - kw, h1, mid(c, "out_text"), fill="chip", line="line", size=T_BODY, color="muted", align="c", anchor="m")
+    foot = 72                                  # label and second measure under each part
+    y2 = min(y1 + h1 + 96, BODY_Y1 - foot - 120)
+    h2 = min(264, BODY_Y1 - foot - y2)
+    # The kept part opens out to the full width below: the same amount, drawn larger.
+    d.line(s, X0, y1 + h1, X0, y2, color="muted", dash=True)
+    d.line(s, X0 + kw, y1 + h1, X1, y2, color="muted", dash=True)
+    d.text(s, X0 + 16, y2 - 40, BODY_W / 2, 32, [[(mid(c, "parts_heading"), B)]], size=T_HEAD, anchor="m")
+    known = sum(float(p["value"]) for p in parts if p.get("value") is not None)
+    unknown = [p for p in parts if p.get("value") is None]
+    whole = max(float(kept["value"]), known) if unknown else (known or 1)
+    share = (whole - known) / len(unknown) if unknown else 0      # states with no amount yet share what is left, and say so
+    width = lambda p: BODY_W * (float(p["value"]) if p.get("value") is not None else share) / whole   # noqa: E731
+    x, spans = X0, []                          # where each state's label sits: under its bar, wider when the bar is narrow
+    for p in parts:
+        w = width(p)
+        lw = max(w, 200)
+        lx = min(max(X0, x + w / 2 - lw / 2), X1 - lw)
+        spans.append([lx, lx + lw])
+        x += w
+    for a, b in zip(spans, spans[1:]):         # neighbours share the overlap, so no two labels cross
+        if a[1] > b[0]:
+            a[1] = b[0] = (a[1] + b[0]) / 2
+    x = X0
+    for i, p in enumerate(parts):
+        w = width(p)
+        on = bool(p.get("highlight"))
+        open_ = p.get("value") is None
+        fill = "card" if open_ else ("accent" if on else ("grey" if i % 2 else "chip"))
+        d.box(s, x, y2, w, h2, fill=fill, line="muted" if open_ else ("line" if fill == "chip" else None), radius=0)
+        size = T_BODY if open_ else d.one_line_size(p["figure"], w - 16, (36, 24, 15), bold=True)
+        d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=size, color="muted" if open_ else ("FFFFFF" if on else "ink"), align="c", anchor="m")
+        lx, lw = spans[i][0] + 4, spans[i][1] - spans[i][0] - 8
+        d.text(s, lx, y2 + h2 + 8, lw, 28, [[(p["label"], B)]], size=T_HEAD, color="accent" if on else "ink", align="c", anchor="m")
+        d.text(s, lx, y2 + h2 + 36, lw, 28, mid(p, "sub"), size=T_BODY, color="muted", align="c", anchor="m")
+        x += w

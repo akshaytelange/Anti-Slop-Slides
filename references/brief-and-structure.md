@@ -90,6 +90,8 @@ Both use the same facts, the same numbers and the same ask; only the order and t
 
 ## 5. Show the text and wait
 
+Send what `python3 layouts/build_layouts.py storyline spec.json` prints: each title with its layout and, under it, only what the person did not say and must check (figures you worked out, assumptions, what a comparison compares, what you need from them), then the questions the reader will ask. See [first-draft-rules.md](first-draft-rules.md).
+
 Before building any slide, give the user, as text:
 
 1. The structure line (section 3), or the two versions (section 4).

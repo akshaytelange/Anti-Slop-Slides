@@ -90,7 +90,9 @@ def qualifier_notes(c: dict, n: int) -> list[str]:
     its qualifier and shows it large without, the large figure is wrong."""
     out = []
     for block in _dicts({k: v for k, v in c.items() if k not in ("present", "assumed")}):
-        own = {k: str(v) for k, v in block.items() if isinstance(v, (str, int, float)) and not isinstance(v, bool) and k not in SKIP_KEYS}
+        # A numeric "value" is what a bar is drawn to; the figure the reader sees is written beside it.
+        own = {k: str(v) for k, v in block.items() if isinstance(v, (str, int, float)) and not isinstance(v, bool) and k not in SKIP_KEYS
+               and not (k == "value" and isinstance(v, (int, float)))}
         said = {}
         for text in own.values():
             for q, fig in QUALIFIED.findall(text):
@@ -408,7 +410,7 @@ SHAPES = [
     ("amounts, or a gap between amounts", "lengths and areas to scale",
      ["big_number", "chart_callout", "rising_bars_ask", "range_bars", "bullet", "dumbbell", "waterfall", "tornado", "kpi_dashboard"]),
     ("a share of a whole", "one whole cut into its parts",
-     ["waffle", "share_bars", "marimekko", "stacked_column", "venn"]),
+     ["whole_and_part", "waffle", "share_bars", "marimekko", "stacked_column", "venn"]),
     ("a change between two states or over time", "the two states joined, or a line through time",
      ["from_to", "line_chart", "line_panels", "column_line", "maturity_stairs", "dumbbell"]),
     ("a flow that loses or splits amounts", "a band whose width is the amount",
@@ -423,6 +425,8 @@ SHAPES = [
      ["issue_tree", "driver_tree", "cause_chain", "pyramid"]),
     ("positions on one or two scales", "marks placed on the scale",
      ["matrix_2x2", "nine_box", "scatter_bubble", "heat_table", "harvey_matrix", "rag_matrix", "speed_control", "tile_map"]),
+    ("the same measures for several items of one kind", "one row an item (company, project, vendor, department, risk), one column a measure, circles for the stage where there is one",
+     ["compare_rows", "heat_table", "harvey_matrix", "range_bars", "dumbbell", "rag_matrix"]),
     ("evidence in someone's words or a picture", "the quote or the image itself, with the finding beside it",
      ["quote_evidence", "image_callouts", "stage_quote"]),
 ]

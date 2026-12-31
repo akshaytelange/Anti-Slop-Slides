@@ -1,0 +1,93 @@
+[
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": null,
+  "accent_places": 1,
+  "font_sizes": [
+   20.0,
+   48.0
+  ],
+  "words": 7,
+  "heavy_regions": [
+   [
+    0.36,
+    [
+     472,
+     285
+    ]
+   ],
+   [
+    0.31,
+    [
+     172,
+     285
+    ]
+   ],
+   [
+    0.25,
+    [
+     140,
+     361
+    ]
+   ],
+   [
+    0.08,
+    [
+     717,
+     283
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 96,
+  "heavy_regions": [
+   [
+    0.66,
+    [
+     320,
+     206
+    ]
+   ],
+   [
+    0.34,
+    [
+     295,
+     474
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "accent_places": 0,
+  "font_sizes": [
+   20.0,
+   28.0
+  ],
+  "words": 72,
+  "heavy_regions": []
+ }
+]

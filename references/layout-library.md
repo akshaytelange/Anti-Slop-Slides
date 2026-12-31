@@ -3,7 +3,7 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py` and `layouts/library_pictures.py` draw the 66 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py` and `layouts/library_pictures.py` draw the 68 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
 
 Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).
@@ -33,7 +33,8 @@ The record, on the slide in the spec:
 2. **Describe the content's shape**: how many items, whether they are in order, whether they are numbers, and whether one item matters more than the rest.
 3. **Ask the catalog**: `python3 layouts/build_layouts.py suggest "<the question>" --items <n>`. Read the top results' "use when" and "not when" lines in `layouts/CATALOG.md`. Choose the first whose "not when" does not apply.
 4. **Check that the content fits**: `python3 layouts/build_layouts.py check spec.json`. If it reports too many items or too many characters, shorten the text or split the slide. Never shrink the font to force a fit.
-5. **Picture before cards.** If the content is amounts, a sequence, a structure or positions on a scale, pick the layout that draws that shape. Card and table layouts are the last resort and need the `"no_picture"` record above. `check` reports a deck where more than half of the content slides (and at least three) are words in boxes; set `"words_in_boxes_ok": "<why>"` in the spec only when the content truly is lists.
+5. **Rows that compare like with like are a picture.** Several items of one kind on the same measures (companies, projects, use cases, vendors, departments, plants, risks) go in `compare_rows`, `heat_table` or `range_bars`, after writing the question the reader asks of every row. They need no `"no_picture"` record. When one measure carries the message and it is an amount, a chart still comes first, and steps in order are still a flow. A table of unlike facts (`plain_table`) still does.
+6. **Picture before cards.** If the content is amounts, a sequence, a structure or positions on a scale, pick the layout that draws that shape. Card and table layouts are the last resort and need the `"no_picture"` record above. `check` reports a deck where more than half of the content slides (and at least three) are words in boxes; set `"words_in_boxes_ok": "<why>"` in the spec only when the content truly is lists.
 6. **Rotate.** Do not use the same layout on three slides in a row. If the content repeats in shape, the storyline probably has slides that should merge.
 
 Quick guide by question. Where a row names a card or table layout, it is step (d): reach it only after the picture layouts and a new drawing have failed.
@@ -51,7 +52,7 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 | What changes, aspect by aspect? | `before_after` | `grouped_column` (numbers), `dumbbell` |
 | Which option wins and why? | What the options differ on, drawn: `who_serves_whom` (who does the work and what stops when one fails), `range_bars`, `chart_callout`, `harvey_matrix` | `option_cards` (with `pros` and `cons` when both sides matter), `comparison_table`, `matrix_2x2` |
 | How much came in, what did each filter take out, where does the rest stand? | `stream_flow` (widths to scale, a branch falls away at each filter, the rest splits) | `funnel` (no split at the end), `sankey` |
-| Who does what at each stage? | `roles_along_flow` (roles as rows, stages as columns, what comes out) | `swimlane`, `strategy_house` (roles with no order) |
+| Who does what at each stage? | `roles_along_flow` (process arrows, roles as rows with what each does at each stage in plain words, a band for the regular meeting, optional icons) | `swimlane`, `strategy_house` (roles with no order) |
 | How does it work, step by step? | `chevron_flow` | `swimlane` (several teams), `diagram` (branches, loops) |
 | Why is this a problem? | `cause_chain` | `driver_tree`, `waterfall` |
 | What happens when? | `roadmap` | `timeline` (owners, Gantt) |
@@ -186,3 +187,15 @@ The set was chosen by comparing published guides on consulting slides and keepin
 - Analyst Academy's comparison of 100 AI slides with 100 consulting slides (the basis of `rules-31-tells.md`): no text above the title, no takeaway banners, no edge strips, no rows of equal stat tiles.
 
 Two of the layouts follow choices the user made on a real deck: `chevron_flow` (arrow steps with details below) for process slides, and `big_number` (one large figure on the left, the working on the right in large type) for cost and benefit slides.
+
+
+## Icons
+
+Icons are rare. One test for every layout, existing or new: does the slide name a few recurring actors or things (roles, teams, a regular meeting, systems, sites) that the reader has to find again? If yes, an icon beside each label helps the eye return to it. If no, an icon is decoration and stays out.
+
+- Seven kinds, drawn from plain PowerPoint shapes so they recolour with the theme: `person`, `people`, `gear`, `calendar`, `document`, `screen`, `building`.
+- Always beside a label. Every item of that kind has one, or none has. One size and one colour on a slide. At most five a slide.
+- Never on bullets, numbers, charts, covers, card headings or table rows of one kind.
+- Off unless the spec sets `"icon"`. Two layouts take it: `roles_along_flow` (each role; the meeting band has its calendar) and `hub_cadence` (each part of the team).
+- `python3 layouts/build_layouts.py icons` prints the decision and reason for every layout in the catalog. Most have none: the data is the picture, the diagram's shape carries the meaning, an icon on a text point is a decorated bullet, rows of one kind would repeat one icon, or the parties are already drawn.
+- A new layout records its answer in its module with `icons.decide("id", "none: reason")` or `"yes: what the icon stands for"`, and draws with `icons.draw`. `check` fails for a layout with no recorded answer.

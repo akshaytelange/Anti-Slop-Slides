@@ -113,4 +113,4 @@ Run on each file: `scripts/audit_deck.py`, then `scripts/design_review.py --stri
 
 A message that names the "presentation version" is about the screen slide only. Answer it in the slide's `"present"` block, or leave the automatic second slide in place. Do not merge two steps of a process, drop a detail or shorten a sentence in the pre-read to make the message go away: `coverage` compares the steps on the slide with the steps in the brief and reports a merged step. When the user wants the pre-read alone, set `"versions": "pre-read"` at the top of the spec; the presentation is then neither built nor checked.
 
-Assumed figures are listed in an appendix after the last slide of the pre-read. The presentation has no list slide, so it ends on the ask; the list is in the speaker notes of its last slide.
+Assumed figures are listed in the speaker notes of the last slide of both versions and in the hand-over message, not on a slide: the list is for the author. `"assumed_appendix": true` adds it as an appendix to the pre-read.

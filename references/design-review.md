@@ -8,9 +8,14 @@ It is the same review for every slide. Chart slides add the checks in [data-stor
 
 1. Build the deck and render it: `python3 scripts/design_review.py deck.pptx --out review/`. This writes a picture of every slide, `squint_sheet.png` (each slide beside a blurred copy) and a list of things to look at.
 2. Open `squint_sheet.png`. For each slide, look at the blurred copy first and say what stands out. Then open the full picture and go through the eight questions below.
-3. Write one line per finding: the slide, what is wrong, and the fix.
+3. Write it down in `review/review_notes.json`, which the run creates with one entry a slide: `"eye_goes_to"` (what stood out first in the blurred copy), then `"findings"` as a list of `{"what", "fix"}`, or `"nothing_found": true`. Every slide gets an entry on every build, including slides that did not change.
 4. Fix. A problem that comes from the layout is fixed in the layout (`layouts/library.py` or `layouts/kit.py`), so every later deck starts right. A problem that comes from this deck's content is fixed in the spec: shorten, split, or pick another layout.
-5. Rebuild, render and look again. Stop when a fresh look finds nothing, or after three rounds. Report what is left.
+5. Rebuild, render and look again. An entry belongs to one picture of a slide. When the rebuilt slide looks different, its entry is set aside under `"earlier"` and a blank one takes its place; when it looks the same, the entry stays. A finding that is still on the slide needs `"left_because"`.
+6. Run with `--ready`. It prints `REVIEWED` only when every slide has a filled entry for its picture as it is now, no finding is open and no exact rule is broken; otherwise `NOT READY` and the slides. A deck is not handed over as ready without that line for both versions.
+
+A fix that changes a slide a lot is the person's choice. Spacing, wording and colour fixes are simply made. Before a larger change (another layout, another main picture, a different emphasis), save the slide's block from the spec to `review/before/slide-NN.json`. If the new picture differs from the reviewed one by 15% of its blurred area or more, the run writes `before_after_slide_NN.png` with both versions side by side and the entry needs `"change": {"what", "why", "restore"}`. The new version stays in the deck; the person gets the picture and the line, and the saved block puts the earlier version back.
+
+Rounds: Stop when a fresh look finds nothing, or after three rounds. Report what is left.
 
 The script prints two kinds of line. A `RULE` line is an exact rule that was measured and is broken; fix it. `--strict` makes the script exit with an error while any rule is broken. A `LOOK` line says where to look; it needs your judgement, and a flagged item can be right for that slide. A slide with no lines can still look wrong, so look at every picture.
 
@@ -38,6 +43,8 @@ Each researched principle is turned into a number wherever a number is honest. T
 | One thing wins the eye, and it is the proof | Which thing should win depends on what the title says. | `LOOK focus`, the squint sheet |
 | Balance, no hollow boxes | A sparse box can be right when its neighbours carry the weight. | `LOOK empty` |
 | Grouping | Whether things belong together is a matter of meaning. | none; question 3 |
+| No leftover bands | Sparse content can be right for a slide with one big figure. | `LOOK band` (150 px or more empty under the title, 190 px or more above the source line, measured on the picture) |
+| Say a figure once | A figure in the title should appear once on the picture as its proof. | `LOOK repeat` (a figure with a unit from the title written at least twice more) |
 | Density | A one-page summary rightly holds more words than a big-number slide. | `LOOK words` (above 130) |
 | Nothing that would not be missed | Needs a reader. | none; the last test |
 

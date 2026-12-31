@@ -162,7 +162,7 @@ def test_assumed_figures_need_the_deck_to_say_the_person_asked(tmp_path):
 
 
 def test_assumed_figures_are_marked_on_the_slide_and_listed_once_in_both_versions(tmp_path):
-    spec = {"assumed_figures": True, "slides": [ex("funnel", assumed=ASSUMED), ex("before_after")]}
+    spec = {"assumed_figures": True, "assumed_appendix": True, "slides": [ex("funnel", assumed=ASSUMED), ex("before_after")]}
     for mode in ("read", "present"):
         out, notes = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode)
         prs = Presentation(str(out))
@@ -181,7 +181,7 @@ def test_assumed_figures_are_marked_on_the_slide_and_listed_once_in_both_version
 
 def test_audit_counts_assumed_figures_and_notes_as_open_items(tmp_path):
     import audit_deck
-    spec = {"assumed_figures": True, "slides": [ex("cover_split"), ex("funnel", assumed=True),
+    spec = {"assumed_figures": True, "assumed_appendix": True, "slides": [ex("cover_split"), ex("funnel", assumed=True),
             ex("next_steps", actions=[{"action": "Name the owner", "owner": "[DATA NEEDED: owner]", "due": "15 Apr"},
                                       {"action": "Open the form", "owner": "Pilot lead", "due": "22 Apr"}])]}
     out, _ = bl.build_mode({**SIMPLE, **spec}, tmp_path / "p.pptx", "present")

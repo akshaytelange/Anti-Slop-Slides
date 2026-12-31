@@ -143,7 +143,7 @@ def test_assumed_mark_names_the_figures_and_whole_slides_are_counted():
     assert kit.assumed_mark([{"figure": "32", "what": "x"}, {"figure": "30", "what": "y"}]) == "Assumed, not measured: 32, 30."
     assert kit.assumed_mark(True) == kit.ASSUMED_MARK
     whole = ex("funnel", assumed=True)
-    spec = {"assumed_figures": True, "slides": [whole, ex("big_number", assumed=[{"figure": "1,280", "what": "Hours saved"}])]}
+    spec = {"assumed_figures": True, "assumed_appendix": True, "slides": [whole, ex("big_number", assumed=[{"figure": "1,280", "what": "Hours saved"}])]}
     n = len(bl.figures_on(whole))
     assert n > 1 and bl.assumed_count(spec) == n + 1
     assert bl.assumed_rows(spec)[0][1] == f"All {n} figures"
@@ -182,7 +182,7 @@ def test_picture_layouts_check_what_cannot_be_drawn():
     stream["gates"].pop()
     assert any("one filter between" in p for p in bl.validate(stream, 1))
     for lid in ("rising_bars_ask", "who_serves_whom", "roles_along_flow", "stream_flow"):
-        assert not [p for p in bl.check({"slides": [ex(lid)]}) if "advice" not in p], lid
+        assert not [p for p in bl.check({"layout_sample": True, "slides": [ex(lid)]}) if "advice" not in p], lid
 
 
 def test_gap_part_of_the_target_bar_carries_the_accent_only_when_asked(tmp_path):

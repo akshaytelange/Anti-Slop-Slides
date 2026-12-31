@@ -2,6 +2,27 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: a first draft that needs fewer corrections (2026-12-31)
+
+A first draft passed every check and still came back with corrections: this year's result and next year's target on one picture, figures nobody had asked for (a monthly rate and a count worked out from an average), parts of a total given in one measure only, a peer table that compared the wrong thing, and a slide nobody needed. None of it was about looks, and nothing in the skill asked for it. Five rules now do, each enforced by `check` (`layouts/draft_checks.py`, guide in `references/first-draft-rules.md`).
+
+- **Every figure has a known origin.** A figure on a slide is in the brief file, on a slide marked `"researched"`, marked `"assumed"`, or listed under `"derived"` with its working and what it assumes. `check` redoes the working. A rate or an average needs the person's own words in `"asked"`.
+- **One period on one picture.** Figures of two periods on one slide fail unless `"compares_periods"` says why.
+- **Measures travel together.** A list where some items give a count and a value and others only one fails.
+- **Designer review is written down for every slide.** `design_review.py` writes `review_notes.json` with one entry a slide: what the eye lands on, and each finding with its fix, or "nothing found". An entry belongs to one picture of the slide and is set aside when the slide looks different. `--ready` fails until every slide has a filled entry for its current picture; a deck is not called ready without its `REVIEWED` line for both versions. Two new measured findings: an empty band under the title or above the source line, and a title figure written three times. When fixing a finding changes a slide a lot, the run writes a before and after picture for the person and asks for what changed, why, and the saved block that restores the earlier slide.
+- **Icons, rarely.** `layouts/icons.py`: seven icons from plain PowerPoint shapes, allowed only for a recurring role, team, meeting or system beside its label, on every such item or none, at most five a slide. Two layouts take them (`roles_along_flow`, `hub_cadence`); every other layout has a recorded reason for none (`build_layouts.py icons`), and a new layout must record its answer with `icons.decide`.
+- **Roles layout redrawn.** `roles_along_flow` now shows process arrows, what each role does at each stage in plain words (no joined dots), and an optional band for the one regular meeting with its agenda.
+- **Comparisons.** New layout `compare_rows`: one row an item, the same measures for every row, a row of circles for the stage reached (optional), for any set of like things such as companies, projects, vendors, departments or risks; `suggest` offers it first when the question is asked of every item ("where does each stand", "who owns each") and not when it asks for one amount, a trend, a share or steps, and the reader's question in `"reader_asks"`. It is a picture layout, so the last-resort rule for text boxes does not push it out. `shapes` has a row for like-for-like comparisons.
+- **The reader.** A deck names its reader, at least three questions they will ask and the slide that answers each. A short form that is never spelled out fails. `build` refuses a deck with no reader or no brief file (`"layout_sample": true` for a gallery).
+- **`storyline`.** `build_layouts.py storyline spec.json` prints what the person approves before anything is built: each title with its layout and, under it, only what they did not say.
+- **The ask names a choice.** Options with none marked as chosen, and an ask such as "approve one of three approaches", fail.
+- **`whole_and_part`.** A whole, the part kept and where that part stands, drawn to scale by value with the count under each figure; its states must add up.
+- A `big_number` whose working repeats a figure, and a summary title that joins a result with a later target, fail.
+- **Last round from an outside reader's list.** `check` now also fails on: an approval whose cost or supplier the slide calls open, a picture drawn to the count while an amount exists, a text summary in a deck of eight content slides or fewer, fewer than five comparison rows when the brief asks for "a few more", a stage track with no `stage_basis`. `whole_and_part` draws a state with no known amount as not yet split.
+- **Changed: the list of assumed figures is no longer a slide.** It goes in the speaker notes of the last slide of both versions and in the hand-over message; `"assumed_appendix": true` brings the appendix back.
+- **Reader review.** `references/reader-review.md`: a reader who did not build the deck gets only the brief and the slide pictures and lists the corrections they would send back.
+- `SKILL.md`: the five rules, the storyline step and the independent reader review in step 6; one repeated passage in the layout section cut.
+
 ## Unreleased: a text box is the last resort (2026-12-31)
 
 A test deck came out as cards on five of its seven content slides. The cause was structural, not one sentence in the guide: card layouts accept any text, so they pass every fit check, while a picture layout fits only its own shape; `suggest` ranks by shared words and a summary question scored the card layouts highest; the step "create a layout" was reached only when "nothing fits", and a card always fits; and nothing failed.
