@@ -126,15 +126,16 @@ def plot_frame(kind, split, top, bottom, count, series_count=1):
     return Frame(MARGIN, top + (bottom - top - height) / 2, width, height)
 
 
-def text(api, slide, theme, x, y, width, value, size, color, bold=False, align=PP_ALIGN.LEFT):
+def text(api, slide, theme, x, y, width, value, size, color, bold=False, align=PP_ALIGN.LEFT, accent_phrases=None):
     written, h = wrap(value, theme["font"], width, size, bold)
     if h:
         api.add_text(slide, theme, Pt(x), Pt(y), Pt(width), Pt(h), written,
-                     size=Pt(size), color=theme[color], bold=bold, align=align, line_spacing=1.)
+                     size=Pt(size), color=theme[color], bold=bold, align=align, line_spacing=1.,
+                     accent_phrases=accent_phrases)
     return h
 
 
-def commentary(api, slide, theme, blocks, left, top, bottom):
+def commentary(api, slide, theme, blocks, left, top, bottom, focus=None):
     width = WIDTH - MARGIN - left
     for size in (20, 19, 18):
         items = []
@@ -149,8 +150,11 @@ def commentary(api, slide, theme, blocks, left, top, bottom):
         raise ValueError("Commentary would overflow at 18 pt. Shorten it or split the slide")
     gap = min(64, room / max(1, len(items) - 1))
     for h, b in items:
-        top += text(api, slide, theme, left, top, width, h[0], size+2, "accent", True) + 9
-        top += text(api, slide, theme, left, top, width, b[0], size, "ink") + gap
+        # Headings stay in ink. The accent belongs to the highlighted data and the words that name it.
+        top += text(api, slide, theme, left, top, width, h[0], size+2, "ink", True,
+                    accent_phrases=api.focus_phrases(focus, h[0])) + 9
+        top += text(api, slide, theme, left, top, width, b[0], size, "ink",
+                    accent_phrases=api.focus_phrases(focus, b[0])) + gap
 
 
 def render(api, slide, theme, s, page, source):
@@ -183,7 +187,8 @@ def render(api, slide, theme, s, page, source):
             if s["id"] in ids:
                 siblings = [slide_spec for slide_spec in deck["slides"] if slide_spec.get("id") in ids]
                 break
-    text(api, slide, theme, MARGIN, y, CONTENT, s["title"], 32, "ink", True)
+    text(api, slide, theme, MARGIN, y, CONTENT, s["title"], 32, "ink", True,
+         accent_phrases=api.focus_phrases(s, s["title"]))
     y += max(wrap(item["title"], theme["font"], CONTENT, 32, True)[1] for item in siblings) + 25
     if s.get("lead"):
         y += text(api, slide, theme, MARGIN, y, CONTENT, s["lead"], 18, "muted") + 12
@@ -204,7 +209,7 @@ def render(api, slide, theme, s, page, source):
     if bottom-y < 210:
         raise ValueError("Shorten title, lead or notes to leave room for the chart")
     if split:
-        commentary(api, slide, theme, s["commentary"], MARGIN+width+GUTTER, y, bottom)
+        commentary(api, slide, theme, s["commentary"], MARGIN+width+GUTTER, y, bottom, focus=s)
     heading = s.get("chart_heading")
     if heading:
         y += text(api, slide, theme, MARGIN, y, width, heading, 20, "ink", True) + 6
@@ -279,9 +284,7 @@ def signed_bridge(api, slide, theme, spec, frame, spans, decimals, low, high):
 
     for i, (label, bottom, top, value, kind) in enumerate(spans):
         x = frame.x + 30 + slot * i
-        color = "accent" if value >= 0 else "ink"
-        if named:
-            color = "ink" if kind != "delta" else "accent" if str(label) in named else "muted"
+        color = "ink" if kind != "delta" else "accent" if str(label) in named else "muted"
         if top > bottom:
             api.add_rect(slide, Pt(x+(slot-bar_width)/2), Pt(y(top)),
                          Pt(bar_width), Pt(y(bottom)-y(top)), theme[color])

@@ -63,6 +63,8 @@ LABEL_TITLES = {
     "thank you",
 }
 GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
+# Layout-library slides ("layout") that play the same storyline role as a build_deck type.
+LAYOUT_ROLES = {"cover_split": "cover", "one_page_case": "exec_summary", "scr_summary": "exec_summary", "numbered_takeaways": "exec_summary", "section_divider": "agenda", "next_steps": "decision_ask", "roadmap": "timeline"}
 ANALYSIS_TYPES_EXCLUDED = {"cover", "agenda", "exec_summary", "decision_ask", "timeline", "unknown"}
 # Pages whose job is navigation or accountability, not a number: no "Unquantified title"
 NO_NUMBER_TYPES = {"timeline", "decision_ask", "agenda", "raci"}
@@ -117,7 +119,7 @@ def _load_slides(path: Path, data) -> list[dict[str, Any]]:
             out.append({
                 "exhibit": _exhibit_signature(s),
                 "slide": idx,
-                "type": s.get("type", "unknown"),
+                "type": s.get("type") or LAYOUT_ROLES.get(s.get("layout"), s.get("layout", "unknown")),
                 "title": (s.get("title") or "").strip(),
                 # With no actions the closing slide still needs an owner and deadline.
                 # Otherwise action_and_repeat_checks reports gaps individually.

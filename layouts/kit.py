@@ -1,0 +1,393 @@
+"""Drawing kit for the layout library.
+
+Every layout is drawn with these few functions, as native PowerPoint shapes
+that stay editable. Positions are in pixels on a 1280 x 720 page (16:9), so a
+layout reads as plain numbers: x, y, width, height. Font sizes are in points.
+
+No shadows, no gradients, one accent colour. Text that would not fit its box
+is shrunk down to a floor size; if it still does not fit, the deck records a
+warning so the caller can shorten the text or pick another layout.
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+from lxml import etree
+from pptx import Presentation
+from pptx.chart.data import CategoryChartData
+from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_THEME_COLOR
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_TICK_LABEL_POSITION, XL_TICK_MARK
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.util import Emu, Pt
+
+W, H = 1280, 720
+EMU_PER_PX = 12192000 / W
+X0, X1 = 62, 1218          # left and right margins (0.65 in)
+BODY_Y0, BODY_Y1 = 160, 664  # body area under the title and lead
+BODY_W, BODY_H = X1 - X0, BODY_Y1 - BODY_Y0
+
+# Type scale (points). Body text never goes below FLOOR.
+T_TITLE, T_HEAD, T_BODY, T_SMALL, T_CAPTION, FLOOR = 24, 15, 13, 12, 10, 12
+
+THEMES_PATH = Path(__file__).resolve().parent.parent / "themes.json"
+DEFAULT_THEME = "white_teal"
+SIZES = (10, 12, 13, 15, 18, 24, 36, 48, 96)  # every font size snaps to one of these
+
+
+def snap(size: float) -> int:
+    return min(SIZES, key=lambda v: (abs(v - size), v))
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    """Blend hex colour a towards b; t=0 gives a, t=1 gives b."""
+    a, b = a.lstrip("#"), b.lstrip("#")
+    return "".join(f"{round(int(a[i:i+2], 16) * (1 - t) + int(b[i:i+2], 16) * t):02X}" for i in (0, 2, 4))
+
+
+def load_theme(name: str | None = None) -> dict:
+    """Read a palette from themes.json and derive the tints the layouts need."""
+    raw = json.loads(THEMES_PATH.read_text())[name or DEFAULT_THEME]
+    c = {k: v.lstrip("#") for k, v in raw.items() if isinstance(v, str) and v.startswith("#")}
+    bg, accent = c["bg"], c["accent"]
+    return {
+        "font": raw.get("font", "Calibri"),
+        "page": bg, "ink": c["ink"], "muted": c["muted"], "line": c["rule"], "accent": accent,
+        "card": c.get("card", "FFFFFF"),
+        "panel": c.get("panel", c["track"]),          # quiet neutral panel
+        "tint": c.get("tint", _mix(accent, bg, 0.86)),  # light accent panel
+        "chip": c.get("chip", _mix(c["track"], bg, 0.35)),
+        "grey": c.get("bar_ctx", "9A9A9A"),
+        "alert": "991B1B", "amber": "B45309",
+    }
+
+
+def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
+    """Rough line count for a paragraph in Calibri-like type."""
+    per_line = max(1, (w_px * 0.75) / (size * (0.54 if bold else 0.50)))
+    return max(1, math.ceil(len(txt) / per_line))
+
+
+A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+FIXED = {"alert", "amber"}  # meaning-carrying colours that must not change with the palette
+
+
+class Deck:
+    """Colours are linked to the PowerPoint theme, not fixed codes, so Design >
+    Variants > Colors recolours every slide. The deck's own palette and font are
+    written into the file as a named theme. With a firm template (`prs` given and
+    `own_scheme=False`) the template's palette and fonts are used as they are."""
+
+    def __init__(self, theme: str | None = None, prs=None, own_scheme: bool = True):
+        self.t = load_theme(theme)
+        self.theme_name = theme or DEFAULT_THEME
+        self.prs = prs or Presentation()
+        if prs is None:
+            self.prs.slide_width, self.prs.slide_height = Emu(12192000), Emu(6858000)
+        self.warnings: list[str] = []
+        self._n = 0
+        tinted_page = self.t["page"].upper() != self.t["card"].upper()
+        base = MSO_THEME_COLOR.BACKGROUND_2 if tinted_page and own_scheme else MSO_THEME_COLOR.BACKGROUND_1
+        A1, BG1 = MSO_THEME_COLOR.ACCENT_1, MSO_THEME_COLOR.BACKGROUND_1
+        # name -> (theme colour, brightness). Brightness > 0 is lighter, < 0 darker.
+        self.link = {
+            "page": (base, 0), "card": (BG1, 0), "FFFFFF": (BG1, 0),
+            "ink": (MSO_THEME_COLOR.TEXT_1, 0), "muted": (MSO_THEME_COLOR.TEXT_2, 0),
+            "line": (base, -0.15), "panel": (base, -0.05), "chip": (base, -0.05), "grey": (BG1, -0.35),
+            "accent": (A1, 0), "tint": (A1, "tint"),
+        }
+        if own_scheme:
+            self._write_scheme()
+
+    def _write_scheme(self):
+        """Store this deck's palette and font as the file's theme."""
+        part = self.prs.slide_masters[0].part.part_related_by(RT.THEME)
+        root = etree.fromstring(part.blob)
+        t = self.t
+        tinted_page = t["page"].upper() != t["card"].upper()
+        scheme = {"dk1": t["ink"], "lt1": t["card"], "dk2": t["muted"], "lt2": t["page"] if tinted_page else t["panel"],
+                  "accent1": t["accent"], "accent2": t["grey"], "accent3": _mix(t["accent"], "FFFFFF", 0.45),
+                  "accent4": t["amber"], "accent5": t["alert"], "accent6": _mix(t["ink"], "FFFFFF", 0.35)}
+        clr = root.find(f".//{{{A_NS}}}clrScheme")
+        clr.set("name", self.theme_name)
+        for key, hexval in scheme.items():
+            el = clr.find(f"{{{A_NS}}}{key}")
+            for child in list(el):
+                el.remove(child)
+            etree.SubElement(el, f"{{{A_NS}}}srgbClr").set("val", hexval.upper())
+        fonts = root.find(f".//{{{A_NS}}}fontScheme")
+        fonts.set("name", self.theme_name)
+        for kind in ("majorFont", "minorFont"):
+            fonts.find(f"{{{A_NS}}}{kind}/{{{A_NS}}}latin").set("typeface", t["font"])
+        part._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+    def paint(self, color_format, name):
+        """Set a colour by name. Theme-linked unless it is a fixed meaning colour or a raw hex code."""
+        if isinstance(name, tuple):
+            theme_color, brightness = self.link[name[0]][0], name[1]
+        elif name in self.link:
+            theme_color, brightness = self.link[name]
+        else:
+            color_format.rgb = RGBColor.from_string(self.t.get(name, name))
+            return
+        color_format.theme_color = theme_color
+        if brightness == "tint":
+            # A pale, calm version of the accent: much lighter and less saturated,
+            # so any palette picked in PowerPoint gives a quiet panel colour.
+            color_format.brightness = 0.88
+            sat = etree.Element(qn("a:satMod"))
+            sat.set("val", "45000")
+            color_format._color._xClr.insert(0, sat)
+        elif brightness:
+            color_format.brightness = brightness
+
+    def link_fixed_colours(self):
+        """Slides drawn by build_deck.py use fixed colour codes. Point the ones
+        that match this deck's accent, ink and muted text at the theme instead,
+        so the Colors dropdown recolours chart and table slides as well."""
+        t = self.t
+        for slide in self.prs.slides:
+            # A rule under the title appears only on chart slides; without it
+            # every slide in a mixed deck has the same header.
+            for sh in list(slide.shapes):
+                if sh.shape_type == 1 and sh.height <= self.E(3) and sh.width > self.E(BODY_W * 0.9) and sh.top < self.E(140):
+                    sh._element.getparent().remove(sh._element)
+        swap = {t["accent"].upper(): "accent1", t["ink"].upper(): "tx1", t["muted"].upper(): "tx2"}
+        for slide in self.prs.slides:
+            roots = [slide._element] + [sh.chart._chartSpace for sh in slide.shapes if getattr(sh, "has_chart", False)]
+            for root in roots:
+                for el in root.iter(qn("a:srgbClr")):
+                    to = swap.get((el.get("val") or "").upper())
+                    if to:
+                        el.tag = qn("a:schemeClr")
+                        el.set("val", to)
+
+    def draw_on(self, slide, n: int):
+        """Prepare a slide made elsewhere (for example by build_deck.py) for a layout."""
+        self._n = n
+        f = slide.background.fill
+        f.solid()
+        self.paint(f.fore_color, "page")
+        return slide
+
+    # ---- basics -------------------------------------------------------
+    def E(self, px: float) -> Emu:
+        return Emu(int(px * EMU_PER_PX))
+
+    def slide(self):
+        s = self.prs.slides.add_slide(self.prs.slide_layouts[6])
+        f = s.background.fill
+        f.solid()
+        self.paint(f.fore_color, "page")
+        self._n += 1
+        return s
+
+    @staticmethod
+    def _flat(sh):
+        st = sh._element.find(qn("p:style"))
+        if st is not None:
+            sh._element.remove(st)
+
+    def box(self, s, x, y, w, h, fill="card", line=None, radius=8, shape=MSO_SHAPE.ROUNDED_RECTANGLE, lw=0.75):
+        if radius == 0 and shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+            shape = MSO_SHAPE.RECTANGLE
+        sh = s.shapes.add_shape(shape, self.E(x), self.E(y), self.E(w), self.E(h))
+        if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+            sh.adjustments[0] = min(0.5, radius / min(w, h))
+        if fill:
+            sh.fill.solid()
+            self.paint(sh.fill.fore_color, fill)
+        else:
+            sh.fill.background()
+        if line:
+            self.paint(sh.line.color, line)
+            sh.line.width = Pt(lw)
+        else:
+            sh.line.fill.background()
+        self._flat(sh)
+        return sh
+
+    def text(self, s, x, y, w, h, paras, size=T_BODY, color="ink", bold=False, align="l", anchor="t",
+             shape=None, pad=0, floor=None, gap=0, fit=True):
+        """paras: a string, or a list of paragraphs. A paragraph is a string or
+        a list of (text, {bold, color, size}) runs. Shrinks to fit the box."""
+        paras = paras if isinstance(paras, list) else [paras]
+        paras = [[(p, {})] if isinstance(p, str) else p for p in paras]
+        floor = min(size, floor or (FLOOR if size >= FLOOR else size))
+        inner_w, scale = w - 2 * pad, 1.0
+        if fit and h > 0:
+            while True:
+                need = 0.0
+                for p in paras:
+                    sz = max((o.get("size", size) for _, o in p), default=size) * scale
+                    b = any(o.get("bold", bold) for _, o in p)
+                    need += est_lines("".join(t for t, _ in p), inner_w, sz, b) * sz * 1.2 / 0.75 + gap / 0.75
+                if need <= h + 2 or size * scale <= floor:
+                    break
+                scale -= 0.04
+            if need > h + 6:
+                snippet = "".join(t for t, _ in paras[0])[:40]
+                self.warnings.append(f"slide {self._n}: text may overflow its box: \"{snippet}...\"")
+        sh = shape or s.shapes.add_textbox(self.E(x), self.E(y), self.E(w), self.E(h))
+        tf = sh.text_frame
+        tf.word_wrap = True
+        tf.margin_left = tf.margin_right = self.E(pad)
+        tf.margin_top = tf.margin_bottom = 0
+        tf.vertical_anchor = {"t": MSO_ANCHOR.TOP, "m": MSO_ANCHOR.MIDDLE, "b": MSO_ANCHOR.BOTTOM}[anchor]
+        for i, para in enumerate(paras):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            p.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[align]
+            if gap and i:
+                p.space_before = Pt(gap)
+            for t, o in para:
+                r = p.add_run()
+                r.text = str(t)
+                f = r.font
+                f.name = "+mn-lt"  # the theme's body font, so Design > Fonts works too
+                want = o.get("size", size)
+                f.size = Pt(snap(max(min(want, floor), want * scale)))
+                f.bold = o.get("bold", bold)
+                self.paint(f.color, o.get("color", color))
+        return sh
+
+    def tbox(self, s, x, y, w, h, paras, fill="card", line="line", size=T_SMALL, color="ink", align="l",
+             pad=12, bold=False, radius=8, anchor="m", gap=0):
+        """A box with text inside it."""
+        b = self.box(s, x, y, w, h, fill=fill, line=line, radius=radius)
+        self.text(s, x, y, w, h - 8, paras, size=size, color=color, align=align, anchor=anchor, bold=bold,
+                  shape=b, pad=pad, gap=gap)
+        return b
+
+    def line(self, s, x1, y1, x2, y2, color="line", w=0.75, dash=False, arrow=False):
+        c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, self.E(x1), self.E(y1), self.E(x2), self.E(y2))
+        self.paint(c.line.color, color)
+        c.line.width = Pt(w)
+        self._flat(c)
+        ln = c.line._get_or_add_ln()
+        if dash:
+            etree.SubElement(ln, qn("a:prstDash")).set("val", "dash")
+        if arrow:
+            t = etree.SubElement(ln, qn("a:tailEnd"))
+            t.set("type", "triangle"); t.set("w", "med"); t.set("len", "med")
+        return c
+
+    def arrow(self, s, x1, y1, x2, y2, color="muted", w=1.25, dash=False):
+        return self.line(s, x1, y1, x2, y2, color=color, w=w, dash=dash, arrow=True)
+
+    def circle(self, s, cx, cy, r, label="", fill="accent", color="FFFFFF", size=T_SMALL, line=None):
+        c = self.box(s, cx - r, cy - r, 2 * r, 2 * r, fill=fill, line=line, shape=MSO_SHAPE.OVAL, lw=1.25)
+        if label != "":
+            self.text(s, 0, 0, 2 * r, 2 * r, str(label), size=size, color=color, bold=True, align="c",
+                      anchor="m", shape=c, fit=False)
+        return c
+
+    def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=26, size=T_CAPTION + 1, w=None):
+        w = w or max(64, len(label) * size * 0.78 + 30)
+        p = self.box(s, x, y, w, h, fill=fill, radius=h / 2)
+        self.text(s, 0, 0, w, h, label, size=size, color=color, bold=True, align="c", anchor="m", shape=p, fit=False)
+        return p
+
+    def chevron(self, s, x, y, w, h, label, fill="accent", color="FFFFFF", first=False, size=T_HEAD, overlap=0):
+        """An arrow step. The label sits in its own text box inside the arrow,
+        so neighbouring arrows can interlock without their labels overlapping."""
+        sh = self.box(s, x, y, w, h, fill=fill, shape=MSO_SHAPE.PENTAGON if first else MSO_SHAPE.CHEVRON)
+        sh.adjustments[0] = min(0.5, 0.32 * h / w * 1.6)
+        notch = 0.32 * h
+        lx = x + (8 if first else notch + 4)
+        self.text(s, lx, y, x + w - notch - overlap - 4 - lx, h, label, size=size, color=color, bold=True,
+                  align="c", anchor="m", floor=FLOOR)
+        return sh
+
+    def card(self, s, x, y, w, h, heading=None, fill="card", line="line"):
+        """A bordered card. Returns the y where its content starts."""
+        self.box(s, x, y, w, h, fill=fill, line=line)
+        if not heading:
+            return y + 18
+        self.text(s, x + 20, y + 16, w - 40, 26, heading, size=T_HEAD, color="ink", bold=True)
+        return y + 54
+
+    def bullets(self, s, x, y, w, h, items, size=T_BODY, color="ink"):
+        """Evenly spaced bullet points inside a height h."""
+        if not items:
+            return
+        step = min(h / len(items), max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 22)
+        for i, it in enumerate(items):
+            if it == "":
+                continue
+            yy = y + i * step
+            self.box(s, x, yy + size * 0.62, 6, 6, fill="muted", shape=MSO_SHAPE.OVAL)
+            self.text(s, x + 18, yy, w - 18, step - 8, it, size=size, color=color)
+
+    def header(self, s, c):
+        """Every slide starts with its action title; an optional lead sits
+        under it. Nothing goes above the title."""
+        # The title sits on the same baseline on every slide, chart slides
+        # included: bottom-anchored in a fixed box, so one line and two lines
+        # both end at y = 93 and the page does not jump between slides.
+        self.text(s, X0, 12, BODY_W, 81, c["title"], size=T_TITLE, bold=True, floor=20, anchor="b")
+        if c.get("lead"):
+            self.text(s, X0, 102, BODY_W, 44, c["lead"], size=T_BODY + 1, color="muted", floor=12)
+        self.footer(s, c)
+
+    def footer(self, s, c):
+        bits = [b for b in (c.get("note"), ("Source: " + c["source"]) if c.get("source") else None) if b]
+        if bits:
+            self.text(s, X0, 678, BODY_W - 80, 30, "  ".join(bits), size=T_CAPTION, color="muted", floor=9)
+        self.text(s, X1 - 60, 684, 60, 16, str(self._n), size=T_CAPTION, color="muted", align="r", fit=False)
+
+    def bar_chart(self, s, x, y, w, h, cats, vals, highlight=0, fmt="0", horizontal=True):
+        """A native, editable bar chart: one accent bar, the rest grey."""
+        cd = CategoryChartData()
+        cd.categories = cats
+        cd.add_series("Value", vals)
+        kind = XL_CHART_TYPE.BAR_CLUSTERED if horizontal else XL_CHART_TYPE.COLUMN_CLUSTERED
+        ch = s.shapes.add_chart(kind, self.E(x), self.E(y), self.E(w), self.E(h), cd).chart
+        ch.has_legend = ch.has_title = False
+        ch.font.name, ch.font.size = "+mn-lt", Pt(T_BODY)
+        self.paint(ch.font.color, "ink")
+        va, ca = ch.value_axis, ch.category_axis
+        va.visible = False
+        va.has_major_gridlines = False
+        va.minimum_scale = 0
+        ca.reverse_order = horizontal
+        self.paint(ca.format.line.color, "line")
+        ca.major_tick_mark = XL_TICK_MARK.NONE
+        ca.tick_label_position = XL_TICK_LABEL_POSITION.LOW
+        pl = ch.plots[0]
+        pl.gap_width = 55
+        pl.has_data_labels = True
+        dl = pl.data_labels
+        dl.number_format, dl.number_format_is_linked = fmt, False
+        dl.position = XL_LABEL_POSITION.OUTSIDE_END
+        dl.font.size, dl.font.bold = Pt(T_BODY), True
+        ser = pl.series[0]
+        ser.invert_if_negative = False
+        for i in range(len(vals)):
+            pt = ser.points[i]
+            pt.format.fill.solid()
+            self.paint(pt.format.fill.fore_color, "accent" if i == highlight else "grey")
+        return ch
+
+    def picture(self, s, x, y, w, h, path=None, need="image"):
+        """Place a picture scaled to fit, or a marked space that says what is missing."""
+        if path and Path(path).exists():
+            pic = s.shapes.add_picture(str(path), self.E(x), self.E(y))
+            k = min(self.E(w) / pic.width, self.E(h) / pic.height)
+            pic.width, pic.height = int(pic.width * k), int(pic.height * k)
+            pic.left = self.E(x) + (self.E(w) - pic.width) // 2
+            pic.top = self.E(y) + (self.E(h) - pic.height) // 2
+            return pic
+        b = self.box(s, x, y, w, h, fill="chip", line="muted", radius=6)
+        etree.SubElement(b.line._get_or_add_ln(), qn("a:prstDash")).set("val", "dash")
+        self.text(s, 0, 0, w, h, f"[IMAGE NEEDED: {need}]", size=T_BODY, color="muted", align="c", anchor="m",
+                  shape=b, pad=20)
+        return b
+
+    def save(self, path):
+        self.prs.save(str(path))
+        return path

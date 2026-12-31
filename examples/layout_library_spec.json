@@ -1,0 +1,257 @@
+{
+ "theme": "white_teal",
+ "slides": [
+  {
+   "layout": "cover_split",
+   "title": "Supplier onboarding in ten days",
+   "subtitle": "Why it takes six weeks today and what would change it",
+   "meta": "Operations review, March 2027",
+   "steps": [
+    {
+     "head": "Where the time goes",
+     "text": "Four hand-offs hold most of the delay"
+    },
+    {
+     "head": "What we would change",
+     "text": "One intake form and one owner"
+    },
+    {
+     "head": "What we need",
+     "text": "A decision on the pilot"
+    }
+   ]
+  },
+  {
+   "layout": "one_page_case",
+   "title": "One intake form cut supplier onboarding from six weeks to ten days",
+   "lead": "The pilot ran with 40 suppliers in two categories from January to March.",
+   "before": "Five teams each asked the supplier for documents. Requests arrived by email in no fixed order.",
+   "now": "The supplier fills one form. One owner routes it and chases anything missing.",
+   "how": {
+    "heading": "How we got here",
+    "items": [
+     "Mapped every hand-off with the five teams",
+     "Tested the form with eight suppliers first",
+     "Named one owner per category"
+    ]
+   },
+   "what": {
+    "heading": "What changed",
+    "items": [
+     "One form for all documents",
+     "One named owner",
+     "Checks run in parallel",
+     "Weekly open-case review"
+    ]
+   },
+   "results_heading": "Results in the pilot",
+   "results": [
+    {
+     "label": "Time to onboard",
+     "value": "42 days to 10 days"
+    },
+    {
+     "label": "Repeat requests",
+     "value": "3.1 to 0.4 per supplier"
+    },
+    {
+     "label": "Suppliers covered",
+     "value": "40 in two categories"
+    }
+   ],
+   "facts_heading": "Still open",
+   "facts": [
+    {
+     "label": "Other categories",
+     "value": "Not yet tested"
+    },
+    {
+     "label": "System link",
+     "value": "Manual upload for now"
+    }
+   ],
+   "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
+  },
+  {
+   "layout": "cause_chain",
+   "title": "Asking in sequence made onboarding slow and frustrating for suppliers",
+   "left_heading": "What happened",
+   "right_heading": "What it led to",
+   "key_effect": "First orders slipped past the season start",
+   "chain": [
+    {
+     "cause": "Five teams each asked the supplier for documents",
+     "fact": "3.1 repeat requests per supplier",
+     "effects": [
+      "Suppliers sent the same file several times",
+      "Three suppliers withdrew last year"
+     ]
+    },
+    {
+     "cause": "Each team started only when the previous one finished",
+     "fact": "31 of 42 days were queue time",
+     "effects": [
+      "First orders slipped past the season start"
+     ]
+    },
+    {
+     "cause": "No one owned the case end to end",
+     "effects": [
+      "Stalled cases surfaced only on complaint",
+      "Buyers chased status by phone"
+     ]
+    }
+   ],
+   "source": "Process timing study and supplier feedback (placeholder data)"
+  },
+  {
+   "type": "chart_table",
+   "native_chart": true,
+   "title": "Legal review holds a case longer than any other step, at 12 days",
+   "chart_heading": "Median queue days per step",
+   "highlight": "Legal review",
+   "max_value": 12,
+   "bars": [
+    {
+     "label": "Legal review",
+     "value": 12
+    },
+    {
+     "label": "Quality audit",
+     "value": 8
+    },
+    {
+     "label": "Finance setup",
+     "value": 6
+    },
+    {
+     "label": "Category approval",
+     "value": 3
+    },
+    {
+     "label": "System entry",
+     "value": 2
+    }
+   ],
+   "source": "Source: Process timing study, 120 cases (placeholder data)"
+  },
+  {
+   "layout": "chevron_flow",
+   "title": "A supplier now moves from form to first order in five steps",
+   "lead": "One owner follows the case from start to finish.",
+   "steps": [
+    {
+     "name": "Submit form",
+     "number": "1",
+     "number_label": "form for everything",
+     "details": [
+      "Supplier fills one online form",
+      "Uploads all documents once"
+     ]
+    },
+    {
+     "name": "Route",
+     "details": [
+      "Owner checks the form is complete",
+      "Sends it to three teams at once"
+     ]
+    },
+    {
+     "name": "Check",
+     "number": "3",
+     "number_label": "checks in parallel",
+     "details": [
+      "Finance confirms bank details",
+      "Quality reviews certificates",
+      "Legal reviews the contract"
+     ]
+    },
+    {
+     "name": "Approve",
+     "details": [
+      "Category head approves",
+      "Owner tells the supplier"
+     ]
+    },
+    {
+     "name": "First order",
+     "number": "10",
+     "number_label": "days median",
+     "details": [
+      "Supplier is live in the system",
+      "Buyer raises the first order"
+     ]
+    }
+   ],
+   "branch": {
+    "label": "If a check fails",
+    "items": [
+     "Owner asks the supplier for the missing item once",
+     "Case pauses; the other checks continue",
+     "After 15 days open, the case goes to the weekly review"
+    ]
+   },
+   "source": "Pilot process map (placeholder data)"
+  },
+  {
+   "layout": "big_number",
+   "title": "The pilot saves about 1,280 staff hours a year across two categories",
+   "number": "1,280",
+   "number_label": "staff hours saved a year",
+   "context": "About 0.7 of a full-time role, freed for supplier quality work.",
+   "working_heading": "How the number is worked out",
+   "working": [
+    {
+     "label": "Suppliers onboarded a year",
+     "value": "160",
+     "note": "Two pilot categories, 2026 actuals"
+    },
+    {
+     "label": "Staff hours per supplier, before",
+     "value": "11.5",
+     "note": "Timed across five teams"
+    },
+    {
+     "label": "Staff hours per supplier, now",
+     "value": "3.5",
+     "note": "Median in the pilot"
+    }
+   ],
+   "result": {
+    "label": "160 x (11.5 - 3.5)",
+    "value": "1,280 hours"
+   },
+   "source": "Process timing study and pilot tracker (placeholder data)"
+  },
+  {
+   "layout": "next_steps",
+   "title": "We ask for approval to extend the pilot to three more categories in May",
+   "ask_label": "Decision needed",
+   "ask": "Approve the roll-out to three more categories from 1 May.",
+   "ask_detail": "No new budget. Each category names one case owner.",
+   "actions": [
+    {
+     "action": "Merge the two legal templates",
+     "owner": "Head of Legal",
+     "due": "15 Apr"
+    },
+    {
+     "action": "Name a case owner in each new category",
+     "owner": "Category heads",
+     "due": "22 Apr"
+    },
+    {
+     "action": "Train the three owners on the form and review",
+     "owner": "Pilot lead",
+     "due": "29 Apr"
+    },
+    {
+     "action": "Report results of the wider pilot",
+     "owner": "Pilot lead",
+     "due": "30 Jun"
+    }
+   ],
+   "source": "Draft plan (placeholder owners and dates)"
+  }
+ ]
+}

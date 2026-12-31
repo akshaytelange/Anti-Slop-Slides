@@ -46,5 +46,37 @@
     "bar_ctx": "#8B9799",
     "bar_total": "#364547",
     "accent": "#14532D"
+  },
+  "warm_teal": {
+    "label": "Warm White & Deep Teal",
+    "font": "Calibri",
+    "bg": "#FAF8F4",
+    "ink": "#26282B",
+    "muted": "#66625B",
+    "rule": "#D9D3C8",
+    "track": "#EFEAE0",
+    "bar_ctx": "#B9B2A6",
+    "bar_total": "#3F4A4A",
+    "accent": "#0F5A5E",
+    "card": "#FFFFFF",
+    "panel": "#EFEAE0",
+    "tint": "#E3EEEB",
+    "chip": "#F2EFE9"
+  },
+  "white_teal": {
+    "label": "White & Deep Teal (layout library default)",
+    "font": "Calibri",
+    "bg": "#FFFFFF",
+    "ink": "#1F2A2B",
+    "muted": "#5F6B6C",
+    "rule": "#CFD6D6",
+    "track": "#EEF1F1",
+    "bar_ctx": "#A9B2B2",
+    "bar_total": "#3F4A4A",
+    "accent": "#0F5A5E",
+    "card": "#FFFFFF",
+    "panel": "#F0F2F2",
+    "tint": "#E1EEEC",
+    "chip": "#F0F2F2"
   }
 }

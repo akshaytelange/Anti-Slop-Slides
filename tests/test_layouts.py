@@ -1,0 +1,112 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "layouts"))
+
+import build_layouts as bl  # noqa: E402
+from kit import H, W, Deck  # noqa: E402
+from library import REGISTRY  # noqa: E402
+
+import audit_deck  # noqa: E402
+
+
+@pytest.mark.parametrize("lid", sorted(REGISTRY))
+def test_example_fits_and_builds(lid, tmp_path):
+    slide = {"layout": lid, **REGISTRY[lid]["example"]}
+    assert bl.validate(slide, 1) == []
+    out, notes = bl.build({"slides": [slide]}, tmp_path / "one.pptx")
+    assert notes == []
+    s = Presentation(str(out)).slides[0]
+    d = Deck()
+    for sh in s.shapes:
+        assert sh.left >= 0 and sh.top >= 0
+        assert sh.left + sh.width <= d.E(W) + 2 and sh.top + sh.height <= d.E(H) + 2
+        assert not sh._element.xpath(".//a:outerShdw")
+
+
+@pytest.mark.parametrize("theme", ["white_teal", "warm_teal", "neutral_slate"])
+def test_gallery_passes_the_audit(theme, tmp_path):
+    spec = {"theme": theme, "slides": [{"layout": k, **e["example"]} for k, e in REGISTRY.items()]}
+    out, _ = bl.build(spec, tmp_path / "gallery.pptx")
+    report = audit_deck.audit_pptx(out)
+    assert report["ship_status"] == "READY"
+    assert report["gate_counts"]["FLOOR"] == 0 and report["gate_counts"]["REFLEX"] == 0
+
+
+def test_nothing_sits_above_the_title(tmp_path):
+    out, _ = bl.build({"slides": [{"layout": "chevron_flow", **REGISTRY["chevron_flow"]["example"]}]}, tmp_path / "t.pptx")
+    shapes = [sh for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame and sh.text_frame.text]
+    assert min(shapes, key=lambda sh: sh.top).text_frame.text.startswith("A supplier now moves")
+
+
+def test_too_much_content_is_refused(tmp_path):
+    slide = {"layout": "chevron_flow", **REGISTRY["chevron_flow"]["example"]}
+    slide["steps"] = slide["steps"] + slide["steps"]
+    assert any("holds at most 6" in p for p in bl.validate(slide, 1))
+    with pytest.raises(SystemExit):
+        bl.build({"slides": [slide]}, tmp_path / "x.pptx")
+
+
+def test_unknown_layout_points_to_custom():
+    assert "custom layout" in bl.validate({"layout": "nope", "title": "x"}, 1)[0]
+
+
+def test_suggest_matches_the_users_picks():
+    assert bl.suggest("how does the process work step by step", 5)[0][1]["id"] == "chevron_flow"
+    assert bl.suggest("what is the one number and how is it worked out")[0][1]["id"] == "big_number"
+    assert bl.suggest("zzz qqq") == []
+
+
+def test_catalog_is_current():
+    saved = json.loads((ROOT / "layouts" / "catalog.json").read_text())
+    assert saved == json.loads(json.dumps(bl.all_entries()))
+
+
+def test_theme_from_one_colour(tmp_path, monkeypatch):
+    import kit
+    tmp = tmp_path / "themes.json"
+    tmp.write_text((ROOT / "themes.json").read_text())
+    monkeypatch.setattr(kit, "THEMES_PATH", tmp)
+    bl.add_theme("demo", "#1F3A8A")
+    assert kit.load_theme("demo")["accent"] == "1F3A8A"
+    out, _ = bl.build({"theme": "demo", "slides": [{"layout": "big_number", **REGISTRY["big_number"]["example"]}]}, tmp_path / "d.pptx")
+    assert out.exists()
+
+
+def _theme_xml(path):
+    import zipfile
+    return zipfile.ZipFile(path).read("ppt/theme/theme1.xml").decode()
+
+
+def test_colours_follow_the_powerpoint_theme(tmp_path):
+    """Design > Variants > Colors must recolour the deck, so slides hold no fixed colour codes."""
+    import re
+    import zipfile
+    spec = {"slides": [{"layout": k, **e["example"]} for k, e in REGISTRY.items()]}
+    out, _ = bl.build(spec, tmp_path / "g.pptx")
+    z = zipfile.ZipFile(out)
+    fixed = set()
+    for name in z.namelist():
+        if re.match(r"ppt/(slides|charts)/[^/]+\.xml$", name):
+            fixed |= set(re.findall(r'srgbClr val="([0-9A-Fa-f]{6})"', z.read(name).decode()))
+    assert fixed <= {"991B1B", "B45309"}  # only the red and amber risk levels keep a fixed colour
+    theme = _theme_xml(out)
+    assert 'clrScheme name="white_teal"' in theme and '<a:accent1><a:srgbClr val="0F5A5E"/>' in theme
+    assert 'typeface="Calibri"' in theme
+
+
+def test_one_spec_mixes_chart_and_visual_layouts(tmp_path):
+    import build_deck
+    out = tmp_path / "mixed.pptx"
+    build_deck.build_from_spec(ROOT / "examples" / "layout_library_spec.json", out, None)
+    prs = Presentation(str(out))
+    assert len(prs.slides) == 7
+    chart_slide = prs.slides[3]
+    xml = chart_slide._element.xml + "".join(sh.chart._chartSpace.xml for sh in chart_slide.shapes if getattr(sh, "has_chart", False))
+    assert "0F5A5E" not in xml and 'schemeClr val="accent1"' in xml
+    assert audit_deck.audit_pptx(out)["ship_status"] == "READY"

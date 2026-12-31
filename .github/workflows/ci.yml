@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install python-pptx Pillow pytest
+        run: pip install python-pptx Pillow numpy pytest
       - name: Run regression tests
         run: python -m pytest tests -v
       - name: Build, audit and critique the six briefs and the examples
