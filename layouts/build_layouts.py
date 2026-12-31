@@ -157,6 +157,18 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             out.append(f"slide {n} ({lid}) stages: the stream only narrows, so the values must fall from left to right.")
         if len(c.get("gates") or []) != max(0, len(st) - 1):
             out.append(f"slide {n} ({lid}) gates: one filter between each pair of stages, so {max(0, len(st) - 1)} for {len(st)} stages.")
+    if lid == "whole_and_part":
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0   # noqa: E731
+        tot, kept = (c.get("total") or {}).get("value"), (c.get("kept") or {}).get("value")
+        vals = [p.get("value") for p in c.get("parts") or []]
+        if not (num(tot) and num(kept) and all(num(v) for v in vals)):
+            out.append(f"slide {n} ({lid}): the total, the kept part and every state need a numeric \"value\" above zero, all in the main "
+                       "measure. If the split is not known, ask for it; do not draw a guess.")
+        elif kept > tot:
+            out.append(f"slide {n} ({lid}) kept: the kept part ({kept:g}) is larger than the whole ({tot:g}).")
+        elif abs(sum(vals) - kept) > 0.005 * kept:
+            out.append(f"slide {n} ({lid}) parts: the states add up to {sum(vals):g}, and the kept part is {kept:g}. The reader will add "
+                       "them up. Correct the split, or ask the person for the missing part.")
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.

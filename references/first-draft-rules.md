@@ -44,6 +44,8 @@ When the brief gives both a count and a value for the whole ("25 depots worth 15
 - With no answer, write `[DATA NEEDED: saving for the 3 being fitted]` in its place. Do not leave the measure out silently.
 - A remainder you work out ("7 lakh = 15 - 6 - 2") is a derived figure under rule 1.
 
+**The main measure sizes the picture.** A reader held to the value reads a band sized by the count wrongly. Draw to scale by the value, write it large, and put the count under it (`whole_and_part`: the whole, the part kept, and where the kept part stands; its states must add up to the kept part or `check` fails).
+
 `check` fails when some items of a list give both measures and others only one. `"one_measure_ok": "why"` on the slide waives it.
 
 ## 4. A comparison starts from the reader's question
@@ -74,6 +76,10 @@ Before building, the spec names the reader and what they will ask:
 ```
 
 A question with no slide is a slide to add or an open item to report. After building, read every slide for five seconds as that reader: what does it say, what would they ask next, which figure would they doubt, which word would they not know, and is anything here that they did not ask for and would not miss? Take that out. Report only what you could not fix.
+
+**The ask names a choice.** "Approve one of three approaches" hands the work back. One option is marked as chosen, the title of the options slide says why it wins, and the ask names it. Where the person gave no pick, propose one and say so. `check` fails on options with none chosen and on an ask that names no choice.
+
+**Someone else reads it.** After the build, a reader who has only the brief and the slide pictures lists the corrections they would send back ([reader-review.md](reader-review.md)). The builder's own read does not count: it passed a first test deck that an outside reader sent back with five corrections.
 
 `check` fails on a deck with no reader, fewer than three questions, a question that points nowhere, and a short form (two to five capitals) that is never spelled out and is not under `"knows"`.
 

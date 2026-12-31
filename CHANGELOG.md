@@ -12,7 +12,11 @@ A first draft passed every check and still came back with corrections: this year
 - **Comparisons.** New layout `compare_rows`: one row an item, the same measures for every row, a track for the stage reached, and the reader's question in `"reader_asks"`. It is a picture layout, so the last-resort rule for text boxes does not push it out. `shapes` has a row for like-for-like comparisons.
 - **The reader.** A deck names its reader, at least three questions they will ask and the slide that answers each. A short form that is never spelled out fails. `build` refuses a deck with no reader or no brief file (`"layout_sample": true` for a gallery).
 - **`storyline`.** `build_layouts.py storyline spec.json` prints what the person approves before anything is built: each title with its layout and, under it, only what they did not say.
-- `SKILL.md`: the five rules, the storyline step and a five-second read as the reader in step 6; one repeated passage in the layout section cut.
+- **The ask names a choice.** Options with none marked as chosen, and an ask such as "approve one of three approaches", fail.
+- **`whole_and_part`.** A whole, the part kept and where that part stands, drawn to scale by value with the count under each figure; its states must add up.
+- A `big_number` whose working repeats a figure, and a summary title that joins a result with a later target, fail.
+- **Reader review.** `references/reader-review.md`: a reader who did not build the deck gets only the brief and the slide pictures and lists the corrections they would send back.
+- `SKILL.md`: the five rules, the storyline step and the independent reader review in step 6; one repeated passage in the layout section cut.
 
 ## Unreleased: a text box is the last resort (2026-12-31)
 

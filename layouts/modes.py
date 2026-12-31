@@ -220,6 +220,8 @@ PRESENT: dict[str, dict] = {
     "who_serves_whom": {"options": {"max_items": 3, "fields": {"name": 22, "caption": 50}, "sub": {"providers": (2, 10), "pros": (2, 30), "cons": (1, 30)}}},
     "roles_along_flow": {"stages": {"max_items": 6, "item_chars": 10}, "lanes": {"max_items": 4, "fields": {"name": 24, "role": 0}},
                          "acts": {"max_items": 16, "fields": {"text": 30}}, "outputs": {"max_items": 6, "item_chars": 14}},
+    "whole_and_part": {"total": {"fields": {"figure": 30, "sub": 30}}, "kept": {"fields": {"label": 34}}, "out_text": {"max_chars": 80},
+                       "parts": {"max_items": 4, "fields": {"figure": 10, "label": 20, "sub": 24}}},
     "compare_rows": {"columns": {"max_items": 3, "item_chars": 20}, "stages": {"item_chars": 14},
                      "rows": {"max_items": 5, "fields": {"name": 22, "sub": 0}, "sub": {"cells": (3, 34)}}},
     "value_chain": {"support": {"fields": {"text": 0}}, "primary": {"max_items": 5, "fields": {"figure": 10, "text": 0}}},

@@ -1,9 +1,10 @@
-"""Five layouts that draw the message instead of listing it in boxes.
+"""Six layouts that draw the message instead of listing it in boxes.
 
   rising_bars_ask    amounts to scale that rise to a target, with the ask that closes the gap
   who_serves_whom    options drawn as who serves which parts, and what stops when one of them fails
   roles_along_flow   who acts at each stage as one item moves along, and what comes out of each stage
   stream_flow        a stream to scale that loses a branch at each filter and splits at the end
+  whole_and_part     a whole, the part of it that is kept, and where that part stands, by value
   compare_rows       one row an item, the same measures for every row, and how far each has got
 
 Each replaces a card layout where the content has a shape of its own: a summary whose point is a
@@ -398,7 +399,7 @@ def compare_rows(d: Deck, s, c):
         d.text(s, x_cells + j * cw, y, cw - 16, head_h, col, size=T_BODY, color="muted", anchor="m")
     y += head_h
     d.line(s, X0, y, X1, y, color="muted")
-    row_h = min(104, (BODY_Y1 - y) / len(rows))
+    row_h = min(136, (BODY_Y1 - y) / len(rows))
     mark = int(c.get("highlight") or 0)
     for i, r in enumerate(rows):
         ry = y + i * row_h
@@ -426,3 +427,70 @@ def compare_rows(d: Deck, s, c):
         for j, cell in enumerate((r.get("cells") or [])[:len(cols)]):
             d.text(s, x_cells + j * cw, ry + 8, cw - 16, row_h - 16, str(cell), size=T_BODY, anchor="m",
                    color="muted" if str(cell).strip().lower() in ("not published", "none yet", "not decided", "not known") else "ink")
+
+
+# ------------------------------------------------------------------ a whole and its part
+@layout("whole_and_part", "A whole, the part kept, and where that part stands", "Numbers",
+        "How much was found, how much of it is kept, and how far along is the kept part?",
+        "One amount, the part of it that passed (in scope, approved, funded), and two to four states that the kept part is in. "
+        "Every bar is to scale by the main measure (the value); the second measure (the count) is written under each figure. "
+        "Use it for a pipeline or a budget in one period when the reader is held to the value, not the count.",
+        "The split of the kept part is not known in the main measure (ask for it; until then use stream_flow by count with the "
+        "values marked open), or what was dropped at each filter is the message (use stream_flow).",
+        {"total": S("row", required=True, fields={"figure": 30, "sub": 30, "value": None}),
+         "kept": S("row", required=True, fields={"label": 34, "value": None}),
+         "out_text": S(max_chars=100, note="What was left out and why, written in the rest of the top bar"),
+         "parts_heading": S(max_chars=60),
+         "parts": S("list", required=True, min_items=2, max_items=4, fields={"figure": 10, "label": 20, "sub": 24, "value": None, "highlight": None},
+                    note="The states of the kept part; their values must add up to the kept value. \"highlight\": true on the one the title is about")},
+        {"title": "Of 15 lakh of saving in scope, 6 lakh is live and 9 lakh is on its way",
+         "total": {"value": 50, "figure": "Over 50 lakh found", "sub": "40 depots surveyed"},
+         "kept": {"value": 15, "label": "15 lakh in scope, 25 depots"},
+         "out_text": "Left out by the volume check and the floor check: over 35 lakh, 15 depots",
+         "parts_heading": "Where the 15 lakh in scope stands",
+         "parts": [{"value": 6, "figure": "6 lakh", "label": "Live", "sub": "5 depots", "highlight": True},
+                   {"value": 2, "figure": "2 lakh", "label": "Being fitted", "sub": "3 depots"},
+                   {"value": 7, "figure": "7 lakh", "label": "Plan to be signed", "sub": "17 depots"}],
+         "source": "Returns desk tracker (placeholder data)"})
+def whole_and_part(d: Deck, s, c):
+    d.header(s, c)
+    tot, kept, parts = c["total"], c["kept"], c["parts"]
+    y = BODY_Y0
+    fw = kit.figure_width(tot["figure"], d.shown(T_HEAD) + 4) + 32
+    d.text(s, X0, y, fw, 32, [[(tot["figure"], B)]], size=T_HEAD, anchor="m")
+    d.text(s, X0 + fw, y, BODY_W - fw, 32, mid(tot, "sub"), size=T_HEAD, color="muted", anchor="m")
+    y1, h1 = y + 40, 64
+    kw = max(160, BODY_W * float(kept["value"]) / float(tot["value"]))
+    d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill="grey", line=None, size=T_BODY, align="c", anchor="m")
+    if kw < BODY_W - 8:
+        d.tbox(s, X0 + kw, y1, BODY_W - kw, h1, mid(c, "out_text"), fill="chip", line="line", size=T_BODY, color="muted", align="c", anchor="m")
+    foot = 72                                  # label and second measure under each part
+    y2 = min(y1 + h1 + 96, BODY_Y1 - foot - 120)
+    h2 = min(264, BODY_Y1 - foot - y2)
+    # The kept part opens out to the full width below: the same amount, drawn larger.
+    d.line(s, X0, y1 + h1, X0, y2, color="muted", dash=True)
+    d.line(s, X0 + kw, y1 + h1, X1, y2, color="muted", dash=True)
+    d.text(s, X0 + 16, y2 - 40, BODY_W / 2, 32, [[(mid(c, "parts_heading"), B)]], size=T_HEAD, anchor="m")
+    x, whole = X0, sum(float(p["value"]) for p in parts) or 1
+    spans = []                                 # where each state's label sits: under its bar, wider when the bar is narrow
+    for p in parts:
+        w = BODY_W * float(p["value"]) / whole
+        lw = max(w, 200)
+        lx = min(max(X0, x + w / 2 - lw / 2), X1 - lw)
+        spans.append([lx, lx + lw])
+        x += w
+    for a, b in zip(spans, spans[1:]):         # neighbours share the overlap, so no two labels cross
+        if a[1] > b[0]:
+            a[1] = b[0] = (a[1] + b[0]) / 2
+    x = X0
+    for i, p in enumerate(parts):
+        w = BODY_W * float(p["value"]) / whole
+        on = bool(p.get("highlight"))
+        fill = "accent" if on else ("grey" if i % 2 else "chip")
+        d.box(s, x, y2, w, h2, fill=fill, line="line" if fill == "chip" else None, radius=0)
+        size = d.one_line_size(p["figure"], w - 16, (36, 24, 15), bold=True)
+        d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], B)]], size=size, color="FFFFFF" if on else "ink", align="c", anchor="m")
+        lx, lw = spans[i][0] + 4, spans[i][1] - spans[i][0] - 8
+        d.text(s, lx, y2 + h2 + 8, lw, 28, [[(p["label"], B)]], size=T_HEAD, color="accent" if on else "ink", align="c", anchor="m")
+        d.text(s, lx, y2 + h2 + 36, lw, 28, mid(p, "sub"), size=T_BODY, color="muted", align="c", anchor="m")
+        x += w

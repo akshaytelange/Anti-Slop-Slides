@@ -31,6 +31,8 @@ FIGURE = re.compile(rf"(?<![A-Za-z\d.,])(?P<cur>[£$€₹]\s?)?(?P<num>{NUM})(?
 RATE = re.compile(r"(?<!\bin )(?<!\bwithin )(?<!\bfor )(?<!\bover )(?<!\bafter )(?<!\bin under )\b(?:per|a|an|each|every)\s+(?:month|week|day|year|quarter|hour|case|idea|item|person|head|unit|team|site|order|customer)\b"
                   r"|\baverages?\b|\bon average\b|\bavg\b|\bmean\b", re.I)
 PLACEHOLDER = re.compile(r"\[(?:DATA|SOURCE) NEEDED[^\]]*\]|\[XX\]", re.I)
+GUESS = re.compile(rf"\b(maybe|perhaps|probably|i think|i guess|not sure)\b[^.\d]{{0,30}}({NUM})", re.I)
+GUESS_AFTER = re.compile(rf"({NUM})(?:\s+\w+){{0,2}}\s+or so\b", re.I)
 SAMPLE = "layout_sample"   # a gallery or a sample of layouts: no brief, no reader
 
 
@@ -331,7 +333,7 @@ def handover_problems(spec: dict, has_brief: bool) -> list[str]:
     """What a deck made from a brief must carry before it is built: the brief itself and its reader."""
     if spec.get(SAMPLE):
         return []
-    out = reader_problems(spec)
+    out = reader_problems(spec) + ask_choice_notes(spec)
     if not has_brief:
         out.append("deck: no brief file. Save the brief and every answer the person gave, word for word, as a text file beside the spec "
                    "and name it in \"brief_file\". The figures on the slides are checked against it. (Only a gallery or a sample of "
@@ -401,6 +403,9 @@ def storyline(spec: dict, brief: str | None, names: dict[str, str]) -> str:
             if isinstance(a, dict):
                 lines.append(f"- {a.get('q')} " + (f"(slide {a['slide']})" if a.get("slide") else f"(not answered: {a.get('open')})"))
     if brief:
+        guessed = sorted({m.group(2) for m in GUESS.finditer(brief)} | {m.group(1) for m in GUESS_AFTER.finditer(brief)}, key=lambda x: _val(x) or 0)
+        if guessed:
+            lines += ["", "You gave these as a guess; confirm before they are shown as fact: " + ", ".join(guessed)]
         deck_nums = {num for c in slides for t in slide_texts(c) for num, _, _ in figures(t)}
         body = "\n".join(ln for ln in brief.splitlines() if not ln.strip().startswith("#"))
         lost = sorted({num for num, unit, _ in figures(body) if _claims(num, unit)} - deck_nums, key=lambda x: _val(x) or 0)
@@ -417,5 +422,67 @@ def _on_slide(d: dict, c: dict) -> bool:
     return any(num in {n for n, _, _ in figures(t)} and (not words or words & stems(t)) for t in slide_texts(c))
 
 
+# ----------------------------------------------------------- an ask that asks for something
+NO_CHOICE = re.compile(r"\b(?:one|which|any) of (?:the |these |our )?(?:two|three|four|\d|options|approaches|routes|ways)\b"
+                       r"|\b(?:choose|decide|select|pick)\b[^.]{0,40}\b(?:between|among|which|whether)\b"
+                       r"|\bdecide (?:on )?(?:the|an?) (?:approach|option|route|way forward|supplier|vendor)\b", re.I)
+OPTION_LAYOUTS = {"who_serves_whom": "options", "option_cards": "options"}
+
+
+def ask_choice_notes(spec: dict) -> list[str]:
+    """"Approve one of three approaches" hands the work back to the reader. They will ask "which
+    one do you recommend?", so the deck says it: one option marked as chosen, and an ask that
+    names it. Where the person gave no pick, propose one and say that it is your proposal."""
+    if spec.get("no_recommendation"):
+        return []
+    out = []
+    slides = spec.get("slides") or []
+    for n, c in enumerate(slides, 1):
+        kind = c.get("layout") or c.get("type")
+        opts = [o for o in c.get(OPTION_LAYOUTS.get(kind, "")) or [] if isinstance(o, dict)]
+        if len(opts) >= 2 and not any(o.get("chosen") for o in opts):
+            out.append(f"slide {n} ({kind}): {len(opts)} options and none is marked as chosen. The reader's first question is \"which one "
+                       "do you recommend?\". Mark one (\"chosen\": true) and let the title say why it wins. If the person gave no "
+                       "pick, propose one and tell them it is your proposal. Only when the person wants the options left open, set "
+                       "\"no_recommendation\": \"<their reason>\" at the top of the spec.")
+        if kind in ("next_steps", "decision_ask"):
+            said = " ".join(str(c.get(k) or "") for k in ("title", "ask", "ask_detail", "decision"))
+            hit = NO_CHOICE.search(said)
+            if hit:
+                out.append(f"slide {n} ({kind}): the ask says \"{hit.group(0)}\" and names no choice. An ask says exactly what is "
+                           "approved: the option, its scope, and what it releases. Name the option you recommend.")
+    return out
+
+
+def working_notes(c: dict, n: int) -> list[str]:
+    """A working panel shows how a figure is reached. Rows that repeat one figure, or only restate
+    the figure itself, show nothing."""
+    if c.get("layout") != "big_number":
+        return []
+    rows = [r for r in c.get("working") or [] if isinstance(r, dict)]
+    vals = [_first_figure(r.get("value")) for r in rows] + [_first_figure((c.get("result") or {}).get("value"))]
+    vals = [v for v in vals if v]
+    main = _first_figure(c.get("number"))
+    if len(vals) != len(set(vals)) or (rows and all(v == main for v in vals)):
+        return [f"slide {n} (big_number): the working repeats a figure ({', '.join(sorted(set(v for v in vals if vals.count(v) > 1)) or [main or ''])}). "
+                "A working shows the steps from what is known to the figure; rows that restate it prove nothing. If the figure was "
+                "given and not worked out, show what it means with a picture to scale (rising_bars_ask, whole_and_part, chart_callout)."]
+    return []
+
+
+def summary_title_notes(c: dict, n: int) -> list[str]:
+    """A summary may cover every period in its rows; its title is one message and carries one."""
+    if (c.get("layout") or c.get("type")) not in SUMMARIES:
+        return []
+    title = str(c.get("title") or "")
+    marked = [num for num, unit, _ in figures(title) if _claims(num, unit)]
+    if len(marked) >= 2 and re.search(r"\bnext (?:year|quarter)\b|\btarget\b|\bneeds?\b", " ".join(slide_texts(c)), re.I) \
+            and re.search(r"\bdelivered\b|\bso far\b|\bto date\b|\bthis year\b|\bhas (?:saved|reached|achieved)\b", title, re.I) \
+            and re.search(r"\bneeds?\b|\btarget\b|\bnext\b|\bmust\b", title, re.I) and not c.get("compares_periods"):
+        return [f"slide {n} ({c.get('layout') or c.get('type')}): the title joins a result so far with a later target in one sentence. "
+                "Lead with the answer or the ask; let the result and the target each have their own row or slide."]
+    return []
+
+
 def content_notes(c: dict, n: int) -> list[str]:
-    return period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n)
+    return period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)

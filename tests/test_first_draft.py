@@ -177,3 +177,41 @@ def test_build_refuses_a_deck_with_no_reader(tmp_path):
     assert run.returncode != 0 and "named reader" in run.stderr and not (tmp_path / "d.pptx").exists()
     out = subprocess.run([sys.executable, str(ROOT / "layouts" / "build_layouts.py"), "storyline", str(tmp_path / "s.json")], capture_output=True, text=True)
     assert out.returncode == 0 and "1. " in out.stdout
+
+
+def test_options_need_a_recommendation_and_the_ask_names_it():
+    opts = copy.deepcopy(bl.gallery_slide("who_serves_whom"))
+    for o in opts["options"]:
+        o.pop("chosen", None)
+    ask = {"layout": "next_steps", "title": "We ask you to approve one of three approaches", "ask": "Approve one of the three approaches for next year."}
+    found = " ".join(dc.ask_choice_notes({"slides": [opts, ask]}))
+    assert "none is marked as chosen" in found and "names no choice" in found
+    assert not dc.ask_choice_notes({"slides": [opts, ask], "no_recommendation": "The director wants the options left open"})
+    opts["options"][2]["chosen"] = True
+    ask["title"], ask["ask"] = "We ask you to approve two carriers", "Approve two carriers, split by region, from April."
+    assert not dc.ask_choice_notes({"slides": [opts, ask]})
+    assert not dc.ask_choice_notes({"slides": [bl.gallery_slide("next_steps"), bl.gallery_slide("option_cards")]})
+
+
+def test_a_working_that_repeats_a_figure_and_a_summary_title_of_two_periods():
+    c = {"layout": "big_number", "title": "Next year needs 150 lakh surveyed", "number": "150 lakh",
+         "working": [{"label": "To fit", "value": "50 lakh"}, {"label": "To survey", "value": "150 lakh or more"}], "result": {"label": "Target", "value": "50 lakh"}}
+    assert any("repeats a figure" in p for p in dc.working_notes(c, 4))
+    assert not dc.working_notes(bl.gallery_slide("big_number"), 4)
+    s = {"layout": "scr_summary", "title": "The desk has saved 6 lakh so far, and 50 lakh needs a faster search", "points": ["Next year the target is 50 lakh"]}
+    assert dc.summary_title_notes(s, 2) and not dc.summary_title_notes({**s, "title": "A second crew is the fastest way to 50 lakh"}, 2)
+
+
+def test_whole_and_part_adds_up_and_draws(tmp_path):
+    c = copy.deepcopy(bl.gallery_slide("whole_and_part"))
+    spec = {"layout_sample": True, "slides": [c]}
+    assert not [p for p in bl.check(spec) if "advice" not in p]
+    c["parts"][1]["value"] = 4
+    assert any("add up to 17" in p for p in bl.validate(c, 1))
+    assert "whole_and_part" not in checks.TEXT_BOXES
+
+
+def test_storyline_lists_what_the_person_gave_as_a_guess(tmp_path):
+    brief = "We need maybe 150 depots next year. About 40 were surveyed, and 12 or so failed."
+    text = dc.storyline({"slides": []}, brief, {})
+    assert "You gave these as a guess; confirm before they are shown as fact: 12, 150" in text
