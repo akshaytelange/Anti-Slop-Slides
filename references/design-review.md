@@ -23,10 +23,10 @@ Each researched principle is turned into a number wherever a number is honest. T
 | Principle | Exact rule | Checked by |
 |---|---|---|
 | Type scale | Four text sizes in a deck: 10, 12.5, 15 and 24 pt. Big figures use 36, 48 or 96 pt, one such size on a content slide. | `RULE type`; the kit snaps every size to the scale |
-| Legibility | Body text is 12 pt or more. | `RULE type` |
+| Legibility | Body text is 12 pt or more. The 10 pt size is for captions of up to 60 characters (labels, units, owners), never a sentence. | `RULE type` |
 | Contrast | Text against its background is at least 4.5 to 1, or 3 to 1 from 18 pt. Measured on the rendered picture. | `RULE contrast` |
-| Line length | No line of body text over 90 characters. Running text of three lines or more is left-aligned. | `RULE lines` |
-| One accent | The accent colour appears in at most 3 places on a slide. | `RULE accent` |
+| Line length | Text that wraps has lines of at most 90 characters. Running text of three lines or more is left-aligned. | `RULE lines` |
+| One accent | The accent colour appears in at most 3 places on a slide. Shapes that touch count as one place. | `RULE accent` |
 | Spacing | Every gap between boxes is a multiple of 8 px on the 1280 x 720 page (8, 16, 24, 32). Every edge sits on a 4 px lattice. | `RULE grid`; the kit snaps every edge |
 | Alignment | No two box edges miss each other by 1 to 3 px. | `RULE alignment` |
 | Consistency | The title ends at the same place on every content slide (x = 62, y = 93). | `RULE consistency` |
@@ -40,7 +40,19 @@ Each researched principle is turned into a number wherever a number is honest. T
 | Density | A one-page summary rightly holds more words than a big-number slide. | `LOOK words` (above 130) |
 | Nothing that would not be missed | Needs a reader. | none; the last test |
 
-Chart and table slides drawn by `scripts/build_deck.py` use the same four text sizes and the same title position. Their inner spacing is set in inches by the chart engine, not on the 8 px grid.
+### Chart slides and the stated exceptions
+
+Chart and table slides drawn by `scripts/build_deck.py` are held to the same rules: the four text sizes, body text of 12 pt or more (chart notes are 12.5 pt), contrast, wrapped line length, three accent places, alignment and title position. The five example chart decks pass `--strict` with no rule broken. Where a rule does not fit a chart, the check has a written exception instead of a standing failure:
+
+| Exception | Why |
+|---|---|
+| A single unwrapped line may be longer than 90 characters. | The limit protects the jump back to the next line. A chart key or a one-line note has no next line. A note that wraps at full width still breaks the rule: shorten it. |
+| A word in the title coloured to name the highlighted mark is not counted as an accent place. | It is the key to the colour, and it replaces a legend. |
+| A line and its end dot, or other accent shapes that touch, count as one place. | They are one mark. |
+| Gaps between the bars of one chart are not held to the 8 px grid. | Bars are data marks. Their pitch is the plot height divided by the number of rows, as in a native chart. Bars are recognised as thin (48 px or less), equally thick and starting from one edge. |
+| Full-width chart slides (`chart_layout`) use a larger scale: 12.5, 18, 20 and 24 pt. | They are sized to be read from the back of a room. It is still four sizes, so a deck made of them passes; mixing them with standard slides in one deck breaks the four-size rule. |
+
+Marks inside a native PowerPoint chart (bar gaps, axis ticks) are drawn by PowerPoint and are not measured.
 
 ## The eight questions
 

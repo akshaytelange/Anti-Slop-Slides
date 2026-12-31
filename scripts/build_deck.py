@@ -1086,7 +1086,7 @@ def render_chart_table(slide, theme, spec, page_num, default_source):
 
     if spec.get("note"):
         note_y = min(ty + Inches(0.12), SLIDE_H - Inches(1.02))
-        add_text(slide, theme, tx, note_y, tw, Inches(0.50), spec["note"], size=SZ_FOOTER if len(t_rows) >= 8 else SZ_BODY, color=theme["muted"])
+        add_text(slide, theme, tx, note_y, tw, Inches(0.50), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def render_dual_ranked(slide, theme, spec, page_num, default_source):
@@ -1581,7 +1581,7 @@ def render_waterfall(slide, theme, spec, page_num, default_source, frame=None):
             x2 = M_LEFT + slot_w * (i + 1.5) - bar_w / 2
             add_line(slide, x1, ly, x2, ly, theme["muted"], width_pt=0.75, dashed=True)
         if spec.get("note"):
-            add_text(slide, theme, M_LEFT, Inches(6.50), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+            add_text(slide, theme, M_LEFT, Inches(6.50), CONTENT_W, Inches(0.36), spec["note"], size=SZ_BODY, color=theme["muted"])
         return
 
     cats, base_vals, total_vals, pos_vals, neg_vals = [], [], [], [], []
@@ -2131,7 +2131,7 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
 
     if spec.get("note"):
         note_y = min(ty + Inches(0.16), SLIDE_H - Inches(1.00))
-        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.45), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.45), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def _series_key(slide, theme, x, y, items) -> None:
@@ -2192,7 +2192,7 @@ def render_grouped_column(slide, theme, spec, page_num, default_source):
             dl.font.color.rgb = theme["ink"] if s_idx == 1 else theme["muted"]
         _series_key(slide, theme, M_LEFT, Inches(1.92), [(before_lbl, theme["bar_ctx"], theme["muted"]), (after_lbl, accent_override, accent_override)])
         if spec.get("note"):
-            add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+            add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_BODY, color=theme["muted"])
         return
 
 
@@ -2266,7 +2266,7 @@ def render_grouped_column(slide, theme, spec, page_num, default_source):
             add_text(slide, theme, pill_x, delta_y, pill_w, pill_h, d_txt, size=SZ_BODY, color=theme["accent"] if is_max else theme["ink"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     if spec.get("note"):
-        add_text(slide, theme, M_LEFT, Inches(6.48), CONTENT_W, Inches(0.32), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, Inches(6.48), CONTENT_W, Inches(0.32), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def render_stacked_column(slide, theme, spec, page_num, default_source):
@@ -2341,7 +2341,7 @@ def render_stacked_column(slide, theme, spec, page_num, default_source):
             if cagr.get("base"):
                 add_text(slide, theme, rx, Inches(3.85), rw, Inches(0.32), f"{base_lbl}: {cagr['base']}", size=SZ_FOOTER, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
         if spec.get("note"):
-            add_text(slide, theme, M_LEFT, Inches(6.28), CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+            add_text(slide, theme, M_LEFT, Inches(6.28), CONTENT_W, Inches(0.42), spec["note"], size=SZ_BODY, color=theme["muted"])
         return
 
     base_y = Inches(5.32)
@@ -2394,7 +2394,7 @@ def render_stacked_column(slide, theme, spec, page_num, default_source):
             add_text(slide, theme, rx, base_y - last_bh / 2 - Inches(0.26), rw, Inches(0.52), f"{base_lbl}\n{cagr['base']}", size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER, line_spacing=1.0)
 
     if spec.get("note"):
-        add_text(slide, theme, M_LEFT, Inches(6.28), CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, Inches(6.28), CONTENT_W, Inches(0.42), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def render_dumbbell(slide, theme, spec, page_num, default_source):
@@ -2495,7 +2495,7 @@ def render_dumbbell(slide, theme, spec, page_num, default_source):
 
     if spec.get("note"):
         note_y = min(ty + Inches(0.14), SLIDE_H - Inches(0.98))
-        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def render_bullet(slide, theme, spec, page_num, default_source):
@@ -2573,7 +2573,7 @@ def render_bullet(slide, theme, spec, page_num, default_source):
 
     if spec.get("note"):
         note_y = min(ty + Inches(0.14), SLIDE_H - Inches(0.98))
-        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def render_diverging_bar(slide, theme, spec, page_num, default_source):
@@ -2701,7 +2701,7 @@ def render_diverging_bar(slide, theme, spec, page_num, default_source):
 
     if spec.get("note"):
         note_y = min(top_y + step * n + Inches(0.16), SLIDE_H - Inches(0.98))
-        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, note_y, CONTENT_W, Inches(0.42), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def _draw_harvey_ball(slide, theme, cx, cy, diameter, score: int, highlight: bool = False) -> None:
@@ -2849,7 +2849,7 @@ def render_swimlane(slide, theme, spec, page_num, default_source):
         add_rule(slide, M_LEFT, int(round(ly + lane_h)), CONTENT_W, theme["rule"], height_pt=0.5)
 
     if spec.get("note"):
-        add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def render_driver_tree(slide, theme, spec, page_num, default_source):
@@ -2936,7 +2936,7 @@ def render_driver_tree(slide, theme, spec, page_num, default_source):
         add_line(slide, spine_x1, min(ys), spine_x1, max(ys), theme["muted"], width_pt=0.75)
 
     if spec.get("note"):
-        add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_FOOTER, color=theme["muted"])
+        add_text(slide, theme, M_LEFT, Inches(6.36), CONTENT_W, Inches(0.36), spec["note"], size=SZ_BODY, color=theme["muted"])
 
 
 def render_agenda(slide, theme, spec, page_num, default_source):

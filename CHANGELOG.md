@@ -10,6 +10,7 @@ All notable changes to this project. Dates are commit dates. All example data is
 - **`design_review.py` now separates exact rules from judgement.** `RULE` lines: text sizes, body size, contrast, line length, accent count, grid, alignment, title position. `LOOK` lines: focus, hollow boxes, density. `--strict` exits with an error while a rule is broken.
 - **Every layout reviewed slide by slide.** Rows of boxes are sized to their content (`fit_h`), short lists use the larger reading size, only the missed target is coloured on the KPI tiles, only the high risk has a filled pill, and the roadmap, quote and option layouts keep the accent to three places.
 - The audit's font-size finding now counts text sizes (limit four) apart from display figures.
+- **Chart slides follow the same rules.** Chart notes are 12.5 pt instead of 10, time-series keys and notes moved from 13 to 12.5 pt, and full-width chart slides went from seven text sizes to four (12.5, 18, 20, 24 pt). The five example chart decks pass `design_review.py --strict`. Where a rule does not fit a chart the check has a written exception: a single unwrapped line may pass 90 characters, the coloured word in the title is not an accent place, touching accent shapes are one place, and the gaps between bars of one chart follow the data, not the 8 px grid.
 
 ## Unreleased: designer review (2026-12-31)
 

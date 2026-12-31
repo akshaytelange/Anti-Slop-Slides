@@ -137,10 +137,10 @@ def text(api, slide, theme, x, y, width, value, size, color, bold=False, align=P
 
 def commentary(api, slide, theme, blocks, left, top, bottom, focus=None):
     width = WIDTH - MARGIN - left
-    for size in (20, 19, 18):
+    for size in (20, 18):  # the two text sizes of a full-width chart slide
         items = []
         for block in blocks:
-            h = wrap(block["heading"], theme["font"], width, size + 2, True)
+            h = wrap(block["heading"], theme["font"], width, size, True)
             b = wrap(block["body"], theme["font"], width, size)
             items.append((h, b))
         room = bottom - top - sum(h[1] + 9 + b[1] for h, b in items)
@@ -151,7 +151,7 @@ def commentary(api, slide, theme, blocks, left, top, bottom, focus=None):
     gap = min(64, room / max(1, len(items) - 1))
     for h, b in items:
         # Headings stay in ink. The accent belongs to the highlighted data and the words that name it.
-        top += text(api, slide, theme, left, top, width, h[0], size+2, "ink", True,
+        top += text(api, slide, theme, left, top, width, h[0], size, "ink", True,
                     accent_phrases=api.focus_phrases(focus, h[0])) + 9
         top += text(api, slide, theme, left, top, width, b[0], size, "ink",
                     accent_phrases=api.focus_phrases(focus, b[0])) + gap
@@ -195,11 +195,11 @@ def render(api, slide, theme, s, page, source):
     bottom = 500
     footer = s.get("source", source)
     if footer:
-        _, h = wrap(footer, theme["font"], CONTENT-60, 11)
+        _, h = wrap(footer, theme["font"], CONTENT-60, 12.5)
         bottom = min(bottom, HEIGHT-22-h)
-        text(api, slide, theme, MARGIN, bottom+6, CONTENT-60, footer, 11, "muted")
-    text(api, slide, theme, WIDTH-MARGIN-45, 509, 45, str(page), 12, "muted", align=PP_ALIGN.RIGHT)
-    for field, size in (("footnote", 14), ("note", 17)):
+        text(api, slide, theme, MARGIN, bottom+6, CONTENT-60, footer, 12.5, "muted")
+    text(api, slide, theme, WIDTH-MARGIN-45, 509, 45, str(page), 12.5, "muted", align=PP_ALIGN.RIGHT)
+    for field, size in (("footnote", 12.5), ("note", 18)):
         h = max(wrap(item.get(field) or "", theme["font"], CONTENT, size)[1] for item in siblings)
         if h:
             bottom -= h
@@ -215,7 +215,7 @@ def render(api, slide, theme, s, page, source):
         y += text(api, slide, theme, MARGIN, y, width, heading, 20, "ink", True) + 6
     sub = "  ·  ".join(filter(None, [s.get("chart_subheading"), *keys]))
     if sub:
-        y += text(api, slide, theme, MARGIN, y, width, sub, 17, "muted") + 5
+        y += text(api, slide, theme, MARGIN, y, width, sub, 18, "muted") + 5
 
     frame = plot_frame(kind, split, y + 7, bottom, count, len(s.get("series", [])))
     if kind == "line_chart":
@@ -238,7 +238,7 @@ def bars(api, slide, theme, s, f):
             raise ValueError("Use shape bars for custom value_label text")
         chart = api.add_native_bar_chart(slide, theme, *f.emu, rows, high, s.get("highlight"),
                                          number_format=s.get("number_format")).chart
-        chart.category_axis.tick_labels.font.size = Pt(17)
+        chart.category_axis.tick_labels.font.size = Pt(18)
         chart.plots[0].data_labels.font.size = Pt(18)
         return
     label_w = max(measure(str(label), theme["font"], 18, True) for label, _, _ in rows) + 22
@@ -267,7 +267,7 @@ def check_steps(theme, spec, frame, spans, decimals, api):
             raise ValueError("Waterfall needs finite start, delta or total values")
         number = api.format_value(value, spec, decimals, signed=(kind == "delta"))
         if (measure(number, theme["font"], 19, True) > slot * .82 or
-                measure(label, theme["font"], 17, True) > slot * .91):
+                measure(label, theme["font"], 18, True) > slot * .91):
             raise ValueError("Waterfall labels are crowded. Use short units, full_width or fewer steps")
 
 
@@ -289,8 +289,8 @@ def signed_bridge(api, slide, theme, spec, frame, spans, decimals, low, high):
             api.add_rect(slide, Pt(x+(slot-bar_width)/2), Pt(y(top)),
                          Pt(bar_width), Pt(y(bottom)-y(top)), theme[color])
         number = api.format_value(value, spec, decimals, signed=kind != "total")
-        text(api, slide, theme, x, y(top)-36, slot, number, 21, color, True, PP_ALIGN.CENTER)
+        text(api, slide, theme, x, y(top)-36, slot, number, 20, color, True, PP_ALIGN.CENTER)
         text(api, slide, theme, x, frame.y+frame.height-30, slot, label,
-             17, "ink", True, PP_ALIGN.CENTER)
+             18, "ink", True, PP_ALIGN.CENTER)
     api.add_rule(slide, Pt(frame.x+30), Pt(y(0)), Pt(frame.width-30), theme["ink"])
-    text(api, slide, theme, frame.x, y(0)-11, 26, "0", 17, "muted")
+    text(api, slide, theme, frame.x, y(0)-11, 26, "0", 18, "muted")

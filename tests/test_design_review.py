@@ -84,3 +84,33 @@ def test_cover_hero_builds_with_and_without_a_photo(tmp_path):
     pic = next(sh for sh in b.shapes if sh.shape_type == 13)
     assert pic.top == 0 and pic.left + pic.width == 12192000  # full bleed on the right
     assert len(list(c.shapes)) < len(list(a.shapes))
+
+
+CHART_EXAMPLES = ["examples/q2_showcase_v2_spec.json", "examples/q2_delivery_spec.json", "examples/charts/adaptive.json",
+                  "examples/charts/rollout.json", "examples/charts/visuals.json"]
+
+
+@pytest.mark.parametrize("spec", CHART_EXAMPLES)
+def test_chart_slides_follow_the_same_rules(spec, tmp_path):
+    """The rules that need no rendering: four text sizes, no sentence under 12 pt, three accent places, grid."""
+    import subprocess
+    out = tmp_path / "deck.pptx"
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build_deck.py"), str(ROOT / spec), "--out", str(out)],
+                   check=True, capture_output=True, cwd=ROOT)
+    prs = Presentation(str(out))
+    accent = dr.accent_hex(prs)
+    blank = Image.new("RGB", (1280, 720), "white")
+    sizes = set()
+    for n, slide in enumerate(prs.slides, 1):
+        r = dr.review_slide(slide, blank, accent)
+        broken = [x for x in r["rules"] if x.split(":")[0] in ("type", "accent", "grid", "lines", "alignment")]
+        assert not broken, f"{spec} slide {n}: {broken}"
+        sizes |= {s for s in r["font_sizes"] if s < dr.DISPLAY_FROM}
+    assert len(sizes) <= dr.TEXT_SIZES, f"{spec}: text sizes {sorted(sizes)}"
+
+
+def test_chart_exceptions_are_narrow():
+    # bars of one chart: thin, equal, one start edge. Cards and unequal boxes stay on the grid.
+    assert dr.is_bar_pair((178, 179, 576, 210), (178, 253, 466, 284))
+    assert not dr.is_bar_pair((62, 120, 400, 300), (62, 343, 400, 523))
+    assert not dr.is_bar_pair((178, 179, 576, 210), (190, 253, 466, 290))

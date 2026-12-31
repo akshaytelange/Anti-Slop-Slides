@@ -169,7 +169,40 @@ DISPLAY_FROM = 30    # sizes from here up are display figures, not text
 ACCENT_MAX = 3       # places on one slide that may carry the accent
 LINE_MAX = 90        # characters in one line of body text
 BODY_MIN = 12        # points
+CAPTION_MAX = 60     # characters: the 10 pt size is for labels, units and owners, not sentences
+TOUCH = 8            # px: accent shapes closer than this are one mark (a line and its end dot)
 GRID, GAP = 4, 8     # edges sit on a 4 px lattice; gaps between boxes are multiples of 8
+
+
+def accent_places(boxes) -> int:
+    """Count accent marks, taking shapes that touch or overlap as one place."""
+    rects = [(px(b.left) - TOUCH / 2, px(b.top) - TOUCH / 2, px(b.left) + px(b.width) + TOUCH / 2, px(b.top) + px(b.height) + TOUCH / 2) for b in boxes]
+    group = list(range(len(rects)))
+
+    def find(i):
+        while group[i] != i:
+            i = group[i]
+        return i
+    for i, a in enumerate(rects):
+        for j in range(i + 1, len(rects)):
+            b = rects[j]
+            if a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]:
+                group[find(j)] = find(i)
+    return len({find(i) for i in range(len(rects))})
+
+
+BAR_MAX = 48         # px: a bar or column drawn as data is at most this thick
+
+
+def is_bar_pair(a, b) -> bool:
+    """Two bars of one chart: thin, equally thick, starting from the same edge.
+
+    Exception to the grid, on purpose. Bars are data marks: their pitch is the plot height
+    divided by the number of rows, as in a native chart, so the gap between them follows
+    the data and not the 8 px grid. Their start edge and thickness are still checked."""
+    rows = abs(a[0] - b[0]) < 1 and abs((a[3] - a[1]) - (b[3] - b[1])) < 1 and a[3] - a[1] <= BAR_MAX
+    cols = abs(a[3] - b[3]) < 1 and abs((a[2] - a[0]) - (b[2] - b[0])) < 1 and a[2] - a[0] <= BAR_MAX
+    return rows or cols
 
 
 def grid_gaps(boxes) -> list[str]:
@@ -178,6 +211,8 @@ def grid_gaps(boxes) -> list[str]:
     rects = [(px(b.left), px(b.top), px(b.left) + px(b.width), px(b.top) + px(b.height)) for b in boxes]
     for i, a in enumerate(rects):
         for b in rects[i + 1:]:
+            if is_bar_pair(a, b):
+                continue
             for lo, hi, ov in ((a[2], b[0], min(a[3], b[3]) - max(a[1], b[1])), (b[2], a[0], min(a[3], b[3]) - max(a[1], b[1])),
                                (a[3], b[1], min(a[2], b[2]) - max(a[0], b[0])), (b[3], a[1], min(a[2], b[2]) - max(a[0], b[0]))):
                 gap = hi - lo
@@ -211,9 +246,11 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         look.append(f"focus: {len(regions)} regions carry similar weight, at {spots}. Check that one clearly wins.")
 
     # accent
-    acc = [sh for sh in shapes if uses_accent(sh._element, accent)]
+    # Exceptions, both deliberate: a word in the title coloured to name the mark is the key to
+    # the colour, not another place; and shapes that touch (a line and its end dot) are one mark.
+    acc = [sh for sh in shapes if uses_accent(sh._element, accent) and not (title and sh is title[0])]
     charts = [sh for sh in shapes if getattr(sh, "has_chart", False)]
-    acc_n = len(acc) + sum(1 for sh in charts if uses_accent(sh.chart._chartSpace, accent))
+    acc_n = accent_places(acc) + sum(1 for sh in charts if uses_accent(sh.chart._chartSpace, accent))
     if acc_n > ACCENT_MAX:
         rules.append(f"accent: used in {acc_n} places, limit {ACCENT_MAX}. Keep it for what the title names; make the rest neutral.")
 
@@ -222,9 +259,13 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     display = [s for s in sizes if s >= DISPLAY_FROM]
     if len(display) > 1 and title:
         rules.append(f"type: {len(display)} display sizes ({', '.join(f'{s:g}' for s in display)}). One big-figure size a slide.")
-    body_small = [s for sh, sz in texts for s in sz if s < 12 and px(sh.top) < 660 and len(sh.text_frame.text) > 14]  # short labels aside
+    # Text under 12 pt is a caption: one short label. A sentence at that size is body text set too small.
+    body_small = [(min(r.font.size.pt for r in p.runs if r.font.size), "".join(r.text for r in p.runs))
+                  for sh, sz in texts if sz and px(sh.top) < 660 for p in sh.text_frame.paragraphs
+                  if any(r.font.size and r.font.size.pt < BODY_MIN for r in p.runs) and len("".join(r.text for r in p.runs)) > CAPTION_MAX]
     if body_small:
-        rules.append(f"type: body text at {min(body_small):g} pt, minimum {BODY_MIN} pt.")
+        rules.append(f"type: a sentence at {min(s for s, _ in body_small):g} pt (\"{body_small[0][1][:24]}\"), minimum {BODY_MIN} pt. "
+                     f"Smaller text is for captions of up to {CAPTION_MAX} characters.")
 
     # contrast
     faint = []
@@ -272,8 +313,10 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         for p in tf.paragraphs:
             n = len("".join(r.text for r in p.runs))
             per_line = (px(sh.width) * 0.75) / (big * 0.5)
-            if big <= 15 and per_line > LINE_MAX and n > LINE_MAX:
-                rules.append(f"lines: a line of about {int(min(n, per_line))} characters (\"{p.runs[0].text[:24]}\"), limit {LINE_MAX}.")
+            # The limit is for text that wraps, where the eye has to find the next line. One
+            # unwrapped line (a chart key, a one-line note) may run the width of the page.
+            if big <= 15 and per_line > LINE_MAX and n > per_line * 1.15:  # Calibri sets about 15% more than the 0.5 em estimate
+                rules.append(f"lines: wrapped lines of about {int(per_line)} characters (\"{p.runs[0].text[:24]}\"), limit {LINE_MAX}.")
             if p.alignment is not None and int(p.alignment) == 2 and n / max(1, per_line) > 2.2:
                 rules.append(f"lines: centred paragraph of three or more lines (\"{p.runs[0].text[:24]}\"). Left-align running text.")
     return {"rules": rules, "look_at": look, "title_anchor": title_box, "accent_places": acc_n, "font_sizes": sizes, "words": words,

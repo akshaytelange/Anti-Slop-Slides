@@ -39,7 +39,7 @@ Default typeface: **`Calibri`** (or **`Arial`** / firm brand font). Regular and 
 | **Cover title** | `36 pt` | Bold | Primary Ink |
 | **Slide action title** | `24 pt` | Bold | Primary Ink |
 | **Section / exhibit heading** | `15 pt` | Bold | Primary Ink |
-| **Body / table cells / bar labels** | `12.5–13 pt` | Regular (Bold on focal row only) | Primary Ink / Muted |
+| **Body / table cells / bar labels** | `12.5 pt` | Regular (Bold on focal row only) | Primary Ink / Muted |
 | **Compact labels / footers** | `10 pt` | Regular (Bold on table column headers) | Muted Gray |
 | **Hero display metric** *(max 1–2 per slide)* | `48–80 pt` | Bold | Accent |
 

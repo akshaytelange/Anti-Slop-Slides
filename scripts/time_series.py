@@ -292,7 +292,7 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
         font = ax.tick_labels.font
         font.name, font.size, font.color.rgb = (
             theme["font"],
-            Pt(16 if adaptive else 10 if panels else 12),
+            Pt(18 if adaptive else 10 if panels else 12.5),
             theme["muted"],
         )
     events = {(e["series"], e["index"]): e["text"] for e in s.get("events", [])}
@@ -396,12 +396,12 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
             font = label.text_frame.paragraphs[0].runs[0].font
             font.name, font.size, font.bold, font.color.rgb = (
                 theme["font"],
-                Pt(19 if adaptive else 11 if panels else 15),
+                Pt(18 if adaptive else 10 if panels else 15),
                 True,
                 color,
             )
     if s.get("marks"):
-        draw_marks(api, slide, theme, s, gframe, values, low, high, 16 if adaptive else 12, 17 if adaptive else 12.5)
+        draw_marks(api, slide, theme, s, gframe, values, low, high, 18 if adaptive else 12.5, 18 if adaptive else 12.5)
 
 
 def matrix(api, slide, theme, s, values):
@@ -445,7 +445,7 @@ def matrix(api, slide, theme, s, values):
             font = p.runs[0].font
             font.name, font.size, font.bold = (
                 theme["font"],
-                Pt(12 if nc > 10 else 14),
+                Pt(10 if nc > 10 else 12.5),
                 not r or not c or focus,
             )
             # The header is plain bold text over a thin rule. A dark header block
@@ -480,7 +480,7 @@ def render(api, slide, theme, s, page, source):
         api.CONTENT_W,
         Inches(0.35),
         "    |    ".join(filter(None, [heading, *keys])),
-        size=Pt(13),
+        size=Pt(12.5),
         bold=True,
     )
     if kind == "time_matrix":
@@ -499,7 +499,7 @@ def render(api, slide, theme, s, page, source):
                 Inches(5.9),
                 Inches(0.25),
                 row["name"],
-                size=Pt(12),
+                size=Pt(12.5),
                 bold=True,
             )
             draw_chart(
@@ -542,5 +542,5 @@ def render(api, slide, theme, s, page, source):
             api.CONTENT_W,
             Inches(0.48),
             s["note"],
-            size=Pt(13),
+            size=Pt(12.5),
         )
