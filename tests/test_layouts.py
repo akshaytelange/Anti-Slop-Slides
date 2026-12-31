@@ -115,10 +115,14 @@ def test_one_spec_mixes_chart_and_visual_layouts(tmp_path):
 
 
 def test_the_step_the_title_names_can_carry_the_accent(tmp_path):
-    """Without `highlight` the last step is marked; with it, the named step, in both versions."""
+    """The accent marks the step the title is about: `highlight`, else the one step the title names,
+    else no step at all. No step is coloured by default."""
     import library
     import modes
-    assert library._ramp(None, 4).index("accent") == 3
+    assert "accent" not in library._ramp(None, 4)
+    steps = [{"name": n} for n in ("Intake", "Score", "Approve", "Build")]
+    assert library._hot({"title": "Scoring is where most ideas stop", "steps": steps}, 4) == 1      # "Score" meets "Scoring"
+    assert library._hot({"title": "An idea moves through four steps in two weeks", "steps": steps}, 4) == -1
     assert library._ramp(None, 4, library._hot({"highlight": 2}, 4)).index("accent") == 1
     assert "accent" not in library._ramp(None, 4, library._hot({"highlight": 0}, 4))
     for lid in ("chevron_flow", "roadmap"):
@@ -141,6 +145,7 @@ def test_a_twelve_month_column_line_builds_in_both_versions(tmp_path, monkeypatc
     c = {**REGISTRY["column_line"]["example"], **c}
     spec = {"slides": [c]}
     assert bl.validate(c, 1) == [] and bl.validate(c, 1, "present") == []
+    spec["presentation"] = "simple"
     shown, _, _ = bl.present_spec(spec)
     assert len(shown["slides"][0]["categories"]) == len(shown["slides"][0]["columns"]) == len(shown["slides"][0]["line"]) == 12
     # A lower screen limit cuts all three lists together (it used to cut the labels only and crash).
@@ -155,16 +160,18 @@ def test_a_twelve_month_column_line_builds_in_both_versions(tmp_path, monkeypatc
 def test_rows_the_screen_cannot_hold_are_never_dropped_silently():
     risks = {"layout": "risk_pairs", **REGISTRY["risk_pairs"]["example"]}
     risks["risks"] = [{"risk": f"Risk {i}", "level": "High", "mitigation": f"Plan {i}"} for i in range(1, 5)]
-    shown, _, said = bl.present_spec({"slides": [risks]})
-    assert [len(s["risks"]) for s in shown["slides"]] == [2, 2]          # continued on a second slide
+    kept = bl.present_spec({"slides": [risks]})[0]["slides"]
+    assert [len(s["risks"]) for s in kept] == [4]                        # by default the screen keeps the pre-read slide whole
+    shown, _, said = bl.present_spec({"presentation": "simple", "slides": [risks]})
+    assert [len(s["risks"]) for s in shown["slides"]] == [2, 2]          # the simpler version continues on a second slide
     assert any("continue on 1 more slide" in m for m in said)
     heat = {"layout": "heat_table", **REGISTRY["heat_table"]["example"]}
     heat["rows"] = [{"name": f"r{i}", "values": heat["rows"][0]["values"]} for i in range(7)]
-    shown, _, said = bl.present_spec({"slides": [heat]})
+    shown, _, said = bl.present_spec({"presentation": "simple", "slides": [heat]})
     assert len(shown["slides"]) == 1 and any("first 6 of 7" in m and "speaker notes" in m for m in said)
     five = {"layout": "before_after", **REGISTRY["before_after"]["example"]}
     five["rows"] = five["rows"] + [{"aspect": "Audit", "left": "Every job", "right": "One in ten"}]
-    shown, _, said = bl.present_spec({"slides": [five]})
+    shown, _, said = bl.present_spec({"presentation": "simple", "slides": [five]})
     assert len(shown["slides"][0]["rows"]) == 5 and said == []
 
 

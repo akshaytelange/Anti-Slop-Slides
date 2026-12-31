@@ -375,22 +375,23 @@ def _title_lines(title: str, family: str, width_in: float, size_pt: float = 24.0
 
 
 def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
-    """Fixed title band: the rule sits at the same height on every slide.
+    """Fixed title band: the rule sits at the same height on every slide, and every title
+    starts at the same height.
 
-    The title is bottom-anchored just above the rule, so a two-line title grows
-    upward instead of pushing the rule (and the page grid) down. A title that
-    needs three lines drops to 20 pt. When the slide carries a tracker or sticker
-    in the top margin, the title box starts below that row and a two-line title
-    takes 20 pt (18 pt for three).
+    The title is anchored to the top of its box (28 px from the top edge, the same start the
+    layout library uses), so a second line grows downward toward the rule and the first line
+    never moves from slide to slide. A title that needs three lines drops to 18 pt. When the
+    slide carries a tracker or sticker in the top margin, the title box starts below that row
+    and a two-line title takes 20 pt (18 pt for three).
     """
     set_bg(slide, theme["bg"])
     furniture = _PAGE.get("furniture")
-    title_top = Inches(0.32) if furniture else Inches(0.12)
+    title_top = Inches(0.32) if furniture else Inches(28 / 96)
     lines = _title_lines(title, theme["font"], CONTENT_W / 914400.0)
     # Under a tracker row a two-line title steps down to 20 pt so it clears the row
-    size = SZ_TITLE if lines == 1 or (lines == 2 and not furniture) else Pt(18 if furniture and lines > 2 else 20)
+    size = SZ_TITLE if lines == 1 or (lines == 2 and not furniture) else Pt(18 if lines > 2 else 20)
     add_text(slide, theme, M_LEFT, title_top, CONTENT_W, TITLE_RULE_Y - Inches(0.06) - title_top, title,
-             size=size, bold=True, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.04,
+             size=size, bold=True, valign=MSO_ANCHOR.TOP, line_spacing=1.04,
              accent_phrases=focus_phrases(_PAGE.get("spec"), title))
     add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
     add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.42), CONTENT_W - Inches(0.8), Inches(0.25), footer, size=SZ_FOOTER, color=theme["muted"])
@@ -2068,15 +2069,44 @@ _RAG_PALETTE = {
 }
 
 
-def _classify_rag_cell(text: str) -> str | None:
-    low = (text or "").strip().lower()
-    if any(k in low for k in ("ready", "on track", "complete", "done", "live", "approved", "met")):
-        return "good"
-    if any(k in low for k in ("follow-up", "follow up", "at risk", "watch", "in triage", "pending", "review", "partial")):
-        return "warn"
-    if any(k in low for k in ("blocked", "delayed", "off track", "overdue", "critical", "missed", "failed")):
-        return "bad"
+# Status words, by tone. A phrase is matched as whole words, longest first, so "not started" is
+# not read as "started" and "on track" is not found inside "not on track". A spec can add its own
+# words with "status_words": {"good": [...], "warn": [...], "bad": [...], "neutral": [...]}.
+RAG_WORDS = {
+    "bad": ("not on track", "off track", "behind schedule", "behind", "blocked", "delayed", "late", "overdue", "critical",
+            "missed", "failed", "stopped", "stalled", "slipped"),
+    "warn": ("follow-up", "follow up", "at risk", "watch", "in triage", "pending", "in review", "review", "partial",
+             "slipping", "needs decision", "caution"),
+    "good": ("ready", "on track", "ahead", "complete", "completed", "done", "live", "approved", "met", "on time",
+             "on plan", "achieved", "delivered"),
+    "neutral": ("not started", "not yet started", "planned", "scheduled", "not due", "on hold", "paused", "n/a", "tbc"),
+}
+
+
+def _classify_rag_cell(text: str, extra: dict | None = None) -> str | None:
+    low = " ".join((text or "").lower().split())
+    words = [(str(w).lower(), tone) for tone, ws in (extra or {}).items() if tone in _RAG_PALETTE for w in ws]
+    words += [(w, tone) for tone, ws in RAG_WORDS.items() for w in ws]
+    extra_n = sum(len(ws) for tone, ws in (extra or {}).items() if tone in _RAG_PALETTE)
+    # The spec's own words win; after that the longest phrase wins.
+    order = sorted(range(len(words)), key=lambda i: (i >= extra_n, -len(words[i][0])))
+    for i in order:
+        w, tone = words[i]
+        if re.search(r"(?<![a-z])" + re.escape(w) + r"(?![a-z])", low):
+            return tone
     return None
+
+
+def rag_unread(spec: dict) -> list[str]:
+    """Status cells whose word no tone is known for: they would be drawn without colour."""
+    cols = spec.get("columns") or []
+    out = []
+    for r in spec.get("rows") or []:
+        for c, val in zip(cols, r):
+            if c.get("is_status") and str(val).strip() and not str(val).strip().startswith("[") \
+                    and _classify_rag_cell(str(val), spec.get("status_words")) is None and str(val) not in out:
+                out.append(str(val))
+    return out
 
 
 def render_rag_matrix(slide, theme, spec, page_num, default_source):
@@ -2087,6 +2117,10 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
     """
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
     cols = spec["columns"]  # [{"label": ..., "width": ..., "align": "left|center|right", "is_status": bool}]
+    unread = rag_unread(spec)
+    if unread:
+        print(f"  check: slide {page_num} (rag_matrix): no colour is known for the status " + ", ".join(f'"{u}"' for u in unread)
+              + ". It is drawn plain. Use a known word (see RAG_WORDS in build_deck.py) or add \"status_words\": {\"bad\": [...]} to the slide.")
     rows = spec["rows"]
     total_cw = sum(c["width"] for c in cols)
     col_pad = Inches(0.16)
@@ -2114,7 +2148,7 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
             cw = CONTENT_W * (c["width"] / total_cw)
             s_val = str(val)
             is_status = bool(c.get("is_status", False))
-            tone = _classify_rag_cell(s_val) if is_status else None
+            tone = _classify_rag_cell(s_val, spec.get("status_words")) if is_status else None
             align_s = c.get("align", "center" if is_status else "left")
             align = PP_ALIGN.RIGHT if align_s == "right" else (PP_ALIGN.CENTER if align_s == "center" else PP_ALIGN.LEFT)
             px = cx + (col_pad / 2 if idx > 0 else 0)

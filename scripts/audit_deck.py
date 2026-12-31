@@ -94,6 +94,8 @@ OPEN_ITEM_PATTERNS = [
     r"\[data\s+needed[^\]]*\]?",
     r"\[source\s+needed[^\]]*\]?",
     r"\btbd\b",
+    # The mark the layout library prints on a slide whose figures are assumed (build_layouts.py, "assumed").
+    r"illustrative figures: assumed, not measured",
 ]
 
 GENERIC_TITLES = {
@@ -432,7 +434,9 @@ NOVELTY_FONTS = {
 def estimate_wrapped_lines(text: str, box_w_in: float, font_pt: float) -> int:
     if not text or box_w_in <= 0 or font_pt <= 0:
         return 1
-    chars_per_line = max(1, int((box_w_in * 72.0) / (font_pt * 0.54)))
+    # Average glyph width is a little under half the type size (measured on rendered slides: 24
+    # characters of 24 pt bold fill 3.5 in). A wider guess reported text that fits as overflowing.
+    chars_per_line = max(1, int((box_w_in * 72.0) / (font_pt * 0.45)))
     total = 0
     for para in text.splitlines() or [""]:
         words = para.split()
@@ -901,8 +905,16 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
 
                     # Wrapped-text overflow check inside tight boxes (table rows / titles)
                     if not is_cover and w > 0.3 and h > 0.15 and len(txt) >= 12:
-                        est_lines = estimate_wrapped_lines(txt, w, max_run_pt)
-                        needed_h = est_lines * (max_run_pt / 72.0) * 1.15
+                        # Each paragraph is measured at its own size: a big figure above a small
+                        # label is not the whole box set in the figure's size.
+                        est_lines, needed_h = 0, 0.0
+                        for p in sh.text_frame.paragraphs:
+                            if not p.text.strip():
+                                continue
+                            p_pt = max([r.font.size.pt for r in p.runs if r.font.size] or [max_run_pt])
+                            n_lines = estimate_wrapped_lines(p.text, w, p_pt)
+                            est_lines += n_lines
+                            needed_h += n_lines * (p_pt / 72.0) * 1.15
                         if needed_h > h + 0.18:
                             findings.append({
                                 "severity": "WEAK",
@@ -1033,6 +1045,26 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
                     })
                 else:
                     open_items.append({"slide": idx, "text": m.group(0)})
+
+        # Speaker notes travel with the deck. An open item that is only there (the presentation
+        # version keeps what the screen drops in the notes) is still open.
+        notes_text = slide.notes_slide.notes_text_frame.text if slide.has_notes_slide and slide.notes_slide.notes_text_frame is not None else ""
+        on_face = joined.casefold()
+        seen_in_notes = set()
+        for pat in OPEN_ITEM_PATTERNS[:-1]:
+            for m in re.finditer(pat, notes_text, re.IGNORECASE):
+                item = m.group(0)
+                if item.casefold() in on_face or item.casefold() in seen_in_notes:
+                    continue
+                seen_in_notes.add(item.casefold())
+                if final:
+                    findings.append({
+                        "severity": "STRONG",
+                        "tell": "#29 Leftover placeholder",
+                        "detail": f'Open item in the speaker notes of a --final audit: "{item}"',
+                    })
+                else:
+                    open_items.append({"slide": idx, "text": item + " (in the speaker notes)"})
 
         for pat in BANNED_WORDS:
             for m in re.finditer(pat, joined, re.IGNORECASE):

@@ -12,7 +12,7 @@ from pptx.enum.shapes import MSO_SHAPE
 
 from pptx.util import Pt
 
-from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, X1, Deck, gy
+from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, X1, Deck, gx, gy
 from library import B, S, layout
 from library_more import GAP, MUTED
 
@@ -20,16 +20,18 @@ DARK = ("card", -0.46)   # the darkest neutral step, for parts that are context
 
 
 def _present(d: Deck) -> bool:
-    return getattr(d, "mode", "read") == "present"
+    return getattr(d, "big_type", False)   # see library.on_screen
 
 
 # ---------------------------------------------------------------- structure
 def _node(d: Deck, s, x, y, w, h, m, on=False, small=False):
     d.box(s, x, y, w, h, fill="accent" if on else ("card" if small else "panel"), line="line" if small and not on else None)
+    # On a screen the names are set one size up; they step back down where a box is too small.
+    big = d.mode == "present"
     paras = [[(m["name"], {"bold": True, "color": "FFFFFF" if on else "ink"})]]
     if m.get("role"):
-        paras.append([(m["role"], {"color": "FFFFFF" if on else "muted"})])
-    d.text(s, x + 16, y + 4, w - 32, h - 8, paras, size=T_BODY, anchor="m")
+        paras.append([(m["role"], {"color": "FFFFFF" if on else "muted", **({"size": T_BODY} if big else {})})])
+    d.text(s, x + 16, y + 4, w - 32, h - 8, paras, size=T_HEAD if big else T_BODY, floor=T_BODY, anchor="m")
 
 
 @layout("org_chart", "Organisation chart: who reports to whom", "Structure",
@@ -53,15 +55,36 @@ def org_chart(d: Deck, s, c):
     top, reports = c["top"], c["reports"]
     n = len(reports)
     w = (BODY_W - GAP * (n - 1)) / n
-    bh, tw = (144, 480) if big else (72, 336)
-    kh, kstep = (64, 80) if big else (48, 64)
+    bh, tw = (112, 480) if big else (72, 336)
     mid = X0 + BODY_W / 2
     _node(d, s, mid - tw / 2, BODY_Y0, tw, bh, top)
-    drop = 40 if big else 24
+    drop = 32 if big else 24
     bus = BODY_Y0 + bh + drop
     d.line(s, mid, BODY_Y0 + bh, mid, bus)
     d.line(s, X0 + w / 2, bus, X1 - w / 2, bus)
     y2 = bus + drop
+    most = max(len(r.get("team") or []) for r in reports)
+    if big:
+        # On screen each report is one tall card down to the foot of the slide: its name and
+        # role at the head, its teams listed inside. Nothing is drawn small, nothing is left blank.
+        ch = BODY_Y1 - y2 if most else 144
+        for i, r in enumerate(reports):
+            x = X0 + i * (w + GAP)
+            on = r["name"] == c.get("highlight")
+            d.line(s, x + w / 2, bus, x + w / 2, y2)
+            d.box(s, x, y2, w, ch, fill="tint" if on else "card", line="accent" if on else "line", lw=1.75 if on else 0.75)
+            d.box(s, x, y2, w, 104, fill="accent" if on else "panel")
+            paras = [[(r["name"], {"bold": True, "color": "FFFFFF" if on else "ink", "size": T_HEAD})]]
+            if r.get("role"):
+                paras.append([(r["role"], {"color": "FFFFFF" if on else "muted"})])
+            d.text(s, x + 16, y2 + 8, w - 32, 88, paras, size=T_BODY, anchor="m")
+            if r.get("team"):
+                d.bullets(s, x + 16, y2 + 128, w - 32, ch - 144, r["team"], size=T_BODY, spread=1.4)
+        return
+    # In the pre-read the team boxes share the height under their head, so a chart with few
+    # teams reaches down the slide instead of stopping half way.
+    kstep = min(104, (BODY_Y1 - y2 - bh - 16 + 16) / max(1, most))
+    kh = kstep - 16
     for i, r in enumerate(reports):
         x = X0 + i * (w + GAP)
         d.line(s, x + w / 2, bus, x + w / 2, y2)
@@ -422,3 +445,60 @@ def nine_box(d: Deck, s, c):
                    size=T_BODY, gap=6)
     else:
         d.text(s, X0, ly + (32 if big else 24), 420, 24, "\u2191  " + c["y_label"], size=T_BODY, bold=True, fit=False)
+
+
+# ---------------------------------------------------------------- a choice
+SIDE = {"name": 30, "verdict": 60, "centre": 20}
+
+
+@layout("separate_or_joined", "Separate parts beside parts joined by a hub", "Comparison",
+        "Should the parts work on their own, or be guided by one centre?",
+        "A choice between a scattered set-up and a central one, with three to six named parts (departments, sites, teams). The picture carries the argument: the same parts, once unconnected and once linked to a hub.",
+        "More than two options (use option_cards), or the options differ in something other than how the parts are connected.",
+        {"parts": S("strings", required=True, min_items=3, max_items=6, item_chars=14),
+         "left": S("row", required=True, fields=SIDE), "right": S("row", required=True, fields=SIDE),
+         "left_points": S("strings", max_items=3, item_chars=56), "right_points": S("strings", max_items=3, item_chars=56),
+         "chosen_label": S("text", max_chars=14)},
+        {"title": "Each site can plan its own stock, or one planning team can guide them all",
+         "parts": ["North", "South", "East", "West"],
+         "left": {"name": "Each site on its own", "centre": "No one in charge", "verdict": "Quick to start, hard to control"},
+         "right": {"name": "One planning team", "centre": "Planning", "verdict": "One view of stock, sites still decide"},
+         "left_points": ["Four sets of rules", "Nobody sees the total"], "right_points": ["One set of rules", "One view of the total"],
+         "chosen_label": "Recommended", "source": "Placeholder"})
+def separate_or_joined(d: Deck, s, c):
+    d.header(s, c)
+    parts = c["parts"]
+    gap = 24
+    w = (BODY_W - gap) / 2
+    h = BODY_H
+    for i, key in enumerate(("left", "right")):
+        side, on = c[key], key == "right"
+        x, y0 = X0 + i * (w + gap), BODY_Y0
+        d.box(s, x, y0, w, h, fill="tint" if on else "card", line="accent" if on else "line", lw=1.75 if on else 0.75)
+        tag = c.get("chosen_label") or "Chosen"
+        pw = d.pill_w(tag, 128, size=12 if getattr(d, "mode", "read") == "present" else T_CAPTION)
+        d.text(s, x + 24, y0 + 20, w - 48 - (pw + 8 if on else 0), 24, side["name"], size=T_HEAD, bold=True, anchor="m")
+        if on:
+            d.pill(s, x + w - 24 - pw, y0 + 20, tag, w=pw)
+        cx, cy, r = gx(x + w / 2), y0 + 116, 44   # on the 4 px lattice
+        n = len(parts)
+        bw = (w - 48 - 8 * (n - 1)) / n
+        by = y0 + 200
+        if on:
+            for j in range(n):
+                d.line(s, cx, cy + r, x + 24 + j * (bw + 8) + bw / 2, by, color="muted", w=1.25)
+            d.circle(s, cx, cy, r)
+        else:
+            d.box(s, cx - r, cy - r, 2 * r, 2 * r, fill="chip", line="line", shape=MSO_SHAPE.OVAL)
+        # The centre's name stands beside it on both sides, so a long name is never broken inside the circle.
+        d.text(s, cx + r + 12, cy - 28, w / 2 - r - 36, 56, [[(side.get("centre", ""), {"bold": on})]], size=T_BODY,
+               color="ink" if on else "muted", anchor="m")
+        for j, p in enumerate(parts):
+            bx = x + 24 + j * (bw + 8)
+            d.box(s, bx, by, bw, 48, fill="card" if on else "chip", line="line" if on else None)
+            d.text(s, bx + 2, by, bw - 4, 48, [[(p, B)]], size=T_CAPTION, align="c", anchor="m")
+        d.line(s, x + 24, by + 72, x + w - 24, by + 72)
+        d.bullets(s, x + 24, by + 88, w - 48, h - (by - y0) - 88 - 96, c.get(key + "_points") or [], size=T_HEAD)
+        if side.get("verdict"):
+            d.tbox(s, x + 16, y0 + h - 80, w - 32, 64, [[(side["verdict"], B)]], fill="accent" if on else "chip", line=None,
+                   color="FFFFFF" if on else "ink", size=T_BODY + 1, align="c")

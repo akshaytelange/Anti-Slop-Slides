@@ -18,7 +18,10 @@ REGISTRY: dict[str, dict] = {}
 B = {"bold": True}
 COMMON = {"title": {"type": "text", "required": True, "max_chars": 110, "note": "Full-sentence takeaway"},
           "lead": {"type": "text", "max_chars": 120, "note": "One sentence under the title"},
-          "source": {"type": "text", "max_chars": 140}, "note": {"type": "text", "max_chars": 160}}
+          "source": {"type": "text", "max_chars": 140}, "note": {"type": "text", "max_chars": 160},
+          "part": {"type": "text", "max_chars": 12, "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""},
+          "assumed": {"type": "assumed", "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, "
+                      "or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"}}
 
 
 def layout(id, name, family, answers, use_when, avoid_when, slots, example, common=True):
@@ -34,7 +37,41 @@ def S(type="text", required=False, **kw):
     return {"type": type, "required": required, **kw}
 
 
-HIGHLIGHT_STEP = S("int", note="1-based number of the step the title names; it carries the accent. The last step if left out")
+HIGHLIGHT_STEP = S("int", note="1-based number of the step the title is about; it carries the accent. Left out, the step "
+                   "the title names gets it, and no step when the title is about all of them")
+
+
+def on_screen(d: Deck) -> bool:
+    """True for a deck class that sets body type at 18 pt or more, where a layout needs wider
+    columns and fewer, larger boxes. The presentation version keeps the pre-read's geometry
+    (14 pt body), so this is False for both versions the skill builds today."""
+    return getattr(d, "big_type", False)
+
+
+QUIET_WORDS = set("the and for with from into that this each every one two three all our its are was has have not but than "
+                  "then when over under more most less first last step steps phase stage".split())
+
+
+def _stems(text) -> set[str]:
+    """Words of a label or a title, cut to their first four letters, so "Grade" meets "grading"."""
+    out = set()
+    for w in __import__("re").findall(r"[a-z]+|\d[\d.,]*", str(text).lower()):
+        if w[0].isdigit():
+            out.add(w.rstrip(".,"))
+        elif len(w) >= 4 and w not in QUIET_WORDS:
+            out.add(w[:4])
+    return out
+
+
+def points_to(title, name) -> bool:
+    """Does the title point to this element? True when it shares a meaningful word with its name."""
+    return bool(_stems(title) & _stems(name))
+
+
+def named_in(title: str, names: list) -> int | None:
+    """0-based index of the one item the title is about, or None when it points to none or to several."""
+    hits = [i for i, n in enumerate(names) if str(n).strip() and points_to(title, n)]
+    return hits[0] if len(hits) == 1 else None
 
 
 def mid(c, k, default=""):
@@ -61,18 +98,22 @@ def cover_split(d: Deck, s, c):
     if c.get("subtitle"):
         d.text(s, 72, 386, 640, 64, c["subtitle"], size=17, color="ink")
     if c.get("meta"):
-        d.text(s, 72, 470, 640, 24, c["meta"], size=T_BODY, color="muted")
+        d.text(s, 72, 470, 640, 56, c["meta"], size=T_BODY, color="muted")
     steps = c.get("steps") or []
     if steps:
-        gap = 128
+        # A step with a line of text gets a taller box; a step that is a heading alone gets a
+        # short one, so no box stands half empty in either version.
+        texts = any(st.get("text") for st in steps)
+        bh = (136 if on_screen(d) else 88) if texts else 64
+        gap = bh + 40
         y0 = H / 2 - (len(steps) - 1) * gap / 2
         for i, st in enumerate(steps):
             y = y0 + i * gap
             d.circle(s, 850, y, 20, i + 1, size=15, fill="card", color="ink", line="line")
             if i:
                 d.line(s, 850, y - gap + 24, 850, y - 24, w=1.5)
-            d.tbox(s, 894, y - 44, 320, 88, [[(st["head"], B)], [(mid(st, "text"), {"color": "muted", "size": T_SMALL})]],
-                   size=T_HEAD, pad=16, gap=4)
+            paras = [[(st["head"], B)]] + ([[(st["text"], {"color": "muted", "size": T_SMALL})]] if st.get("text") else [])
+            d.tbox(s, 894, y - bh / 2, 320, bh, paras, size=T_HEAD, pad=16, gap=4)
 
 
 @layout("cover_hero", "Full-colour cover with the headline figure", "Structure",
@@ -421,7 +462,8 @@ def kpi_dashboard(d: Deck, s, c):
         "A ranking or comparison of 3 to 8 categories where one bar proves the title and needs one to three short explanations.",
         "Time series, bridges or more than 8 categories; use the chart layouts in build_deck.py (line_chart, waterfall, chart_table).",
         {"categories": S("strings", required=True, min_items=3, max_items=8, item_chars=28),
-         "values": S("numbers", required=True), "highlight": S("int", note="0-based index of the bar the title names"),
+         "values": S("numbers", required=True),
+         "highlight": S("int", note="0-based index of the bar that carries the accent. Left out, it is the bar whose category the title names; if the title names none, no bar is accented"),
          "unit": S(max_chars=40), "number_format": S(max_chars=12),
          "insights": S("list", required=True, min_items=1, max_items=3, fields={"head": 44, "text": 120})},
         {"title": "Legal review holds a case longer than any other step, at 12 days",
@@ -436,16 +478,21 @@ def chart_callout(d: Deck, s, c):
     d.box(s, X0, BODY_Y0, cw, BODY_H, fill="card", line="line")
     if c.get("unit"):
         d.text(s, X0 + 24, BODY_Y0 + 16, cw - 48, 24, c["unit"], size=T_SMALL, color="muted")
+    # The accent says "this is the bar the title is about". With no such bar, every bar stays grey.
+    hot = c.get("highlight") if isinstance(c.get("highlight"), int) else named_in(c["title"], c["categories"])
     d.bar_chart(s, X0 + 12, BODY_Y0 + 48, cw - 24, BODY_H - 48, c["categories"], c["values"],
-                highlight=int(c.get("highlight", 0)), fmt=c.get("number_format", "0"))
+                highlight=-1 if hot is None else hot, fmt=c.get("number_format", "0"))
     x = X0 + cw + 24
     w = X1 - x
     ins = c["insights"]
     gap = 16
     ih = (BODY_H - gap * (len(ins) - 1)) / len(ins)
+    # The tint goes to the insight that carries the title's figure, wherever it stands; else the first.
+    from modes import numbers
+    lead = next((i for i, it in enumerate(ins) if numbers(c["title"]) & numbers(it)), 0)
     for i, it in enumerate(ins):
         y = BODY_Y0 + i * (ih + gap)
-        d.box(s, x, y, w, ih, fill="tint" if i == 0 else "panel")
+        d.box(s, x, y, w, ih, fill="tint" if i == lead else "panel")
         # A single insight is the slide's statement: set it large, so the panel beside the chart is not half empty.
         head = T_TITLE if len(ins) == 1 else 17
         d.text(s, x + 24, y + 16, w - 48, ih - 32, [[(it["head"], {"bold": True, "size": head, "color": "ink"})], [(mid(it, "text"), {})]],
@@ -528,7 +575,9 @@ def option_cards(d: Deck, s, c):
         "A process of three to six steps in one direction; each step has a name, optional key number and up to three details. An optional branch row shows exceptions.",
         "The flow has loops or many decision points (use the diagram layout), or several teams (use swimlane in build_deck.py).",
         {"steps": S("list", required=True, min_items=3, max_items=6, fields={"name": 18, "number": 6, "number_label": 22}, sub={"details": (3, 60)}),
-         "branch": S("branch", fields={"label": 60}, max_items=3, item_chars=70), "highlight": HIGHLIGHT_STEP},
+         "branch": S("branch", fields={"label": 60}, max_items=3, item_chars=70,
+                     note="Exceptions shown side by side. Add \"sequence\": true only when one follows the other; arrows are then drawn between them"),
+         "highlight": HIGHLIGHT_STEP},
         {"title": "A supplier now moves from form to first order in five steps",
          "lead": "One owner follows the case from start to finish.",
          "steps": [{"name": "Submit form", "number": "1", "number_label": "form for everything", "details": ["Supplier fills one online form", "Uploads all documents once"]},
@@ -536,7 +585,7 @@ def option_cards(d: Deck, s, c):
                    {"name": "Check", "number": "3", "number_label": "checks in parallel", "details": ["Finance confirms bank details", "Quality reviews certificates", "Legal reviews the contract"]},
                    {"name": "Approve", "details": ["Category head approves", "Owner tells the supplier"]},
                    {"name": "First order", "number": "10", "number_label": "days median", "details": ["Supplier is live in the system", "Buyer raises the first order"]}],
-         "branch": {"label": "If a check fails", "items": ["Owner asks the supplier for the missing item once", "Case pauses; the other checks continue", "After 15 days open, the case goes to the weekly review"]},
+         "branch": {"label": "If a check fails", "sequence": True, "items": ["Owner asks the supplier for the missing item once", "Case pauses; the other checks continue", "After 15 days open, the case goes to the weekly review"]},
          "source": "Pilot process map (placeholder data)"})
 def chevron_flow(d: Deck, s, c):
     d.header(s, c)
@@ -549,13 +598,21 @@ def chevron_flow(d: Deck, s, c):
     hot = _hot(c, n)
     shades = _ramp(d, n, hot)
     bottom = BODY_Y1 - (124 if br else 0)
+    spread = 1.5
     has_num = any(st.get("number") for st in steps)
     gap = 16
     cw = (BODY_W - gap * (n - 1)) / n  # cards share the arrows' outer edges
-    size = T_BODY if n <= 5 else T_SMALL
     rows = max(len(st.get("details") or []) for st in steps) or 1
     avail = bottom - (BODY_Y0 + ch + 16) - 24 - (84 if has_num else 0)
-    row_h = min(avail / rows, max(est_lines(str(t), cw - 48, size) for st in steps for t in (st.get("details") or [""])) * size * 1.65 + 24)
+    natural = lambda sz: max(est_lines(str(t), cw - 48, sz) for st in steps for t in (st.get("details") or [""])) * sz * 1.65 + 24  # noqa: E731
+    # A short list is set one size larger and opened up, so the cards reach down the slide
+    # instead of stopping at the top third.
+    size = T_HEAD if not on_screen(d) and rows * natural(T_HEAD) <= avail else T_BODY
+    if rows * natural(size) * spread < avail * 0.7:
+        # Still short: taller arrows and wider spacing, so the steps use the slide they have.
+        ch, spread = 96, 2.0
+        avail -= 32
+    row_h = min(avail / rows, natural(size) * spread)
     for i, st in enumerate(steps):
         x = X0 + i * (w - overlap)
         last = i == hot
@@ -570,7 +627,7 @@ def chevron_flow(d: Deck, s, c):
         foot = 88 if has_num else 0
         # One row height for all cards, so the details line up across steps.
         d.bullets(s, cx + 16, y + 16, cw - 32, rows * row_h, (st.get("details") or []) + [""] * (rows - len(st.get("details") or [])),
-                  size=size)
+                  size=size, spread=spread)
         if st.get("number"):
             fy = bottom_c - foot - 4
             d.line(s, cx + 16, fy, cx + cw - 16, fy)
@@ -585,25 +642,37 @@ def chevron_flow(d: Deck, s, c):
         iw = (BODY_W - 208 - 14 * (len(items) - 1) - 16) / len(items)
         for i, it in enumerate(items):
             x = X0 + 208 + i * (iw + 16)
-            d.tbox(s, x, y + 16, iw, BODY_Y1 - y - 24, it, size=T_SMALL, pad=14)
-            if i:
+            d.tbox(s, x, y + 16, iw, BODY_Y1 - y - 24, it, size=T_BODY if d.mode == "present" else T_SMALL, pad=14)
+            if i and br.get("sequence"):
                 d.arrow(s, x - 13, y + (BODY_Y1 - y) / 2, x - 1, y + (BODY_Y1 - y) / 2, color="muted")
+    _empty_below(d, bottom_c if not br else BODY_Y1,
+                 "Add a \"branch\" row (what happens to the exceptions), a third detail or a key number for each step, or use a layout with fewer, larger parts.")
+
+
+def _empty_below(d: Deck, used_to: float, fix: str):
+    """Report a body whose lower part is left blank, so `check` names it before anyone renders the slide."""
+    share = (BODY_Y1 - used_to) / BODY_H
+    if share >= 0.3:
+        d.advise(f"the lower {share:.0%} of the slide is empty. {fix}")
 
 
 def _ramp(d: Deck, n: int, hot: int | None = None):
-    """Light grey steps that deepen a little from first to last. One step alone carries the accent:
-    the last one, or the step the title names (`hot`, 0-based)."""
-    hot = n - 1 if hot is None else hot
+    """Light grey steps that deepen a little from first to last. At most one step carries the
+    accent: the step the title is about (`hot`, 0-based). With hot = -1 no step does."""
+    hot = -1 if hot is None else hot
     return ["accent" if i == hot else ("grey", -0.08 - 0.14 * i / max(1, n - 1)) for i in range(n)]
 
 
 def _hot(c: dict, n: int) -> int:
-    """0-based index of the step that carries the accent: `highlight` (1-based), else the last.
-    A `highlight` of 0 marks no step (the second half of a split list)."""
+    """0-based index of the step that carries the accent, or -1 for none. Colour says "the title
+    is about this": `highlight` (1-based) when given, else the one step the title names. A title
+    about the whole set, and a `highlight` of 0, leave every step neutral."""
     h = c.get("highlight")
-    if h == 0 and not isinstance(h, bool):
-        return -1
-    return h - 1 if isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= n else n - 1
+    if isinstance(h, int) and not isinstance(h, bool):
+        return h - 1 if 1 <= h <= n else -1
+    names = [st.get("name") for st in (c.get("steps") or c.get("phases") or [])][:n]
+    hit = named_in(c.get("title", ""), names)
+    return -1 if hit is None else hit
 
 
 
@@ -611,9 +680,12 @@ def _hot(c: dict, n: int) -> int:
         "Why is this a problem? What causes what?",
         "Two or three linked causes on the left, each with one or two effects to the right; good for explaining why the old way failed.",
         "Causes are quantified drivers of one metric (use driver_tree or waterfall in build_deck.py).",
-        {"left_heading": S(max_chars=24), "right_heading": S(max_chars=24), "key_effect": S(max_chars=80),
-         "chain": S("list", required=True, min_items=2, max_items=3, fields={"cause": 90, "fact": 50}, sub={"effects": (2, 80)})},
-        {"title": "Asking in sequence made onboarding slow and frustrating for suppliers",
+        {"left_heading": S(max_chars=24), "right_heading": S(max_chars=24),
+         "key_effect": S(max_chars=80, note="The one effect the title is about, word for word; it carries the accent"),
+         "key_cause": S(max_chars=90, note="The one cause the title is about, word for word; it carries the accent. Use key_effect or key_cause, not both"),
+         "chain": S("list", required=True, min_items=2, max_items=3, fields={"cause": 90, "fact": 50}, sub={"effects": (2, 80)}),
+         "linked": S("bool", note="true only when each cause leads to the next one down; an arrow is then drawn between them. Separate causes get none")},
+        {"title": "Asking in sequence pushed first orders past the season start",
          "left_heading": "What happened", "right_heading": "What it led to",
          "key_effect": "First orders slipped past the season start",
          "chain": [{"cause": "Five teams each asked the supplier for documents", "fact": "3.1 repeat requests per supplier", "effects": ["Suppliers sent the same file several times", "Three suppliers withdrew last year"]},
@@ -631,9 +703,11 @@ def cause_chain(d: Deck, s, c):
     rh = (BODY_Y1 - top - gap * (len(chain) - 1)) / len(chain)
     for i, ch in enumerate(chain):
         y = top + i * (rh + gap)
-        paras = [[(ch["cause"], {"size": 15})]] + ([[(ch["fact"], {"bold": True, "color": "ink"})]] if ch.get("fact") else [])
-        d.tbox(s, X0, y, lw, rh, paras, fill="panel", line=None, size=T_BODY + 1, pad=20, gap=6)
-        if i < len(chain) - 1:
+        main = ch["cause"] == c.get("key_cause")
+        paras = [[(ch["cause"], {"size": 15, "bold": main})]] + ([[(ch["fact"], {"bold": True, "color": "FFFFFF" if main else "ink"})]] if ch.get("fact") else [])
+        d.tbox(s, X0, y, lw, rh, paras, fill="accent" if main else "panel", line=None, size=T_BODY + 1, pad=20, gap=6,
+               color="FFFFFF" if main else "ink")
+        if i < len(chain) - 1 and c.get("linked"):
             d.arrow(s, X0 + lw / 2, y + rh + 3, X0 + lw / 2, y + rh + gap - 3)
         effs = ch.get("effects") or []
         ex = X0 + lw + 72
@@ -672,6 +746,9 @@ def roadmap(d: Deck, s, c):
     hot = _hot(c, n)
     shades = _ramp(d, n, hot)
     bottom = BODY_Y1 - (110 if ms else 0)
+    cw0 = (BODY_W - 16 * (n - 1)) / n
+    # A short plan is set one size larger and opened up, so the phase cards fill the height they have.
+    size = T_HEAD if max(d.bullets_need(q.get("items") or [], cw0 - 32, T_HEAD) for q in ph) + 80 <= bottom - BODY_Y0 - 72 else T_BODY
     for i, p in enumerate(ph):
         x = X0 + i * (w - overlap)
         d.chevron(s, x, BODY_Y0, w, 56, p["name"], fill=shades[i], first=i == 0, overlap=overlap,
@@ -680,18 +757,20 @@ def roadmap(d: Deck, s, c):
         cw = (BODY_W - cgap * (n - 1)) / n  # cards share the arrows' outer edges
         cx = X0 + i * (cw + cgap)
         y = BODY_Y0 + 72
-        ch = min(bottom - y, max(d.bullets_need(q.get("items") or [], cw - 32) for q in ph) + 80)
+        ch = min(bottom - y, max(d.bullets_need(q.get("items") or [], cw - 32, size) for q in ph) * 2 + 80)
         d.box(s, cx, y, cw, ch, fill="card", line="line")
         d.text(s, cx + 16, y + 16, cw - 32, 24, mid(p, "dates"), size=T_HEAD, bold=True, color="ink")
         d.line(s, cx + 16, y + 48, cx + cw - 16, y + 48)
-        d.bullets(s, cx + 16, y + 64, cw - 32, ch - 72, p.get("items") or [], size=T_BODY)
+        d.bullets(s, cx + 16, y + 64, cw - 32, ch - 72, p.get("items") or [], size=size, spread=2)
+    _empty_below(d, BODY_Y0 + 72 + ch + (110 if ms else 0),
+                 "Add dated \"milestones\" under the phases, or a third item to each phase.")
     if ms:
         y = BODY_Y0 + 72 + ch + 64
         d.line(s, X0 + 8, y, X1 - 8, y, color="muted", w=1.5)
         step = (BODY_W - 24) / len(ms)
         for i, m in enumerate(ms):
             cx = X0 + 8 + step * (i + 0.5)
-            d.box(s, cx - 8, y - 8, 16, 16, fill="accent" if i == len(ms) - 1 else "muted", shape=MSO_SHAPE.DIAMOND)
+            d.box(s, cx - 8, y - 8, 16, 16, fill="muted", shape=MSO_SHAPE.DIAMOND)   # the accent belongs to the phase the title names
             d.text(s, cx - step / 2 + 6, y - 32, step - 12, 24, mid(m, "date"), size=T_SMALL, bold=True, color="ink", align="c")
             d.text(s, cx - step / 2 + 6, y + 16, step - 12, 40, m["label"], size=T_SMALL, align="c")
 
@@ -718,26 +797,30 @@ def funnel(d: Deck, s, c):
     hi = c.get("highlight")
     gap = 8
     rh = (BODY_H - gap * (n - 1)) / n
-    lab_w, max_w = 248, 520
+    lab_w, max_w = (248, 440) if on_screen(d) else (248, 520)
     cx = X0 + lab_w + max_w / 2 + 8
     if c.get("unit"):
         d.text(s, X1 - 304, BODY_Y0 - 24, 304, 24, c["unit"], size=T_SMALL, color="muted", align="r")
     for i, g in enumerate(st):
         y = BODY_Y0 + i * (rh + gap)
         v = float(g["value"])
-        w = max(70, max_w * v / top)
+        w = max(4, max_w * v / top)      # always to scale: a small stage is a thin bar, never a padded one
         on = hi is not None and i == int(hi)
         d.text(s, X0, y, lab_w, rh, g["label"], size=15, bold=on, anchor="m")
-        b = d.box(s, cx - w / 2, y, w, rh, fill="accent" if on else "grey", radius=4)
-        d.text(s, 0, 0, w, rh, f"{g['value']:,}" if isinstance(g["value"], (int, float)) else str(g["value"]), size=20, bold=True,
-               color="FFFFFF" if on else "ink", align="c", anchor="m", shape=b, fit=False)
+        b = d.box(s, cx - w / 2, y, w, rh, fill="accent" if on else "grey", radius=4 if w >= 16 else 0)
+        figure = f"{g['value']:,}" if isinstance(g["value"], (int, float)) else str(g["value"])
+        if w >= 28 + 14 * len(figure):
+            d.text(s, 0, 0, w, rh, figure, size=20, bold=True, color="FFFFFF" if on else "ink", align="c", anchor="m", shape=b, fit=False)
+        else:                            # too narrow to hold its figure: the figure sits beside the bar
+            d.text(s, cx + w / 2 + 8, y, 96, rh, figure, size=20, bold=True, color="accent" if on else "ink", anchor="m", fit=False, wrap=False)
         nx = cx + max_w / 2 + 24
+        pw = 128 if on_screen(d) else 96   # "of previous" stays on one line at the projected size
         if i:
             prev = float(st[i - 1]["value"]) or 1.0
-            d.text(s, nx, y, 96, rh, [[(f"{v / prev:.0%}", {"size": 18, "bold": True, "color": "accent" if on else "ink"})],
-                                       [("of previous", {"size": T_BODY, "color": "muted"})]], anchor="m", fit=False)
+            d.text(s, nx, y, pw, rh, [[(f"{v / prev:.0%}", {"size": 18, "bold": True, "color": "accent" if on else "ink"})],
+                                      [("of previous", {"size": T_BODY, "color": "muted"})]], anchor="m", fit=False, wrap=False)
         if g.get("note"):
-            d.text(s, nx + 104, y, X1 - nx - 104, rh, g["note"], size=T_SMALL, color="muted", anchor="m")
+            d.text(s, nx + pw + 8, y, X1 - nx - pw - 8, rh, g["note"], size=T_SMALL, color="muted", anchor="m")
 
 
 # ----------------------------------------------------------------- evidence
@@ -897,7 +980,7 @@ def next_steps(d: Deck, s, c):
         d.text(s, X0 + 24, ay + 16, lw - 48, BODY_Y1 - ay - 40, c["ask_detail"], size=15, color="FFFFFF", floor=12)
     x = X0 + lw + 32
     w = X1 - x
-    ow, dw = 192, 100
+    ow, dw = 168, 128   # the date column holds "31 Mar 2027" on one line
     d.text(s, x + 64, BODY_Y0, 304, 24, "Action", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - ow - dw - 16, BODY_Y0, ow, 24, "Owner", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - dw - 16, BODY_Y0, dw, 24, "By", size=T_SMALL, color="muted", bold=True, align="r")
@@ -910,8 +993,8 @@ def next_steps(d: Deck, s, c):
         d.box(s, x, y, w, rh, fill="card", line="line")
         d.circle(s, x + 32, y + rh / 2, 15, i + 1, fill="panel", color="ink")
         d.text(s, x + 64, y + 6, w - ow - dw - 96, rh - 12, a["action"], size=15, bold=True, anchor="m", floor=12)
-        d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=T_BODY + 1, anchor="m")
-        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=15, bold=True, color="ink", align="r", anchor="m")
+        d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=15 if d.mode == "present" else T_BODY + 1, floor=T_BODY, anchor="m")
+        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=15, bold=True, color="ink", align="r", anchor="m", wrap=False)
 
 
 @layout("risk_pairs", "Risks paired with what we do about them", "Close",
@@ -972,3 +1055,58 @@ def four_box(d: Deck, s, c):
         d.box(s, x, y, w, h, fill="tint" if on else "card", line="accent" if on else "line")
         d.pill(s, x + 24, y + 16, b["heading"], fill="accent" if on else "panel", color="FFFFFF" if on else "ink", size=T_SMALL)
         d.bullets(s, x + 24, y + 56, w - 48, h - 72, b.get("points") or [], size="auto")
+
+
+@layout("plain_table", "Plain table: rows and columns of words", "Comparison",
+        "Who does what, who pays what, or what applies where, read row by row?",
+        "Facts that are a grid by nature: two to five columns and up to seven rows of short text, such as who pays for what and how. "
+        "One column or one row may be marked as the one the title is about.",
+        "The cells are numbers to compare (use a chart or heat_table), a status per workstream (use rag_matrix), or exactly a before and an after (use before_after).",
+        {"columns": S("strings", required=True, min_items=2, max_items=5, item_chars=28),
+         "rows": S("list", required=True, min_items=1, max_items=7, fields={}, sub={"cells": (5, 70)}),
+         "emphasis": S("int", note="1-based number of the column the title is about; it is set bold on a tinted band"),
+         "highlight": S("int", note="1-based number of the row the title is about")},
+        {"title": "The team that asks for a change pays to build it, and all teams share the running cost",
+         "columns": ["Cost", "Who pays", "How it is charged"], "emphasis": 2,
+         "rows": [{"cells": ["Shared platform", "Central budget", "One yearly amount, set in the plan"]},
+                  {"cells": ["Finding and testing ideas", "Central budget", "A fixed pot, capped per idea"]},
+                  {"cells": ["Building a change", "The team that asks", "A one-time charge when the case is approved"]},
+                  {"cells": ["Running it", "The teams that use it", "By measured use, split by share"]}],
+         "source": "Draft funding rule (placeholder)"})
+def plain_table(d: Deck, s, c):
+    d.header(s, c)
+    cols, rows = c["columns"], c["rows"]
+    n = len(cols)
+    cells = [list(r.get("cells") or []) + [""] * n for r in rows]
+    # The first column names the row and is narrower; the others share the rest by how much they hold.
+    weight = [max([len(str(cols[j]))] + [len(str(r[j])) for r in cells]) for j in range(n)]
+    weight = [min(max(wt, 14), 46) for wt in weight]
+    gap = 16
+    total = BODY_W - gap * (n - 1)
+    widths = [total * wt / sum(weight) for wt in weight]
+    xs = [X0 + sum(widths[:j]) + gap * j for j in range(n)]
+    head_h = 40
+    top = BODY_Y0 + head_h + 8
+    # Rows share the body height, up to a height that still reads as a table and not as empty boxes.
+    rh = min((BODY_Y1 - top) / len(rows), 120 if on_screen(d) else 96)
+    foot = top + rh * len(rows)
+    em = c.get("emphasis") - 1 if isinstance(c.get("emphasis"), int) and 1 <= c.get("emphasis") <= n else None
+    hi = c.get("highlight") - 1 if isinstance(c.get("highlight"), int) and 1 <= c.get("highlight") <= len(rows) else None
+    if em is not None:
+        d.box(s, xs[em] - 8, BODY_Y0, widths[em] + 16, foot - BODY_Y0, fill="tint")
+    if hi is not None:
+        d.box(s, X0 - 8, top + hi * rh + 4, BODY_W + 16, rh - 8, fill="tint")
+    for j, name in enumerate(cols):
+        d.text(s, xs[j] + (8 if j else 0), BODY_Y0, widths[j] - 16, head_h, name, size=T_BODY, bold=True,
+               color="accent" if j == em else "muted", anchor="m")
+    d.line(s, X0, top - 4, X1, top - 4, color="ink", w=1)
+    for i, r in enumerate(cells):
+        y = top + i * rh
+        if i:
+            d.line(s, X0, y, X1, y)
+        for j in range(n):
+            strong = j == 0 or j == em or i == hi
+            d.text(s, xs[j] + (8 if j else 0), y + 8, widths[j] - 16, rh - 16, str(r[j]), size=T_HEAD, bold=strong, anchor="m")
+    d.line(s, X0, foot, X1, foot)
+    if cols[1:2] != ["Assumed figure"]:   # the builder's own list of assumed figures is as long as it is
+        _empty_below(d, foot, "Add the rows that are missing, or use option_cards or before_after if the content is not a grid.")

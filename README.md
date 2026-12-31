@@ -114,7 +114,7 @@ Existing charts keep their layout when the new fields are omitted. For existing 
 
 ## Layout Library
 
-The skill picks each slide's layout from a catalog of 79 layouts and creates a new one when none fits. Every brief is built in two versions from one spec: a text-rich pre-read to send and a light presentation to show (`references/two-versions.md`). See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`.
+The skill picks each slide's layout from a catalog of 81 layouts and creates a new one when none fits. Every brief is built in two versions from one spec: a pre-read to send and a presentation to show, which is the same slides in larger type (`references/two-versions.md`). See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`.
 
 ```bash
 python3 layouts/build_layouts.py suggest "how does it work step by step" --items 5

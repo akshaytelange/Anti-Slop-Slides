@@ -73,7 +73,7 @@
   },
   {
    "layout": "cause_chain",
-   "title": "Asking in sequence made onboarding slow and frustrating for suppliers",
+   "title": "Asking in sequence pushed first orders past the season start",
    "left_heading": "What happened",
    "right_heading": "What it led to",
    "key_effect": "First orders slipped past the season start",
@@ -328,31 +328,7 @@
      "due": "30 Jun"
     }
    ],
-   "source": "Draft plan (placeholder owners and dates)",
-   "present": {
-    "actions": [
-     {
-      "action": "Merge the two legal templates",
-      "owner": "Head of Legal",
-      "due": "15 Apr"
-     },
-     {
-      "action": "Name a case owner per category",
-      "owner": "Category heads",
-      "due": "22 Apr"
-     },
-     {
-      "action": "Train the three owners",
-      "owner": "Pilot lead",
-      "due": "29 Apr"
-     },
-     {
-      "action": "Report wider pilot results",
-      "owner": "Pilot lead",
-      "due": "30 Jun"
-     }
-    ]
-   }
+   "source": "Draft plan (placeholder owners and dates)"
   }
  ]
 }

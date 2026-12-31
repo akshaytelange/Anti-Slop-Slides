@@ -148,7 +148,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 ### Pick each slide's layout from the library
 
-After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (79 layouts: 55 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`, which also draws the plain `cover`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (81 layouts: 57 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`, which also draws the plain `cover`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
 
 1. Write the question the slide answers. Run `python3 layouts/build_layouts.py suggest "<question>" --items <n>` and read the "use when" and "not when" of the top results.
 2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series. On `chevron_flow` and `roadmap` the last step takes the accent; when the title names another step, set `"highlight"` to its number (1 for the first) and keep every step. Never drop a step, or switch to another layout, only to move the accent.
@@ -162,11 +162,23 @@ After the storyline and before building, choose a layout for every slide from `l
 A deck that is read alone and a deck that is shown while someone talks need different slides. Unless the user says they want only one, every brief gets both files, and the user chooses. Full rules are in [references/two-versions.md](references/two-versions.md).
 
 1. Write the spec once, in full, for the **pre-read**: a reader with no presenter must understand every slide.
-2. Give a slide a `"present"` block where the screen needs shorter words: a phrase of 3 to 8 words per item, same facts, same numbers. Without it the presentation slide is derived by rule: dense layouts become their own screen composition (`one_page_case` becomes one large from-to figure, `chevron_flow` the steps at full height, `next_steps` only the decision), long lists are split over two slides, and the lead and secondary text move to the speaker notes.
-3. Run `python3 layouts/build_layouts.py check spec.json`. It checks both versions and reports any number that the presentation shows and the pre-read does not.
-4. Build with `python3 layouts/build_layouts.py both spec.json out/deck.pptx`. It writes `deck-pre-read.pptx` and `deck-presentation.pptx`. The presentation uses its own layouts and larger type (18 pt body), may have more slides than the pre-read, and carries everything it left out in the speaker notes.
+2. The presentation is the pre-read slide itself in larger type (14 pt body, 12 pt smallest): same layout, same structure, same content, so the organisation chart, the process details, the chart insights and the action table all stay. Give a slide a `"present"` block only to trim words for the room: same fields, shorter wording, same facts and numbers. Trim words before dropping an item.
+3. Before writing a slide, run `python3 layouts/build_layouts.py limits <layout>`: it prints what each field holds. A slide of more than 150 words is too dense for a room: the presentation then shows a simpler screen layout for it and the build says so. Ask for the simpler layout yourself with `"present": {"simple": true}`, or refuse it with `"present": {"simple": false}`.
+   Then run `python3 layouts/build_layouts.py check spec.json`. It builds both versions and reports: content over a limit, a number the presentation shows and the pre-read does not, a title figure that the screen dropped, `"present"` wording the screen does not draw, a slide whose lower part is left empty, and a deck in which one look carries more than a third of the slides. Fix every line before building. It also names every accented element and warns when the slide's title does not point to it. The accent goes only on what the title is about; set `"highlight"` to choose it, and leave it out when the title is about the whole set. Titles start at the same place on every slide, so prefer a title that fits on one line.
+4. Build with `python3 layouts/build_layouts.py both spec.json out/deck.pptx`. It writes `deck-pre-read.pptx` and `deck-presentation.pptx`. Compare each presentation slide with its pre-read slide: nothing may be missing unless the build said so. The full pre-read text of every slide is in the speaker notes.
 5. Run steps 5 and 6 of the Deck Loop on **both** files.
 6. Hand over both and say which is which: the pre-read to send as an attachment, the presentation to show in the room.
+
+### Assumed figures, only when the user asks for them
+
+The rule stands: never invent numbers, and never chart "illustrative" ones on your own. The one exception is a user who asks, in their own words, for assumed or made-up figures (a test deck, a draft before the data exists). Then:
+
+1. Set `"assumed_figures": true` at the top of the spec. Without it the build stops.
+2. On every slide that shows an assumed figure, add `"assumed": [{"figure": "1,900", "what": "Open returns across the depots"}]` (or `"assumed": true` when every figure on the slide is assumed). Measured and assumed figures may share a slide; list only the assumed ones.
+3. The builder prints **"Illustrative figures: assumed, not measured."** in the footer of those slides in both versions, and adds a last slide that lists every assumed figure, the slide it is on and what it stands for. `python3 layouts/build_layouts.py assumptions spec.json` prints the same list as text for your reply.
+4. The audit reports these slides as open items (`DRAFT`), and a `--final` audit fails until real figures replace them. Say so when you hand over.
+
+If the user did not ask, keep `[DATA NEEDED: ...]`.
 
 ### Chart and table layouts
 
@@ -246,7 +258,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 
 ## Included Pack Resources
 
-- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py`, `library_more.py`, `library_extra.py`, `library_frames.py` and `library_present.py` (55 visual layouts as editable shapes, six of them made for the screen), `modes.py` (the presentation version of every layout), `kit.py` (the drawing functions), `build_layouts.py` (`both`, `build`, `check`, `suggest`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
+- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py` (with `plain_table`, a plain table of words), `library_more.py`, `library_extra.py`, `library_frames.py` and `library_present.py` (55 visual layouts as editable shapes, six of them made for the screen), `modes.py` (the presentation version of every layout), `kit.py` (the drawing functions), `build_layouts.py` (`both`, `build`, `check`, `suggest`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
 - `references/two-versions.md` — The pre-read and the presentation version: what differs, the `"present"` block, the rule that derives the presentation slide, and the checks that keep both decks on the same story and numbers.
 - `references/consulting-layout-coverage.md` — The slide and chart types consulting firms use, which layout covers each, what is left out on purpose and what is still missing.
 - `references/layout-library.md` — How to pick a layout, what to do when none fits, how to copy a reference slide, how to change colours, and the research behind the set.

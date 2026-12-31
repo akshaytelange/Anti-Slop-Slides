@@ -39,6 +39,8 @@ BODY_W, BODY_H = X1 - X0, BODY_Y1 - BODY_Y0
 T_TITLE, T_HEAD, T_BODY, T_CAPTION = 24, 15, 12.5, 10
 T_SMALL = FLOOR = T_BODY
 T_DISPLAY = (36, 48, 72, 96)
+TITLE_TOP = 28        # px from the top edge to the top of every slide title
+TITLE_LEADING = 1.04  # line spacing of a title; two lines end at about y = 95
 GRID = 4  # every edge sits on a 4 px lattice; gaps between boxes are multiples of 8
 
 THEMES_PATH = Path(__file__).resolve().parent.parent / "themes.json"
@@ -127,6 +129,8 @@ def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
     return max(1, math.ceil(len(txt) / per_line))
 
 
+ASSUMED_MARK = "Illustrative figures: assumed, not measured."
+
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 FIXED = {"alert", "amber"}  # meaning-carrying colours that must not change with the palette
 
@@ -145,6 +149,7 @@ class Deck:
             self.prs.slide_width, self.prs.slide_height = Emu(12192000), Emu(6858000)
         self.warnings: list[str] = []
         self._n = 0
+        self.assumed_ok = False   # set by the builder when the person asked for assumed figures
         tinted_page = self.t["page"].upper() != self.t["card"].upper()
         base = MSO_THEME_COLOR.BACKGROUND_2 if tinted_page and own_scheme else MSO_THEME_COLOR.BACKGROUND_1
         A1, BG1 = MSO_THEME_COLOR.ACCENT_1, MSO_THEME_COLOR.BACKGROUND_1
@@ -229,6 +234,12 @@ class Deck:
         self.paint(f.fore_color, "page")
         return slide
 
+    mode = "read"
+
+    def advise(self, msg: str):
+        """Something a layout noticed while drawing that the author should look at (an area left empty, for example)."""
+        self.warnings.append(f"slide {self._n}: {msg}")
+
     # ---- basics -------------------------------------------------------
     def E(self, px: float) -> Emu:
         return Emu(int(px * EMU_PER_PX))
@@ -270,7 +281,7 @@ class Deck:
         return sh
 
     def text(self, s, x, y, w, h, paras, size=T_BODY, color="ink", bold=False, align="l", anchor="t",
-             shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True, wrap=True):
+             shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True, wrap=True, spacing=None):
         """paras: a string, or a list of paragraphs. A paragraph is a string or
         a list of (text, {bold, color, size}) runs. Shrinks to fit the box."""
         paras = paras if isinstance(paras, list) else [paras]
@@ -305,6 +316,8 @@ class Deck:
             p.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[align]
             if gap and i:
                 p.space_before = Pt(gap)
+            if spacing:
+                p.line_spacing = spacing
             for t, o in para:
                 r = p.add_run()
                 r.text = str(t)
@@ -384,15 +397,16 @@ class Deck:
             return 0.0
         return len(items) * (max(est_lines(str(i), w - 16, size) for i in items) * size * 1.65 + 22)
 
-    def bullets(self, s, x, y, w, h, items, size=T_BODY, color="ink"):
+    def bullets(self, s, x, y, w, h, items, size=T_BODY, color="ink", spread=1.0):
         """Evenly spaced bullet points inside a height h. size="auto" uses the
         larger reading size when the list fits at it, so a short list does not
-        sit small in a large box."""
+        sit small in a large box. spread lets a short list open up to that many
+        times its natural spacing, so it fills a box that has grown to the body height."""
         if not items:
             return
         if size == "auto":
             size = T_HEAD if self.bullets_need(items, w, T_HEAD) <= h else T_BODY
-        step = min(h / len(items), max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 22)
+        step = min(h / len(items), (max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 22) * spread)
         for i, it in enumerate(items):
             if it == "":
                 continue
@@ -403,18 +417,34 @@ class Deck:
     def header(self, s, c):
         """Every slide starts with its action title; an optional lead sits
         under it. Nothing goes above the title."""
-        # The title sits on the same baseline on every slide, chart slides
-        # included: bottom-anchored in a fixed box, so one line and two lines
-        # both end at y = 93 and the page does not jump between slides.
-        self.text(s, X0, 12, BODY_W, 81, c["title"], size=T_TITLE, bold=True, floor=T_TITLE, anchor="b", snap_grid=False)
+        # Every title starts at the same place, on every slide and in both versions: anchored to
+        # the top of a fixed box, so a second line grows downward and the first line never moves.
+        # Chart slides from build_deck.py use the same start (TITLE_TOP).
+        # A list that continues on a second slide keeps its title and says which part this is.
+        title = c["title"] + (f" ({c['part']})" if c.get("part") else "")
+        self.text(s, X0, TITLE_TOP, BODY_W, 72, title, size=T_TITLE, bold=True, floor=T_TITLE, anchor="t", snap_grid=False,
+                  fit=False, spacing=TITLE_LEADING)
         if c.get("lead"):
             self.text(s, X0, 104, BODY_W, 40, c["lead"], size=T_BODY, color="muted")
         self.footer(s, c)
 
+    FOOT_CHARS = 200   # what the footer line holds in the pre-read (one line at the caption size)
+
     def footer(self, s, c):
         bits = [b for b in (c.get("note"), ("Source: " + re.sub(r"^\s*sources?\s*:\s*", "", str(c["source"]), flags=re.I)) if c.get("source") else None) if b]
+        paras = []
+        if c.get("assumed"):
+            # Assumed figures are named as such on the slide itself, in both versions, ahead of the source.
+            paras.append((ASSUMED_MARK + "  ", {"bold": True, "color": "ink"}))
         if bits:
-            self.text(s, X0, 680, BODY_W - 80, 28, "  ".join(bits), size=T_CAPTION, color="muted", floor=9)
+            paras.append(("  ".join(bits), {}))
+        if paras:
+            whole = "".join(t for t, _ in paras)
+            size = 12 if self.mode == "present" else T_CAPTION
+            two = est_lines(whole, BODY_W - 80, size) > 1
+            # A second line grows upward into the gap under the body, never off the page.
+            y, h = (668, 44) if two and self.mode == "present" else ((672, 36) if two else (680, 28))
+            self.text(s, X0, y, BODY_W - 80, h, [paras], size=T_CAPTION, color="muted", floor=9, snap_grid=False)
         self.text(s, X1 - 60, 684, 60, 16, str(self._n), size=T_CAPTION, color="muted", align="r", fit=False)
 
     def bar_chart(self, s, x, y, w, h, cats, vals, highlight=0, fmt="0", horizontal=True):
