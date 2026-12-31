@@ -22,7 +22,7 @@ Each researched principle is turned into a number wherever a number is honest. T
 
 | Principle | Exact rule | Checked by |
 |---|---|---|
-| Type scale | Four text sizes in a deck: 10, 12.5, 15 and 24 pt. Big figures use 36, 48 or 96 pt, one such size on a content slide. | `RULE type`; the kit snaps every size to the scale |
+| Type scale | Four text sizes in a deck: 10, 12.5, 15 and 24 pt. Big figures use 36, 48, 72 or 96 pt, one such size on a content slide. | `RULE type`; the kit snaps every size to the scale |
 | Legibility | Body text is 12 pt or more. The 10 pt size is for captions of up to 60 characters (labels, units, owners), never a sentence. | `RULE type` |
 | Contrast | Text against its background is at least 4.5 to 1, or 3 to 1 from 18 pt. Measured on the rendered picture. | `RULE contrast` |
 | Line length | Text that wraps has lines of at most 90 characters. Running text of three lines or more is left-aligned. | `RULE lines` |

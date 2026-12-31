@@ -33,3 +33,7 @@ Two kinds of reports help most:
 5. Never commit real client or employer data. Examples must be synthetic.
 
 By contributing, you agree that your contribution is released under the MIT License.
+
+## After changing a script or a shared layout
+
+Run `python3 scripts/check_skill_files.py --update` and commit `skill_files.json`. The file lets a deck run tell that it has not altered the checks or the shared layouts; a test fails when it is out of date.

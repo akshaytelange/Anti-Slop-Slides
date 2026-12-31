@@ -264,3 +264,61 @@ def test_a_label_too_long_for_the_screen_is_named_and_the_deck_is_still_written(
     out, notes = done["present"]
     assert out.exists() and len(Presentation(str(out)).slides) >= len(spec["slides"])
     assert len(notes) == 1 and "working[1].label: 32 characters, room for 30" in notes[0] and '"present" block' in notes[0]
+
+
+SUMMARY = {"type": "exec_summary", "title": "Start packaging and swatches now, then build the room-fit checker",
+           "items": [{"question": "How big is the problem?", "headline": "Returns reached 15.0% of orders and cost £2.57m.",
+                      "detail": "27,900 returns at £92 each. The budget assumes 12%; in 2024 the rate was 11.2%.",
+                      "number": "£2.57m", "number_label": "cost of returns"},
+                     {"question": "What causes it?", "headline": "Damage, fit and colour cause 71% of returns.",
+                      "detail": "Arrived damaged 29%, does not fit the room or doorway 24%, colour not as shown 18%.",
+                      "number": "71%", "number_label": "of returns"},
+                     {"question": "What do we do first?", "headline": "Packaging and swatches remove about 3,950 returns.",
+                      "detail": "They cost £165k a year. The return rate falls from 15.0% to about 12.9%.",
+                      "number": "£363k", "number_label": "a year, estimate"},
+                     {"question": "What waits, and why?", "headline": "The room-fit checker follows in autumn.",
+                      "detail": "Its effect is not yet estimated. The head of stores expects complaints about charging."}],
+           "ask": "Approve £165k a year and £210k one-off.", "source": "Placeholder data"}
+
+
+def _overlaps(slide):
+    """Pairs of text boxes on a slide whose text areas run into each other."""
+    boxes = [sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text.strip() and sh.width and sh.height]
+    hit = []
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            if (a.left < b.left + b.width and b.left < a.left + a.width and a.top < b.top + b.height and b.top < a.top + a.height
+                    and not (a.width * a.height > 4 * b.width * b.height or b.width * b.height > 4 * a.width * a.height)):
+                hit.append((a.text_frame.text[:30], b.text_frame.text[:30]))
+    return hit
+
+
+def test_the_summary_slide_has_a_screen_version_of_its_own(tmp_path):
+    """The read ledger, enlarged, ran its rows into each other. On screen it is the claims, large."""
+    spec = {"slides": [{"type": "cover", "title": "Cutting product returns"}, SUMMARY]}
+    shown, notes, problems = bl.present_spec(spec)
+    summary = shown["slides"][1]
+    assert summary["layout"] == "stage_points" and len(summary["points"]) == 4
+    assert [p.get("number") for p in summary["points"]][:3] == ["£2.57m", "71%", "£363k"]     # figures keep their units
+    assert "Approve £165k a year" in notes[1] and "27,900 returns" in notes[1]                 # what left the screen is spoken
+    assert problems == []
+    out, problems = bl.build_mode(spec, tmp_path / "s.pptx", "present")
+    assert problems == [] and _overlaps(Presentation(out).slides[1]) == []
+
+
+def test_a_long_summary_and_an_authors_choice(tmp_path):
+    six = {**SUMMARY, "items": SUMMARY["items"] + [{"headline": "Fifth claim"}, {"headline": "Sixth claim"}]}
+    shown, _, _ = bl.present_spec({"slides": [six]})
+    assert [len(s["points"]) for s in shown["slides"]] == [3, 3]
+    own = {**SUMMARY, "present": {"layout": "stage_statement", "statement": "Start packaging and swatches now."}}
+    shown, _, problems = bl.present_spec({"slides": [own]})
+    assert shown["slides"][0]["layout"] == "stage_statement" and problems == []
+    kept = {**SUMMARY, "present": {"items": SUMMARY["items"][:2]}}     # shorter rows by hand: the ledger stays
+    assert bl.present_spec({"slides": [kept]})[0]["slides"][0]["type"] == "exec_summary"
+
+
+def test_a_heat_table_is_not_read_as_stat_tiles(tmp_path):
+    out, _ = bl.build({"slides": [{"layout": "heat_table", **REGISTRY["heat_table"]["example"]}]}, tmp_path / "h.pptx")
+    # The first slide is the table itself here, so it must not be skipped as a cover.
+    report = audit_deck.audit_pptx(out, first_slide_is_cover=False)
+    assert "#28 Dashboard" not in json.dumps(report, default=str)

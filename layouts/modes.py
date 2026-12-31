@@ -26,7 +26,7 @@ MODES = ("read", "present")
 # ---- type on a projected slide --------------------------------------------
 # Reading sizes map to four projected sizes: 14 (source line only), 18 (body,
 # the smallest text a room can read), 20 (headings) and 28 (title).
-PRESENT_SIZES = (14, 18, 20, 28, 36, 48, 96)
+PRESENT_SIZES = (14, 18, 20, 28, 36, 48, 72, 96)
 P_CAPTION, P_BODY, P_HEAD, P_TITLE = 14, 18, 20, 28
 
 
@@ -138,7 +138,7 @@ PRESENT: dict[str, dict] = {
     "big_number": {"context": {"drop": True}, "working": {"max_items": 3, "fields": {"label": 30, "note": 0}}},
     "kpi_dashboard": {"tiles": {"max_items": 3, "fields": {"label": 20, "delta": 16}}, "panels": {"sub": {"points": (2, 44)}}},
     "chart_callout": {"categories": {"max_items": 6, "item_chars": 18}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}}},
-    "before_after": {"rows": {"max_items": 4, "fields": {"aspect": 16, "left": 40, "right": 40}}},
+    "before_after": {"rows": {"max_items": 5, "fields": {"aspect": 16, "left": 40, "right": 40}}},
     "option_cards": {"options": {"max_items": 3, "fields": {"name": 20, "summary": 0, "verdict": 36}, "sub": {"points": (1, 36)}}},
     "chevron_flow": {"steps": {"max_items": 5, "fields": {"name": 14, "number_label": 14}, "sub": {"details": (1, 30)}},
                      "branch": {"drop": True}},
@@ -167,7 +167,7 @@ PRESENT: dict[str, dict] = {
     "maturity_stairs": {"levels": {"fields": {"text": 44}}},
     "pyramid": {"levels": {"fields": {"text": 60}}},
     "quote_wall": {"quotes": {"max_items": 3, "fields": {"quote": 100, "who": 26}}},
-    "column_line": {"categories": {"max_items": 8, "item_chars": 10}},
+    "column_line": {"categories": {"max_items": 12, "item_chars": 10}},
     "histogram": {"insight": {"drop": True}, "bins": {"max_items": 12, "fields": {"label": 10}}, "x_label": {"max_chars": 40}},
     "range_bars": {"rows": {"max_items": 5, "fields": {"name": 26, "note": 0}}, "marker_label": {"max_chars": 30}},
     "flow_bands": {"flows": {"max_items": 9, "fields": {"from": 18, "to": 18}}},
@@ -229,7 +229,44 @@ def first_sentence(text: str, cap: int) -> str:
     return parts[0].rstrip(".") if len(parts) > 1 and len(parts[0]) <= cap + 1 else text
 
 
-def to_present(slide: dict, entry: dict) -> list[dict]:
+# Layouts whose main list is a set of independent rows: when the screen holds
+# fewer than the pre-read, the rest continue on a second slide.
+SPLIT = {"before_after": "rows", "risk_pairs": "risks", "quote_wall": "quotes", "team": "members",
+         "waffle": "groups", "range_bars": "rows"}
+
+
+def _chunks(items: list, cap: int, lo: int) -> list[list] | None:
+    """Split a list into the fewest even parts of at most `cap` items, each with at least `lo`."""
+    k = math.ceil(len(items) / cap)
+    size = math.ceil(len(items) / k)
+    parts = [items[i:i + size] for i in range(0, len(items), size)]
+    if len(parts[-1]) < lo and len(parts) > 1:       # even out the last two parts
+        both = parts[-2] + parts[-1]
+        half = math.ceil(len(both) / 2)
+        parts[-2:] = [both[:half], both[half:]]
+    return parts if all(lo <= len(x) <= cap for x in parts) else None
+
+
+# Commentary beside an exhibit: the screen keeps the first and the presenter says the rest,
+# which is the documented rule (two-versions.md), so it is not reported.
+TALK = {"insights", "evidence", "approach", "milestones"}
+
+
+def _cut_notes(c: dict, slots: dict, explicit) -> list[str]:
+    """Name every list of content the screen limit would shorten, so nothing leaves the slide unnoticed."""
+    out = []
+    for name, slot in slots.items():
+        val, cap = c.get(name), slot.get("max_items")
+        if name in explicit or name in TALK or not cap:
+            continue
+        items = val.get("items") if isinstance(val, dict) else val
+        if isinstance(items, list) and len(items) > cap:
+            out.append(f"({c['layout']}) {name}: the presentation slide shows the first {cap} of {len(items)}; the other "
+                       f"{len(items) - cap} are only in the speaker notes. Split the slide, or choose what the screen shows in a \"present\" block.")
+    return out
+
+
+def to_present(slide: dict, entry: dict, messages: list[str] | None = None) -> list[dict]:
     """The projected slide (or slides) for one pre-read slide.
 
     "present" in the slide is the author's own wording for the screen: a dict of
@@ -251,11 +288,23 @@ def to_present(slide: dict, entry: dict) -> list[dict]:
             parts = STAGE[c["layout"]](c)
         else:
             parts = [c]
+            key = SPLIT.get(c["layout"])
+            if key and key not in o and isinstance(c.get(key), list):
+                slot = present_slots(entry)[key]
+                cap, lo = slot.get("max_items"), slot.get("min_items") or 1
+                rows = _chunks(c[key], cap, lo) if cap and len(c[key]) > cap else None
+                if rows:
+                    parts = [{**c, key: part} for part in rows]
+                    if messages is not None:
+                        messages.append(f"({c['layout']}) {key}: {len(c[key])} do not fit one presentation slide, so they "
+                                        f"continue on {len(rows) - 1} more slide(s) with the same title.")
         for part in parts:
             part = {k: v for k, v in part.items() if v not in (None, "", [])}
             if part["layout"] != slide["layout"]:   # another layout: keep only the fields it has
                 part = {k: v for k, v in part.items() if k == "layout" or k in REGISTRY[part["layout"]]["slots"]}
             keep = set(o) - {"layout"} if part["layout"] == slide["layout"] else set()
+            if messages is not None:
+                messages += _cut_notes(part, present_slots(REGISTRY[part["layout"]]), keep)
             made.append(_auto(part, REGISTRY[part["layout"]], explicit=keep))
     return made
 
@@ -293,8 +342,20 @@ def _steps(c: dict) -> list[dict]:
         else:
             steps.append({"name": st["name"], "text": st.get("dates") or first})
     parts = [steps] if len(steps) <= 5 else [steps[:len(steps) // 2 + len(steps) % 2], steps[len(steps) // 2 + len(steps) % 2:]]
-    return [{"layout": "stage_steps", "title": c["title"], "steps": part, "source": c.get("source")} for part in parts if len(part) >= 3] \
-        or [{"layout": "stage_steps", "title": c["title"], "steps": steps[:5], "source": c.get("source")}]
+    parts = [part for part in parts if len(part) >= 3] or [steps[:5]]
+    # The step the title names keeps the accent. On a list split over two slides it is marked on
+    # the slide that holds it; the other slide marks no step it does not have.
+    hot = c.get("highlight") if isinstance(c.get("highlight"), int) and 1 <= c.get("highlight") <= len(steps) else len(steps)
+    out, start = [], 0
+    for part in parts:
+        slide = {"layout": "stage_steps", "title": c["title"], "steps": part, "source": c.get("source")}
+        if start < hot <= start + len(part):
+            slide["highlight"] = hot - start
+        elif len(parts) > 1:
+            slide["highlight"] = 0
+        out.append(slide)
+        start += len(part)
+    return out
 
 
 def _points(key, head, text=None, number=None, number_label=None, tag=None, mark=None):
@@ -306,7 +367,7 @@ def _points(key, head, text=None, number=None, number_label=None, tag=None, mark
             for field, src in (("text", text), ("number", number), ("number_label", number_label), ("tag", tag)):
                 if src and it.get(src) not in (None, ""):
                     p[field] = it[src]
-            if p.get("number") and len(str(p["number"])) > 6:
+            if p.get("number") and len(str(p["number"])) > 12:   # a sentence, not a figure
                 p["text"] = " ".join(str(x) for x in (p.pop("number"), p.pop("number_label", "")) if x)
             if mark and it.get(mark):
                 hi = i + 1
@@ -332,6 +393,27 @@ def _quote(c: dict) -> list[dict]:
     ev = (c.get("evidence") or [{}])[0]
     return [{"layout": "stage_quote", "title": c["title"], "quote": c["quote"], "who": c.get("attribution") or "",
              "number": ev.get("number"), "number_text": ev.get("text"), "source": c.get("source")}]
+
+
+_summary_points = _points("items", "headline", number="number", number_label="number_label")
+
+
+def summary_slide(c: dict) -> list[dict] | None:
+    """The screen version of the chart builder's executive summary (type exec_summary).
+
+    Its ledger is written to be read: a question, a claim, the evidence and a figure on every
+    row. Enlarged to screen sizes those rows run into each other, so on screen it becomes the
+    claims alone, large, with their figures (stage_points); questions, evidence and the ask are
+    spoken and kept in the speaker notes. More than four rows make two slides."""
+    items = c.get("items") or []
+    if len(items) < 2 or not all(isinstance(it, dict) and it.get("headline") for it in items):
+        return None
+    entry = __import__("library").REGISTRY["stage_points"]
+    parts = _summary_points({**c, "items": [{**it, "headline": str(it["headline"]).rstrip(".")} for it in items]})
+    hot = c.get("highlight")
+    if isinstance(hot, int) and len(parts) == 1 and 1 <= hot <= len(items):
+        parts[0]["highlight"] = hot
+    return [_auto({k: v for k, v in part.items() if v not in (None, "", [])}, entry) for part in parts]
 
 
 # The presentation composition of a pre-read layout, where it is a different
@@ -388,8 +470,11 @@ def _auto(c: dict, entry: dict, explicit=frozenset()) -> dict:
                         item[k] = [first_sentence(v, cap) for v in item[k][:mx]]
         out[name] = val
     # Lists that run in step (a chart's categories and its values) are cut to the same length.
-    if "categories" in out and "values" in c:
-        out["values"] = c["values"][: len(out["categories"])]
+    if "categories" in out:
+        n = len(out["categories"])
+        for key in ("values", "columns", "line"):
+            if isinstance(c.get(key), list):
+                out[key] = c[key][:n]
     return out
 
 

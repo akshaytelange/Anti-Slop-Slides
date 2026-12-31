@@ -47,7 +47,7 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 - Section / Exhibit header and lead text: 15 pt
 - Body / Table: 12.5 pt Regular (Bold sparingly for lead row or key figure)
 - Caption / Source footer: 10 pt Regular, muted gray
-- Big figures only: 36, 48 or 96 pt. No other sizes; the layout kit snaps to this scale and `design_review.py` reports a fifth text size.
+- Big figures only: 36, 48, 72 or 96 pt, the largest at which the figure fits on one line with its unit ("£2.57m", "₹29.5 lakh", "₹1,20,000"). Never drop or abbreviate a unit to make a figure fit. No other sizes; the layout kit snaps to this scale and `design_review.py` reports a fifth text size.
 
 **Spacing:** an eight-point grid. Gaps between boxes and padding are multiples of 8 px on the 1280 x 720 page.
 
@@ -114,7 +114,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Are related things grouped, edges aligned, and spacing even? Is any box half empty or the page lopsided?
    - Is it readable (12 pt or more, enough contrast, short lines), and does the title sit in the same place as on every other slide?
 
-   Fix layout problems in the layout so later decks start right, and content problems in the spec (shorten, split or change layout). For chart slides also use [references/data-storytelling.md](references/data-storytelling.md). Then check:
+   Fix content problems in the spec (shorten, split or change layout). A fault in a shared layout is reported, not patched during a deck run (see step 7). For chart slides also use [references/data-storytelling.md](references/data-storytelling.md). Then check:
    1. The title is the takeaway, and the accented element is the one the title names.
    2. Keep titles aligned. Adaptive charts omit decorative title and footer rules.
    3. No text overlaps, is clipped, or crosses a line.
@@ -126,16 +126,18 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 7. **Fix and repeat.** Fix what steps 5 and 6 found, then rebuild, re-audit and re-render. Stop after 3 rounds even if issues remain.
 
-8. **Stop and report.** Stop when the audit is `READY` (or `DRAFT` with only open items), the critic has no `HIGH` issue except open items, and every slide passes the step 6 checklist. Then give the user: the deck path, the title list, the audit status, the open items you need from them, and any assumptions you made. If you stopped after 3 rounds with issues left, list them.
+   **A deck run never changes the checks or the shared layouts.** Do not edit anything in `scripts/` or any `layouts/*.py` to make a deck pass: not the audit, not the design review, not the critic, not a layout another deck uses. Fix the slide (shorten, split, choose another layout, or add a new one under `layouts/custom/`). If you believe a check is wrong or a shared layout has a fault, leave it as it is, keep the finding, and report it to the user with the slide and the exact message. Before you report, run `python3 scripts/check_skill_files.py`; if it names a file, undo that change.
+
+8. **Stop and report.** Stop when the audit is `READY` (or `DRAFT` with only open items), the critic has no `HIGH` issue except open items, and every slide passes the step 6 checklist. Then give the user: the deck path, the title list, the audit status, the open items you need from them, and any assumptions you made. If you stopped after 3 rounds with issues left, list them. Include the result of `scripts/check_skill_files.py` and any check you think is wrong.
 
 ### Pick each slide's layout from the library
 
-After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (72 layouts: 48 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (79 layouts: 55 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
 
 1. Write the question the slide answers. Run `python3 layouts/build_layouts.py suggest "<question>" --items <n>` and read the "use when" and "not when" of the top results.
-2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series.
+2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series. On `chevron_flow` and `roadmap` the last step takes the accent; when the title names another step, set `"highlight"` to its number (1 for the first) and keep every step. Never drop a step, or switch to another layout, only to move the accent.
 3. Check the fit with `python3 layouts/build_layouts.py check spec.json`. Over the limit means shorten or split, never shrink the type.
-4. **If no layout fits, create one.** Copy `layouts/custom/_template.py`, draw it with the kit, give it a catalog entry and placeholder example, run `build_layouts.py catalog`, and tell the user a new layout was added. It is then available to every later deck.
+4. **If no layout fits, create one.** `suggest` ranks by wording and always lists its nearest layouts, so judge the fit yourself: when every candidate's "not when" applies, or the content would have to be bent or cut to fit, nothing fits. Copy `layouts/custom/_template.py`, draw it with the kit, give it a catalog entry and placeholder example, run `build_layouts.py catalog`, and tell the user a new layout was added. It is then available to every later deck.
 5. Build with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. One spec can mix visual slides (`"layout": ...`) and chart or table slides (`"type": ...`). The default theme is `white_teal`; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
 6. Colours and fonts are linked to the PowerPoint theme in every deck the skill builds without a firm template (visual, chart-only or mixed), so the user can recolour the finished deck in PowerPoint with Design > Variants > Colors. Tell them this when you hand over the deck. In a custom layout, name colours (`accent`, `ink`, `muted`, `panel`, `tint`, `line`, `card`); never write a colour code.
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pptx.enum.shapes import MSO_SHAPE
 
-from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, W, X0, X1, Deck, est_lines)
+from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, T_TITLE, W, X0, X1, Deck, est_lines, figure_size)
 
 REGISTRY: dict[str, dict] = {}
 B = {"bold": True}
@@ -32,6 +32,9 @@ def layout(id, name, family, answers, use_when, avoid_when, slots, example, comm
 
 def S(type="text", required=False, **kw):
     return {"type": type, "required": required, **kw}
+
+
+HIGHLIGHT_STEP = S("int", note="1-based number of the step the title names; it carries the accent. The last step if left out")
 
 
 def mid(c, k, default=""):
@@ -78,7 +81,7 @@ def cover_split(d: Deck, s, c):
         "The brand template supplies its own cover. Never use a generic stock photo; with no real photo, leave image out.",
         {"title": S(required=True, max_chars=60, note="Deck title, not a sentence"),
          "subtitle": S(max_chars=110), "meta": S(max_chars=60, note="Audience or date"),
-         "number": S(max_chars=8, note="The headline figure of the deck"), "number_label": S(max_chars=44),
+         "number": S(max_chars=12, note="The headline figure of the deck"), "number_label": S(max_chars=44),
          "steps": S("list", max_items=3, fields={"head": 44}),
          "image": S("path", note="A photo you have the right to use; it fills the right half")},
         {"title": "Supplier onboarding in ten days", "subtitle": "Why it takes six weeks today and what would change it",
@@ -108,7 +111,8 @@ def cover_hero(d: Deck, s, c):
     steps = c.get("steps") or []
     ty = y + 48
     if c.get("number"):
-        d.text(s, x + 48, ty, w - 96, 136, c["number"], size=96, bold=True, color="accent", anchor="b", fit=False, snap_grid=False)
+        d.text(s, x + 48, ty, w - 96, 136, c["number"], size=figure_size(c["number"], w - 96), bold=True, color="accent", anchor="b", fit=False,
+               snap_grid=False)
         d.text(s, x + 48, ty + 152, w - 96, 56, mid(c, "number_label"), size=T_HEAD, bold=True, snap_grid=False)
         ty += 248
     if steps:
@@ -328,7 +332,7 @@ def numbered_takeaways(d: Deck, s, c):
         "What is the one figure that proves the point, and how is it worked out?",
         "Cost, saving or benefit slides where one number carries the message and the reader will ask how you got it.",
         "There is no single headline figure, or its parts are unknown (never show a bare number with nothing behind it).",
-        {"number": S(required=True, max_chars=10), "number_label": S(required=True, max_chars=60),
+        {"number": S(required=True, max_chars=12), "number_label": S(required=True, max_chars=60),
          "context": S(max_chars=110), "working_heading": S(max_chars=36),
          "working": S("list", required=True, min_items=2, max_items=4, fields={"label": 44, "value": 22, "note": 70}),
          "result": S("row", fields={"label": 44, "value": 22})},
@@ -345,8 +349,8 @@ def big_number(d: Deck, s, c):
     d.header(s, c)
     lw = 424
     d.box(s, X0, BODY_Y0, lw, BODY_H, fill="tint")
-    d.text(s, X0 + 24, BODY_Y0 + 72, lw - 48, 152, c["number"], size=96 if len(c["number"]) <= 6 else 72, bold=True,
-           color="accent", anchor="b", align="c", fit=False)
+    d.text(s, X0 + 24, BODY_Y0 + 72, lw - 48, 152, c["number"], size=figure_size(c["number"], lw - 48), bold=True,
+           color="accent", anchor="b", align="c", fit=False, wrap=False)
     d.text(s, X0 + 32, BODY_Y0 + 236, lw - 64, 64, c["number_label"], size=20, bold=True, align="c", floor=16)
     if c.get("context"):
         d.line(s, X0 + 152, BODY_Y0 + 318, X0 + lw - 152, BODY_Y0 + 318, color="accent", w=1.5)
@@ -442,8 +446,10 @@ def chart_callout(d: Deck, s, c):
     for i, it in enumerate(ins):
         y = BODY_Y0 + i * (ih + gap)
         d.box(s, x, y, w, ih, fill="tint" if i == 0 else "panel")
-        d.text(s, x + 24, y + 16, w - 48, ih - 32, [[(it["head"], {"bold": True, "size": 17, "color": "ink"})], [(mid(it, "text"), {})]],
-               size=15, anchor="m", gap=6, floor=12)
+        # A single insight is the slide's statement: set it large, so the panel beside the chart is not half empty.
+        head = T_TITLE if len(ins) == 1 else 17
+        d.text(s, x + 24, y + 16, w - 48, ih - 32, [[(it["head"], {"bold": True, "size": head, "color": "ink"})], [(mid(it, "text"), {})]],
+               size=15, anchor="m", gap=12 if len(ins) == 1 else 6, floor=12)
 
 
 # --------------------------------------------------------------- comparison
@@ -503,9 +509,11 @@ def option_cards(d: Deck, s, c):
         x = X0 + i * (w + gap)
         on = bool(o.get("chosen"))
         d.box(s, x, BODY_Y0, w, h, fill="tint" if on else "card", line="accent" if on else "line", lw=1.75 if on else 0.75)
-        d.text(s, x + 24, BODY_Y0 + 24, w - 48 - (96 if on else 0), 24, o["name"], size=T_HEAD, bold=True, color="ink", anchor="m")
+        tag = mid(c, "chosen_label", "Chosen")
+        pw = d.pill_w(tag, 88)           # as wide as its word needs: "Recommended" is wider than "Chosen"
+        d.text(s, x + 24, BODY_Y0 + 24, w - 48 - (pw + 8 if on else 0), 24, o["name"], size=T_HEAD, bold=True, color="ink", anchor="m")
         if on:
-            d.pill(s, x + w - 112, BODY_Y0 + 24, mid(c, "chosen_label", "Chosen"), w=88)
+            d.pill(s, x + w - 24 - pw, BODY_Y0 + 24, tag, w=pw)
         d.text(s, x + 24, BODY_Y0 + 56, w - 48, 56, mid(o, "summary"), size=T_BODY, color="muted")
         d.line(s, x + 24, BODY_Y0 + 120, x + w - 24, BODY_Y0 + 120)
         d.bullets(s, x + 24, BODY_Y0 + 136, w - 48, h - 136 - foot, o.get("points") or [], size=T_HEAD)
@@ -520,7 +528,7 @@ def option_cards(d: Deck, s, c):
         "A process of three to six steps in one direction; each step has a name, optional key number and up to three details. An optional branch row shows exceptions.",
         "The flow has loops or many decision points (use the diagram layout), or several teams (use swimlane in build_deck.py).",
         {"steps": S("list", required=True, min_items=3, max_items=6, fields={"name": 18, "number": 6, "number_label": 22}, sub={"details": (3, 60)}),
-         "branch": S("branch", fields={"label": 60}, max_items=3, item_chars=70)},
+         "branch": S("branch", fields={"label": 60}, max_items=3, item_chars=70), "highlight": HIGHLIGHT_STEP},
         {"title": "A supplier now moves from form to first order in five steps",
          "lead": "One owner follows the case from start to finish.",
          "steps": [{"name": "Submit form", "number": "1", "number_label": "form for everything", "details": ["Supplier fills one online form", "Uploads all documents once"]},
@@ -538,7 +546,8 @@ def chevron_flow(d: Deck, s, c):
     overlap = 16
     w = (BODY_W + overlap * (n - 1)) / n
     ch = 64
-    shades = _ramp(d, n)
+    hot = _hot(c, n)
+    shades = _ramp(d, n, hot)
     bottom = BODY_Y1 - (124 if br else 0)
     has_num = any(st.get("number") for st in steps)
     gap = 16
@@ -549,7 +558,7 @@ def chevron_flow(d: Deck, s, c):
     row_h = min(avail / rows, max(est_lines(str(t), cw - 48, size) for st in steps for t in (st.get("details") or [""])) * size * 1.65 + 24)
     for i, st in enumerate(steps):
         x = X0 + i * (w - overlap)
-        last = i == n - 1
+        last = i == hot
         d.chevron(s, x, BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
                   color="FFFFFF" if last else "ink")
         cx = X0 + i * (cw + gap)
@@ -581,9 +590,21 @@ def chevron_flow(d: Deck, s, c):
                 d.arrow(s, x - 13, y + (BODY_Y1 - y) / 2, x - 1, y + (BODY_Y1 - y) / 2, color="muted")
 
 
-def _ramp(d: Deck, n: int):
-    """Light grey steps that deepen a little towards the last one, which alone carries the accent."""
-    return [("grey", -0.08 - 0.14 * i / max(1, n - 1)) for i in range(n - 1)] + ["accent"]
+def _ramp(d: Deck, n: int, hot: int | None = None):
+    """Light grey steps that deepen a little from first to last. One step alone carries the accent:
+    the last one, or the step the title names (`hot`, 0-based)."""
+    hot = n - 1 if hot is None else hot
+    return ["accent" if i == hot else ("grey", -0.08 - 0.14 * i / max(1, n - 1)) for i in range(n)]
+
+
+def _hot(c: dict, n: int) -> int:
+    """0-based index of the step that carries the accent: `highlight` (1-based), else the last.
+    A `highlight` of 0 marks no step (the second half of a split list)."""
+    h = c.get("highlight")
+    if h == 0 and not isinstance(h, bool):
+        return -1
+    return h - 1 if isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= n else n - 1
+
 
 
 @layout("cause_chain", "What happened and what it led to", "Process",
@@ -633,7 +654,7 @@ def cause_chain(d: Deck, s, c):
         "Implementation plan in three to five phases with dates, what each phase delivers and up to five dated milestones.",
         "Many overlapping tasks with owners (use timeline with a Gantt in build_deck.py).",
         {"phases": S("list", required=True, min_items=3, max_items=5, fields={"name": 22, "dates": 22}, sub={"items": (3, 56)}),
-         "milestones": S("list", max_items=5, fields={"label": 32, "date": 14})},
+         "milestones": S("list", max_items=5, fields={"label": 32, "date": 14}), "highlight": HIGHLIGHT_STEP},
         {"title": "All eight categories can run on the new process by the end of September",
          "phases": [{"name": "Pilot", "dates": "Jan to Mar", "items": ["Two categories, 40 suppliers", "Timing measured weekly"]},
                     {"name": "Fix and decide", "dates": "April", "items": ["Merge the two legal templates", "Go or no-go on 30 April"]},
@@ -648,12 +669,13 @@ def roadmap(d: Deck, s, c):
     ms = c.get("milestones") or []
     overlap = 16
     w = (BODY_W + overlap * (n - 1)) / n
-    shades = _ramp(d, n)
+    hot = _hot(c, n)
+    shades = _ramp(d, n, hot)
     bottom = BODY_Y1 - (110 if ms else 0)
     for i, p in enumerate(ph):
         x = X0 + i * (w - overlap)
         d.chevron(s, x, BODY_Y0, w, 56, p["name"], fill=shades[i], first=i == 0, overlap=overlap,
-                  color="FFFFFF" if i == n - 1 else "ink")
+                  color="FFFFFF" if i == hot else "ink")
         cgap = 16
         cw = (BODY_W - cgap * (n - 1)) / n  # cards share the arrows' outer edges
         cx = X0 + i * (cw + cgap)

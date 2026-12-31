@@ -63,6 +63,8 @@ def test_suggest_matches_the_users_picks():
 
 
 def test_catalog_is_current():
+    # A layout added under layouts/custom/ joins the catalog, so load those before comparing.
+    bl.load_custom()
     saved = json.loads((ROOT / "layouts" / "catalog.json").read_text())
     assert saved == json.loads(json.dumps(bl.all_entries()))
 
@@ -110,3 +112,117 @@ def test_one_spec_mixes_chart_and_visual_layouts(tmp_path):
     xml = chart_slide._element.xml + "".join(sh.chart._chartSpace.xml for sh in chart_slide.shapes if getattr(sh, "has_chart", False))
     assert "0F5A5E" not in xml and 'schemeClr val="accent1"' in xml
     assert audit_deck.audit_pptx(out)["ship_status"] == "READY"
+
+
+def test_the_step_the_title_names_can_carry_the_accent(tmp_path):
+    """Without `highlight` the last step is marked; with it, the named step, in both versions."""
+    import library
+    import modes
+    assert library._ramp(None, 4).index("accent") == 3
+    assert library._ramp(None, 4, library._hot({"highlight": 2}, 4)).index("accent") == 1
+    assert "accent" not in library._ramp(None, 4, library._hot({"highlight": 0}, 4))
+    for lid in ("chevron_flow", "roadmap"):
+        c = {"layout": lid, **REGISTRY[lid]["example"], "highlight": 2}
+        assert bl.validate(c, 1) == []
+        shown = modes._steps(c)
+        assert [s.get("highlight") for s in shown] == [2]
+        out, _ = bl.build({"slides": [c]}, tmp_path / f"{lid}.pptx")
+        assert out.exists()
+    six = {"layout": "chevron_flow", "title": "Six steps, and the title names the fifth", "highlight": 5,
+           "steps": [{"name": f"Step {i}", "details": ["Detail"]} for i in range(1, 7)]}
+    assert [s["highlight"] for s in modes._steps(six)] == [0, 2]
+
+
+def test_a_twelve_month_column_line_builds_in_both_versions(tmp_path, monkeypatch):
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    c = {"layout": "column_line", "title": "The rate rose in the second half while the size stood still",
+         "categories": months, "columns": list(range(100, 112)), "line": [3.0 + i / 10 for i in range(12)],
+         "column_label": "Size", "line_label": "Rate", "source": "Placeholder data"}
+    c = {**REGISTRY["column_line"]["example"], **c}
+    spec = {"slides": [c]}
+    assert bl.validate(c, 1) == [] and bl.validate(c, 1, "present") == []
+    shown, _, _ = bl.present_spec(spec)
+    assert len(shown["slides"][0]["categories"]) == len(shown["slides"][0]["columns"]) == len(shown["slides"][0]["line"]) == 12
+    # A lower screen limit cuts all three lists together (it used to cut the labels only and crash).
+    import modes
+    monkeypatch.setitem(modes.PRESENT["column_line"], "categories", {"max_items": 8, "item_chars": 10})
+    cut = bl.present_spec(spec)[0]["slides"][0]
+    assert len(cut["categories"]) == len(cut["columns"]) == len(cut["line"]) == 8
+    out, _ = bl.build_mode(spec, tmp_path / "c.pptx", mode="present", strict=False)
+    assert out.exists()
+
+
+def test_rows_the_screen_cannot_hold_are_never_dropped_silently():
+    risks = {"layout": "risk_pairs", **REGISTRY["risk_pairs"]["example"]}
+    risks["risks"] = [{"risk": f"Risk {i}", "level": "High", "mitigation": f"Plan {i}"} for i in range(1, 5)]
+    shown, _, said = bl.present_spec({"slides": [risks]})
+    assert [len(s["risks"]) for s in shown["slides"]] == [2, 2]          # continued on a second slide
+    assert any("continue on 1 more slide" in m for m in said)
+    heat = {"layout": "heat_table", **REGISTRY["heat_table"]["example"]}
+    heat["rows"] = [{"name": f"r{i}", "values": heat["rows"][0]["values"]} for i in range(7)]
+    shown, _, said = bl.present_spec({"slides": [heat]})
+    assert len(shown["slides"]) == 1 and any("first 6 of 7" in m and "speaker notes" in m for m in said)
+    five = {"layout": "before_after", **REGISTRY["before_after"]["example"]}
+    five["rows"] = five["rows"] + [{"aspect": "Audit", "left": "Every job", "right": "One in ten"}]
+    shown, _, said = bl.present_spec({"slides": [five]})
+    assert len(shown["slides"][0]["rows"]) == 5 and said == []
+
+
+def test_a_long_chosen_label_fits_its_pill(tmp_path):
+    c = {"layout": "option_cards", **REGISTRY["option_cards"]["example"], "chosen_label": "Recommended"}
+    out, _ = bl.build({"slides": [c]}, tmp_path / "o.pptx")
+    pill = next(sh for sh in Presentation(out).slides[0].shapes if sh.has_text_frame and sh.text_frame.text == "Recommended")
+    assert pill.width >= Deck().pill_w("Recommended") * 9525 * 0.99
+
+
+def test_claim_basis_is_allowed_on_a_layout_slide():
+    c = {"layout": "big_number", **REGISTRY["big_number"]["example"], "claim_basis": [{"claim": "None", "basis": "file"}]}
+    assert bl.validate(c, 1) == []
+
+
+def test_shared_checks_and_layouts_match_the_saved_list():
+    """Fails when a script or shared layout changed without `check_skill_files.py --update`."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_skill_files
+    assert check_skill_files.changed() == []
+
+
+FIGURES = ["£2.57m", "₹29.5 lakh", "₹1,20,000", "₹4.2 crore", "1,280", "38%"]
+
+
+def _lines(shape):
+    """Lines a one-paragraph figure needs in its box, by the kit's own width estimate."""
+    import kit
+    size = shape.text_frame.paragraphs[0].runs[0].font.size.pt
+    return kit.figure_width(shape.text_frame.text, size) / (shape.width / kit.EMU_PER_PX), size
+
+
+@pytest.mark.parametrize("figure", FIGURES)
+def test_a_big_figure_keeps_its_unit_on_one_line(figure, tmp_path):
+    """A figure is never broken from its unit or trimmed: it steps down a size instead."""
+    import kit
+    big = {"layout": "big_number", **REGISTRY["big_number"]["example"], "number": figure}
+    cover = {"layout": "cover_hero", **REGISTRY["cover_hero"]["example"], "number": figure}
+    spec = {"slides": [cover, big]}
+    assert [p for c in spec["slides"] for p in bl.validate(c, 1)] == []
+    for mode in ("read", "present"):
+        out, problems = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode, strict=False)
+        assert not [p for p in problems if " number" in p]
+        for slide in Presentation(out).slides:
+            shown = [sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text == figure]
+            assert shown, f"{figure} is not on the slide whole"
+            share, size = _lines(shown[0])
+            assert share <= 1.0, f"{figure} at {size} pt needs {share:.2f} of its box width"
+            assert size in kit.T_DISPLAY
+    assert kit.figure_size("38%", 376) == 96 and kit.figure_size("₹29.5 lakh", 376) < 96
+
+
+def test_figures_stay_whole_beside_four_points(tmp_path):
+    pts = [{"head": f"Point {i}", "number": n, "number_label": "a year"} for i, n in enumerate(FIGURES[:4], 1)]
+    c = {"layout": "stage_points", "title": "Four points, each with its figure and unit", "points": pts, "source": "Placeholder"}
+    assert bl.validate(c, 1) == []
+    out, _ = bl.build_mode({"slides": [c]}, tmp_path / "p.pptx", "present")
+    slide = Presentation(out).slides[0]
+    for n in FIGURES[:4]:
+        sh = next(s for s in slide.shapes if s.has_text_frame and s.text_frame.text == n)
+        assert _lines(sh)[0] <= 1.0

@@ -107,7 +107,8 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                         _chars(f"{where}[{i}].{k}[{j}]", v, cap, out)
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present"}
+    # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -127,9 +128,21 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
         full = modes.notes_for(c)
         if "type" in c:      # chart and table slides from build_deck.py keep their exhibit and lose the side text
             over = c.get("present") or {}
-            made = [{k: v for k, v in {**c, **over}.items() if k != "present" and (k not in CHART_TALK or k in over)}]
+            said: list[str] = []
+            if isinstance(over, dict) and over.get("layout") in REGISTRY:
+                # The author moved this slide to a library layout for the screen.
+                lay = {"title": c.get("title"), "source": c.get("source"), **over}
+                made = modes.to_present({k: v for k, v in lay.items() if v not in (None, "")}, REGISTRY[over["layout"]], said)
+            elif c["type"] == "exec_summary" and not over and modes.summary_slide(c):
+                made = modes.summary_slide(c)
+            else:
+                made = [{k: v for k, v in {**c, **over}.items() if k != "present" and (k not in CHART_TALK or k in over)}]
+            problems += [f"slide {n} {m}" for m in said]
+            problems += [p for m in made if "layout" in m for p in validate(m, n, "present")]
         elif c.get("layout") in REGISTRY:
-            made = modes.to_present(c, REGISTRY[c["layout"]])
+            said: list[str] = []
+            made = modes.to_present(c, REGISTRY[c["layout"]], said)
+            problems += [f"slide {n} {m}" for m in said]
             problems += [p for m in made for p in validate(m, n, "present")]
         else:
             made = [c]
@@ -402,6 +415,11 @@ def main():
             print("No layout fits. Compose a new one: copy layouts/custom/_template.py (see references/layout-library.md).")
         for score, e in hits:
             print(f"{e['id']:<20} [{e['engine']}] {e['name']}\n{'':<20} answers: {e['answers']}\n{'':<20} not when: {e['avoid_when']}")
+        if hits:
+            # The ranking matches words, so it always returns its nearest layouts, fitting or not.
+            print("\nThese are the nearest matches by wording, not a verdict. If none of them answers the slide's question, or the "
+                  "content would have to be bent to fit, compose a new layout: copy layouts/custom/_template.py "
+                  "(see references/layout-library.md, section 2).")
 
 
 if __name__ == "__main__":

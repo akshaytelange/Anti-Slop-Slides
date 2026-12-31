@@ -945,7 +945,16 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
 
         # Dashboard stat tiles (#28)
         if not is_cover:
-            for row in _tile_rows(slide):
+            tile_rows = list(_tile_rows(slide))
+            # Three or more rows of boxes in the same columns are the cells of a grid (a heat table),
+            # where each number is read against its row and column. That is a table, not stat tiles.
+            columns = [tuple(round(emu_to_in(tile.left), 1) for tile in sorted(row, key=lambda sh: sh.left)) for row in tile_rows]
+            grid = {c for c in columns if columns.count(c) >= 3}
+            if grid:
+                exempted.append({"slide": idx, "tell": 28, "detail": f"grid of {sum(c in grid for c in columns)} rows"})
+            for row, cols in zip(tile_rows, columns):
+                if cols in grid:
+                    continue
                 n_tiles = len(row)
                 if ("dashboard" in allowed and 4 <= n_tiles <= 6
                         and re.search(r"\b(monthly|month|kpis?|ytd|mtd)\b", " ".join(all_slide_text_parts), re.I)
