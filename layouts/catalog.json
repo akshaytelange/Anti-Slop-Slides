@@ -421,6 +421,24 @@
    "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
   },
   "engine": "layouts",
+  "present_example": {
+   "how": {
+    "heading": "How we got here",
+    "items": [
+     "Mapped every hand-off",
+     "Tested with eight suppliers",
+     "One owner per category"
+    ]
+   },
+   "what": {
+    "heading": "What changed",
+    "items": [
+     "One form for all",
+     "One named owner",
+     "Checks in parallel"
+    ]
+   }
+  },
   "screen": "Same slide, larger type",
   "simple": "Becomes from_to (first result written \"X to Y\", with before and now) or before_now. Approach and the other zones are spoken."
  },
@@ -946,6 +964,22 @@
      "value": "3",
      "delta": "Down from 19",
      "good": true
+    }
+   ],
+   "panels": [
+    {
+     "heading": "What is driving it",
+     "points": [
+      "Parallel checks removed queue time",
+      "Two legal templates cause repeats"
+     ]
+    },
+    {
+     "heading": "What happens next",
+     "points": [
+      "Legal merges the templates by 15 April",
+      "Third category joins in May"
+     ]
     }
    ]
   },
@@ -1481,7 +1515,8 @@
     {
      "name": "Submit form",
      "details": [
-      "One online form"
+      "One online form",
+      "Documents uploaded once"
      ],
      "number": "1",
      "number_label": "form"
@@ -1489,13 +1524,15 @@
     {
      "name": "Route",
      "details": [
-      "Owner checks it is complete"
+      "Owner checks it is complete",
+      "Missing items asked once"
      ]
     },
     {
      "name": "Check",
      "details": [
-      "Three checks at once"
+      "Three checks at once",
+      "Finance, quality, legal"
      ],
      "number": "3",
      "number_label": "in parallel"
@@ -1503,13 +1540,15 @@
     {
      "name": "Approve",
      "details": [
-      "Category head signs"
+      "Category head signs",
+      "Exceptions go to the review"
      ]
     },
     {
      "name": "First order",
      "details": [
-      "Live in the system"
+      "Live in the system",
+      "Buyer told the same day"
      ],
      "number": "10",
      "number_label": "days median"
@@ -2547,7 +2586,29 @@
   "engine": "layouts",
   "present_example": {
    "ask": "Approve the roll-out to three more categories from 1 May.",
-   "ask_detail": "No new budget. Each category names one owner."
+   "ask_detail": "No new budget. Each category names one owner.",
+   "actions": [
+    {
+     "action": "Merge the two legal templates",
+     "owner": "Head of Legal",
+     "due": "15 Apr"
+    },
+    {
+     "action": "Name a case owner in each category",
+     "owner": "Category heads",
+     "due": "22 Apr"
+    },
+    {
+     "action": "Train the three owners",
+     "owner": "Pilot lead",
+     "due": "29 Apr"
+    },
+    {
+     "action": "Report the wider pilot's results",
+     "owner": "Pilot lead",
+     "due": "30 Jun"
+    }
+   ]
   },
   "screen": "Same slide, larger type",
   "simple": "Becomes stage_statement: ask_label 24, ask 110, ask_detail 90. The action list is spoken."
@@ -8021,6 +8082,845 @@
   },
   "engine": "layouts",
   "screen": "Same slide, larger type"
+ },
+ {
+  "id": "speed_control",
+  "name": "A change beside a share of a hundred",
+  "family": "Numbers",
+  "answers": "Is one thing growing faster than the thing that should keep up with it?",
+  "use_when": "Two figures that belong together: how fast something grew (two bars on one scale) and how much of it is covered (dots out of a hundred).",
+  "avoid_when": "You have a series over time (use a line or column chart) or shares that are not out of one hundred.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "left": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "label": 24,
+     "sub": 60,
+     "from_value": null,
+     "from_label": 16,
+     "to_value": null,
+     "to_label": 16,
+     "detail": 110
+    }
+   },
+   "right": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "label": 24,
+     "sub": 60,
+     "value": null,
+     "value_label": 44,
+     "second": 6,
+     "second_label": 44,
+     "detail": 110
+    }
+   }
+  },
+  "example": {
+   "title": "Supplier numbers are growing faster than the audits that keep them safe",
+   "left": {
+    "label": "Growth",
+    "sub": "Suppliers added in the year, share of the base",
+    "from_value": 18,
+    "from_label": "2025",
+    "to_value": 34,
+    "to_label": "2026",
+    "detail": "Share of active suppliers that joined during the year."
+   },
+   "right": {
+    "label": "Control",
+    "sub": "Suppliers with a completed quality audit",
+    "value": 22,
+    "value_label": "have a completed audit",
+    "second": "55%",
+    "second_label": "are audited after the first order",
+    "detail": "Audit register at year end; one dot is one supplier in a hundred."
+   },
+   "source": "Supplier register and audit register 2026 (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "text only",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "left": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "label": 24,
+     "sub": 60,
+     "from_value": null,
+     "from_label": 16,
+     "to_value": null,
+     "to_label": 16,
+     "detail": 110
+    }
+   },
+   "right": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "label": 24,
+     "sub": 60,
+     "value": null,
+     "value_label": 44,
+     "second": 6,
+     "second_label": 44,
+     "detail": 110
+    }
+   }
+  }
+ },
+ {
+  "id": "idea_grid",
+  "name": "One square for each item, shaded by how far it got",
+  "family": "Numbers",
+  "answers": "How many of the things we started got to the end?",
+  "use_when": "Up to about sixty countable things (ideas, suppliers, cases) that pass through two to four stages. Each one stays visible, which a funnel loses.",
+  "avoid_when": "There are more than 64 items (use funnel) or the stages are not subsets of each other.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "label": 26,
+     "value": null,
+     "note": 50
+    }
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 60
+   },
+   "side": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "number": 10,
+     "label": 50
+    }
+   }
+  },
+  "example": {
+   "title": "Only 4 of the 40 suppliers we invited have placed a first order",
+   "unit": "Each square is one supplier invited in 2026",
+   "stages": [
+    {
+     "label": "Invited",
+     "value": 40,
+     "note": "All categories"
+    },
+    {
+     "label": "Documents complete",
+     "value": 14,
+     "note": "Most stop at the document stage"
+    },
+    {
+     "label": "Approved",
+     "value": 8,
+     "note": "Half of the complete files"
+    },
+    {
+     "label": "First order placed",
+     "value": 4,
+     "note": "Only these earn back the effort"
+    }
+   ],
+   "side": {
+    "number": "6 weeks",
+    "label": "of buyer time for each supplier assessed"
+   },
+   "source": "Supplier register 2026 (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "stages 2-4",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "label": 26,
+     "value": null,
+     "note": 50
+    }
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 60
+   },
+   "side": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "number": 10,
+     "label": 50
+    }
+   }
+  }
+ },
+ {
+  "id": "who_pays",
+  "name": "Costs down the side, payers across, one mark per cost",
+  "family": "Comparison",
+  "answers": "Who pays for which cost?",
+  "use_when": "Three to five costs (or duties) and two to four payers (or owners), where each cost has exactly one. One column can stand out.",
+  "avoid_when": "A cost is shared between payers (use plain_table and say how) or there are amounts to compare (use a chart).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "payers": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "item_chars": 18
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "cost": 30,
+     "payer": null,
+     "how": 34,
+     "detail": 70
+    }
+   },
+   "how_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "focus_payer": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the payer the title is about; its column is tinted"
+   },
+   "example": {
+    "type": "card",
+    "required": false,
+    "max_items": 4,
+    "fields": {
+     "label": 18
+    },
+    "note": "Read version only: a worked example as up to four figures"
+   }
+  },
+  "example": {
+   "title": "The category that orders from a supplier pays to onboard it",
+   "payers": [
+    "Procurement",
+    "Quality",
+    "Category"
+   ],
+   "focus_payer": 3,
+   "how_label": "How it is charged",
+   "rows": [
+    {
+     "cost": "Form and case system",
+     "payer": 1,
+     "how": "One yearly amount",
+     "detail": "Set in the procurement plan"
+    },
+    {
+     "cost": "Quality audit",
+     "payer": 2,
+     "how": "Per audit",
+     "detail": "From the quality budget, capped each year"
+    },
+    {
+     "cost": "Onboarding a supplier",
+     "payer": 3,
+     "how": "A charge per supplier",
+     "detail": "Charged when the supplier is approved"
+    },
+    {
+     "cost": "Yearly re-check",
+     "payer": 3,
+     "how": "By measured hours",
+     "detail": "Split by the orders each category placed"
+    }
+   ],
+   "source": "Draft charging rule (placeholder)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "payers 2-4, rows 3-5, example up to 4",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "payers": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "item_chars": 18
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "cost": 30,
+     "payer": null,
+     "how": 34,
+     "detail": 70
+    }
+   },
+   "how_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "focus_payer": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the payer the title is about; its column is tinted"
+   },
+   "example": {
+    "type": "card",
+    "required": false,
+    "max_items": 4,
+    "fields": {
+     "label": 18
+    },
+    "note": "Read version only: a worked example as up to four figures"
+   }
+  }
+ },
+ {
+  "id": "hub_cadence",
+  "name": "A small team chart with its review rhythm under it",
+  "family": "Structure",
+  "answers": "Who is in the team, and how often does it review progress?",
+  "use_when": "A small central team with two to four parts, and two or three regular reviews. Governance on one slide.",
+  "avoid_when": "The reporting lines are the point (use org_chart) or there is no regular review to show.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "top": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "name": 30,
+     "role": 50
+    }
+   },
+   "reports": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "name": 22,
+     "role": 30
+    },
+    "sub": {
+     "team": [
+      3,
+      26
+     ]
+    }
+   },
+   "cadence_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   },
+   "cadence": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "when": 18,
+     "who": 40,
+     "what": 60
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the review the title is about; it carries the accent"
+   }
+  },
+  "example": {
+   "title": "A desk of nine reviews every open case each week",
+   "top": {
+    "name": "Onboarding lead",
+    "role": "Reports to the head of procurement"
+   },
+   "reports": [
+    {
+     "name": "Intake",
+     "role": "2 people",
+     "team": [
+      "Form and documents",
+      "Supplier questions"
+     ]
+    },
+    {
+     "name": "Checks",
+     "role": "4 people",
+     "team": [
+      "Finance",
+      "Quality",
+      "Legal"
+     ]
+    },
+    {
+     "name": "Category owners",
+     "role": "3, one per category",
+     "team": [
+      "Bring suppliers",
+      "Own the first order"
+     ]
+    }
+   ],
+   "cadence_label": "How it reviews",
+   "highlight": 1,
+   "cadence": [
+    {
+     "when": "Every week",
+     "who": "Lead and case owners",
+     "what": "Every case open more than ten days"
+    },
+    {
+     "when": "Every month",
+     "who": "With category heads",
+     "what": "Time to onboard and repeat requests"
+    },
+    {
+     "when": "Every quarter",
+     "who": "With the head of procurement",
+     "what": "Priorities and the charging rule"
+    }
+   ],
+   "source": "Proposed structure (placeholder)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "reports 2-4, cadence 2-3",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "top": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "name": 30,
+     "role": 50
+    }
+   },
+   "reports": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "name": 22,
+     "role": 30
+    },
+    "sub": {
+     "team": [
+      3,
+      26
+     ]
+    }
+   },
+   "cadence_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   },
+   "cadence": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "when": 18,
+     "who": 40,
+     "what": 60
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the review the title is about; it carries the accent"
+   }
+  }
+ },
+ {
+  "id": "flow_focus",
+  "name": "A process as arrows, whole or with one step brought forward",
+  "family": "Process",
+  "answers": "How does it work, and what happens at this step?",
+  "use_when": "A process of three to six steps that is too dense for one screen slide: show it whole with one phrase per step, then repeat the same arrows with one step in focus and a panel of up to three points about it.",
+  "avoid_when": "The process fits one slide with its details (use chevron_flow) or the steps have dates (use roadmap).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 16,
+     "line": 44
+    }
+   },
+   "focus": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step brought forward. With it, give \"panel\"; without it, the whole process is shown"
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step the title is about, when no step is in focus"
+   },
+   "panel": {
+    "type": "card",
+    "required": false,
+    "max_items": 3,
+    "item_chars": 70,
+    "fields": {
+     "head": 40,
+     "number": 10,
+     "number_label": 44
+    },
+    "note": "head, up to three \"items\", and an optional large number with number_label"
+   },
+   "foot": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "label": 18,
+     "text": 80
+    },
+    "note": "One closing band under the whole process: the result"
+   }
+  },
+  "example": {
+   "title": "Every supplier file passes three checks at once",
+   "steps": [
+    {
+     "name": "Submit",
+     "line": "One online form"
+    },
+    {
+     "name": "Route",
+     "line": "Owner checks it is complete"
+    },
+    {
+     "name": "Check",
+     "line": "Three checks at once"
+    },
+    {
+     "name": "Approve",
+     "line": "Category head signs"
+    },
+    {
+     "name": "First order",
+     "line": "Live in the system"
+    }
+   ],
+   "focus": 3,
+   "panel": {
+    "head": "Check",
+    "items": [
+     "Finance confirms the bank details",
+     "Quality reviews the certificates",
+     "Legal reviews the contract on one template"
+    ],
+    "number": "3 days",
+    "number_label": "for all three checks, down from 21"
+   },
+   "source": "Pilot process map (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "steps 3-6, panel up to 3",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 16,
+     "line": 44
+    }
+   },
+   "focus": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step brought forward. With it, give \"panel\"; without it, the whole process is shown"
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based number of the step the title is about, when no step is in focus"
+   },
+   "panel": {
+    "type": "card",
+    "required": false,
+    "max_items": 3,
+    "item_chars": 70,
+    "fields": {
+     "head": 40,
+     "number": 10,
+     "number_label": 44
+    },
+    "note": "head, up to three \"items\", and an optional large number with number_label"
+   },
+   "foot": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "label": 18,
+     "text": 80
+    },
+    "note": "One closing band under the whole process: the result"
+   }
+  }
  },
  {
   "id": "exec_summary",

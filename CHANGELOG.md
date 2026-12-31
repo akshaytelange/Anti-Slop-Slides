@@ -2,6 +2,16 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: the presentation keeps the picture and cuts the words (2026-12-31)
+
+Two presentations redrawn by hand for a room, and one brief run on three models, gave these rules.
+
+- **Screen rule.** A presentation slide keeps its pre-read layout and holds fewer words at 14, 18, 20 and 28 pt: the lead, the note and the detail lines go to the speaker notes, lists are cut to the screen limit, and `check` names every cell that still needs a shorter phrase. A process or plan with more steps than fit continues on a second slide of the same arrows. `stage_points` and the other stage layouts are used only when asked for (`"present": {"simple": true}` or `"presentation": "simple"`); `"presentation": "same"` keeps every word.
+- **One-line screen titles.** `check` prints advice for a screen title over 54 characters. The sizes and that length are constants at the top of `layouts/modes.py`.
+- **Five layouts** drawn for both sizes, in `layouts/library_screen.py`: `speed_control`, `idea_grid`, `who_pays`, `hub_cadence` and `flow_focus` (a process whole, or with one step brought forward). The catalog has 86.
+- **Audit.** Two slides with the same body block the deck (`#32`). A body that shares no word or figure with its title (`#33`) and a slide whose lower half is empty (`#34`) each cost score.
+- **Brief points.** `"brief_points"` in the spec lists what the brief asked for and the slide each point is on; `check` fails for a point on no slide, and `build_layouts.py coverage` prints the list.
+
 ## Unreleased: layout faults from a four-deck test, a plain table, and assumed figures (2026-12-31)
 
 Four decks built from one brief (two storylines, each as pre-read and presentation) and a cold test of a steering deck showed about thirty faults. All four decks had passed the audit.

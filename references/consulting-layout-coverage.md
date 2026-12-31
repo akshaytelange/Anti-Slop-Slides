@@ -9,7 +9,7 @@ Sources:
 - Ocor (formerly Deckary), guide to slide types. https://ocor.ai/blog/pillar-slide-types-guide
 - StrategyU, slide layouts. https://strategyu.co/slide-layouts
 
-## Covered (81 layouts, six of them presentation layouts)
+## Covered (86 layouts, six of them presentation layouts)
 
 | What consulting decks use | Layout here |
 |---|---|
@@ -75,7 +75,12 @@ A 230-slide public template for consultants was reviewed slide by slide on 31 De
 
 | Type | Layout here | How it is drawn |
 |---|---|---|
-| Organisation chart | `org_chart` | One head, up to five direct reports, up to four teams under each; the presentation shows two levels and keeps the teams in the notes |
+| Organisation chart | `org_chart` | One head, up to five direct reports, up to four teams under each |
+| Team with its review rhythm | `hub_cadence` | A small team chart with two or three regular reviews under it |
+| Share of a hundred beside a change | `speed_control` | Two bars on one scale and a hundred dots |
+| One mark per item | `idea_grid` | Up to 64 squares shaded by the stage each item reached |
+| Who pays for what | `who_pays` | Costs down the side, payers across, one mark a row |
+| Process with one step in focus | `flow_focus` | The same arrows whole, then with one step brought forward |
 | Forces or parts around a centre (Five Forces, 7-S, Star Model, mind map) | `hub_spoke` | Four to six large panels with one ring laid over the place where they meet |
 | Customer or employee journey | `journey_map` | Stages across, three bands from easy to hard, a smooth line through scored touchpoints, the lowest one marked |
 | Share shown as units (dot matrix, pictogram) | `waffle` | One to three grids of a hundred squares under the figure |

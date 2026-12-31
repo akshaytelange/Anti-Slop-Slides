@@ -2,20 +2,19 @@
 
 A deck that is sent as an attachment is read alone, at the reader's own pace. A deck that is shown in a room is looked at for a few seconds while someone talks. One file cannot do both jobs: a slide full enough to read alone is too full to present, and a slide light enough to present does not explain itself.
 
-So every brief gets **both**, from one spec. The presentation is the pre-read slide itself, the same picture with the same content, set in larger type. A pre-read that is good to look at stays good on a screen; replacing its pictures with rows of large text loses the organisation chart, the process and the table that made it worth showing.
+So every brief gets **both**, from one spec. The presentation keeps each slide's picture and cuts the words inside it: an organisation chart stays an organisation chart, a process stays its arrows, a funnel stays a funnel. What changes is the amount of text and its size. A presentation that swaps its pictures for rows of large text loses what made the pre-read worth showing, and one that keeps every word in small type reads like a pre-read again.
 
 | | Pre-read (`-pre-read.pptx`) | Presentation (`-presentation.pptx`) |
 |---|---|---|
 | Used when | Sent before a meeting or as an attachment; nobody explains it | Shown on a screen while the presenter talks |
-| Layout | The layout chosen for the slide | **The same layout**, with the same structure and content |
-| Type sizes | 10, 12.5, 15, 24 | 12, 14, 18, 24 |
-| Smallest text | 12.5 pt body, 10 pt source and small labels | 14 pt body, 12 pt source and small labels |
-| Title | Starts 28 px from the top on every slide, 24 pt | The same position and size |
-| Words | Full | The same, unless a `"present"` block gives shorter ones |
-| Slide count | One slide per point of the story | The same, unless a slide is split or simplified |
-| Speaker notes | None | Everything the pre-read slide says |
+| Layout | The layout chosen for the slide | **The same layout** |
+| Words | Full: the lead, every detail and caveat | One short phrase a cell; the lead, the note and the detail lines are spoken |
+| Type sizes | 10, 12.5, 15, 24 | 14, 18, 20, 28 |
+| Title | Starts 28 px from the top on every slide | The same position; 54 characters or fewer, so it stays on one line |
+| Slide count | One slide per point of the story | May be higher: a long list or a dense process continues on a slide of the same picture |
+| Speaker notes | None | Everything the pre-read slide says, so nothing is lost |
 
-14 pt is the smallest body size that still reads on a projected slide and keeps a full pre-read slide whole. Text that does not fit at the larger size steps down toward its pre-read size, never below it, and the build reports any text that still does not fit.
+The sizes and the title length are four constants and one number at the top of `layouts/modes.py` (`P_CAPTION`, `P_BODY`, `P_HEAD`, `P_TITLE`, `SCREEN_TITLE_CHARS`).
 
 The user decides which one to use. Deliver both files and say which is which.
 
@@ -30,49 +29,44 @@ python3 layouts/build_layouts.py build spec.json deck.pptx --mode present   # on
 
 `examples/two_versions_spec.json` is a worked seven-slide deck with one chart slide.
 
-## 2. Write the spec once, for the pre-read
+## 2. Write the spec once, then the screen wording
 
-Write every slide in full, as for a reader with no presenter. That is enough: the presentation is built from the same slides.
+Write every slide in full, as for a reader with no presenter. Then run `check`. For each slide it applies the screen rule:
 
-Where one slide reads slowly in a room, trim words before dropping an item. Give the slide a `"present"` block with shorter wording for the fields that need it:
+1. The **layout stays**.
+2. The **lead and the note** leave the slide and go to the speaker notes.
+3. **Lists are cut** to the screen limit, keeping the first items. Rows that stand on their own (table rows, risks, steps of a process, phases of a plan) continue on a second slide of the same layout, titled "(1 of 2)" and "(2 of 2)".
+4. **Long text keeps its first sentence.** Text is never cut in the middle of a sentence.
+5. Where a cell is still too long, `check` names the slide, the field and the room it has. Write the shorter phrase in the slide's `"present"` block:
 
 ```json
 {"layout": "chevron_flow",
  "title": "A supplier now moves from form to first order in five steps",
  "steps": [{"name": "Submit form", "details": ["Supplier fills one online form", "Uploads all documents once"]}, "..."],
- "present": {"steps": [{"name": "Submit form", "details": ["One online form", "Documents uploaded once"]}, "..."]}}
+ "present": {"title": "Five steps from form to first order",
+             "steps": [{"name": "Submit form", "details": ["One online form", "Documents uploaded once"]}, "..."]}}
 ```
 
-- A field in `"present"` **replaces** the same field of the pre-read slide. Give a list whole. The layout stays the same and holds as much as in the pre-read.
-- The words replaced go to the speaker notes.
+- A field in `"present"` **replaces** the same field of the pre-read slide. Give a list whole.
+- `check` also prints an `advice:` line for every screen title over 54 characters. Give a shorter `"title"` in the `"present"` block; a longer one still builds and wraps downward.
+- `python3 layouts/build_layouts.py limits <layout>` prints what each field holds in the pre-read and on screen.
 
-## 3. The simpler screen version, only when a slide is too dense
+## 3. Dense slides: steps of the same picture, not another picture
 
-Some slides are too dense to follow in a room even in larger type. For those there is a simpler screen version. It is used only when:
+- **A dense process** becomes an overview and then one slide for each step worth talking about, two or three at most. `flow_focus` draws both: the arrows with one phrase a step and one closing band, then the same arrows with one step in the accent, a pointer under it and a panel of up to three points and an optional large figure (`"focus": n` and `"panel"`). Put the focus slides in a list of `"present"` blocks.
+- **After a dense picture**, give one figure a slide of its own (`big_number` or `stage_number`) and take that figure off the picture slide, so each slide has one point.
+- **No look more than a third of the deck**, and not the same look twice in a row except for steps of one picture. `check` reports a deck that leans on one look, in both versions.
+- **No mostly empty cards.** A card sized for a paragraph and holding three words looks unfinished. Cut the card, or use a layout with fewer, larger parts. `check` and the audit report a slide whose lower part is empty.
 
-- the slide's body has more than 150 words (`DENSE_WORDS` in `layouts/modes.py`); the build and `check` then print a line that names the slide and says it was simplified;
-- the slide asks for it: `"present": {"simple": true}`;
-- the slide's `"present"` block names a `"layout"`, or is a list of blocks (one dense slide split into several);
-- the whole deck asks for it: `"presentation": "simple"` at the top of the spec.
+Three other ways to build the presentation, for a deck or for one slide:
 
-To keep a dense slide as it is, set `"present": {"simple": false}`.
+| Ask | What it does |
+|---|---|
+| `"presentation": "same"` on the deck, or `"present": {"simple": false}` on a slide | Keeps the pre-read slide whole, every word, in the larger type. For a pre-read that is already light. A slide over 150 words is too dense for this and takes the simpler layout, with a message. |
+| `"present": {"layout": "..."}` on a slide | The author names another layout for the screen and gives its fields. |
+| `"presentation": "simple"` on the deck, or `"present": {"simple": true}` on a slide | The stage layouts of `layouts/library_present.py`: `from_to`, `stage_number`, `stage_steps`, `stage_points`, `stage_statement`, `stage_quote`. `stage_points` is rows of large lines; it is a choice, never a fallback. |
 
-The simpler version of these layouts is a composition of its own, from `layouts/library_present.py` (family "Presentation" in the catalog). Each can also be chosen directly.
-
-| Pre-read layout | Simpler screen layout | What is shown | What is spoken (in the notes) |
-|---|---|---|---|
-| `one_page_case` | `from_to` | The headline figure, from and to, with one line on each state | How it was done, what changed, what is open |
-| `big_number` | `stage_number` | The figure across the slide, what it measures, up to three inputs | The notes under each line of working |
-| `chevron_flow`, `roadmap` | `stage_steps` | The steps with their arrows, one figure or phrase each, a second line and dates | The third detail, the exception row, the milestones |
-| `numbered_takeaways`, `text_points`, `three_pillars`, `scr_summary`, `kpi_dashboard`, `option_cards` | `stage_points` | Two to four large lines, an optional figure each | The reasoning under each point |
-| `next_steps` | `stage_statement` | Only the decision, as one sentence | The action list with owners and dates |
-| `quote_evidence` | `stage_quote` | The quote, large, with one figure beside it | The other evidence |
-
-A list longer than the simpler layout holds becomes two slides titled "(1 of 2)" and "(2 of 2)". A process split this way shows the whole row of its steps, small, above the steps on the slide.
-
-For every other layout the simpler version is the same picture with the lead and the note removed, lists cut to a shorter limit (first items kept) and long text cut to its first sentence. `python3 layouts/build_layouts.py limits <layout>` prints, for each field, what the slide holds and what the simpler version holds; `layouts/CATALOG.md` has the same in its "Simpler screen version" column. `check` names any wording in a `"present"` block that the simpler version does not draw.
-
-In both cases the source line is never shortened, the mark for assumed figures stays on the slide, and the speaker notes hold the full pre-read content.
+In every case the source line is never shortened, the mark for assumed figures stays on the slide, and the speaker notes hold the full pre-read content. `check` names any wording in a `"present"` block that the chosen layout does not draw.
 
 ## 4. Same story, same numbers
 
@@ -83,12 +77,11 @@ In both cases the source line is never shortened, the mark for assumed figures s
 
 ## 5. Writing for the screen
 
-- Keep the picture. An organisation chart, a process with its details, a chart with its insights and an action table all stay on screen.
-- Trim words before dropping an item: "Supplier fills one online form" becomes "One online form". Keep every number that proves the title.
-- Split a slide (a list of `"present"` blocks) before simplifying it.
+- A phrase, not a sentence: 3 to 8 words a cell. "Supplier fills one online form" becomes "One online form".
+- Keep every number that proves the title. Show the number, say the explanation.
 - **A figure keeps its unit.** Large figures are set at the largest of 96, 72, 48 or 36 pt at which the whole figure fits on one line. Never shorten a figure or move its unit to the label to make it bigger.
-- **Nothing leaves the screen unnoticed.** When a slide is simplified, or a list holds more than the simpler slide can show, the build and `check` print a line naming the slide and what is only in the speaker notes.
-- **Chart slides** (`"type"` slides from `build_deck.py`) are kept whole and scaled to the projected sizes. In a deck with `"presentation": "simple"` they lose `lead`, `footnote` and `commentary`, and an executive summary becomes its claims alone (`stage_points`).
+- **Nothing leaves the screen unnoticed.** When a list holds more than the slide can show and cannot be split (a heat table, a chart's categories), the build and `check` name the slide and what is only in the speaker notes.
+- **Chart slides** (`"type"` slides from `build_deck.py`) keep the exhibit, lose `lead`, `footnote` and `commentary`, and are scaled to the screen sizes. An executive summary keeps its rows.
 
 ## 6. Colour and titles are the same in both
 
@@ -103,8 +96,9 @@ Run on each file: `scripts/audit_deck.py`, then `scripts/design_review.py --stri
 ## 8. Limits today
 
 - `check` builds both versions before it answers, so it also reports what only shows when a slide is drawn: a lower part left empty, text that may not fit.
-- The presentation shows every word of the pre-read slide. Cutting words by rule while keeping the picture, and splitting a dense picture into steps of the same picture, are not built yet; today the author trims with a `"present"` block.
-- A slide over 150 words still falls back to the simpler layout, which for text layouts is rows of large lines (`stage_points`).
+- The rule cuts lists and keeps first sentences; it does not rewrite a phrase. Where a cell is still too long, the author writes the shorter phrase, and `check` says where.
+- The focus slides of a dense process are written by the author (`flow_focus`); they are not derived.
+- A slide with no lead has a wide band between its title and its content.
 - Chart slides from `build_deck.py` are scaled after they are drawn; look at their render for labels that now touch.
 - Nothing here has been opened in real PowerPoint yet; renders are from LibreOffice.
 
@@ -112,4 +106,4 @@ Run on each file: `scripts/audit_deck.py`, then `scripts/design_review.py --stri
 
 - Storytelling with Data, "pre-reads and presentations are not the same": sparse slides and one idea at a time when presenting; a detailed, self-explaining document with takeaway headings and full sentences when read alone. https://www.storytellingwithdata.com/blog/pre-reads-and-presentations-are-not-the-same
 - Duarte on slides and Slidedocs: projected slides are visual with little text and need a presenter; a document read alone carries the text; build the visual deck and keep the detail in the notes. https://www.duarte.com/?p=41191
-- Projected type sizes: common guidance for a room is body text of 18 pt or more. This skill uses 14 pt so that a full pre-read slide stays whole on screen; trim the words where the room is large. https://www.beautiful.ai/blog/what-font-size-is-best-for-presentations
+- Projected type sizes: body text of 18 pt or more is common guidance for a room. https://www.beautiful.ai/blog/what-font-size-is-best-for-presentations

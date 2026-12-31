@@ -160,10 +160,10 @@ def test_a_twelve_month_column_line_builds_in_both_versions(tmp_path, monkeypatc
 def test_rows_the_screen_cannot_hold_are_never_dropped_silently():
     risks = {"layout": "risk_pairs", **REGISTRY["risk_pairs"]["example"]}
     risks["risks"] = [{"risk": f"Risk {i}", "level": "High", "mitigation": f"Plan {i}"} for i in range(1, 5)]
-    kept = bl.present_spec({"slides": [risks]})[0]["slides"]
-    assert [len(s["risks"]) for s in kept] == [4]                        # by default the screen keeps the pre-read slide whole
-    shown, _, said = bl.present_spec({"presentation": "simple", "slides": [risks]})
-    assert [len(s["risks"]) for s in shown["slides"]] == [2, 2]          # the simpler version continues on a second slide
+    kept = bl.present_spec({"presentation": "same", "slides": [risks]})[0]["slides"]
+    assert [len(s["risks"]) for s in kept] == [4]                        # asked for, the screen keeps the pre-read slide whole
+    shown, _, said = bl.present_spec({"slides": [risks]})
+    assert [len(s["risks"]) for s in shown["slides"]] == [2, 2]          # by default the rows continue on a second slide
     assert any("continue on 1 more slide" in m for m in said)
     heat = {"layout": "heat_table", **REGISTRY["heat_table"]["example"]}
     heat["rows"] = [{"name": f"r{i}", "values": heat["rows"][0]["values"]} for i in range(7)]

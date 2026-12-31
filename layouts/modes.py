@@ -29,13 +29,15 @@ from pptx.util import Pt
 MODES = ("read", "present")
 
 # ---- type on a projected slide --------------------------------------------
-# Reading sizes map to four projected sizes: 12 (source line, small labels), 14 (body),
-# 18 (headings) and 24 (title). 12 pt is the smallest text on a projected slide: it is the
-# smallest size that still reads on a meeting-room screen or a shared screen, and the largest
-# at which a slide keeps everything its pre-read holds.
-PRESENT_SIZES = (12, 14, 18, 24, 36, 48, 72, 96)
-P_CAPTION, P_BODY, P_HEAD, P_TITLE = 12, 14, 18, 24
-DENSE_WORDS = 150   # body words above which a slide is too dense to follow while someone talks
+# Reading sizes map to four projected sizes: 14 (source line, small labels), 18 (body),
+# 20 (headings) and 28 (title). They are the sizes of a slide read from the back of a room.
+# The pre-read's words do not fit at these sizes, so the presentation keeps each slide's
+# picture and cuts the words inside it (to_present). Change the sizes and the title length
+# here; nothing else depends on the numbers.
+P_CAPTION, P_BODY, P_HEAD, P_TITLE = 14, 18, 20, 28
+PRESENT_SIZES = (P_CAPTION, P_BODY, P_HEAD, P_TITLE, 36, 48, 72, 96)
+SCREEN_TITLE_CHARS = 54   # a title this long stays on one line at P_TITLE
+DENSE_WORDS = 150   # body words above which a slide kept whole is too dense to follow while someone talks
 
 
 def up(size: float) -> int:
@@ -60,7 +62,7 @@ class PresentDeck(Deck):
     unchanged: every size a layout asks for is mapped on the way in."""
 
     mode = "present"
-    big_type = False   # body type under 18 pt: layouts keep their reading geometry
+    big_type = True    # layouts may draw a roomier arrangement for the larger type
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -155,18 +157,18 @@ PRESENT: dict[str, dict] = {
                            "left_points": {"max_items": 2, "item_chars": 34}, "right_points": {"max_items": 2, "item_chars": 34}},
     "before_after": {"rows": {"max_items": 5, "fields": {"aspect": 16, "left": 40, "right": 40}}},
     "option_cards": {"options": {"max_items": 3, "fields": {"name": 20, "summary": 0, "verdict": 36}, "sub": {"points": (1, 36)}}},
-    "chevron_flow": {"steps": {"max_items": 5, "fields": {"name": 14, "number_label": 14}, "sub": {"details": (1, 30)}},
+    "chevron_flow": {"steps": {"max_items": 5, "fields": {"name": 14, "number_label": 14}, "sub": {"details": (2, 30)}},
                      "branch": {"drop": True}},
     "cause_chain": {"key_effect": {"max_chars": 50}, "chain": {"fields": {"cause": 50, "fact": 0}, "sub": {"effects": (1, 44)}}},
-    "roadmap": {"phases": {"max_items": 4, "fields": {"name": 16, "dates": 14}, "sub": {"items": (1, 30)}},
-                "milestones": {"max_items": 4, "fields": {"label": 18}}},
+    "roadmap": {"phases": {"max_items": 4, "fields": {"name": 16, "dates": 14}, "sub": {"items": (2, 30)}},
+                "milestones": {"max_items": 4, "fields": {"label": 24}}},
     "funnel": {"stages": {"max_items": 5, "fields": {"label": 22, "note": 40}}},
     "quote_evidence": {"quote": {"max_chars": 130}, "attribution": {"max_chars": 36},
                        "evidence": {"max_items": 2, "fields": {"text": 50}}},
     "case_study": {"context": {"max_chars": 120}, "approach": {"max_items": 3, "item_chars": 40},
                    "results": {"fields": {"label": 34}}},
     "image_callouts": {"callouts": {"max_items": 3, "fields": {"head": 30, "text": 0}}},
-    "next_steps": {"ask": {"max_chars": 90}, "ask_detail": {"drop": True}, "actions": {"max_items": 4, "fields": {"action": 44, "owner": 16}}},
+    "next_steps": {"ask": {"max_chars": 90}, "ask_detail": {"max_chars": 60}, "actions": {"max_items": 4, "fields": {"action": 44, "owner": 16}}},
     "risk_pairs": {"risks": {"max_items": 3, "fields": {"risk": 50, "mitigation": 60}}},
     "four_box": {"boxes": {"sub": {"points": (2, 40)}}},
     "tornado": {"drivers": {"max_items": 6, "fields": {"name": 24, "range": 0}}, "base_label": {"max_chars": 40}},
@@ -202,11 +204,15 @@ PRESENT: dict[str, dict] = {
 }
 
 
+# Layouts drawn for both sizes: they hold the same words on screen and leave out their own detail lines there.
+SAME_ON_SCREEN = {"speed_control", "idea_grid", "who_pays", "hub_cadence", "flow_focus"}
+
+
 def present_slots(entry: dict) -> dict:
     """The capacity of a layout's projected version, derived from its reading capacity."""
     out = {}
     rules = PRESENT.get(entry["id"], {})
-    if entry.get("family") == "Presentation":   # made for the screen: its capacity is already the projected one
+    if entry.get("family") == "Presentation" or entry["id"] in SAME_ON_SCREEN:   # its capacity is already the projected one
         return {k: copy.deepcopy(v) for k, v in entry["slots"].items() if k not in DROP}
     for name, slot in entry["slots"].items():
         own = rules.get(name) or {}
@@ -249,7 +255,7 @@ def first_sentence(text: str, cap: int) -> str:
 
 # Layouts whose main list is a set of independent rows: when the screen holds
 # fewer than the pre-read, the rest continue on a second slide.
-SPLIT = {"before_after": "rows", "risk_pairs": "risks", "quote_wall": "quotes", "team": "members",
+SPLIT = {"chevron_flow": "steps", "roadmap": "phases", "before_after": "rows", "risk_pairs": "risks", "quote_wall": "quotes", "team": "members",
          "waffle": "groups", "range_bars": "rows", "plain_table": "rows"}
 
 
@@ -314,15 +320,15 @@ def keep_slide(slide: dict, messages: list[str] | None = None, simple: bool = Fa
 def to_present(slide: dict, entry: dict, messages: list[str] | None = None, simple: bool = False) -> list[dict]:
     """The presentation slide (or slides) for one pre-read slide: the same slide by default,
     the simpler screen composition when asked for or when the slide is too dense."""
-    kept = keep_slide(slide, messages, simple)
-    if kept is not None:
-        return kept
+    asked = simple or simple_asked(slide)
     if isinstance(slide.get("present"), dict):
         slide = {**slide, "present": {k: v for k, v in slide["present"].items() if k != "simple"}}
-    return to_simple(slide, entry, messages)
+    # The default keeps the picture and cuts the words inside it: the same layout, the lead and
+    # the secondary lines in the speaker notes, each cell one short phrase.
+    return to_simple(slide, entry, messages, stage=asked, deck_wide=simple)
 
 
-def to_simple(slide: dict, entry: dict, messages: list[str] | None = None) -> list[dict]:
+def to_simple(slide: dict, entry: dict, messages: list[str] | None = None, stage: bool = True, deck_wide: bool = False) -> list[dict]:
     """The simpler screen composition (one slide or more) for one pre-read slide.
 
     "present" in the slide is the author's own wording for the screen: a dict of
@@ -340,7 +346,7 @@ def to_simple(slide: dict, entry: dict, messages: list[str] | None = None) -> li
         if "layout" in o:                      # the author chose the composition
             c["layout"] = o["layout"]
             parts = [c]
-        elif c["layout"] in STAGE:             # the layout has a composition of its own for the screen
+        elif stage and c["layout"] in STAGE:   # the simpler composition, when the author or the deck asks for it
             parts = STAGE[c["layout"]](c)
             _parts(parts)
         else:
@@ -367,7 +373,8 @@ def to_simple(slide: dict, entry: dict, messages: list[str] | None = None) -> li
             if messages is not None:
                 messages += _cut_notes(part, present_slots(REGISTRY[part["layout"]]), keep)
             drawn.append(_auto(part, REGISTRY[part["layout"]], explicit=keep))
-        if messages is not None and o:
+        # Wording written for the picture is not held against a deck that asked for the simpler layouts everywhere.
+        if messages is not None and o and not (deck_wide and "layout" not in o):
             messages += _undrawn(o, drawn, slide["layout"])
         made += drawn
     return made

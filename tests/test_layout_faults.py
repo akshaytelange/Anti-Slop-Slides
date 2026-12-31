@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_layouts as bl  # noqa: E402
 import modes  # noqa: E402
+import audit_deck  # noqa: E402
 from library import REGISTRY  # noqa: E402
 
 PX = 9525
@@ -61,17 +62,19 @@ def test_screen_keeps_the_insight_with_the_title_figure(tmp_path):
 
 
 def test_roadmap_on_screen_shows_what_each_phase_delivers(tmp_path):
-    for deck in ({}, SIMPLE):          # the pre-read slide kept whole, and the simpler stage_steps
-        prs, notes = build([ex("roadmap")], tmp_path, "present", **deck)
+    for deck in ({"presentation": "same"}, {}, SIMPLE):   # kept whole, words cut inside the picture, and the simpler stage_steps
+        prs, notes = build([ex("roadmap") if deck else bl.gallery_slide("roadmap")], tmp_path, "present", **deck)
         shown = " ".join(texts(prs.slides[0]))
-        assert "Two categories, 40 suppliers" in shown and "Jan to Mar" in shown and "Timing measured weekly" in shown
+        assert "Two categories" in shown and "Jan to Mar" in shown
         assert notes == []
 
 
 def test_six_steps_make_two_numbered_slides_with_the_whole_row(tmp_path):
     steps = [{"name": f"Step {i}", "details": [f"First line {i}", f"Second line {i}"]} for i in range(1, 7)]
-    kept, _ = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path, "present")
-    assert len(kept.slides) == 1 and "Second line 6" in " ".join(texts(kept.slides[0]))     # default: one slide, everything on it
+    kept, _ = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path, "present", presentation="same")
+    assert len(kept.slides) == 1 and "Second line 6" in " ".join(texts(kept.slides[0]))     # kept whole: one slide, everything on it
+    cut, _ = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path, "present")
+    assert len(cut.slides) == 2 and "Second line 6" in " ".join(texts(cut.slides[1]))       # default: the same arrows over two slides
     prs, _ = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path, "present", **SIMPLE)
     assert len(prs.slides) == 2
     first, second = (" ".join(texts(s)) for s in prs.slides)
@@ -211,7 +214,7 @@ def test_check_reports_a_title_figure_the_screen_dropped():
         p.pop("number", None), p.pop("number_label", None)
     probs = bl.present_spec({**SIMPLE, "slides": [c]})[2]
     assert any("title quotes 480" in p for p in probs)
-    assert not any("title quotes" in p for p in bl.present_spec({"slides": [c]})[2])   # kept whole, nothing is dropped
+    assert not any("title quotes" in p for p in bl.present_spec({"presentation": "same", "slides": [c]})[2])   # kept whole, nothing is dropped
     dated = ex("next_steps", title="We ask for approval by 30 April 2027")
     assert not any("title quotes" in p for p in bl.present_spec({"slides": [dated]})[2])
 
@@ -241,41 +244,50 @@ def test_limits_prints_both_capacities():
 
 
 # ------------------------------------------------- the presentation follows the pre-read
-def test_presentation_keeps_the_pre_read_layout_and_content(tmp_path):
-    """Organisation chart, process details, chart insights and the action table all stay on screen."""
-    slides = [ex(lid) for lid in ("org_chart", "chevron_flow", "chart_callout", "next_steps", "roadmap")]
+def test_presentation_keeps_the_picture_and_cuts_the_words(tmp_path):
+    """Organisation chart, process, chart and action table keep their own layout on screen; the words are fewer and larger."""
+    lids = ("org_chart", "chevron_flow", "chart_callout", "next_steps", "roadmap", "funnel", "scr_summary", "numbered_takeaways")
+    slides = [bl.gallery_slide(lid) for lid in lids]
     shown, _, problems = bl.present_spec({"slides": slides})
-    assert problems == [] and [s["layout"] for s in shown["slides"]] == [s["layout"] for s in slides]
-    read, _ = build(slides, tmp_path, "read")
+    assert problems == [] and [s["layout"] for s in shown["slides"]] == list(lids)
+    assert all("lead" not in s for s in shown["slides"])
     present, notes = build(slides, tmp_path, "present")
-    assert notes == [] and len(present.slides) == len(read.slides)
-    for a, b in zip(read.slides, present.slides):
-        assert sorted(texts(a)) == sorted(texts(b))                 # every word of the pre-read is on the screen
+    assert notes == [] and len(present.slides) == len(lids)
     sizes = {r.font.size.pt for s in present.slides for sh in s.shapes if sh.has_text_frame
              for p in sh.text_frame.paragraphs for r in p.runs if r.font.size}
-    assert min(sizes) == 12 and {x for x in sizes if x < 30} <= {12, 14, 18, 24}
+    assert min(sizes) == modes.P_CAPTION and {x for x in sizes if x < 30} <= {modes.P_CAPTION, modes.P_BODY, modes.P_HEAD, modes.P_TITLE}
+    for slide, src in zip(present.slides, slides):                   # what left the slide is in the speaker notes
+        if src.get("lead"):
+            assert src["lead"] in slide.notes_slide.notes_text_frame.text
 
 
-def test_a_slide_too_dense_for_a_room_is_simplified_and_reported():
+def test_the_pre_read_slide_can_be_kept_whole_on_screen():
+    slides = [ex(lid) for lid in ("org_chart", "chevron_flow", "next_steps")]
+    shown, _, problems = bl.present_spec({"presentation": "same", "slides": slides})
+    assert problems == [] and shown["slides"] == [{k: v for k, v in s.items() if v not in (None, "", [])} for s in slides]
+
+
+def test_a_kept_slide_too_dense_for_a_room_is_simplified_and_reported():
     wordy = ex("text_points")
     wordy["points"] = [{"head": f"Point {i} has a head of several words", "text": " ".join(["word"] * 40)} for i in range(4)]
-    shown, _, said = bl.present_spec({"slides": [wordy]})
+    shown, _, said = bl.present_spec({"presentation": "same", "slides": [wordy]})
     assert shown["slides"][0]["layout"] == "stage_points"
     assert any("too dense" in m and "slide 1" in m for m in said)
-    kept = bl.present_spec({"slides": [{**wordy, "present": {"simple": False}}]})
+    kept = bl.present_spec({"presentation": "same", "slides": [{**wordy, "present": {"simple": False}}]})
     assert kept[0]["slides"][0]["layout"] == "text_points" and not any("too dense" in m for m in kept[2])
     calm = ex("text_points")
-    assert bl.present_spec({"slides": [calm]})[0]["slides"][0]["layout"] == "text_points"
-    asked = {**calm, "present": {"simple": True}}
-    shown, _, said = bl.present_spec({"slides": [asked]})
-    assert shown["slides"][0]["layout"] == "stage_points" and not any("too dense" in m for m in said)
+    assert bl.present_spec({"slides": [calm]})[0]["slides"][0]["layout"] == "text_points"    # never stage_points unless asked
+    asked = {**bl.gallery_slide("text_points"), "present": {"simple": True}}
+    assert bl.present_spec({"slides": [asked]})[0]["slides"][0]["layout"] == "stage_points"
 
 
 def test_present_wording_is_checked_against_the_pre_read_capacity():
     c = ex("before_after")
     c["present"] = {"rows": [{**r, "left": "x" * 90} for r in c["rows"]]}
-    probs = bl.present_spec({"slides": [c]})[2]
+    probs = bl.present_spec({"presentation": "same", "slides": [c]})[2]
     assert any("presentation version" in p and "90 characters, room for 80" in p for p in probs)
+    probs = bl.present_spec({"slides": [c]})[2]                      # the default has the screen's own, shorter limit
+    assert any("90 characters, room for 40" in p for p in probs)
 
 
 # ------------------------------------------------------------------- accent
@@ -359,3 +371,40 @@ def test_small_text_is_set_larger_on_screen(tmp_path):
     for slide in prs.slides:
         sizes = [r.font.size.pt for sh in slide.shapes if sh.has_text_frame for p in sh.text_frame.paragraphs for r in p.runs if r.font.size]
         assert sizes.count(12) <= 5                       # only the source, the page number and column heads
+
+
+# ------------------------------------------------- faults a clean-looking deck can carry
+def test_audit_blocks_a_body_pasted_onto_a_second_slide(tmp_path):
+    a = ex("text_points")
+    b = {**a, "title": "Three reviews keep the roll-out on track each quarter"}
+    prs_path = tmp_path / "d.pptx"
+    bl.build({"slides": [ex("cover_split"), a, b, ex("funnel")]}, prs_path)
+    report = audit_deck.audit_pptx(prs_path)
+    assert report["ship_status"].startswith("BLOCKED")
+    assert any(i["tell"] == "#32 Same body on two slides" for i in report["top_issues"])
+    bl.build({"slides": [ex("cover_split"), a, ex("funnel")]}, prs_path)
+    assert not any(i["tell"].startswith("#32") for i in audit_deck.audit_pptx(prs_path)["top_issues"])
+
+
+def test_audit_notes_a_body_that_is_about_something_else_and_a_half_empty_slide(tmp_path):
+    odd = ex("text_points", title="Budget cycles differ between Nordic subsidiaries annually")
+    thin = ex("plain_table")
+    thin["rows"] = thin["rows"][:1]
+    out = tmp_path / "d.pptx"
+    bl.build({"slides": [ex("cover_split"), odd, thin]}, out, strict=False)
+    report = audit_deck.audit_pptx(out)
+    tells = {i["tell"] for i in report["top_issues"]}
+    assert "#33 Body does not match title" in tells and "#34 Large empty area" in tells and report["score"] < 100
+
+
+def test_every_point_of_the_brief_must_land_on_a_slide(tmp_path):
+    spec = {"slides": [ex("cover_split"), ex("funnel"), ex("next_steps")],
+            "brief_points": [{"point": "Where suppliers drop out", "slides": [2]}, {"point": "How often the team reviews", "slides": []},
+                             {"point": "What we ask for", "slides": [7]}]}
+    probs = bl.brief_problems(spec)
+    assert len(probs) == 2 and "How often the team reviews" in probs[0] and "on no slide" in probs[0] and "names slide 7" in probs[1]
+    assert any("on no slide" in p for p in bl.check(spec))
+    path = tmp_path / "s.json"
+    path.write_text(json.dumps(spec))
+    run = subprocess.run([sys.executable, str(ROOT / "layouts" / "build_layouts.py"), "coverage", str(path)], capture_output=True, text=True)
+    assert run.returncode == 1 and "ON NO SLIDE" in run.stdout and "slide 2: " in run.stdout

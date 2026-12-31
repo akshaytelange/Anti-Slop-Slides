@@ -69,7 +69,25 @@
      "value": "Manual upload for now"
     }
    ],
-   "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
+   "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)",
+   "present": {
+    "how": {
+     "heading": "How we got here",
+     "items": [
+      "Mapped every hand-off",
+      "Tested with eight suppliers",
+      "One owner per category"
+     ]
+    },
+    "what": {
+     "heading": "What changed",
+     "items": [
+      "One form for all",
+      "One named owner",
+      "Checks in parallel"
+     ]
+    }
+   }
   },
   {
    "layout": "cause_chain",
@@ -218,7 +236,8 @@
      {
       "name": "Submit form",
       "details": [
-       "One online form"
+       "One online form",
+       "Documents uploaded once"
       ],
       "number": "1",
       "number_label": "form"
@@ -226,13 +245,15 @@
      {
       "name": "Route",
       "details": [
-       "Owner checks it is complete"
+       "Owner checks it is complete",
+       "Missing items asked once"
       ]
      },
      {
       "name": "Check",
       "details": [
-       "Three checks at once"
+       "Three checks at once",
+       "Finance, quality, legal"
       ],
       "number": "3",
       "number_label": "in parallel"
@@ -240,13 +261,15 @@
      {
       "name": "Approve",
       "details": [
-       "Category head signs"
+       "Category head signs",
+       "Exceptions go to the review"
       ]
      },
      {
       "name": "First order",
       "details": [
-       "Live in the system"
+       "Live in the system",
+       "Buyer told the same day"
       ],
       "number": "10",
       "number_label": "days median"
@@ -328,7 +351,33 @@
      "due": "30 Jun"
     }
    ],
-   "source": "Draft plan (placeholder owners and dates)"
+   "source": "Draft plan (placeholder owners and dates)",
+   "present": {
+    "ask": "Approve the roll-out to three more categories from 1 May.",
+    "ask_detail": "No new budget. Each category names one owner.",
+    "actions": [
+     {
+      "action": "Merge the two legal templates",
+      "owner": "Head of Legal",
+      "due": "15 Apr"
+     },
+     {
+      "action": "Name a case owner in each category",
+      "owner": "Category heads",
+      "due": "22 Apr"
+     },
+     {
+      "action": "Train the three owners",
+      "owner": "Pilot lead",
+      "due": "29 Apr"
+     },
+     {
+      "action": "Report the wider pilot's results",
+      "owner": "Pilot lead",
+      "due": "30 Jun"
+     }
+    ]
+   }
   }
  ]
 }
