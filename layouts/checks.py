@@ -425,7 +425,7 @@ SHAPES = [
      ["issue_tree", "driver_tree", "cause_chain", "pyramid"]),
     ("positions on one or two scales", "marks placed on the scale",
      ["matrix_2x2", "nine_box", "scatter_bubble", "heat_table", "harvey_matrix", "rag_matrix", "speed_control", "tile_map"]),
-    ("the same measures for several items of one kind", "one row an item, one column a measure, a track where there is a scale",
+    ("the same measures for several items of one kind", "one row an item (company, project, vendor, department, risk), one column a measure, circles for the stage where there is one",
      ["compare_rows", "heat_table", "harvey_matrix", "range_bars", "dumbbell", "rag_matrix"]),
     ("evidence in someone's words or a picture", "the quote or the image itself, with the finding beside it",
      ["quote_evidence", "image_callouts", "stage_quote"]),

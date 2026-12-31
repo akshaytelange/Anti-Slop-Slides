@@ -855,6 +855,12 @@ def words(t: str) -> set[str]:
     return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in STOP and len(w) > 1}
 
 
+EACH_ASK = re.compile(r"\b(?:compare[sd]?|side by side|(?:where|how far|what stage|status|progress|standing)\b.{0,40}\b(?:each|every)"
+                      r"|(?:each|every)\b.{0,40}\b(?:stand|stands|got|reached|delivered|status)|who owns (?:each|every|which)"
+                      r"|owns? each|furthest along)\b", re.I)
+ONE_AMOUNT_ASK = re.compile(r"\b(?:how much|how many|share of|grown|growth|trend|over (?:time|\w+ years)|steps? to|largest|smallest|biggest)\b", re.I)
+
+
 def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[float, dict]]:
     q = words(query)
     parts = len(re.findall(r"\b(?:what|why|how|who|when|which)\b", query.lower()))
@@ -866,6 +872,11 @@ def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[fl
         # asks for the whole story on a page is a summary, whatever its nouns are
         if e.get("family") == "Summary" and (parts >= 3 or SUMMARY_ASK.search(query)):
             score += 4
+        # "Where does each one stand", "who owns each", "how do these compare": the same questions
+        # asked of every item of one kind, whatever the items are. A question about one amount,
+        # a trend, a share or steps in order is left to the chart or the flow.
+        if e["id"] == "compare_rows":
+            score += -4 if ONE_AMOUNT_ASK.search(query) else 4 if EACH_ASK.search(query) else 0
         if items and e["engine"] == "layouts":
             caps = [(s.get("min_items") or 1, s["max_items"]) for s in e["slots"].values() if s.get("required") and s.get("max_items")]
             if caps and not any(lo <= items <= hi for lo, hi in caps):

@@ -361,13 +361,16 @@ def stream_flow(d: Deck, s, c):
 
 
 # ------------------------------------------------------------------ like for like
-@layout("compare_rows", "Like-for-like rows with a stage reached", "Comparison",
-        "How do these compare on the same measures, and how far has each one got?",
-        "Three to six items of one kind (companies, sites, teams, suppliers) that the reader wants to compare: one row an item, the "
-        "same two to four measures for every row, and an optional track that shows the stage each has reached. Write the reader's "
-        "question in \"reader_asks\" first; every column must answer it. An unknown cell says \"Not published\".",
-        "The cells are amounts in one unit (use chart_callout or range_bars), scores (use heat_table or harvey_matrix), or the rows "
-        "are not the same kind of thing (use plain_table).",
+@layout("compare_rows", "Like-for-like rows on the same measures, with an optional stage", "Comparison",
+        "How do these compare on the same measures, where does each one stand, and how far has each got?",
+        "Three to six items of one kind that the reader wants to judge side by side: companies, projects, use cases, vendors, "
+        "departments, plants, sites, teams or risks. One row an item, the same two to four measures for every row (status, owner, "
+        "what each has delivered, price, next step), and an optional row of circles for the stage each has reached; leave "
+        "\"stages\" out when there is no stage. Write the reader's question in \"reader_asks\" first; every column must answer "
+        "it. An unknown cell says \"Not published\".",
+        "One measure carries the message and it is an amount (use chart_callout or range_bars), the cells are scores (use "
+        "heat_table or harvey_matrix), the items are steps in an order or parts of a whole (use a flow or a share picture), the "
+        "items sit on dates (use a timeline), or the rows are not the same kind of thing (use plain_table).",
         {"reader_asks": S(required=True, max_chars=90, note="The question the reader asks of every row; not drawn, shown to the person in the storyline"),
          "item_label": S(max_chars=20), "columns": S("strings", required=True, min_items=2, max_items=4, item_chars=24),
          "stage_label": S(max_chars=24),
@@ -389,52 +392,58 @@ def stream_flow(d: Deck, s, c):
 def compare_rows(d: Deck, s, c):
     d.header(s, c)
     rows, cols, stages = c["rows"], c["columns"], c.get("stages") or []
-    name_w = 200
-    stage_w = 208 if stages else 0
-    x_cells = X0 + name_w + (stage_w + 24 if stages else 0) + 16
+    name_w = 216
+    stage_w = 168 if stages else 0
+    x_stage = X0 + name_w
+    x_cells = x_stage + (stage_w + 16 if stages else 0)
     cw = (X1 - x_cells) / len(cols)
-    head_h = 32
+    head_h = 40
     y = BODY_Y0
-    d.text(s, X0, y, name_w, head_h, mid(c, "item_label"), size=T_BODY, color="muted", anchor="m")
+    HEAD = {"bold": True}
+    d.text(s, X0 + 12, y, name_w - 12, head_h, [[(mid(c, "item_label"), HEAD)]], size=T_HEAD, color="muted", anchor="m")
     if stages:
-        d.text(s, X0 + name_w + 16, y, stage_w, head_h, mid(c, "stage_label", "Stage reached"), size=T_BODY, color="muted", anchor="m")
+        d.text(s, x_stage, y, stage_w, head_h, [[(mid(c, "stage_label", "Stage"), HEAD)]], size=T_HEAD, color="muted", anchor="m")
     for j, col in enumerate(cols):
-        d.text(s, x_cells + j * cw, y, cw - 16, head_h, col, size=T_BODY, color="muted", anchor="m")
+        d.text(s, x_cells + j * cw, y, cw - 16, head_h, [[(col, HEAD)]], size=T_HEAD, color="muted", anchor="m")
     y += head_h
-    d.line(s, X0, y, X1, y, color="muted")
+    d.line(s, X0, y, X1, y, color="ink")
     basis = mid(c, "stage_basis") if stages else ""
-    foot = 36 if basis else 0
-    row_h = min(136, (BODY_Y1 - foot - y) / len(rows))
+    foot = 44 if basis else 0
+    row_h = min(120, (BODY_Y1 - foot - y) / len(rows))
+    end = y + row_h * len(rows)
+    d.line(s, X0, end, X1, end, color="ink")
     if basis:
-        d.line(s, X0, y + row_h * len(rows), X1, y + row_h * len(rows), color="muted")
-        d.text(s, X0, y + row_h * len(rows) + 4, BODY_W, 28, basis, size=T_BODY, color="muted", anchor="m")
+        d.text(s, X0, end + 8, BODY_W, foot - 8, basis, size=T_BODY if len(basis) > 110 else T_HEAD, color="muted", anchor="m")
     mark = int(c.get("highlight") or 0)
     for i, r in enumerate(rows):
         ry = y + i * row_h
         on = mark == i + 1
         if on:
-            d.box(s, X0 - 8, ry + 4, X1 - X0 + 16 - 8, row_h - 8, fill="tint", radius=4)
+            d.box(s, X0, ry + 1, X1 - X0, row_h - 2, fill="tint", radius=0)
         elif i and mark != i:
             d.line(s, X0, ry, X1, ry)
-        has_sub = bool(r.get("sub")) and row_h >= 64
-        nx, top, inner = X0 + (8 if on else 0), ry + 8, row_h - 16   # inside the marked row's band
-        d.text(s, nx, top if has_sub else top, name_w - 8, inner / 2 if has_sub else inner, [[(r["name"], B)]],
-               size=T_HEAD, color="accent" if on else "ink", anchor="b" if has_sub else "m")
+        has_sub = bool(r.get("sub")) and row_h >= 72
+        top, inner = ry + 6, row_h - 12            # inside the marked row's band
+        d.text(s, X0 + 12, top, name_w - 20, inner / 2 if has_sub else inner, [[(r["name"], B)]], size=T_HEAD, anchor="b" if has_sub else "m")
         if has_sub:
-            d.text(s, nx, top + inner / 2 + 2, name_w - 8, inner / 2 - 2, r["sub"], size=T_BODY, color="muted", anchor="t")
+            d.text(s, X0 + 12, top + inner / 2 + 2, name_w - 20, inner / 2 - 2, r["sub"], size=T_BODY, color="muted", anchor="t")
         if stages:
-            # The track: one segment a stage, filled as far as this row has got, with that stage's name under it.
+            # One circle a stage, filled as far as this row has got, with that stage's name under it.
             k = max(0, min(len(stages), int(r.get("stage") or 0)))
-            sx, gap = X0 + name_w + 16, 4
-            seg = (stage_w - gap * (len(stages) - 1)) / len(stages)
-            ty = ry + row_h / 2 - (14 if row_h >= 56 else 5)
+            rad = 10
+            step = rad * 2 + 7   # closer than the review's touch distance, so one row of circles reads as one mark
+            named = k and row_h >= 56
+            cy = ry + row_h / 2 - (15 if named else 0)
             for q in range(len(stages)):
-                d.box(s, sx + q * (seg + gap), ty, seg, 10, fill=("accent" if on else "ink") if q < k else "line", radius=0)
-            if k and row_h >= 56:
-                d.text(s, sx, ty + 14, stage_w, 24, stages[k - 1], size=T_BODY, color="ink" if on else "muted", anchor="m")
+                colour = "accent" if on else "ink"
+                d.circle(s, x_stage + rad + q * step, cy, rad, fill=colour if q < k else "card", line=None if q < k else colour)
+            if named:
+                d.text(s, x_stage, cy + rad + 1, stage_w, 34, stages[k - 1], size=T_BODY, color="muted", anchor="t")
         for j, cell in enumerate((r.get("cells") or [])[:len(cols)]):
-            d.text(s, x_cells + j * cw, ry + 8, cw - 16, row_h - 16, str(cell), size=T_BODY, anchor="m",
-                   color="muted" if str(cell).strip().lower() in ("not published", "none yet", "not decided", "not known") else "ink")
+            quiet = str(cell).strip().lower() in ("not published", "none yet", "not decided", "not known")
+            long = max(len(str(x)) for x in (r.get("cells") or [""])) > 44 or len(rows) > 5
+            d.text(s, x_cells + j * cw, top, cw - 16, inner, str(cell), size=T_BODY if long and len(rows) > 5 else T_HEAD, anchor="m",
+                   color="muted" if quiet else "ink")
 
 
 # ------------------------------------------------------------------ a whole and its part

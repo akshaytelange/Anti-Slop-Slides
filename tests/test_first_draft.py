@@ -268,3 +268,31 @@ def test_a_short_deck_has_no_text_summary_and_a_few_more_means_more_rows():
     assert not dc.few_more_notes({"slides": [rows]}, "Compare North and East.")
     rows.pop("stage_basis")
     assert any("stage_basis" in p for p in dc.compare_notes(rows, 5))
+
+
+def test_suggest_offers_compare_rows_for_any_like_for_like_set_and_not_for_amounts():
+    import build_layouts as bl
+    first = lambda q: bl.suggest(q)[0][1]["id"]
+    for q in ["Which of our eight automation projects are furthest along and what has each delivered",
+              "How do the three vendors compare on price, support and delivery time",
+              "Where does each department stand on adoption",
+              "Which risks are open and who owns each"]:
+        assert first(q) == "compare_rows", q
+    for q in ["How has revenue grown over five years", "What are the steps to onboard a supplier",
+              "Which region has the largest share of sales", "How much does each plant cost per unit",
+              "How do sales compare over five years"]:
+        assert first(q) != "compare_rows", q
+
+
+def test_compare_rows_draws_without_a_stage_column(tmp_path):
+    c = copy.deepcopy(bl.gallery_slide("compare_rows"))
+    for k in ("stages", "stage_label", "stage_basis"):
+        c.pop(k)
+    for r in c["rows"]:
+        r.pop("stage")
+    c["title"] = "Three of five vendors meet the delivery time, and one of them is cheapest"
+    spec = {"layout_sample": True, "slides": [c]}
+    assert not [p for p in bl.check(spec) if "advice" not in p]
+    for mode in ("read", "present"):
+        out, notes = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode=mode)
+        assert out.exists()
