@@ -80,6 +80,8 @@ def uses_accent(el, accent: str | None) -> bool:
     """True when the shape's own fill, line or text is the full accent colour.
     Pale tints of the accent (lightened or desaturated) do not count."""
     for c in el.iter(f"{A}schemeClr", f"{A}srgbClr"):
+        if any(a.tag.endswith("}style") for a in c.iterancestors()):
+            continue  # the shape's unused default style, not a colour it shows
         full = (c.tag.endswith("schemeClr") and c.get("val") == "accent1") or (accent and (c.get("val") or "").upper() == accent)
         if full and not any(ch.tag.split("}")[1] in ("lumMod", "lumOff", "tint", "satMod", "alpha") for ch in c):
             return True
@@ -237,6 +239,8 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         look.append(f"words: {words} words. Above about 130 a slide stops reading at a glance; cut or split.")
     for sh, big in sized:
         tf = sh.text_frame
+        if px(sh.top) > 660:
+            continue  # source line and page number
         for p in tf.paragraphs:
             n = len("".join(r.text for r in p.runs))
             per_line = (px(sh.width) * 0.75) / (big * 0.5)
