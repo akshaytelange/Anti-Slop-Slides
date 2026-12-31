@@ -13,7 +13,7 @@ Give it a brief, even a one-line one. It asks what the brief leaves out, chooses
 | 1. Intake | Reads the brief and asks at most five short questions, each with a default, so "go with your defaults" is a full answer. Gaps are marked `[DATA NEEDED]`; numbers are never invented. |
 | 2. Analysis | Works out the 3 to 5 numbers that answer the question, with the arithmetic, and tests the strongest alternative. |
 | 3. Structure and storyline | Chooses a structure (answer first, story arc, report by exception, or lookup order), writes full-sentence titles, runs the storyline critic, then shows the text and waits for approval. |
-| 4. Build | Picks each slide's layout from a catalog of 86 and builds the pre-read and the presentation. Flat 16:9, native Excel charts. |
+| 4. Build | Picks each slide's layout from a catalog of 90 and builds the pre-read and the presentation. Flat 16:9, native Excel charts. |
 | 5. Audit | Scores each deck 0 to 100 against the `FLOOR` / `REFLEX` / `FINISH` gates and cross-checks title numbers against the data. |
 | 6. Design review | Renders every slide and reviews it as a designer would: where the eye goes, alignment, spacing, contrast. |
 | 7. Fix and repeat | Fixes the deck, never the checks or the shared layouts. |
@@ -136,7 +136,7 @@ When there is a decision and the audience's view is unknown, it writes two story
 
 ## Layout Library and the Two Versions
 
-The skill picks each slide's layout from a catalog of 86 (62 visual layouts drawn as editable shapes, 24 chart and table layouts) and creates a new one under `layouts/custom/` when none fits. See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`. `references/consulting-layout-coverage.md` maps the slide types consulting firms use to these layouts.
+The skill picks each slide's layout from a catalog of 90 (66 visual layouts drawn as editable shapes, 24 chart and table layouts) and creates a new one under `layouts/custom/` when none fits. See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`. `references/consulting-layout-coverage.md` maps the slide types consulting firms use to these layouts.
 
 Every brief is built in two versions from one spec (`references/two-versions.md`):
 

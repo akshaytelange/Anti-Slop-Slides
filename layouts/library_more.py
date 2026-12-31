@@ -136,9 +136,9 @@ def share_bars(d: Deck, s, c):
     hi = segs.index(c["highlight"]) if c.get("highlight") in segs else 0
     name_w = 200
     x0, w = X0 + name_w + GAP, BODY_W - name_w - GAP
-    step = min(128, (BODY_H - 40) / len(rows))
+    step = min(160, (BODY_H - 40) / len(rows))
     bar_h = step - 24
-    y0 = BODY_Y0 + 40 + (BODY_H - 40 - step * len(rows)) / 2
+    y0 = BODY_Y0 + 40   # the bars start under the title; a short set leaves its space at the foot, not above
     g = s.shapes.add_group_shape()
     for ri, row in enumerate(rows):
         y = y0 + ri * step

@@ -167,8 +167,8 @@ def test_assumed_figures_are_marked_on_the_slide_and_listed_once_in_both_version
         out, notes = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode)
         prs = Presentation(str(out))
         assert notes == []
-        assert any("Illustrative figures: assumed, not measured." in t for t in texts(prs.slides[0]))
-        assert not any("Illustrative figures" in t for t in texts(prs.slides[1]))
+        assert any("Assumed, not measured: " in t for t in texts(prs.slides[0]))   # the mark names the figures
+        assert not any("ssumed, not measured" in t for t in texts(prs.slides[1]))
         last = " ".join(texts(prs.slides[-1]))
         if mode == "read":   # the pre-read lists them in an appendix after its last slide
             assert "2 figures in this deck are assumed" in last and "240" in last and "Suppliers with complete documents" in last
@@ -469,7 +469,7 @@ def test_table_rows_reach_the_foot_of_the_slide_under_a_title_with_no_lead(tmp_p
     path = tmp_path / "s.json"
     path.write_text(json.dumps(spec))
     out = tmp_path / "d.pptx"
-    subprocess.run([sys.executable, str(root / "layouts" / "build_layouts.py"), "build", str(path), str(out)],
+    subprocess.run([sys.executable, str(root / "layouts" / "build_layouts.py"), "build", str(path), str(out), "--loose"],
                    check=True, capture_output=True)
     slide = Presentation(str(out)).slides[-1]
     body = [sh for sh in slide.shapes if sh.top is not None and 100 < sh.top / 9525 < 660]

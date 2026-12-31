@@ -10,6 +10,7 @@
     },
     {
       "type": "exec_summary",
+      "no_picture": {"shows": "The deck's argument in four steps, each proved by a chart on a later slide", "tried": [{"layout": "chart_table", "why_not": "The recoverable orders by site are drawn on slide 3; repeating them here leaves no room for the plan and the ask"}, {"layout": "waterfall", "why_not": "The build-up to 860 is slide 5; on the summary it would stand without the sites and the plan"}], "new_layout": "A strip of small site bars above four numbered points was considered; at that size the bars cannot be read and they repeat the next slide"},
       "title": "Cutting late orders to 5% across four sites removes 860 excess late orders",
       "items": [
         {

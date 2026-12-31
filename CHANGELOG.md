@@ -2,6 +2,47 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: a text box is the last resort (2026-12-31)
+
+A test deck came out as cards on five of its seven content slides. The cause was structural, not one sentence in the guide: card layouts accept any text, so they pass every fit check, while a picture layout fits only its own shape; `suggest` ranks by shared words and a summary question scored the card layouts highest; the step "create a layout" was reached only when "nothing fits", and a card always fits; and nothing failed.
+
+- **Strict order.** `SKILL.md` and `references/layout-library.md`: say what the message shows, compare at least two picture layouts, draw a new layout if none carries it, and only then use a card or table.
+- **The record.** A card or table slide needs `"no_picture"`: what the message shows, at least two picture layouts tried with a reason each, and the new drawing considered. `check` fails and `build` refuses without it (`--loose` still builds).
+- **`shapes`.** `build_layouts.py shapes` lists what a message can show and the layouts that draw each.
+- **`suggest`** lists picture layouts first and card layouts last, marked LAST RESORT.
+- **New layouts.** Section 2 of the layout guide says which drawing to make for which kind of message and how to test a sketch.
+- The shipped examples record why their summary slide is a text box.
+- **What still looked boxy in the cold test.** `roadmap` no longer draws a card under each arrow: each phase is a bar that starts where the one before ends and sits a step lower, with its work under it. `chart_callout` keeps one callout panel and sets further notes as plain lines. `share_bars` starts under the title. The shaded row of `roles_along_flow` stays inside the margins.
+- **No slide around missing content.** `check` fails when a layout's main text (a quote, the one figure, the ask) is only a `[DATA NEEDED]` placeholder: leave the slide out and list the item as open.
+- `check` lists what the chart builder refused instead of stopping with a traceback.
+
+## Unreleased: four layouts that draw the message (2026-12-31)
+
+Three card slides of a test deck were redrawn by hand as pictures and preferred to the boxes. The reusable ones are now layouts, drawn for both versions, in `layouts/library_pictures.py`. The catalog has 90.
+
+- `rising_bars_ask`: two to four amounts to scale that rise to a target, the part still missing in the accent, and the ask that closes the gap. For a summary whose point is a gap. `"group"` on the bars names them above and draws a divider, for amounts that must not be read as one run (this year's result against a target that is all new).
+- `who_serves_whom`: two or three options drawn as who serves which parts, with the provider that fails drawn hollow, and each option's pros and cons. For options that differ in who does the work.
+- `roles_along_flow`: stages as columns, roles as rows, a dot where each role acts, the role that works beside the others marked, and what comes out of each stage. For roles that act at different stages.
+- `stream_flow`: one count as a stream to scale that loses a branch at each filter and splits into its present states at the end. For a funnel whose last stage has to show where things stand.
+- A custom layout under `layouts/custom/` now starts its body at the same height as the library's (`body_from` skipped modules named `custom_...`).
+- `SKILL.md` asks first what picture proves the message (quantity, flow, who serves whom, sequence, share), and says a picture follows its content and is not a template for the deck.
+
+## Unreleased: half-empty presentation slides and decks of text boxes (2026-12-31)
+
+Two more test decks on the current skill showed a presentation that was emptier than its pre-read, and a deck that was mostly cards.
+
+- **Screen cards hold what the pre-read holds.** On screen `scr_summary` keeps three points a column (was one), `option_cards` three points a card (was one), `strategy_house` two points a pillar (was one) and `big_number` four rows of working (was three). Lines too long for the screen stay in the notes and the ones that fit are kept. Short lists open up into their card, and rows line up across cards. `strategy_house` fills the body in both versions.
+- **Pros and cons.** An option in `option_cards` takes `pros` and `cons` in place of `points`; each is drawn under its own label (`pros_label`, `cons_label`).
+- **Nothing overflows.** The "Recommended" mark takes its own row when it does not fit beside the name. A long result in `big_number` stays on one line. `[DATA NEEDED: owner]` and `[DATA NEEDED]` in `next_steps` are set small on one line. The `big_number` context holds 75 characters, the two centred lines it has room for (was 110).
+- **Both limits at once.** A line over the length of a list inside a card is reported with how many such lines the card holds.
+- **New checks.** `check` measures the drawn slide and reports boxes about half empty (`scr_summary`, `option_cards`, `strategy_house`, `org_chart`, `four_box`), including an organisation chart of names with nothing under them; a line repeated in every box; and a deck where more than half of the content slides are words in boxes (`"words_in_boxes_ok": "<why>"` in the spec accepts it).
+- **Choosing a layout.** `SKILL.md` no longer names card layouts as the first choice for a summary or a set of options: draw amounts, sequence, structure or scale first, and keep cards for plain lists.
+- **False alarms gone.** The brief coverage check ignores filler words of a dictated brief and unit words ("crore" against "Cr"). The design review compares where top-anchored titles start, so a two-line title is no longer reported as moved. The audit no longer calls a short list of assumed figures an empty slide. The critic does not ask for a number in the title of a cover, organisation chart, team, roles or table slide.
+- **Assumed figures.** The footer mark names the assumed figures when the slide lists them ("Assumed, not measured: 32, 30"), and the list counts every figure of a slide marked whole.
+- **Critic.** A rate or multiple in a title ("30%", "twice") that the slide does not show or work out is listed under claims to trace.
+- **Colour.** `numbered_takeaways` colours only the figure of the point the title is about (`"highlight"`), and none when the title covers them all.
+- Still open: other card layouts (`three_pillars`, `before_now`, `case_study`, `quote_wall`, `pros_cons`, `team`) leave space in their own examples and are not measured yet; `suggest` still ranks by words.
+
 ## Unreleased: faults from a rerun on a smaller model (2026-12-31)
 
 A smaller model was run again on one brief after the checks above were added. Its deck was better, and the run showed faults in the skill itself.

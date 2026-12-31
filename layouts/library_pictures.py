@@ -1,0 +1,358 @@
+"""Four layouts that draw the message instead of listing it in boxes.
+
+  rising_bars_ask    amounts to scale that rise to a target, with the ask that closes the gap
+  who_serves_whom    options drawn as who serves which parts, and what stops when one of them fails
+  roles_along_flow   who acts at each stage as one item moves along, and what comes out of each stage
+  stream_flow        a stream to scale that loses a branch at each filter and splits at the end
+
+Each replaces a card layout where the content has a shape of its own: a summary whose point is a
+gap between amounts, options that differ in who does the work, roles that act at different stages.
+They are drawn for both versions; the screen holds fewer words (modes.PRESENT). All example
+content is made up.
+"""
+from __future__ import annotations
+
+from kit import BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, X1, Deck, est_lines
+from library import S, layout, mid, on_screen
+
+import kit
+
+B = {"bold": True}
+
+
+def _line_h(d: Deck, size: float) -> float:
+    """Height in px of one line of text asked for at `size`, in this version of the deck."""
+    return d.shown(size) * 1.2 / 0.75
+
+
+# ------------------------------------------------------------------ amounts
+@layout("rising_bars_ask", "Rising bars to scale, ending in the ask", "Summary",
+        "Where are we, where must we get to, and what do we ask for?",
+        "A summary whose point is a gap: two to four amounts in one unit that rise to a target, drawn to scale, and the one ask "
+        "that closes the gap, with up to three supporting points.",
+        "The amounts are in different units, the target is not the largest, or there is no ask (use big_number or chart_callout).",
+        {"bars": S("list", required=True, min_items=2, max_items=4, fields={"value": None, "figure": 9, "label": 22, "note": 60, "group": 24},
+                   note="In rising order; \"value\" is the number the bar is drawn to, \"figure\" what is written above it. The last bar is the target. \"group\" on each bar (\"This year\", \"Next year\") names the bars above and draws a divider where it changes, for amounts that must not be read as one run"),
+         "gap_label": S(max_chars=16, note="Only when the bar before the target counts towards it: the part still missing is "
+                        "drawn in the accent and carries this label (\"35 to find\")"),
+         "ask_label": S(max_chars=20), "ask": S(required=True, max_chars=110),
+         "points": S("strings", max_items=3, item_chars=70)},
+        {"title": "The pilot covers 6 depots and the plan needs 50, so we ask for a second fitting crew",
+         "bars": [{"value": 6, "figure": "6", "label": "Depots fitted", "note": "All in the northern region"},
+                  {"value": 15, "figure": "15", "label": "Surveyed and ready", "note": "Passed the volume and floor-space checks"},
+                  {"value": 50, "figure": "50", "label": "Target for next year", "note": "Every depot above 500 parcels a week"}],
+         "gap_label": "35 to fit",
+         "ask_label": "The ask", "ask": "Approve a second fitting crew from April.",
+         "points": ["One crew fitted 6 depots in eight months", "A second crew doubles the pace from April", "Both crews follow the same fitting standard"],
+         "source": "Returns desk plan (placeholder data)"})
+def rising_bars_ask(d: Deck, s, c):
+    d.header(s, c)
+    big = on_screen(d)
+    bars = c["bars"]
+    n = len(bars)
+    area_w, bw = 700, 136
+    notes = any(b.get("note") for b in bars)
+    base = BODY_Y1 - ((84 if big else 116) if notes or big else 60)
+    grouped = any(b.get("group") for b in bars)
+    top = BODY_Y0 + (104 if grouped else 72)
+    gap = (area_w - n * bw) / n
+    vmax = max(float(b["value"]) for b in bars) or 1.0
+    d.line(s, X0, base, X0 + area_w, base, color="muted", w=1.25)
+    last_x = last_top = 0.0
+    groups: list[list] = []
+    for i, b in enumerate(bars):
+        x = X0 + gap / 2 + i * (bw + gap)
+        h = max(8, (base - top) * float(b["value"]) / vmax)
+        y = base - h
+        final = i == n - 1
+        have = (base - top) * float(bars[i - 1]["value"]) / vmax if final and i and c.get("gap_label") else 0
+        if have and h - have >= 40:
+            # What is already in hand counts towards the target: only the missing part carries the accent.
+            d.box(s, x, base - have, bw, have, fill="grey", radius=0)
+            d.box(s, x, y, bw, h - have, fill="accent", radius=0)
+            d.text(s, x + 4, y, bw - 8, h - have, [[(c["gap_label"], B)]], size=T_BODY, color="FFFFFF", align="c", anchor="m")
+        else:
+            d.box(s, x, y, bw, h, fill="accent" if final else "grey", radius=0)
+        if final:
+            last_x, last_top = x + bw, y
+        d.text(s, x - gap / 2, y - 60, bw + gap, 52, [[(mid(b, "figure", f"{b['value']:g}"), B)]], size=36, color="accent" if final else "ink",
+               align="c", anchor="b", fit=False)
+        lw = bw + gap - 12
+        lh = 56 if big else 40
+        d.text(s, x + bw / 2 - lw / 2, base + 12, lw, lh, [[(b["label"], B)]], size=T_HEAD, align="c")
+        if b.get("note"):
+            d.text(s, x + bw / 2 - lw / 2, base + 12 + lh, lw, BODY_Y1 - base - 12 - lh, b["note"], size=T_BODY, color="muted", align="c")
+        g = b.get("group")
+        if g and groups and groups[-1][0] == g:
+            groups[-1][2] = x + bw + gap / 2
+        elif g:
+            groups.append([g, x - gap / 2, x + bw + gap / 2])
+    for k, (g, xa, xb) in enumerate(groups):
+        d.text(s, xa + 8, BODY_Y0, xb - xa - 16, 32, g, size=T_BODY, color="muted", align="c")
+        if k:
+            d.line(s, xa, BODY_Y0, xa, BODY_Y1, color="muted", dash=True)
+    px = X0 + area_w + 56
+    pw = X1 - px
+    ask_h = est_lines(c["ask"], pw - 48, d.shown(T_HEAD), True) * _line_h(d, T_HEAD)
+    ph = 52 + ask_h + 24
+    py = last_top - 20
+    d.arrow(s, last_x + 8, py + 44, px - 8, py + 44, color="accent", w=1.75)
+    d.box(s, px, py, pw, ph, fill="accent")
+    d.text(s, px + 24, py + 16, pw - 48, 28, mid(c, "ask_label", "The ask"), size=T_BODY, color="FFFFFF")
+    d.text(s, px + 24, py + 52, pw - 48, ask_h + 8, [[(c["ask"], B)]], size=T_HEAD, color="FFFFFF")
+    pts = c.get("points") or []
+    yy = py + ph + 28
+    step = min(96 if big else 72, (BODY_Y1 - yy) / len(pts)) if pts else 0
+    for p in pts:
+        d.line(s, px, yy, X1, yy)
+        d.text(s, px, yy + 14, pw, step - 20, p, size=T_BODY)
+        yy += step
+
+
+# --------------------------------------------------------------- comparison
+@layout("who_serves_whom", "Options drawn as who serves which parts", "Comparison",
+        "Who would do the work under each option, and what stops if one of them fails?",
+        "Two or three ways to staff the same set of parts (departments, sites, regions), where what happens when one provider "
+        "fails is the argument. Each option also takes its pros and cons.",
+        "The options differ in something other than who serves whom (draw that figure, or use option_cards).",
+        {"parts": S("int", required=True, note="How many parts are served, 2 to 8; drawn as that many squares under every option"),
+         "parts_label": S(max_chars=24),
+         "options": S("list", required=True, min_items=2, max_items=3, fields={"name": 24, "caption": 56, "fails": None, "chosen": None},
+                      sub={"providers": (3, 12), "pros": (3, 44), "cons": (2, 44)},
+                      note="\"providers\" share the parts equally, left to right; \"fails\" is the number of the provider shown as failing "
+                           "(1 for the first), drawn hollow with its parts"),
+         "chosen_label": S(max_chars=14)},
+        {"title": "Two carriers keep half the regions moving if one of them fails",
+         "parts": 6, "parts_label": "Regions",
+         "chosen_label": "Recommended",
+         "options": [{"name": "Own vans", "providers": ["Own fleet"], "caption": "No carrier to fail, but too slow to add routes",
+                      "pros": ["No carrier fee", "Drivers know the routes"], "cons": ["40 routes took eight months"]},
+                     {"name": "One carrier", "providers": ["Carrier A"], "fails": 1, "caption": "If the carrier fails, every region stops",
+                      "pros": ["Faster start", "One contract to run"], "cons": ["All delivery rests on one firm"]},
+                     {"name": "Two carriers", "providers": ["Carrier A", "Carrier B"], "fails": 2, "caption": "If one carrier fails, half the regions keep moving",
+                      "pros": ["The risk is spread", "Results can be compared"], "cons": ["Two contracts to run"], "chosen": True}],
+         "source": "Carrier review (placeholder data)"})
+def who_serves_whom(d: Deck, s, c):
+    d.header(s, c)
+    big = on_screen(d)
+    opts = c["options"]
+    n = len(opts)
+    parts = max(2, min(8, int(c["parts"])))
+    pad, gap = 24, 16
+    cw = (BODY_W - gap * (n - 1)) / n
+    w = cw - 2 * pad
+    y0 = BODY_Y0 + 20
+    row = lambda t: est_lines(str(t), w - 28, d.shown(T_BODY)) * _line_h(d, T_BODY) + 8   # noqa: E731
+    rows = max(sum(row(t) for t in (o.get("pros") or []) + (o.get("cons") or [])) for o in opts)
+    cap_h = 64 if big else 48
+    tag = mid(c, "chosen_label", "Chosen")
+    pw = d.pill_w(tag, 96)
+    own_row = big or any(o.get("chosen") and len(o["name"]) > 16 for o in opts)   # the mark above the name where both do not fit a line
+    up = 32 if own_row else 0
+    ny, nh = y0 + 48 + up, 44
+    ds = 32
+    under = ds + (8 + 24 if c.get("parts_label") else 8) + cap_h + 16 + ((16 + rows + 12) if rows else 0)
+    # The lines from each provider to its parts take the height the words leave free, so the
+    # picture is the largest thing in the card and the card reaches down the slide.
+    drop = max(56, min(176, BODY_Y1 - 24 - (ny + nh) - under))
+    dy = ny + nh + drop
+    line_y = dy + ds + (8 + 24 if c.get("parts_label") else 8) + cap_h + 16
+    foot = min(BODY_Y1, line_y + 16 + rows + 12) if rows else line_y
+    for i, o in enumerate(opts):
+        x = X0 + i * (cw + gap) + pad
+        on = bool(o.get("chosen"))
+        d.box(s, x - pad, y0 - 20, cw, foot - y0 + 20, fill="tint" if on else "card", line="accent" if on else "line", lw=1.75 if on else 0.75)
+        if on:
+            d.pill(s, x + w - pw, y0 - 4 if own_row else y0 + 2, tag, w=pw)
+        d.text(s, x, y0 + up, w - (0 if own_row or not on else pw + 8), 28, [[(o["name"], B)]], size=T_HEAD, anchor="m")
+        provs = [str(p) for p in o.get("providers") or [o["name"]]]
+        fails = o.get("fails")
+        m = len(provs)
+        dgap = (w - parts * ds) / (parts - 1)
+        per = parts / m
+        nw = min(176, (w - 8 * (m - 1)) / m)
+        left = x + (w - (m * nw + (m - 1) * 8)) / 2    # the providers stand side by side, centred over their parts
+        for j, p in enumerate(provs):
+            lo, hi = round(j * per), round((j + 1) * per)
+            cx = left + j * (nw + 8) + nw / 2
+            dead = fails == j + 1
+            fill = "card" if dead else ("accent" if on else "grey")
+            for k in range(lo, hi):
+                bx = x + k * (ds + dgap)
+                d.line(s, cx, ny + nh, bx + ds / 2, dy, color="line" if dead else ("accent" if on else "muted"), w=1.25, dash=dead)
+                d.box(s, bx, dy, ds, ds, fill=fill, line="muted" if dead else None, radius=6)
+            node = d.box(s, cx - nw / 2, ny, nw, nh, fill=fill, line="muted" if dead else None, radius=22)
+            label = p + " fails" if dead and est_lines(p + " fails", nw - 16, d.shown(T_BODY), True) == 1 else p
+            d.text(s, 0, 0, nw, nh, [[(label, B)]], size=T_BODY, color="muted" if dead else ("FFFFFF" if on else "ink"), align="c", anchor="m",
+                   shape=node, fit=False)
+        yy = dy + ds + 8
+        if c.get("parts_label"):
+            d.text(s, x, yy, w, 20, c["parts_label"], size=T_CAPTION, color="muted", align="c")
+            yy += 24
+        d.text(s, x, yy, w, cap_h, [[(mid(o, "caption"), B)]], size=T_BODY, align="c", anchor="m", color="accent" if on else "ink")
+        if not rows:
+            continue
+        d.line(s, x, line_y, x + w, line_y, color="accent" if on else "line")
+        yy = line_y + 16
+        for sign, key in (("+", "pros"), ("\u2212", "cons")):
+            for t in o.get(key) or []:
+                d.text(s, x, yy, 20, _line_h(d, T_BODY), [[(sign, B)]], size=T_BODY, color="ink" if sign == "+" else "muted", fit=False)
+                d.text(s, x + 28, yy, w - 28, row(t) - 4, t, size=T_BODY, color="ink" if sign == "+" else "muted")
+                yy += row(t)
+
+
+# ------------------------------------------------------------------ process
+@layout("roles_along_flow", "Who acts at each stage as one item moves along", "Process",
+        "Who does what as one item moves through the stages, and what comes out of each stage?",
+        "Three to six stages and two to four roles that act at different stages. The role that works beside all the others can "
+        "be marked, and a last row can say what comes out of each stage.",
+        "Each role acts once and hands over (use chevron_flow), or the point is the reporting line (use org_chart).",
+        {"stages": S("strings", required=True, min_items=3, max_items=6, item_chars=14),
+         "lanes": S("list", required=True, min_items=2, max_items=4, fields={"name": 24, "role": 34, "highlight": None},
+                    note="\"highlight\": true on the one role the title is about, or the one that works beside the others; it carries the accent"),
+         "acts": S("list", required=True, min_items=2, max_items=16, fields={"lane": None, "stage": None, "text": 40},
+                   note="One entry for each thing a role does: \"lane\" and \"stage\" are numbers (1 for the first), \"text\" what it does there"),
+         "outputs_label": S(max_chars=20), "outputs": S("strings", max_items=6, item_chars=24, note="What comes out of each stage, in stage order")},
+        {"title": "Three roles act along the way and the returns desk works at every stage",
+         "stages": ["Survey", "Approve", "Fit", "Go live", "Review"],
+         "lanes": [{"name": "Regional head", "role": "One sponsor in each region"},
+                   {"name": "Depot manager", "role": "Owns the depot"},
+                   {"name": "Returns desk", "role": "Works beside every stage", "highlight": True}],
+         "acts": [{"lane": 1, "stage": 2, "text": "Sponsors the depot"}, {"lane": 1, "stage": 4, "text": "Clears what blocks the start"},
+                  {"lane": 2, "stage": 1, "text": "Opens the depot for the survey"}, {"lane": 2, "stage": 2, "text": "Signs off the plan"},
+                  {"lane": 2, "stage": 5, "text": "Owns the weekly volume"},
+                  {"lane": 3, "stage": 1, "text": "Measures floor and volume"}, {"lane": 3, "stage": 3, "text": "Sets the fitting standard"},
+                  {"lane": 3, "stage": 4, "text": "Checks the depot"}, {"lane": 3, "stage": 5, "text": "Tracks the volume"}],
+         "outputs_label": "What comes out", "outputs": ["Survey report", "Signed plan", "Sorting line", "First parcels", "Weekly figures"],
+         "source": "Proposed roles (placeholder)"})
+def roles_along_flow(d: Deck, s, c):
+    d.header(s, c)
+    big = on_screen(d)
+    stages, lanes, acts = c["stages"], c["lanes"], c.get("acts") or []
+    outs = c.get("outputs") or []
+    n = len(stages)
+    lx = X0 + 196
+    sw = (X1 - lx) / n
+    y = BODY_Y0
+    for i, st in enumerate(stages):
+        d.chevron(s, lx + i * sw, y, sw + 10, 40, st, fill="grey", color="ink", first=i == 0, size=T_BODY, overlap=10)
+    out_h = (64 if big else 48) if outs else 0
+    foot = BODY_Y1 - out_h
+    lane_h = (foot - (y + 52)) / len(lanes)
+    centre = lambda stage: lx + (int(stage) - 1) * sw + sw / 2   # noqa: E731
+    for j, ln in enumerate(lanes):
+        ly = y + 52 + j * lane_h
+        cy = ly + 28
+        on = bool(ln.get("highlight"))
+        if on:
+            d.box(s, lx - 8, ly + 4, X1 - lx + 8, lane_h - 8, fill="tint")   # behind the track only, inside the margins; the name stays on the left edge
+        elif j and not lanes[j - 1].get("highlight"):
+            d.line(s, X0, ly, X1, ly, dash=True)
+        d.text(s, X0, ly + 14, 184, 56 if big else 28, [[(ln["name"], B)]], size=T_HEAD, color="accent" if on else "ink")
+        if ln.get("role"):
+            d.text(s, X0, ly + 44, 184, lane_h - 56, ln["role"], size=T_BODY, color="muted")
+        mine = sorted((a for a in acts if int(a.get("lane", 0)) == j + 1 and 1 <= int(a.get("stage", 0)) <= n), key=lambda a: int(a["stage"]))
+        if mine:
+            # The role's line runs from its first act to its last, so the eye sees where it is at work.
+            x1, x2 = centre(mine[0]["stage"]), centre(mine[-1]["stage"])
+            if on and x2 > x1:   # a bar, so the marked role's dots and its line read as one accent mark
+                d.box(s, x1, cy - 1.5, x2 - x1, 3, fill="accent", radius=0)
+            else:
+                d.line(s, x1, cy, x2, cy, color="muted", w=1.75)
+        for a in mine:
+            cx = centre(a["stage"])
+            d.circle(s, cx, cy, 10, fill="accent" if on else "ink")
+            d.text(s, cx - sw / 2 + 8, cy + 18, sw - 16, lane_h - 56, a["text"], size=T_BODY, align="c")
+    if outs:
+        d.line(s, X0, foot + 4, X1, foot + 4, color="muted")
+        d.text(s, X0, foot + 8, 184, out_h - 8, [[(mid(c, "outputs_label", "What comes out"), B)]], size=T_BODY, color="muted", anchor="m")
+        for i, o in enumerate(outs[:n]):
+            d.text(s, lx + i * sw + 8, foot + 8, sw - 16, out_h - 8, o, size=T_BODY, color="muted", align="c", anchor="m")
+
+
+# ------------------------------------------------------------------ a stream
+def _poly(d: Deck, s, pts, fill):
+    """A flat filled shape through the given page points."""
+    fb = s.shapes.build_freeform(d.E(pts[0][0]), d.E(pts[0][1]), scale=1.0)
+    fb.add_line_segments([(d.E(x), d.E(y)) for x, y in pts[1:]], close=True)
+    sh = fb.convert_to_shape()
+    sh.fill.solid()
+    d.paint(sh.fill.fore_color, fill)
+    sh.line.fill.background()
+    d._flat(sh)
+    return sh
+
+
+@layout("stream_flow", "A stream that narrows at each filter and splits at the end", "Numbers",
+        "How much came in, what did each filter take out, and where does the rest stand now?",
+        "One count that shrinks through one to three filters and then splits into two to four states. Every width is to "
+        "scale, so what was lost and what is left can be compared by eye.",
+        "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use sankey), or there are "
+        "more than three filters.",
+        {"stages": S("list", required=True, min_items=2, max_items=4, fields={"value": None, "figure": 8, "note": 44},
+                     note="In falling order; \"value\" is the number the stream is drawn to, \"figure\" what is written on it"),
+         "gates": S("list", required=True, min_items=1, max_items=3, fields={"name": 26, "drop": 26},
+                    note="One fewer than the stages: the filter between each pair, and what it left out"),
+         "outlets": S("list", required=True, min_items=2, max_items=4, fields={"value": None, "label": 26, "note": 32, "highlight": None},
+                      note="Where the last stage stands now; the values should add up to the last stage. One may be highlighted")},
+        {"title": "Of 40 depots surveyed, 25 passed both checks and 5 are already fitted",
+         "stages": [{"value": 40, "figure": "40", "note": "depots surveyed in the three regions"},
+                    {"value": 32, "figure": "32", "note": "handle enough parcels a week"},
+                    {"value": 25, "figure": "25", "note": "also have the floor space"}],
+         "gates": [{"name": "Volume check", "drop": "8 left out"}, {"name": "Floor-space check", "drop": "7 left out"}],
+         "outlets": [{"value": 5, "label": "5 fitted", "note": "Taking returns today", "highlight": True},
+                     {"value": 3, "label": "3 being fitted"},
+                     {"value": 17, "label": "17 waiting for a crew"}],
+         "source": "Returns desk survey (placeholder data)"})
+def stream_flow(d: Deck, s, c):
+    d.header(s, c)
+    y0 = kit.BODY_Y0
+    big = on_screen(d)
+    stages, gates, outs = c["stages"], c["gates"], c["outlets"]
+    n = len(stages)
+    top = y0 + 72
+    full = BODY_Y1 - 64 - top
+    vmax = float(stages[0]["value"]) or 1.0
+    u = full / vmax
+    x_end = X0 + 800
+    seg = (x_end - X0) / n
+    drop_y = top + full + 32
+    for i, st in enumerate(stages):
+        x = X0 + i * seg
+        h = max(16, float(st["value"]) * u)
+        d.box(s, x, top, seg, h, fill="grey", radius=0)
+        d.text(s, x + 16, top + 8, seg - 32, 48, [[(mid(st, "figure", f"{st['value']:g}"), B)]], size=36, fit=False)
+        if st.get("note") and h >= 120:
+            d.text(s, x + 16, top + 64, seg - 32 - (40 if i < n - 1 else 0), h - 72, st["note"], size=T_BODY)
+        if i and i - 1 < len(gates):
+            g = gates[i - 1]
+            ph = max(16, float(stages[i - 1]["value"]) * u)
+            dw = max(24, ph - h)
+            # What the filter took out falls away below the stream, as wide as what was lost.
+            _poly(d, s, [(x, top + h), (x + dw, top + h), (x + dw, drop_y), (x + dw + 10, drop_y),
+                         (x + dw / 2, drop_y + 22), (x - 10, drop_y), (x, drop_y)], "line")
+            d.line(s, x, top - 40, x, top + ph + 8, color="ink", w=1.25, dash=True)
+            d.text(s, x - seg / 2 + 8, top - 72, seg - 16, 28, [[(g["name"], B)]], size=T_BODY, align="c", anchor="m")
+            if g.get("drop"):
+                d.text(s, x + dw + 16, drop_y - 16, seg - dw - 24, 32, g["drop"], size=T_BODY, color="muted", anchor="m")
+    last_h = max(16, float(stages[-1]["value"]) * u)
+    total = sum(float(o["value"]) for o in outs) or 1.0
+    ox, ow = x_end + 96, 40
+    tx = ox + ow + 16
+    row = 64 if big else 48
+    hs = [max(10, last_h * float(o["value"]) / total) for o in outs]
+    fan = max(24, (max(row * len(outs), sum(hs) + 24 * (len(outs) - 1)) - sum(hs)) / max(1, len(outs) - 1))
+    y_in = top
+    y_out = max(y0, top + last_h / 2 - (sum(hs) + fan * (len(outs) - 1)) / 2)
+    for o, h in zip(outs, hs):
+        on = bool(o.get("highlight"))
+        _poly(d, s, [(x_end, y_in), (ox, y_out), (ox + ow, y_out), (ox + ow, y_out + h), (ox, y_out + h), (x_end, y_in + h)],
+              "accent" if on else "grey")
+        ty = y_out + h / 2
+        note = o.get("note") if not big else ""
+        d.text(s, tx, ty - (26 if note else row / 2), X1 - tx, 28 if note else row, [[(o["label"], B)]], size=T_HEAD,
+               color="accent" if on else "ink", anchor="m")
+        if note:
+            d.text(s, tx, ty + 2, X1 - tx, 24, note, size=T_BODY, color="muted", anchor="m")
+        y_in += h
+        y_out += h + fan

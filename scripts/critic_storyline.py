@@ -65,7 +65,7 @@ LABEL_TITLES = {
 GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
 PLACEHOLDER_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED[^\]]*\]", re.IGNORECASE)
 # Layout-library slides ("layout") that play the same storyline role as a build_deck type.
-LAYOUT_ROLES = {"cover_split": "cover", "one_page_case": "exec_summary", "scr_summary": "exec_summary", "numbered_takeaways": "exec_summary", "section_divider": "agenda", "next_steps": "decision_ask", "roadmap": "timeline"}
+LAYOUT_ROLES = {"cover_split": "cover", "cover_hero": "cover", "one_page_case": "exec_summary", "scr_summary": "exec_summary", "numbered_takeaways": "exec_summary", "section_divider": "agenda", "next_steps": "decision_ask", "roadmap": "timeline"}
 # The shape of the argument, chosen from the brief before titles are written
 # (references/brief-and-structure.md). Absent means answer first.
 STRUCTURES = {
@@ -77,7 +77,9 @@ STRUCTURES = {
 }
 ANALYSIS_TYPES_EXCLUDED = {"cover", "agenda", "exec_summary", "decision_ask", "timeline", "unknown"}
 # Pages whose job is navigation or accountability, not a number: no "Unquantified title"
-NO_NUMBER_TYPES = {"timeline", "decision_ask", "agenda", "raci"}
+NO_NUMBER_TYPES = {"timeline", "decision_ask", "agenda", "raci",
+                   # who does what, who reports to whom, what others do: the title names people and roles, not a figure
+                   "org_chart", "team", "strategy_house", "hub_spoke", "plain_table", "quote_wall", "cover"}
 NAME_STOP = {
     "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
     "November", "December", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "We", "Our", "The",
@@ -515,7 +517,7 @@ def print_report(rep: dict[str, Any]) -> None:
         print("\n--- PARTNER FEEDBACK ---\n  No storyline gaps flagged. "
               + ("Fill the open items before presenting." if gaps else "Ready to build/present."))
     if rep["claims_to_trace"]:
-        print("\n--- CLAIMS TO TRACE (words, not numbers: where does each come from?) ---")
+        print("\n--- CLAIMS TO TRACE (where does each come from?) ---")
         for c in rep["claims_to_trace"]:
             print(f"  Slide {c['slide']} · {c['kind']}: {c['claim'][:110]}")
         print("  Record each basis in the slide's claim_basis, or reword it (e.g. \"Not measured\").")
