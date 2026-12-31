@@ -129,10 +129,9 @@ DROP = ("lead", "note")
 # What each layout's projected version holds, where the general rule (about half
 # the characters, three quarters of the items) is not right for it. A cap of 0
 # removes a field from the slide: the presenter says it, and it is kept in the
-# speaker notes. "as" names a lighter layout that replaces a dense one.
+# speaker notes. Layouts with a composition of their own for the screen are in STAGE below.
 PRESENT: dict[str, dict] = {
     "cover_split": {"steps": {"fields": {"text": 0}}},
-    "one_page_case": {"as": "before_now"},
     "scr_summary": {"columns": {"fields": {"headline": 50}, "sub": {"points": (1, 44)}}},
     "three_pillars": {"pillars": {"max_items": 3, "fields": {"text": 70, "proof_label": 24}}},
     "numbered_takeaways": {"points": {"max_items": 4, "fields": {"headline": 56, "detail": 0, "number_label": 16}}},
@@ -175,6 +174,8 @@ def present_slots(entry: dict) -> dict:
     """The capacity of a layout's projected version, derived from its reading capacity."""
     out = {}
     rules = PRESENT.get(entry["id"], {})
+    if entry.get("family") == "Presentation":   # made for the screen: its capacity is already the projected one
+        return {k: copy.deepcopy(v) for k, v in entry["slots"].items() if k not in DROP}
     for name, slot in entry["slots"].items():
         own = rules.get(name) or {}
         if name in DROP or own.get("drop"):
@@ -225,25 +226,113 @@ def to_present(slide: dict, entry: dict) -> list[dict]:
     base = {k: v for k, v in slide.items() if k != "present"}
     made = []
     for o in (over if isinstance(over, list) else [over or {}]):
-        c = {**base, **o}
-        lighter = PRESENT.get(c["layout"], {}).get("as")
-        if lighter and "layout" not in o and lighter in CONVERT:
-            c = CONVERT[lighter](c)
-        if c["layout"] != slide["layout"]:   # another layout: keep only the fields it has
-            c = {k: v for k, v in c.items() if k == "layout" or k in REGISTRY[c["layout"]]["slots"]}
-        made.append(_auto(c, REGISTRY[c["layout"]], explicit=set(o) - {"layout"}))
+        c = {**base, **{k: v for k, v in o.items() if k != "layout"}}
+        if "layout" in o:                      # the author chose the composition
+            c["layout"] = o["layout"]
+            parts = [c]
+        elif c["layout"] in STAGE:             # the layout has a composition of its own for the screen
+            parts = STAGE[c["layout"]](c)
+        else:
+            parts = [c]
+        for part in parts:
+            part = {k: v for k, v in part.items() if v not in (None, "", [])}
+            if part["layout"] != slide["layout"]:   # another layout: keep only the fields it has
+                part = {k: v for k, v in part.items() if k == "layout" or k in REGISTRY[part["layout"]]["slots"]}
+            keep = set(o) - {"layout"} if part["layout"] == slide["layout"] else set()
+            made.append(_auto(part, REGISTRY[part["layout"]], explicit=keep))
     return made
 
 
-def _before_now(c: dict) -> dict:
-    """The one-page case is five zones, too many for a screen. Its projected
-    version shows the change and what it delivered; how it was done is spoken."""
-    return {"layout": "before_now", "title": c["title"], "before": c["before"], "now": c["now"],
-            "results": [{"label": r["label"], "value": r["value"]} for r in (c.get("results") or [])[:3]],
-            "source": c.get("source")}
+def _short(text, cap: int) -> str:
+    return first_sentence(text or "", cap)
 
 
-CONVERT = {"before_now": _before_now}
+def _case(c: dict) -> list[dict]:
+    """The one-page case is five zones, too many for a screen. Shown, it is the
+    change in its headline figure; how it was done is spoken."""
+    res = (c.get("results") or [{}])[0]
+    m = re.fullmatch(r"(.+?)\s+to\s+(.+)", str(res.get("value") or ""))
+    if m and max(len(m.group(1)), len(m.group(2))) <= 12:
+        return [{"layout": "from_to", "title": c["title"], "label": res.get("label"), "from_value": m.group(1), "to_value": m.group(2),
+                 "before": _short(c.get("before"), 80), "now": _short(c.get("now"), 80), "source": c.get("source")}]
+    return [{"layout": "before_now", "title": c["title"], "before": c["before"], "now": c["now"],
+             "results": [{"label": r["label"], "value": r["value"]} for r in (c.get("results") or [])[:3]], "source": c.get("source")}]
+
+
+def _number(c: dict) -> list[dict]:
+    result = c.get("result") or {}
+    return [{"layout": "stage_number", "title": c["title"], "number": c["number"], "number_label": c.get("number_label") or "",
+             "formula": result.get("label"), "source": c.get("source"),
+             "working": [{"label": w["label"], "value": w["value"]} for w in (c.get("working") or [])[:3]]}]
+
+
+def _steps(c: dict) -> list[dict]:
+    """Arrow steps and roadmap phases: the name, and one figure or phrase each. More than five steps make two slides."""
+    steps = []
+    for st in c.get("steps") or c.get("phases") or []:
+        first = ((st.get("details") or st.get("items") or [""])[0])
+        if st.get("number"):
+            steps.append({"name": st["name"], "big": st["number"], "text": st.get("number_label") or ""})
+        else:
+            steps.append({"name": st["name"], "text": st.get("dates") or first})
+    parts = [steps] if len(steps) <= 5 else [steps[:len(steps) // 2 + len(steps) % 2], steps[len(steps) // 2 + len(steps) % 2:]]
+    return [{"layout": "stage_steps", "title": c["title"], "steps": part, "source": c.get("source")} for part in parts if len(part) >= 3] \
+        or [{"layout": "stage_steps", "title": c["title"], "steps": steps[:5], "source": c.get("source")}]
+
+
+def _points(key, head, text=None, number=None, number_label=None, tag=None, mark=None):
+    """Lists of takeaways, pillars, tiles or options: each becomes one large line. More than four make two slides."""
+    def convert(c: dict) -> list[dict]:
+        pts, hi = [], 0
+        for i, it in enumerate(c.get(key) or []):
+            p = {"head": it.get(head) or ""}
+            for field, src in (("text", text), ("number", number), ("number_label", number_label), ("tag", tag)):
+                if src and it.get(src) not in (None, ""):
+                    p[field] = it[src]
+            if p.get("number") and len(str(p["number"])) > 6:
+                p["text"] = " ".join(str(x) for x in (p.pop("number"), p.pop("number_label", "")) if x)
+            if mark and it.get(mark):
+                hi = i + 1
+            pts.append(p)
+        parts = [pts] if len(pts) <= 4 else [pts[:(len(pts) + 1) // 2], pts[(len(pts) + 1) // 2:]]
+        out = []
+        for k, part in enumerate(parts):
+            sl = {"layout": "stage_points", "title": c["title"], "points": part, "source": c.get("source")}
+            start = sum(len(x) for x in parts[:k])
+            if start < hi <= start + len(part):
+                sl["highlight"] = hi - start
+            out.append(sl)
+        return out
+    return convert
+
+
+def _ask(c: dict) -> list[dict]:
+    return [{"layout": "stage_statement", "title": c["title"], "label": c.get("ask_label"), "statement": c["ask"],
+             "detail": c.get("ask_detail"), "source": c.get("source")}]
+
+
+def _quote(c: dict) -> list[dict]:
+    ev = (c.get("evidence") or [{}])[0]
+    return [{"layout": "stage_quote", "title": c["title"], "quote": c["quote"], "who": c.get("attribution") or "",
+             "number": ev.get("number"), "number_text": ev.get("text"), "source": c.get("source")}]
+
+
+# The presentation composition of a pre-read layout, where it is a different
+# picture and not the same one with less on it. Each returns one slide or more.
+STAGE = {
+    "one_page_case": _case,
+    "big_number": _number,
+    "chevron_flow": _steps,
+    "roadmap": _steps,
+    "numbered_takeaways": _points("points", "headline", number="number", number_label="number_label"),
+    "text_points": _points("points", "head"),
+    "three_pillars": _points("pillars", "head", number="proof", number_label="proof_label"),
+    "scr_summary": _points("columns", "headline", tag="label"),
+    "kpi_dashboard": _points("tiles", "label", number="value", number_label="delta"),
+    "option_cards": _points("options", "name", text="verdict", mark="chosen"),
+    "next_steps": _ask,
+    "quote_evidence": _quote,
+}
 
 
 def _auto(c: dict, entry: dict, explicit=frozenset()) -> dict:

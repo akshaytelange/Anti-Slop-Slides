@@ -6,6 +6,7 @@ show the kind of shortening a projected slide needs. Lists are given whole,
 because a "present" field replaces the pre-read field.
 """
 import library_more  # noqa: F401  (the added layouts must be registered first)
+import library_present  # noqa: F401
 from library import REGISTRY
 
 PRESENT_EXAMPLES = {

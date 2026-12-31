@@ -42,17 +42,37 @@ def test_presentation_version_of_every_layout_fits(lid, tmp_path):
 def test_presentation_holds_less_and_keeps_the_rest_in_the_notes(tmp_path):
     slide = bl.gallery_slide("numbered_takeaways")
     made = modes.to_present(slide, REGISTRY["numbered_takeaways"])[0]
-    assert "lead" not in made and made["title"] == slide["title"]
-    assert all("detail" not in p for p in made["points"])
-    assert len(made["points"]) <= 4
+    assert made["layout"] == "stage_points" and made["title"] == slide["title"] and "lead" not in made
+    assert all("detail" not in p and "text" not in p for p in made["points"])
     out, _ = bl.build_mode({"slides": [slide]}, tmp_path / "p.pptx", "present")
     notes = Presentation(str(out)).slides[0].notes_slide.notes_text_frame.text
     assert slide["points"][0]["detail"] in notes and slide["source"] in notes
 
 
-def test_dense_layout_becomes_a_lighter_one():
-    made = modes.to_present(bl.gallery_slide("one_page_case"), REGISTRY["one_page_case"])
-    assert [m["layout"] for m in made] == ["before_now"]
+@pytest.mark.parametrize("lid, stage", [("one_page_case", "from_to"), ("big_number", "stage_number"), ("chevron_flow", "stage_steps"),
+                                        ("roadmap", "stage_steps"), ("next_steps", "stage_statement"), ("quote_evidence", "stage_quote"),
+                                        ("three_pillars", "stage_points"), ("option_cards", "stage_points")])
+def test_presentation_has_its_own_composition(lid, stage):
+    made = modes.to_present(bl.gallery_slide(lid), REGISTRY[lid])
+    assert {m["layout"] for m in made} == {stage}
+
+
+def test_the_decision_slide_shows_only_the_decision():
+    made = modes.to_present(bl.gallery_slide("next_steps"), REGISTRY["next_steps"])[0]
+    assert "actions" not in made and made["statement"].startswith("Approve")
+
+
+def test_a_long_list_is_split_into_two_presentation_slides():
+    slide = {"layout": "numbered_takeaways", "title": "Five points make the case for the roll-out",
+             "points": [{"headline": f"Point number {i}"} for i in range(1, 6)]}
+    made, notes, problems = bl.present_spec({"slides": [slide]})
+    assert [len(m["points"]) for m in made["slides"]] == [3, 2] and problems == []
+    assert all(m["title"] == slide["title"] for m in made["slides"])
+
+
+def test_the_author_can_choose_the_presentation_layout():
+    slide = {**bl.gallery_slide("big_number"), "present": {"layout": "big_number"}}
+    assert modes.to_present(slide, REGISTRY["big_number"])[0]["layout"] == "big_number"
 
 
 def test_present_block_replaces_fields_and_can_split_a_slide():
@@ -86,13 +106,12 @@ def test_both_writes_two_files_that_pass_the_checks(tmp_path):
     for path in (read, present):
         report = audit_deck.audit_pptx(path)
         assert report["gate_counts"]["FLOOR"] == 0 and report["gate_counts"]["REFLEX"] == 0
-    assert len(Presentation(str(read)).slides) == len(Presentation(str(present)).slides)
     below_display = lambda p: {s for s in sizes(p) if s < 30}  # noqa: E731
     assert below_display(present) <= {14, 16, 18, 20, 28}
     assert max(below_display(read)) <= 24
     titles = lambda p: [min((sh for sh in s.shapes if sh.has_text_frame and sh.text_frame.text), key=lambda sh: sh.top).text_frame.text  # noqa: E731
                         for s in Presentation(str(p)).slides][1:]
-    assert titles(read) == titles(present)
+    assert set(titles(present)) == set(titles(read))   # the same claims; a split slide repeats its title
 
 
 def test_pre_read_ignores_the_present_block(tmp_path):

@@ -3,7 +3,7 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py` and `layouts/library_more.py` draw the 35 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py`, `layouts/library_more.py` and `layouts/library_present.py` draw the 41 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
 
 Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).

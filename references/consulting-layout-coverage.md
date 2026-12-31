@@ -9,7 +9,7 @@ Sources:
 - Ocor (formerly Deckary), guide to slide types. https://ocor.ai/blog/pillar-slide-types-guide
 - StrategyU, slide layouts. https://strategyu.co/slide-layouts
 
-## Covered (59 layouts)
+## Covered (65 layouts, six of them presentation layouts)
 
 | What consulting decks use | Layout here |
 |---|---|

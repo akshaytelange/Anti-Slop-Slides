@@ -5,10 +5,11 @@ All notable changes to this project. Dates are commit dates. All example data is
 ## Unreleased: two versions of every deck, and thirteen more layouts (2026-12-31)
 
 - **Every brief now gets two decks from one spec**: a pre-read (full sentences, read alone) and a presentation (larger type, fewer items, short phrases, shown while someone talks). `build_layouts.py both spec.json out.pptx` writes `out-pre-read.pptx` and `out-presentation.pptx`; `build --mode present` builds one.
-- **`"present"` block** in a slide holds the wording for the screen. Without it the presentation slide is derived by rule: the lead and secondary text leave the slide, lists are cut to a projected limit, long text keeps its first sentence, and `one_page_case` becomes the lighter `before_now`.
+- **`"present"` block** in a slide holds the wording for the screen. Without it the presentation slide is derived by rule: the lead and secondary text leave the slide, lists are cut to a projected limit and long text keeps its first sentence.
+- **The presentation has its own layouts** (`from_to`, `stage_number`, `stage_steps`, `stage_points`, `stage_statement`, `stage_quote`): twelve dense pre-read layouts turn into one of these, so a projected slide shows one idea that fills the page. `one_page_case` becomes one large from-to figure, `chevron_flow` the steps at full height, `next_steps` only the decision. A list too long for the screen is split over two slides.
 - **Nothing is lost**: each presentation slide carries the full pre-read content in its speaker notes. `check` reports any number that the presentation shows and the pre-read does not.
 - **Projected type**: 14, 18, 20 and 28 pt in place of 10, 12.5, 15 and 24, on chart slides too.
-- **Thirteen layouts added** after comparing the catalog with published lists of consulting slide and chart types: `marimekko`, `share_bars`, `tornado`, `scatter_bubble`, `heat_table`, `text_points`, `before_now`, `pros_cons`, `issue_tree`, `cycle_loop`, `maturity_stairs`, `pyramid`, `quote_wall`. The catalog now has 59.
+- **Thirteen layouts added** after comparing the catalog with published lists of consulting slide and chart types: `marimekko`, `share_bars`, `tornado`, `scatter_bubble`, `heat_table`, `text_points`, `before_now`, `pros_cons`, `issue_tree`, `cycle_loop`, `maturity_stairs`, `pyramid`, `quote_wall`. With the six presentation layouts the catalog now has 65.
 - Added `references/two-versions.md` and `references/consulting-layout-coverage.md` (what is covered, what is left out on purpose, what is still missing).
 - `design_review.py` counts the parts of one drawn chart (grouped shapes) as one use of the accent, like a native chart.
 

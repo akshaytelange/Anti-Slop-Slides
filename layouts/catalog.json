@@ -3383,6 +3383,398 @@
   }
  },
  {
+  "id": "from_to",
+  "name": "One measure, from and to",
+  "family": "Presentation",
+  "answers": "What changed, in one figure?",
+  "use_when": "A change that one measure sums up: a before value and an after value, with a line on each state.",
+  "avoid_when": "Several measures matter equally (use stage_points) or there is no before value (use stage_number).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 36
+   },
+   "from_value": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "to_value": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "before": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   },
+   "now": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   }
+  },
+  "example": {
+   "title": "One intake form cut supplier onboarding from six weeks to ten days",
+   "label": "Time to onboard",
+   "from_value": "42 days",
+   "to_value": "10 days",
+   "before": "Five teams each asked the supplier for documents.",
+   "now": "One form, one owner, checks in parallel.",
+   "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_number",
+  "name": "One figure, full width",
+  "family": "Presentation",
+  "answers": "What is the one number?",
+  "use_when": "One figure that carries the slide, with what it measures and up to three inputs behind it.",
+  "avoid_when": "The audience must follow the arithmetic line by line; that belongs in the pre-read (big_number).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "number": {
+    "type": "text",
+    "required": true,
+    "max_chars": 10
+   },
+   "number_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "formula": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   },
+   "working": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "label": 30,
+     "value": 12
+    }
+   }
+  },
+  "example": {
+   "title": "The pilot saves about 1,280 staff hours a year across two categories",
+   "number": "1,280",
+   "number_label": "staff hours saved a year",
+   "formula": "160 x (11.5 - 3.5)",
+   "working": [
+    {
+     "label": "Suppliers a year",
+     "value": "160"
+    },
+    {
+     "label": "Hours each, before",
+     "value": "11.5"
+    },
+    {
+     "label": "Hours each, now",
+     "value": "3.5"
+    }
+   ],
+   "source": "Process timing study and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_steps",
+  "name": "Steps at full height",
+  "family": "Presentation",
+  "answers": "What are the steps, at a glance?",
+  "use_when": "Three to five steps in order, each a name with one figure or one phrase. The detail of each step is spoken.",
+  "avoid_when": "The audience needs the detail of every step in writing (use chevron_flow or roadmap in the pre-read).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 16,
+     "big": 6,
+     "text": 36
+    }
+   }
+  },
+  "example": {
+   "title": "A supplier now moves from form to first order in five steps",
+   "steps": [
+    {
+     "name": "Submit form",
+     "big": "1",
+     "text": "online form"
+    },
+    {
+     "name": "Route",
+     "text": "Owner checks it is complete"
+    },
+    {
+     "name": "Check",
+     "big": "3",
+     "text": "checks at once"
+    },
+    {
+     "name": "Approve",
+     "text": "Category head signs"
+    },
+    {
+     "name": "First order",
+     "big": "10",
+     "text": "days median"
+    }
+   ],
+   "source": "Pilot process map (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_points",
+  "name": "Two to four points, large",
+  "family": "Presentation",
+  "answers": "What are the few points to remember?",
+  "use_when": "Two to four points, each one short line, with an optional figure. One point may be marked as the one that matters most.",
+  "avoid_when": "More than four points, or points that need their reasoning on the slide (use numbered_takeaways or text_points in the pre-read).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "head": 56,
+     "text": 64,
+     "number": 6,
+     "number_label": 22,
+     "tag": 16
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the point that carries the accent"
+   }
+  },
+  "example": {
+   "title": "Queue time, not work time, explains the six-week onboarding",
+   "points": [
+    {
+     "head": "31 of 42 days are spent waiting",
+     "number": "74%",
+     "number_label": "of elapsed time"
+    },
+    {
+     "head": "Suppliers send the same file three times",
+     "number": "3.1",
+     "number_label": "repeat requests"
+    },
+    {
+     "head": "No one owns the case end to end"
+    },
+    {
+     "head": "The pilot removed most of the waiting",
+     "number": "10",
+     "number_label": "days median"
+    }
+   ],
+   "highlight": 4,
+   "source": "Process timing study and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_statement",
+  "name": "One statement: the decision or the answer",
+  "family": "Presentation",
+  "answers": "What is the one thing we ask for, or the one answer?",
+  "use_when": "The moment in a talk when one sentence must stand alone: the decision asked for, the recommendation, the verdict.",
+  "avoid_when": "The audience also needs the list of actions on screen; that is the pre-read slide (next_steps).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "statement": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110
+   },
+   "detail": {
+    "type": "text",
+    "required": false,
+    "max_chars": 90
+   }
+  },
+  "example": {
+   "title": "We ask for approval to extend the pilot to three more categories in May",
+   "label": "Decision needed",
+   "statement": "Approve the roll-out to three more categories from 1 May.",
+   "detail": "No new budget. Each category names one case owner.",
+   "source": "Draft plan (placeholder owners and dates)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_quote",
+  "name": "One quote, large",
+  "family": "Presentation",
+  "answers": "What did they say, in their words?",
+  "use_when": "One real quote that the room should read in full, with who said it and at most one figure beside it.",
+  "avoid_when": "You have no real quote. Never write one yourself.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "quote": {
+    "type": "text",
+    "required": true,
+    "max_chars": 150
+   },
+   "who": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "number": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8
+   },
+   "number_text": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   }
+  },
+  "example": {
+   "title": "Suppliers describe onboarding as being asked the same question by five people",
+   "quote": "[Placeholder quote. Replace with the supplier's own words from the interview notes.]",
+   "who": "Supplier, packaging (placeholder)",
+   "number": "27",
+   "number_text": "of 40 suppliers named it first",
+   "source": "Supplier interviews and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
   "id": "exec_summary",
   "name": "Argument ledger",
   "family": "Summary",
