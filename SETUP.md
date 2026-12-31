@@ -11,14 +11,22 @@ Agents that read `~/.agents/skills/` (for example Antigravity) pick it up automa
 
 ## 2. Requirements (Optional — for Python Scripts Only)
 ```bash
-pip install python-pptx
+pip install python-pptx pillow numpy
+pip install pymupdf   # optional: render slides to PNG through LibreOffice
 ```
 
 ## 3. Core Commands
 ```bash
-# Build a 7-slide consulting deck from a JSON spec (swap theme anytime)
+# Build any deck in two versions from one JSON spec: a pre-read to send and a presentation to show
+python3 layouts/build_layouts.py check examples/two_versions_spec.json
+python3 layouts/build_layouts.py both examples/two_versions_spec.json out/deck.pptx
+
+# Build a chart-only deck from a JSON spec (swap theme anytime)
 python scripts/build_deck.py examples/q2_delivery_spec.json --out my_deck.pptx --theme neutral_slate
 python scripts/build_deck.py examples/q2_delivery_spec.json --out my_deck_violet.pptx --theme violet_flat
+
+# Render every slide and list what a designer would look at
+python3 scripts/design_review.py my_deck.pptx --out review/
 
 # Audit & score any .pptx (0-100)
 python scripts/audit_deck.py my_deck.pptx

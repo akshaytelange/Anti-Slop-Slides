@@ -258,13 +258,15 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 
 ## Included Pack Resources
 
-- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py` (with `plain_table`, a plain table of words), `library_more.py`, `library_extra.py`, `library_frames.py` and `library_present.py` (55 visual layouts as editable shapes, six of them made for the screen), `modes.py` (the presentation version of every layout), `kit.py` (the drawing functions), `build_layouts.py` (`both`, `build`, `check`, `suggest`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
+- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py` (with `plain_table`, a plain table of words), `library_more.py`, `library_extra.py`, `library_frames.py`, `library_present.py` and `library_screen.py` (62 visual layouts as editable shapes), `modes.py` (the presentation version of every layout), `kit.py` (the drawing functions), `build_layouts.py` (`both`, `build`, `check`, `suggest`, `limits`, `coverage`, `assumptions`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
 - `references/two-versions.md` — The pre-read and the presentation version: what differs, the `"present"` block, the rule that derives the presentation slide, and the checks that keep both decks on the same story and numbers.
 - `references/consulting-layout-coverage.md` — The slide and chart types consulting firms use, which layout covers each, what is left out on purpose and what is still missing.
 - `references/layout-library.md` — How to pick a layout, what to do when none fits, how to copy a reference slide, how to change colours, and the research behind the set.
 
 - `themes.json` — Swappable flat palettes (`white_teal` for the layout library, `warm_teal`, `neutral_slate` default for charts, `violet_flat`, `executive_charcoal`, `forest_ops`).
 - `templates/DECK.md` — Per-project design & storyline lock (keeps Slide 18 consistent with Slide 2).
+- `templates/ENGAGEMENT.md` — Optional engagement plan for work that several teams must coordinate.
+- `scripts/check_skill_files.py` and `skill_files.json` — Tell whether a deck run changed the checks or the shared layouts.
 - `references/data-storytelling.md` — The six data-storytelling lessons in our own words, what the builder does for each, and what is still manual.
 - `references/gates.md` — Tiered `FLOOR / REFLEX / FINISH` quality gates (`FLOOR` blocks shipping).
 - `references/rules-31-tells.md` — Full catalog of all 31 tells, signal ratings, fixes, and brand-swap notes.

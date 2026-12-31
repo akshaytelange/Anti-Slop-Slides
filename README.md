@@ -2,16 +2,22 @@
 
 A portable, consulting-grade PowerPoint skill, automated auditor, and JSON-to-PPTX build pipeline that eliminates repetitive AI slide defaults. Built for business/work reports and executive decks.
 
-## How It Works (5-Stage Pipeline)
+Give it a brief, even a one-line one. It asks what the brief leaves out, chooses a structure, shows you the titles as text, and then builds two files from one spec: a pre-read to send and a presentation to show.
 
-Think of `anti-slop-slides` as five small specialists passing work down a line:
+## How It Works (the Deck Loop)
 
-```text
-1. BRIEF & DATA        2. STORYBOARD          3. BUILD               4. AUTO-AUDIT          5. PIXEL QA
-Real numbers only   →  Full-sentence titles → Flat 16:9 .pptx     →  0–100 score        →  Render to PNG
-[DATA NEEDED] gaps     (ghost-deck check)     Native Excel charts    FLOOR/REFLEX/FINISH   PowerPoint/LibreOffice
-                                              Boardroom font scale   Math cross-check      Fix overlaps & ship
-```
+`SKILL.md` runs these steps in order. Steps 4 to 6 repeat at most three times.
+
+| Step | What happens |
+|---|---|
+| 1. Intake | Reads the brief and asks at most five short questions, each with a default, so "go with your defaults" is a full answer. Gaps are marked `[DATA NEEDED]`; numbers are never invented. |
+| 2. Analysis | Works out the 3 to 5 numbers that answer the question, with the arithmetic, and tests the strongest alternative. |
+| 3. Structure and storyline | Chooses a structure (answer first, story arc, report by exception, or lookup order), writes full-sentence titles, runs the storyline critic, then shows the text and waits for approval. |
+| 4. Build | Picks each slide's layout from a catalog of 86 and builds the pre-read and the presentation. Flat 16:9, native Excel charts. |
+| 5. Audit | Scores each deck 0 to 100 against the `FLOOR` / `REFLEX` / `FINISH` gates and cross-checks title numbers against the data. |
+| 6. Design review | Renders every slide and reviews it as a designer would: where the eye goes, alignment, spacing, contrast. |
+| 7. Fix and repeat | Fixes the deck, never the checks or the shared layouts. |
+| 8. Report | Hands over both files with the title list, the audit status, open items and assumptions. |
 
 *Helper utilities:* `csv_to_spec.py` (skip manual drafting from spreadsheets) and `extract_theme.py` (clone any company's font & accent color into `themes.json`).
 
@@ -50,8 +56,8 @@ python scripts/build_deck.py examples/charts/adaptive.json --out out/adaptive.pp
 
 Existing charts keep their layout when the new fields are omitted. For existing projections, `forecast_from` is the last actual index. For new specs, use `first_forecast` for the first projected index. Both count from zero.
 
-### 4. JSON-to-PPTX Builder (25 Flat Layouts + Firm Templates)
-- **`scripts/build_deck.py`** generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 25 consulting layouts:
+### 4. Chart and Table Builder (25 Flat Layouts + Firm Templates)
+- **`scripts/build_deck.py`** draws the chart and table slides (the visual layouts are in the [layout library](#layout-library-and-the-two-versions)). It generates flat, zero-shadow `.pptx` decks with **optional firm `Slide Master` templates** (`--template firm.pptx --clear-template-slides`), native editable Excel charts where supported, and 25 consulting layouts:
   1. `cover` — Minimal cover (title + short metadata line)
   2. `exec_summary` — Argument ledger (question, claim, evidence, pulled-out number) with a decision zone at the foot; `pillars` for three parallel reasons
   3. `chart_table` — Sorted horizontal bar chart (`native_chart: true` for editable PowerPoint chart, or omit table for a clean single-bar exhibit) + matching-order padded table
@@ -107,20 +113,54 @@ Existing charts keep their layout when the new fields are omitted. For existing 
 - **`scripts/fix_deck.py`** — Non-destructively strips direct XML and theme-inherited shadows (`--strip-shadows`), normalizes fonts (`--font Calibri`), and removes full-height edge strips (`--remove-edge-strips`).
 - **`scripts/csv_to_spec.py`** — Profiles raw CSVs (`$`, `€`, `£`, `₹`, `%`, ranks, totals, `"Other (4 sites)"` reconciliation, `high-is-good` direction detection, and automatic **`dual_ranked`** slides) into ready-to-build JSON specs. Titles carry numbers, rates are volume-weighted when the CSV holds their numerator and denominator, and `--target` draws a target line instead of averages.
 - **`scripts/extract_theme.py`** — Extracts dominant font, dark ink, and primary accent color from any real corporate `.pptx` reference deck directly into `themes.json`.
-- **`tests/test_anti_slop.py` + `.github/workflows/ci.yml`** — Regression suite on Ubuntu, Windows and macOS (Python 3.12, no LibreOffice needed) for every push and PR to `main`. It also builds, audits and critiques six reference briefs and both examples.
-- **`themes.json`** — Includes 4 flat starter palettes: `neutral_slate` (default), `violet_flat`, `executive_charcoal`, and `forest_ops`.
+- **`tests/` + `.github/workflows/ci.yml`** — Regression suite on Ubuntu, Windows and macOS (Python 3.12, no LibreOffice needed) for every push and PR to `main`. It also builds, audits and critiques six reference briefs and both examples.
+- **`themes.json`** — Includes 6 flat starter palettes: `white_teal` (default for decks built with the layout library), `warm_teal`, `neutral_slate` (default when `build_deck.py` is run directly), `violet_flat`, `executive_charcoal`, and `forest_ops`.
+- **`scripts/check_skill_files.py`** — Tells whether a deck run changed the skill's own checks or shared layouts, which it must never do to make a deck pass.
 
 ---
 
-## Layout Library
+## Brief Intake and Structure Choice
 
-The skill picks each slide's layout from a catalog of 86 layouts and creates a new one when none fits. Every brief is built in two versions from one spec: a pre-read to send and a presentation to show, which is the same slides in larger type (`references/two-versions.md`). See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`.
+A thin brief is the usual case, so the skill does not guess. `references/brief-and-structure.md` holds nine questions ranked by how much the answer changes the deck; the skill asks at most five and takes stated defaults for the rest. It then checks your points for coverage (why, what, how, how much, who, what next), for what the audience would push back on, and for claims nobody has confirmed.
+
+The structure is chosen from the brief and stated in one line so you can overrule it:
+
+| Structure | Use it for |
+|---|---|
+| `answer_first` (default) | A decision or funding request, or any informed audience |
+| `story_arc` | An audience that is new to the problem or likely to resist |
+| `exception_report` | A routine update, steering committee or monthly review |
+| `reference` / `teaching` | A document to look things up in, or training |
+
+When there is a decision and the audience's view is unknown, it writes two storylines on the same facts and asks which to build. Nothing is built until you approve the titles as text, unless you say to go straight through.
+
+## Layout Library and the Two Versions
+
+The skill picks each slide's layout from a catalog of 86 (62 visual layouts drawn as editable shapes, 24 chart and table layouts) and creates a new one under `layouts/custom/` when none fits. See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`. `references/consulting-layout-coverage.md` maps the slide types consulting firms use to these layouts.
+
+Every brief is built in two versions from one spec (`references/two-versions.md`):
+
+- **Pre-read:** written in full, so a reader with no presenter understands every slide.
+- **Presentation:** the same slide and the same picture with fewer words in larger type. The lead, the note and the detail lines move to the speaker notes. Same facts, same numbers.
 
 ```bash
-python3 layouts/build_layouts.py suggest "how does it work step by step" --items 5
-python3 layouts/build_layouts.py build examples/layout_library_spec.json deck.pptx
+python3 layouts/build_layouts.py suggest "how does it work step by step" --items 5   # rank layouts for a question
+python3 layouts/build_layouts.py limits chevron_flow                # what each field holds, in both versions
+python3 layouts/build_layouts.py check examples/two_versions_spec.json   # fit, accents, numbers, both versions
+python3 layouts/build_layouts.py both examples/two_versions_spec.json out/deck.pptx   # deck-pre-read.pptx + deck-presentation.pptx
+python3 layouts/build_layouts.py coverage spec.json                 # every point of the brief lands on a slide
 python3 layouts/build_layouts.py theme my_firm --accent "#1F3A8A"   # recolour every layout
 ```
+
+Decks built this way use the `white_teal` theme unless the spec or `--theme` names another. Colours and fonts are linked to the PowerPoint theme, so a finished deck can be recoloured in PowerPoint with Design > Variants > Colors.
+
+### Assumed figures, only on request
+
+The skill never invents numbers. The one exception is a user who asks for assumed figures, for a test deck or a draft before the data exists. Set `"assumed_figures": true` on the deck and `"assumed"` on each slide: the footer then reads "Illustrative figures: assumed, not measured." in both versions, a last slide lists every assumed figure, and the audit keeps the deck at `DRAFT` until real figures replace them.
+
+### Design review
+
+`scripts/design_review.py deck.pptx --out review/` renders every slide, writes a squint sheet (each slide beside a blurred copy) and prints `RULE` lines for exact rules that are broken (text sizes, contrast, the 8 px grid, title position) and `LOOK` lines for where to use judgement. It is a list of where to look, not a score; `references/design-review.md` has the eight questions to answer for each slide.
 
 ## All Entry Points
 
@@ -134,8 +174,9 @@ python3 layouts/build_layouts.py theme my_firm --accent "#1F3A8A"   # recolour e
 ### Agent Command Modes (inside `SKILL.md`)
 | Mode | Example Prompt | What Happens |
 |---|---|---|
-| `storyline` | *"Draft the storyline for a Q3 ops deck"* | Lists full-sentence action titles in order first (`DECK.md`) — no slides yet |
-| `build` | *"Build a deck from this CSV / raw notes"* | Locks `DECK.md`, builds `.pptx`, runs `audit_deck.py` + `render_slides.py` |
+| `engagement` | *"Plan the engagement"* | Writes a short plan in `DECK.md` from `templates/ENGAGEMENT.md` — no slides yet |
+| `storyline` | *"Draft the storyline for a Q3 ops deck"* | States the structure chosen, then lists full-sentence action titles in order (`DECK.md`) — no slides yet |
+| `build` | *"Build a deck from this CSV / raw notes"* | Runs the whole Deck Loop: intake questions, analysis, structure and storyline, approval of the titles as text, both versions, audit, design review, report |
 | `audit` | *"Audit these slides / this `.pptx`"* | Runs `audit_deck.py` (or visual rubric for screenshots) and reports `FLOOR / REFLEX / FINISH` |
 | `distill` | *"Simplify this crowded slide"* | Cuts clutter, boxes, and word count; enforces one message per slide |
 | `clarify` | *"Rewrite these titles and copy"* | Replaces labels, buzzwords, and colon/em-dash titles with plain active sentences |
@@ -150,7 +191,7 @@ python3 layouts/build_layouts.py theme my_firm --accent "#1F3A8A"   # recolour e
 ### Setup
 ```bash
 # Optional: install dependencies for Python scripts
-pip install python-pptx pymupdf pillow
+pip install python-pptx pillow numpy pymupdf
 ```
 To enable automatic discovery in Antigravity or other compatible agents, copy this repository folder to:
 - **Windows:** `C:\Users\<YOU>\.agents\skills\anti-slop-slides\`
@@ -158,10 +199,15 @@ To enable automatic discovery in Antigravity or other compatible agents, copy th
 
 ### 1. Build a Deck from a JSON Spec
 ```bash
+# Any deck: both versions, visual and chart slides in one spec
+python3 layouts/build_layouts.py both examples/two_versions_spec.json out/deck.pptx
+
+# Chart-only spec, one file
 python scripts/build_deck.py examples/q2_showcase_v2_spec.json --out my_deck.pptx --theme neutral_slate
 ```
 Switch palettes anytime with `--theme`:
-- `neutral_slate` (default, `#0F4C81`, Calibri)
+- `white_teal` (default for `build_layouts.py`) and `warm_teal`
+- `neutral_slate` (default for `build_deck.py`, `#0F4C81`, Calibri)
 - `violet_flat` (flat `#6D28D9`, Arial)
 - `executive_charcoal` (`#1E40AF`, Calibri)
 - `forest_ops` (`#14532D`, Calibri)
@@ -209,23 +255,42 @@ Anti-Slop-Slides/
 ├── CHANGELOG.md                      # What changed, release by release
 ├── LICENSE                           # MIT
 ├── themes.json                       # Swappable flat palettes
+├── skill_files.json                  # Fingerprints of the checks and shared layouts
 ├── templates/
-│   └── DECK.md                       # Per-project design & storyline lock
+│   ├── DECK.md                       # Per-project design & storyline lock
+│   └── ENGAGEMENT.md                 # Optional engagement plan
+├── layouts/
+│   ├── CATALOG.md, catalog.json      # Every layout: the question it answers and what it holds
+│   ├── build_layouts.py              # both / build / check / suggest / limits / coverage / assumptions / theme
+│   ├── library*.py, modes.py, kit.py # The visual layouts, their presentation versions, drawing functions
+│   ├── custom/                       # Layouts added when none fits
+│   └── gallery.png                   # A picture of every layout
 ├── references/
 │   ├── gates.md                      # FLOOR / REFLEX / FINISH quality gates
 │   ├── rules-31-tells.md             # 31 AI slide tells & banned words
 │   ├── design-system.md              # 16:9 grid, spacing & boardroom font scale
 │   ├── storyline-and-charts.md       # SCQA, action titles & chart matrix
+│   ├── brief-and-structure.md        # Intake questions, checks on the brief & structure choice
+│   ├── layout-library.md             # Picking a layout, adding one, changing colours
+│   ├── two-versions.md               # Pre-read and presentation rules
+│   ├── consulting-layout-coverage.md # Consulting slide types and the layout that covers each
+│   ├── design-review.md              # Eight questions for every rendered slide
+│   ├── data-storytelling.md          # Six data-storytelling lessons behind the chart rules
+│   ├── chart-design.md               # Adaptive chart sizing, evidence checks, storyboards
 │   ├── spec-fields.md                # Optional JSON spec fields & new layouts
 │   ├── checklist.md                  # Before-you-present QA checklist
 │   └── copilot-prompt.md             # Copy-paste prompt for Copilot / ChatGPT / Claude
 ├── scripts/
-│   ├── build_deck.py                 # 25-layout JSON -> PPTX builder (native charts)
+│   ├── build_deck.py                 # Chart & table builder: 25 layouts, native charts
 │   ├── audit_deck.py                 # 0-100 scorer, ship gates & math verifier
 │   ├── fix_deck.py                   # Shadow, font & edge-strip sanitizer
 │   ├── render_slides.py              # PowerPoint COM / LibreOffice / Pillow renderer
 │   ├── csv_to_spec.py                # CSV -> JSON spec profiler
 │   ├── critic_storyline.py           # Partner storyline critic (JSON or PPTX)
+│   ├── design_review.py              # Renders, squint sheet, RULE and LOOK lines
+│   ├── decision_review.py            # Spec-only checks on a decision deck
+│   ├── storyboard.py                 # Live and standalone decks from one storyboard
+│   ├── check_skill_files.py          # Did a deck run change the checks or shared layouts?
 │   ├── extract_theme.py              # Reference PPTX -> themes.json extractor
 │   └── build_starter_deck.py         # Standalone starter generator
 ├── examples/                         # Synthetic CSV & JSON specs
