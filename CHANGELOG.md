@@ -6,6 +6,7 @@ All notable changes to this project. Dates are commit dates. All example data is
 
 Two presentations redrawn by hand for a room, and one brief run on three models, gave these rules.
 
+- `plain_table` rows and `roadmap` cards grow into the height freed under a title with no lead; a test pins the chart builder's own start (125 px, 27 px under the title rule).
 - **Screen rule.** A presentation slide keeps its pre-read layout and holds fewer words at 14, 18, 20 and 28 pt: the lead, the note and the detail lines go to the speaker notes, lists are cut to the screen limit, and `check` names every cell that still needs a shorter phrase. A process or plan with more steps than fit continues on a second slide of the same arrows. `stage_points` and the other stage layouts are used only when asked for (`"present": {"simple": true}` or `"presentation": "simple"`); `"presentation": "same"` keeps every word.
 - **No empty band under a title.** A slide with no lead starts its content higher (112 px under a one-line title, 144 px under two lines) and uses the freed height; the title stays at the same place. The audit now reads the sentence at the top as the title, not a larger figure under it.
 - **One-line screen titles.** `check` prints advice for a screen title over 54 characters. The sizes and that length are constants at the top of `layouts/modes.py`.

@@ -434,3 +434,39 @@ def test_audit_reads_the_sentence_at_the_top_as_the_title_not_the_figure_under_i
     report = audit_deck.audit_pptx(out)
     assert not any("Eyebrow" in i["tell"] for i in report["top_issues"])
     assert report["storyline"][1] == ex("big_number")["title"]
+
+
+def test_chart_slides_start_just_under_the_title_rule(tmp_path):
+    """Chart slides from build_deck.py have no lead on these slides, so the exhibit starts 27 px under the rule."""
+    import subprocess, sys
+    from pathlib import Path
+    from pptx import Presentation
+    root = Path(__file__).resolve().parents[1]
+    out = tmp_path / "d.pptx"
+    subprocess.run([sys.executable, str(root / "layouts" / "build_layouts.py"), "both",
+                    str(root / "examples" / "q2_delivery_spec.json"), str(out)], check=True, capture_output=True)
+    for name in ("d-pre-read.pptx", "d-presentation.pptx"):
+        for slide in list(Presentation(str(tmp_path / name)).slides)[1:]:
+            tops = sorted(round(sh.top / 9525) for sh in slide.shapes if sh.top is not None)
+            assert tops[0] == 28
+            assert [t for t in tops if t > 100][0] <= 126
+
+
+def test_table_rows_reach_the_foot_of_the_slide_under_a_title_with_no_lead(tmp_path):
+    import json, subprocess, sys
+    from pathlib import Path
+    from pptx import Presentation
+    root = Path(__file__).resolve().parents[1]
+    spec = {"title": "Made-up deck", "slides": [
+        {"layout": "plain_table", "title": "Four made-up rows fill the slide",
+         "columns": ["Item", "Owner"], "rows": [{"cells": c} for c in (["Alpha", "Desk"], ["Beta", "Depot"], ["Gamma", "Desk"], ["Delta", "Depot"])],
+         "source": "Made-up example"}]}
+    path = tmp_path / "s.json"
+    path.write_text(json.dumps(spec))
+    out = tmp_path / "d.pptx"
+    subprocess.run([sys.executable, str(root / "layouts" / "build_layouts.py"), "build", str(path), str(out)],
+                   check=True, capture_output=True)
+    slide = Presentation(str(out)).slides[-1]
+    body = [sh for sh in slide.shapes if sh.top is not None and 100 < sh.top / 9525 < 660]
+    assert min(sh.top for sh in body) / 9525 <= 113
+    assert max(sh.top + sh.height for sh in body) / 9525 >= 600
