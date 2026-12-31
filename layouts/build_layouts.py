@@ -165,7 +165,30 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
             for el in slide._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
                 if el.get("sz"):
                     el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
+        _tighten_title(slide, prs.slide_height)
     prs.save(str(path))
+
+
+TITLE_LEADING = 0.9   # line spacing of a projected title
+TITLE_DROP = 12       # px a projected title sits lower than a reading one
+
+
+def _tighten_title(slide, slide_h):
+    """A title is anchored to the bottom of its box, so a second line grows
+    upward. At the projected size two lines at normal spacing reach the top
+    edge of the slide. A projected slide has no lead under the title, so the
+    title sits 12 px lower there, with tighter lines: two lines then start
+    about 38 px from the top edge, and every projected title ends at y = 105."""
+    from pptx.enum.text import MSO_ANCHOR
+    from pptx.util import Pt
+    for sh in slide.shapes:
+        if not sh.has_text_frame or sh.text_frame.vertical_anchor != MSO_ANCHOR.BOTTOM or sh.top + sh.height > slide_h * 130 / 720:
+            continue
+        runs = [r for p in sh.text_frame.paragraphs for r in p.runs]
+        if runs and all(r.font.size == Pt(modes.P_TITLE) for r in runs):
+            for p in sh.text_frame.paragraphs:
+                p.line_spacing = TITLE_LEADING
+            sh.top += int(TITLE_DROP * slide_h / 720)
 
 
 def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, present: bool):

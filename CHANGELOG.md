@@ -7,6 +7,7 @@ All notable changes to this project. Dates are commit dates. All example data is
 - **Seven layouts added** after a slide-by-slide review of a public consulting template: `org_chart`, `hub_spoke`, `journey_map`, `waffle`, `nine_box`, `strategy_house` and `value_chain`. They are in `layouts/library_frames.py`, and the catalog now has 79.
 - Each is drawn from scratch with the kit, builds in both versions, and passes the audit gates and the exact design rules. No slide, icon or text of the template is stored here.
 - `references/consulting-layout-coverage.md` lists what the review covered, added and skipped.
+- **Fixed:** a two-line title on a presentation slide climbed to the top edge of the slide. Projected titles now use 0.9 line spacing and sit 12 px lower, on layout and chart slides alike, and `design_review.py` has a new exact rule, `top margin`, that catches a title too close to the edge.
 
 ## Unreleased: seven more layouts (2026-12-31)
 

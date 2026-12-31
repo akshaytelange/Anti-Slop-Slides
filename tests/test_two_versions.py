@@ -226,3 +226,17 @@ def test_org_chart_presentation_keeps_the_teams_in_the_notes(tmp_path):
     slide = Presentation(str(out)).slides[0]
     shown = "".join(sh.text_frame.text for sh in slide.shapes if sh.has_text_frame)
     assert "Audit team" not in shown and "Audit team" in slide.notes_slide.notes_text_frame.text
+
+
+def test_a_two_line_title_keeps_a_top_margin_on_the_projected_slide(tmp_path):
+    long = "Onboarding has no single owner, because four teams report to four different heads"
+    slides = [{**bl.gallery_slide(lid), "title": long} for lid in ("org_chart", "hub_spoke", "chart_callout")]
+    out, _ = bl.build_mode({"slides": slides}, tmp_path / "t.pptx", "present")
+    for slide in Presentation(str(out)).slides:
+        title = max((sh for sh in slide.shapes if sh.has_text_frame and sh.text_frame.text == long), key=lambda sh: sh.width)
+        assert title.text_frame.paragraphs[0].line_spacing == bl.TITLE_LEADING
+        assert design_review.title_text_top(title, 28) >= 36
+        assert round((title.top + title.height) / 9525) == 105
+    title.text_frame.paragraphs[0].line_spacing = 1.2      # as it was: the second line reaches the edge
+    title.top -= bl.TITLE_DROP * 9525
+    assert design_review.title_text_top(title, 28) < design_review.TOP_MARGIN
