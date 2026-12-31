@@ -1,12 +1,12 @@
 # The brief and the structure: what to ask, what to check, and which shape the deck takes
 
-A brief is often one line: "Build a slide for the director on the new returns process." That line does not say who decides, what they decide, whether they already agree, how long the deck is, or what must be in it. A deck built from guesses on those points gets rewritten. This page lists what to settle before any title is written, and how to choose the shape of the argument.
+A brief is often one line: "Build a slide for the director on the new returns process." That line gives the audience and the length. It does not say what the director decides, whether they already agree, what must be on the slide, or even what the new process is. A deck built from guesses on those points gets rewritten. This page lists what to settle before any title is written, and how to choose the shape of the argument.
 
 It covers Deck Loop steps 1 and 3 in `SKILL.md`. It adds a choice to the storyline step. It does not replace it: the governing thought, the title rules and `critic_storyline.py` apply to every structure.
 
 ## 1. Read the brief first, then ask only what is open
 
-Go through the nine questions below against the brief and anything else the user has said. Write down the ones the brief already answers. Ask the rest **in one message**, each with its default, and end with "Reply 'go with your defaults' and I will carry on." Never ask a question the brief answers, and never ask one whose answer would not change the deck.
+Go through the nine questions below against the brief and anything else the user has said. Write down the ones the brief already answers. Ask the rest **in one message**, each with its default, and end with "Reply 'go with your defaults' and I will carry on." Never ask a question the brief answers ("a slide" answers the length; "I present it live" answers the format), and never ask one whose answer would not change the deck. Open the message with what you took from the brief, so the user can correct a wrong reading.
 
 | # | Question | What it changes | Default when there is no answer |
 |---|---|---|---|
@@ -14,13 +14,17 @@ Go through the nine questions below against the brief and anything else the user
 | 2 | Does the audience already support the idea? (yes, no, not known) | Answer first or story arc (section 3) | Not known: write both storylines as text (section 4) |
 | 3 | One slide or a deck, and how long is the slot? | Length and layouts | One summary slide that stands alone, with a short deck behind it |
 | 4 | Presented live, sent as a pre-read, or both? | Which version is built first | Both versions (`references/two-versions.md`) |
-| 5 | Which points must be covered? | The spine of the storyline | Ask before drafting. If a message refers to points that are not in it, say so; do not guess them |
+| 5 | Which points must be covered? | The spine of the storyline | Cover why, what, how, how much, who and what next, each marked "added, not in the brief". If a message refers to points that are not in it, say so; do not guess them |
 | 6 | Which facts and numbers exist now, and where do they come from? | Real figures or placeholders | Never wait. Use `[DATA NEEDED: ...]` and list every one in the report |
-| 7 | What hurts today? One or two current problems. | The problem slide, and the reason to act now | Ask. Without it there is no "why now", so say that on the summary |
-| 8 | Is this new, or does it extend something with a track record? | The size of the ask and the proof on offer | Ask |
+| 7 | What hurts today? One or two current problems. | The problem slide, and the reason to act now | Leave it open and say on the summary that the reason to act now is still to be supplied |
+| 8 | Is this new, or does it extend something with a track record? | The size of the ask and the proof on offer | Treat it as new and claim no results |
 | 9 | Who presents, and who picks the final version? Is there a template or a deck to match? | Speaker notes, and whether the text needs a guide for a reader who saw none of the discussion | The requester presents; default theme |
 
 Also ask who owns each action and by when if the brief leads to an ask. Missing owners and dates stay open items; never invent them.
+
+**Ask about the brief's own gaps too.** The nine are the questions every brief raises. A brief with content raises its own: a figure with no currency, a request that may sit inside or on top of the budget, a delay with no new date. Ask the two or three that would change the answer, each with a default of "shown as written, marked open".
+
+**Say so when the brief is too thin to draft from.** If the brief does not say what the thing is (questions 5 and 6 both empty), defaults cannot fill it. Tell the user in the first message that without those two answers the first draft will be a frame with marked gaps, and say it again at the top of the text you show in section 5.
 
 If the user's message looks dictated or cut off, state the reading you took in one line and carry on. Do not stop for it.
 
@@ -58,6 +62,7 @@ Notes on the edges:
 - **A project update can hold one small story.** Keep the report-by-exception order, and give the one item that needs a decision its own slide or two: what happened, what it puts at risk, what you ask for.
 - **An incident report leads with the answer.** What happened, the impact, the state now, the cause, the actions. The timeline is evidence on a later slide. Holding the cause back for effect reads as hiding it.
 - **Adjust the arc to the audience.** The three parts of an arc are about equal by default. Shorten the setting for people who know it; lengthen it for people who do not. If someone before you has already given the background, do not repeat it.
+- **On a single slide the structure is the order of its parts.** Answer first puts the ask in the title and the first zone; a story arc runs today, what changes, the ask, left to right.
 - **A summary slide goes with every structure.** Even an arc deck sent as a pre-read needs a first page that says what is asked. In a live arc, that page can come after the turning point.
 
 **Say the choice in one line before the titles**, with the reason, so the user can overrule it:
@@ -68,7 +73,7 @@ Record it in the spec as `"structure": "answer_first"` (see `spec-fields.md`). T
 
 ## 4. When you do not know whether the audience agrees: write both
 
-If question 2 is "not known", do not pick. Write two storylines as text and let the presenter choose:
+This applies only when the choice lies between answer first and story arc, that is, when there is a decision or a change of mind. A steering committee update, a reference document and training keep their own order whatever the audience thinks; do not ask question 2 for them. Otherwise, if question 2 is "not known", do not pick. Write two storylines as text and let the presenter choose:
 
 - **Version A, answer first.** For an audience that supports the idea or asked for it.
 - **Version B, story arc.** For an audience that is undecided or doubtful.
@@ -84,6 +89,10 @@ Before building any slide, give the user, as text:
 3. Every slide title in order, each with its layout in a few words ("ranked bars with the top two accented") and the user's point it covers. For a story arc, also say where each slide sits: setting, tension, turning point or resolution.
 4. A table that maps each of the user's must-cover points to a slide. A point with no slide is a gap; a slide with no point is marked "added".
 5. Assumptions taken, and open items.
+
+To run the critic and name the layouts at this point you need a draft spec: the `structure`, and each slide's type, title and main fields. Write it now (one per version when there are two); step 4 completes it. Do not show the critic's score to the user while open items remain. Describe its findings in words. A deck of placeholders can score 100 because gaps are exempt, and a deck with missing owners can score low for the same gaps.
+
+Keep the message in proportion: for a single slide, the guide, the slide text and the open items are enough.
 
 Then stop and wait for approval. Build only after the user approves, or if they said at the start to go straight through. Changing a title in text takes a minute; changing a built deck takes a rebuild in both versions.
 

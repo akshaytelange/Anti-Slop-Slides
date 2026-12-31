@@ -56,14 +56,17 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3 times.
 
 1. **Intake: read the brief, ask once for what is missing, then go.** Briefs are often one line. Check the brief against the nine questions in [references/brief-and-structure.md](references/brief-and-structure.md) and ask, in one message, only those it leaves open and whose answer would change the deck. Give each a default so that "go with your defaults" is a full answer:
-   - Who is the audience, and do they decide something or are they being informed? What is the one decision or ask?
-   - Do they already support the idea (yes, no, not known)? This chooses the structure in step 3.
-   - One slide or a deck? Presented live, read alone, or both? How much detail should each chart show?
-   - Which points must be covered? If a message refers to points that are not in it, say so and ask; do not guess them.
-   - Which numbers do we have, and where do they come from? What hurts today?
-   - Is this new, or an extension of something with a track record?
-   - Who presents, who picks the final version, who owns each action and by when?
-   - Is there a brand template or reference deck?
+   1. Who is the audience, and do they decide something or are they being informed? What is the one decision or ask?
+   2. Do they already support the idea (yes, no, not known)? This chooses the structure in step 3.
+   3. One slide or a deck, and how long is the slot?
+   4. Presented live, read alone, or both? How much detail should each chart show?
+   5. Which points must be covered? If a message refers to points that are not in it, say so and ask; do not guess them.
+   6. Which numbers do we have, and where do they come from?
+   7. What hurts today?
+   8. Is this new, or an extension of something with a track record?
+   9. Who presents, who picks the final version, who owns each action and by when, and is there a brand template or reference deck?
+
+   Open the message with what you took from the brief. Add the two or three questions this brief raises by itself (a figure with no currency, a request inside or on top of the budget). If the brief does not say what the thing is, say that the first draft will be a frame with marked gaps.
 
    If the user does not answer, or says to go ahead, take the defaults, list them as assumptions, and continue with what you have. If a message looks dictated or cut off, state the reading you took and carry on. Mark every gap as an open item (`[DATA NEEDED: ...]`, `[SOURCE NEEDED: ...]`). **Never invent statistics, quotes, sources, owners, dates or examples, and never chart "illustrative" numbers.**
 
@@ -91,7 +94,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - `story_arc`: a case study, or an audience that is new to the problem, does not yet agree there is one, or will resist. Setting, what changed, rising evidence, turning point, proposal, ask.
    - `exception_report`: a routine update, steering committee or monthly review. Status, what is off track, decisions needed, what is next, in the same order every time.
    - `reference` or `teaching`: a document to look things up in, or training. No argument shape.
-   - If you do not know whether the audience supports the idea, write **two storylines** (answer first and story arc) on the same facts and ask, with a three-line guide on which to pick when.
+   - If there is a decision and you do not know whether the audience supports the idea, write **two storylines** (answer first and story arc) on the same facts and ask, with a three-line guide on which to pick when. On a single slide the structure is the order of its parts.
 
    Then write the governing thought (one sentence: the answer and the ask), then every slide title in order. Rules:
    - If there is an engagement plan, start with its decision. Group workstream findings by the questions the audience needs answered. Bring outstanding review points and conditions into the closing ask.
@@ -102,7 +105,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
    - Every recommendation has a slide with the evidence on the criteria that decide it (for example, "Thailand first" needs a slide that compares the countries on those criteria). If the data is missing, that slide shows the criteria and marks the gaps.
    - The ask says exactly what is approved: scope, cost, owner and date.
    - For **12 or more slides**, map the evidence sections to their actual page ranges in the executive summary. Give each section a question and a short answer supported by a title in that section. Check the ranges after reordering slides. Close with the same decision and every exception, for example “Reserve A unless a crew is lost”. See the long-deck example in `references/spec-fields.md`.
-   - Run `scripts/critic_storyline.py spec.json` and fix every `HIGH` issue, except missing owners or dates that are already open items.
+   - Write a draft spec now (the `structure`, and each slide's type or layout, title and main fields; step 4 completes it), choosing each layout as described under *Pick each slide's layout* below. Run `scripts/critic_storyline.py spec.json` on it and fix every `HIGH` issue, except missing owners or dates that are already open items.
    - Go through its **Claims to trace** list: absences ("None"), absolutes, rankings and ratings. Find each one in the data or the brief and record it in the slide's `claim_basis`. If nobody measured it, write "Not measured" or remove it. The critic finds wording, not truth, so also read for invented claims it cannot spot.
    - **Show the text and wait.** Give the user the structure line, the governing thought, every title in order with its layout in a few words, a table mapping each must-cover point to a slide, and the assumptions and open items. Build only after they approve, unless they said at the start to go straight through.
 

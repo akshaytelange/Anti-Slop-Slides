@@ -20,7 +20,7 @@ Copy this file into any deck folder to lock decisions once so Slide 18 always ma
 - **Theme key (`themes.json`):** `neutral_slate` *(swap to your firm's theme via `extract_theme.py` once available)*
 - **Palette:** `#FFFFFF` bg | `#1E293B` ink | `#64748B` muted | `#0F4C81` single accent
 - **Font:** `Calibri` (Regular + Bold only)
-- **Sizes:** `22pt` title | `13pt` section/exhibit header | `11pt` body/table | `8.5pt` footer
+- **Sizes:** `24pt` title | `15pt` section/exhibit header | `12.5pt` body/table | `10pt` footer
 - **Shadows / Cards:** Strictly flat (`effectRef idx="0"`), zero rounded accent-stripe boxes, zero pills.
 
 ## 3. Data & Sources (Verified Only)
