@@ -9325,10 +9325,10 @@
  },
  {
   "id": "roles_along_flow",
-  "name": "Who acts at each stage as one item moves along",
+  "name": "Who acts at each stage, with the regular meeting that holds it together",
   "family": "Process",
-  "answers": "Who does what as one item moves through the stages, and what comes out of each stage?",
-  "use_when": "Three to six stages and two to four roles that act at different stages. The role that works beside all the others can be marked, and a last row can say what comes out of each stage.",
+  "answers": "What does each role do at each stage, and what regular meeting or output keeps it moving?",
+  "use_when": "Three to six stages as process arrows and two to four roles as rows, with what each role does at each stage written in plain words under the stage. A band at the foot can show the one regular meeting and its agenda, a row can say what comes out of each stage, and each role can carry a small icon.",
   "avoid_when": "Each role acts once and hands over (use chevron_flow), or the point is the reporting line (use org_chart).",
   "slots": {
    "title": {
@@ -9374,15 +9374,16 @@
     "fields": {
      "name": 24,
      "role": 34,
-     "highlight": null
+     "highlight": null,
+     "icon": null
     },
-    "note": "\"highlight\": true on the one role the title is about, or the one that works beside the others; it carries the accent"
+    "note": "\"highlight\": true on the one role the title is about. \"icon\": person, people, gear, calendar, document, screen or building, on every role or on none"
    },
    "acts": {
     "type": "list",
     "required": true,
     "min_items": 2,
-    "max_items": 16,
+    "max_items": 24,
     "fields": {
      "lane": null,
      "stage": null,
@@ -9401,10 +9402,29 @@
     "max_items": 6,
     "item_chars": 24,
     "note": "What comes out of each stage, in stage order"
+   },
+   "meeting": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "name": 40,
+     "sub": 90
+    },
+    "note": "The one regular meeting, drawn as a band at the foot: its name and rhythm, and a line on who chairs it"
+   },
+   "agenda": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "head": 30,
+     "text": 70
+    },
+    "note": "Up to three standing items of the meeting"
    }
   },
   "example": {
-   "title": "Three roles act along the way and the returns desk works at every stage",
+   "title": "Each role acts at every stage, and a weekly review keeps the depots moving",
    "stages": [
     "Survey",
     "Approve",
@@ -9415,19 +9435,26 @@
    "lanes": [
     {
      "name": "Regional head",
-     "role": "One sponsor in each region"
+     "role": "Sponsors the region",
+     "icon": "person"
     },
     {
-     "name": "Depot manager",
-     "role": "Owns the depot"
+     "name": "Depot managers",
+     "role": "Own each depot",
+     "icon": "people"
     },
     {
      "name": "Returns desk",
-     "role": "Works beside every stage",
-     "highlight": true
+     "role": "Works with both",
+     "icon": "gear"
     }
    ],
    "acts": [
+    {
+     "lane": 1,
+     "stage": 1,
+     "text": "Sets the region's target"
+    },
     {
      "lane": 1,
      "stage": 2,
@@ -9435,28 +9462,53 @@
     },
     {
      "lane": 1,
+     "stage": 3,
+     "text": "Clears what blocks work"
+    },
+    {
+     "lane": 1,
      "stage": 4,
-     "text": "Clears what blocks the start"
+     "text": "Opens the line"
+    },
+    {
+     "lane": 1,
+     "stage": 5,
+     "text": "Reviews the saving"
     },
     {
      "lane": 2,
      "stage": 1,
-     "text": "Opens the depot for the survey"
+     "text": "Open the depot to survey"
     },
     {
      "lane": 2,
      "stage": 2,
-     "text": "Signs off the plan"
+     "text": "Sign off the plan"
+    },
+    {
+     "lane": 2,
+     "stage": 3,
+     "text": "Free the floor space"
+    },
+    {
+     "lane": 2,
+     "stage": 4,
+     "text": "Train the shift"
     },
     {
      "lane": 2,
      "stage": 5,
-     "text": "Owns the weekly volume"
+     "text": "Own the weekly volume"
     },
     {
      "lane": 3,
      "stage": 1,
      "text": "Measures floor and volume"
+    },
+    {
+     "lane": 3,
+     "stage": 2,
+     "text": "Checks the saving"
     },
     {
      "lane": 3,
@@ -9474,19 +9526,29 @@
      "text": "Tracks the volume"
     }
    ],
-   "outputs_label": "What comes out",
-   "outputs": [
-    "Survey report",
-    "Signed plan",
-    "Sorting line",
-    "First parcels",
-    "Weekly figures"
+   "meeting": {
+    "name": "Depot review, every week",
+    "sub": "45 minutes, chaired by the regional head."
+   },
+   "agenda": [
+    {
+     "head": "Saving against plan",
+     "text": "Fitted and due, by depot"
+    },
+    {
+     "head": "Blocked depots",
+     "text": "Decided in the room"
+    },
+    {
+     "head": "Next to go live",
+     "text": "What starts before the next review"
+    }
    ],
-   "source": "Proposed roles (placeholder)"
+   "source": "Proposed roles and review rhythm (placeholder)"
   },
   "engine": "layouts",
   "screen": "Same slide, larger type",
-  "simple": "stages 3-6, lanes 2-4, acts 2-16, outputs up to 6",
+  "simple": "stages 3-6, lanes 2-4, acts 2-24, outputs up to 6, agenda up to 3",
   "simple_slots": {
    "title": {
     "type": "text",
@@ -9522,19 +9584,20 @@
     "fields": {
      "name": 24,
      "role": 0,
-     "highlight": null
+     "highlight": null,
+     "icon": null
     },
-    "note": "\"highlight\": true on the one role the title is about, or the one that works beside the others; it carries the accent"
+    "note": "\"highlight\": true on the one role the title is about. \"icon\": person, people, gear, calendar, document, screen or building, on every role or on none"
    },
    "acts": {
     "type": "list",
     "required": true,
     "min_items": 2,
-    "max_items": 16,
+    "max_items": 24,
     "fields": {
      "lane": null,
      "stage": null,
-     "text": 30
+     "text": 26
     },
     "note": "One entry for each thing a role does: \"lane\" and \"stage\" are numbers (1 for the first), \"text\" what it does there"
    },
@@ -9549,6 +9612,25 @@
     "max_items": 6,
     "item_chars": 14,
     "note": "What comes out of each stage, in stage order"
+   },
+   "meeting": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "name": 26,
+     "sub": 50
+    },
+    "note": "The one regular meeting, drawn as a band at the foot: its name and rhythm, and a line on who chairs it"
+   },
+   "agenda": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "head": 24,
+     "text": 0
+    },
+    "note": "Up to three standing items of the meeting"
    }
   }
  },
@@ -9927,7 +10009,7 @@
    "reader_asks": {
     "type": "text",
     "required": true,
-    "max_chars": 50,
+    "max_chars": 90,
     "note": "The question the reader asks of every row; not drawn, shown to the person in the storyline"
    },
    "item_label": {
@@ -10076,7 +10158,7 @@
     "label": "15 lakh in scope, 25 depots"
    },
    "out_text": "Left out by the volume check and the floor check: over 35 lakh, 15 depots",
-   "parts_heading": "Where the 15 lakh in scope stands",
+   "parts_heading": "Where the saving in scope stands",
    "parts": [
     {
      "value": 6,

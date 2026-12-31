@@ -218,7 +218,12 @@ def hub_cadence(d: Deck, s, c):
         x = X0 + j * (w + g)
         d.line(s, x + w / 2, y0 + 80, x + w / 2, by, color="muted", w=1)
         d.box(s, x, by, w, bh, fill="card", line="line")
-        d.text(s, x + 16, by + 12, w - 32, 28, r["name"], size=T_HEAD, bold=True, anchor="m")
+        ix = 0
+        if all(q.get("icon") for q in reps):    # a small icon beside each part's name, on every part or on none
+            import icons
+            icons.draw(d, s, r["icon"], x + 16, by + 12, size=28, back="card")
+            ix = 36
+        d.text(s, x + 16 + ix, by + 12, w - 32 - ix, 28, r["name"], size=T_HEAD, bold=True, anchor="m")
         d.text(s, x + 16, by + 44, w - 32, 48 if P else 24, r.get("role", ""), size=T_BODY, color="muted")
         if not P and r.get("team"):
             d.line(s, x + 16, by + 76, x + w - 16, by + 76)

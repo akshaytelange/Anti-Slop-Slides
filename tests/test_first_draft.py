@@ -296,3 +296,49 @@ def test_compare_rows_draws_without_a_stage_column(tmp_path):
     for mode in ("read", "present"):
         out, notes = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode=mode)
         assert out.exists()
+
+
+# ---- icons: rare, recorded for every layout
+def test_every_layout_in_the_catalog_has_one_icon_decision():
+    import icons
+    ids = [e["id"] for e in bl.all_entries()]
+    listed = list(icons.WITH_ICONS) + [i for g in icons.WITHOUT_ICONS.values() for i in g]
+    assert sorted(listed) == sorted(ids)            # each once, none missing, none left over
+    assert set(icons.WITH_ICONS) == set(icons.ICON_LAYOUTS)
+
+
+def test_icons_are_refused_where_they_would_be_decoration():
+    import icons
+    roles = copy.deepcopy(bl.gallery_slide("roles_along_flow"))
+    assert not icons.icon_notes(roles, 1)
+    roles["lanes"][0].pop("icon")
+    assert any("every one an icon or none" in p for p in bl.validate(roles, 1))
+    roles["lanes"][0]["icon"] = "rocket"
+    assert any("unknown icon" in p for p in bl.validate(roles, 1))
+    rows = copy.deepcopy(bl.gallery_slide("compare_rows"))
+    rows["rows"][0]["icon"] = "building"
+    assert any("draws no icons" in p for p in bl.validate(rows, 1))
+
+
+def test_a_new_layout_needs_an_icon_decision():
+    import icons
+    assert any("no icon decision" in p for p in icons.undecided_notes([{"layout": "made_up_layout"}]))
+    icons.decide("made_up_layout", "none: the bars are the picture")
+    assert not icons.undecided_notes([{"layout": "made_up_layout"}])
+    import pytest
+    with pytest.raises(ValueError):
+        icons.decide("other", "no")
+
+
+def test_roles_layout_draws_plain_words_a_meeting_band_and_no_joined_dots(tmp_path):
+    from pptx import Presentation
+    c = copy.deepcopy(bl.gallery_slide("roles_along_flow"))
+    spec = {"layout_sample": True, "slides": [c]}
+    assert not [p for p in bl.check(spec) if "advice" not in p]
+    out, _ = bl.build_mode(spec, tmp_path / "r.pptx", mode="read")
+    texts = [sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    assert "Depot review, every week" in texts and "Blocked depots\nDecided in the room" in texts
+    assert sum(t == "Checks the depot" for t in texts) == 1
+    c2 = copy.deepcopy(c)
+    c2["acts"].append({"lane": 1, "stage": 1, "text": "Again"})
+    assert any("second entry" in p for p in bl.validate(c2, 1))

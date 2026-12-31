@@ -192,4 +192,6 @@ See [first-draft-rules.md](first-draft-rules.md). `check` fails without them; `b
 | `researched` | slide | `true` when the slide's figures come from the outside source in its `source` line. |
 | `compares_periods` | slide | Why figures of two periods share one picture (a sentence). |
 | `one_measure_ok` | slide | Why some items give a count and a value and others only one. |
+| `icon` | each item of `lanes` in `roles_along_flow`, of `reports` in `hub_cadence` | Optional. `person`, `people`, `gear`, `calendar`, `document`, `screen` or `building`; on every item or on none. |
+| `meeting`, `agenda` | `roles_along_flow` slide | Optional band at the foot: the one regular meeting (`name`, `sub`) and up to three standing items (`head`, `text`). |
 | `reader_asks` | `compare_rows` slide | The question the reader asks of every row. |

@@ -129,8 +129,14 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             if o.get("fails") is not None and (not isinstance(o["fails"], int) or isinstance(o["fails"], bool) or not 1 <= o["fails"] <= len(provs)):
                 out.append(f"slide {n} ({lid}) options[{i}].fails: the number of the provider that fails, 1 to {len(provs)} (1 is the first). "
                            "Leave it out when none is shown failing.")
+    import icons
+    out += icons.icon_notes(c, n)
     if lid == "roles_along_flow":
+        seen = set()
         for i, a in enumerate(c.get("acts") or []):
+            if (a.get("lane"), a.get("stage")) in seen:
+                out.append(f"slide {n} ({lid}) acts[{i}]: a second entry for lane {a.get('lane')} at stage {a.get('stage')}. One line a role a stage.")
+            seen.add((a.get("lane"), a.get("stage")))
             for key, top in (("lane", len(c.get("lanes") or [])), ("stage", len(c.get("stages") or []))):
                 if not isinstance(a.get(key), int) or not 1 <= a[key] <= top:
                     out.append(f"slide {n} ({lid}) acts[{i}].{key}: a number from 1 to {top}.")
@@ -603,6 +609,8 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
     probs += one_look(spec["slides"], "pre-read") + ([] if only_read else present_spec(spec)[2])
     probs += checks.no_picture_problems(spec["slides"], {e["id"] for e in all_entries()})
+    import icons
+    probs += icons.undecided_notes([sl for sl in spec["slides"] if sl.get("layout") in REGISTRY])
     if not spec.get("words_in_boxes_ok"):
         probs += checks.boxes_notes(spec["slides"], "pre-read")
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
@@ -925,6 +933,7 @@ def main():
     cov = sub.add_parser("coverage"); cov.add_argument("spec")
     cov.add_argument("--brief", help="The brief as the person wrote it, saved as a text file. Its points, steps and figures are compared with the slides.")
     sub.add_parser("shapes")
+    sub.add_parser("icons")
     sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
     th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
     th.add_argument("--font", default="Calibri"); th.add_argument("--background", default="#FFFFFF")
@@ -1017,6 +1026,9 @@ def main():
         print(assumed_text(spec))
     elif a.cmd == "catalog":
         print(f"Wrote catalog.json and CATALOG.md ({write_catalog()} layouts)")
+    elif a.cmd == "icons":
+        import icons
+        print(icons.decisions_text([e["id"] for e in all_entries()]))
     elif a.cmd == "shapes":
         import checks
         print("What does the slide's message show? Match it to a row, then compare that row's layouts (limits <layout>, CATALOG.md).\n")

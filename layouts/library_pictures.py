@@ -204,72 +204,101 @@ def who_serves_whom(d: Deck, s, c):
 
 
 # ------------------------------------------------------------------ process
-@layout("roles_along_flow", "Who acts at each stage as one item moves along", "Process",
-        "Who does what as one item moves through the stages, and what comes out of each stage?",
-        "Three to six stages and two to four roles that act at different stages. The role that works beside all the others can "
-        "be marked, and a last row can say what comes out of each stage.",
+@layout("roles_along_flow", "Who acts at each stage, with the regular meeting that holds it together", "Process",
+        "What does each role do at each stage, and what regular meeting or output keeps it moving?",
+        "Three to six stages as process arrows and two to four roles as rows, with what each role does at each stage written in "
+        "plain words under the stage. A band at the foot can show the one regular meeting and its agenda, a row can say what "
+        "comes out of each stage, and each role can carry a small icon.",
         "Each role acts once and hands over (use chevron_flow), or the point is the reporting line (use org_chart).",
         {"stages": S("strings", required=True, min_items=3, max_items=6, item_chars=14),
-         "lanes": S("list", required=True, min_items=2, max_items=4, fields={"name": 24, "role": 34, "highlight": None},
-                    note="\"highlight\": true on the one role the title is about, or the one that works beside the others; it carries the accent"),
-         "acts": S("list", required=True, min_items=2, max_items=16, fields={"lane": None, "stage": None, "text": 40},
+         "lanes": S("list", required=True, min_items=2, max_items=4, fields={"name": 24, "role": 34, "highlight": None, "icon": None},
+                    note="\"highlight\": true on the one role the title is about. \"icon\": person, people, gear, calendar, document, screen "
+                         "or building, on every role or on none"),
+         "acts": S("list", required=True, min_items=2, max_items=24, fields={"lane": None, "stage": None, "text": 40},
                    note="One entry for each thing a role does: \"lane\" and \"stage\" are numbers (1 for the first), \"text\" what it does there"),
-         "outputs_label": S(max_chars=20), "outputs": S("strings", max_items=6, item_chars=24, note="What comes out of each stage, in stage order")},
-        {"title": "Three roles act along the way and the returns desk works at every stage",
+         "outputs_label": S(max_chars=20), "outputs": S("strings", max_items=6, item_chars=24, note="What comes out of each stage, in stage order"),
+         "meeting": S("row", fields={"name": 40, "sub": 90}, note="The one regular meeting, drawn as a band at the foot: its name and rhythm, and a line on who chairs it"),
+         "agenda": S("list", max_items=3, fields={"head": 30, "text": 70}, note="Up to three standing items of the meeting")},
+        {"title": "Each role acts at every stage, and a weekly review keeps the depots moving",
          "stages": ["Survey", "Approve", "Fit", "Go live", "Review"],
-         "lanes": [{"name": "Regional head", "role": "One sponsor in each region"},
-                   {"name": "Depot manager", "role": "Owns the depot"},
-                   {"name": "Returns desk", "role": "Works beside every stage", "highlight": True}],
-         "acts": [{"lane": 1, "stage": 2, "text": "Sponsors the depot"}, {"lane": 1, "stage": 4, "text": "Clears what blocks the start"},
-                  {"lane": 2, "stage": 1, "text": "Opens the depot for the survey"}, {"lane": 2, "stage": 2, "text": "Signs off the plan"},
-                  {"lane": 2, "stage": 5, "text": "Owns the weekly volume"},
-                  {"lane": 3, "stage": 1, "text": "Measures floor and volume"}, {"lane": 3, "stage": 3, "text": "Sets the fitting standard"},
-                  {"lane": 3, "stage": 4, "text": "Checks the depot"}, {"lane": 3, "stage": 5, "text": "Tracks the volume"}],
-         "outputs_label": "What comes out", "outputs": ["Survey report", "Signed plan", "Sorting line", "First parcels", "Weekly figures"],
-         "source": "Proposed roles (placeholder)"})
+         "lanes": [{"name": "Regional head", "role": "Sponsors the region", "icon": "person"},
+                   {"name": "Depot managers", "role": "Own each depot", "icon": "people"},
+                   {"name": "Returns desk", "role": "Works with both", "icon": "gear"}],
+         "acts": [{"lane": 1, "stage": 1, "text": "Sets the region's target"}, {"lane": 1, "stage": 2, "text": "Sponsors the depot"},
+                  {"lane": 1, "stage": 3, "text": "Clears what blocks work"}, {"lane": 1, "stage": 4, "text": "Opens the line"},
+                  {"lane": 1, "stage": 5, "text": "Reviews the saving"},
+                  {"lane": 2, "stage": 1, "text": "Open the depot to survey"}, {"lane": 2, "stage": 2, "text": "Sign off the plan"},
+                  {"lane": 2, "stage": 3, "text": "Free the floor space"}, {"lane": 2, "stage": 4, "text": "Train the shift"},
+                  {"lane": 2, "stage": 5, "text": "Own the weekly volume"},
+                  {"lane": 3, "stage": 1, "text": "Measures floor and volume"}, {"lane": 3, "stage": 2, "text": "Checks the saving"},
+                  {"lane": 3, "stage": 3, "text": "Sets the fitting standard"}, {"lane": 3, "stage": 4, "text": "Checks the depot"},
+                  {"lane": 3, "stage": 5, "text": "Tracks the volume"}],
+         "meeting": {"name": "Depot review, every week", "sub": "45 minutes, chaired by the regional head."},
+         "agenda": [{"head": "Saving against plan", "text": "Fitted and due, by depot"},
+                    {"head": "Blocked depots", "text": "Decided in the room"},
+                    {"head": "Next to go live", "text": "What starts before the next review"}],
+         "source": "Proposed roles and review rhythm (placeholder)"})
 def roles_along_flow(d: Deck, s, c):
+    import icons
     d.header(s, c)
     big = on_screen(d)
     stages, lanes, acts = c["stages"], c["lanes"], c.get("acts") or []
-    outs = c.get("outputs") or []
+    outs, meet, agenda = c.get("outputs") or [], c.get("meeting") or {}, c.get("agenda") or []
     n = len(stages)
-    lx = X0 + 196
+    with_icons = all(ln.get("icon") for ln in lanes)
+    ix = 56 if with_icons else 0
+    name_w = (232 if big else 208) + (0 if with_icons else -24)
+    lx = X0 + name_w
     sw = (X1 - lx) / n
     y = BODY_Y0
     for i, st in enumerate(stages):
-        d.chevron(s, lx + i * sw, y, sw + 10, 40, st, fill="grey", color="ink", first=i == 0, size=T_BODY, overlap=10)
-    out_h = (64 if big else 48) if outs else 0
-    foot = BODY_Y1 - out_h
-    lane_h = (foot - (y + 52)) / len(lanes)
-    centre = lambda stage: lx + (int(stage) - 1) * sw + sw / 2   # noqa: E731
+        d.chevron(s, lx + i * sw, y, sw, 48, st, fill="grey", color="ink", first=i == 0, size=T_BODY if big else T_HEAD)
+    detail = any(mid(t, "text") for t in agenda)     # on screen the agenda is its three heads only
+    band_h = (128 if detail or not big else 112) if meet.get("name") else 0
+    out_h = (56 if big else 44) if outs else 0
+    foot = BODY_Y1 - band_h - (16 if band_h else 0) - out_h
+    top = y + 56
+    lane_h = min(128, (foot - top) / len(lanes))
     for j, ln in enumerate(lanes):
-        ly = y + 52 + j * lane_h
-        cy = ly + 28
+        ly = top + j * lane_h
         on = bool(ln.get("highlight"))
-        if on:
-            d.box(s, lx - 8, ly + 4, X1 - lx + 8, lane_h - 8, fill="tint")   # behind the track only, inside the margins; the name stays on the left edge
-        elif j and not lanes[j - 1].get("highlight"):
-            d.line(s, X0, ly, X1, ly, dash=True)
-        d.text(s, X0, ly + 14, 184, 56 if big else 28, [[(ln["name"], B)]], size=T_HEAD, color="accent" if on else "ink")
-        if ln.get("role"):
-            d.text(s, X0, ly + 44, 184, lane_h - 56, ln["role"], size=T_BODY, color="muted")
-        mine = sorted((a for a in acts if int(a.get("lane", 0)) == j + 1 and 1 <= int(a.get("stage", 0)) <= n), key=lambda a: int(a["stage"]))
-        if mine:
-            # The role's line runs from its first act to its last, so the eye sees where it is at work.
-            x1, x2 = centre(mine[0]["stage"]), centre(mine[-1]["stage"])
-            if on and x2 > x1:   # a bar, so the marked role's dots and its line read as one accent mark
-                d.box(s, x1, cy - 1.5, x2 - x1, 3, fill="accent", radius=0)
-            else:
-                d.line(s, x1, cy, x2, cy, color="muted", w=1.75)
-        for a in mine:
-            cx = centre(a["stage"])
-            d.circle(s, cx, cy, 10, fill="accent" if on else "ink")
-            d.text(s, cx - sw / 2 + 8, cy + 18, sw - 16, lane_h - 56, a["text"], size=T_BODY, align="c")
+        if j:
+            d.line(s, X0, ly, X1, ly)
+        has_role = bool(mid(ln, "role"))
+        if with_icons:
+            icons.draw(d, s, ln["icon"], X0, ly + lane_h / 2 - 20)
+        d.text(s, X0 + ix, ly + 8, name_w - ix - 12, lane_h / 2 - 8 if has_role else lane_h - 16, [[(ln["name"], B)]], size=T_HEAD,
+               color="accent" if on else "ink", anchor="b" if has_role else "m")
+        if has_role:
+            d.text(s, X0 + ix, ly + lane_h / 2 + 2, name_w - ix - 12, lane_h / 2 - 10, ln["role"], size=T_BODY, color="muted", anchor="t")
+        for a in acts:
+            if int(a.get("lane", 0)) == j + 1 and 1 <= int(a.get("stage", 0)) <= n:
+                d.text(s, lx + (int(a["stage"]) - 1) * sw + 4, ly + 8, sw - 8, lane_h - 16, a["text"], size=T_BODY, align="c", anchor="m")
+    end = top + lane_h * len(lanes)
     if outs:
-        d.line(s, X0, foot + 4, X1, foot + 4, color="muted")
-        d.text(s, X0, foot + 8, 184, out_h - 8, [[(mid(c, "outputs_label", "What comes out"), B)]], size=T_BODY, color="muted", anchor="m")
+        d.line(s, X0, end, X1, end, color="muted")
+        d.text(s, X0, end + 4, name_w - 12, out_h - 8, [[(mid(c, "outputs_label", "What comes out"), B)]], size=T_BODY, color="muted", anchor="m")
         for i, o in enumerate(outs[:n]):
-            d.text(s, lx + i * sw + 8, foot + 8, sw - 16, out_h - 8, o, size=T_BODY, color="muted", align="c", anchor="m")
+            d.text(s, lx + i * sw + 8, end + 4, sw - 16, out_h - 8, o, size=T_BODY, color="muted", align="c", anchor="m")
+    if band_h:
+        my = BODY_Y1 - band_h
+        d.box(s, X0, my, BODY_W, band_h, fill="accent")
+        icons.draw(d, s, "calendar", X0 + 24, my + 20, col="FFFFFF", back="accent")
+        left_w = (424 if big else 376) if agenda else BODY_W - 48
+        d.text(s, X0 + 80, my + 12, left_w - 80, 56, [[(meet["name"], B)]], size=T_HEAD, color="FFFFFF", anchor="m")
+        if mid(meet, "sub"):
+            d.text(s, X0 + 24, my + 72, left_w - 24, band_h - 84, meet["sub"], size=T_BODY, color="FFFFFF")
+        if agenda:
+            ax, m = X0 + left_w + 24, len(agenda)
+            aw = (X1 - 24 - ax - 24 * (m - 1)) / m
+            for i, t in enumerate(agenda):
+                cx = ax + i * (aw + 24)
+                cyc = my + (34 if detail else band_h / 2)
+                d.circle(s, cx + 14, cyc, 14, fill="FFFFFF")
+                d.text(s, cx, cyc - 14, 28, 28, [[(str(i + 1), B)]], size=T_BODY, color="accent", align="c", anchor="m", fit=False)
+                paras = [[(t["head"], B)]] + ([mid(t, "text")] if mid(t, "text") else [])
+                d.text(s, cx + 40, my + (20 if detail else 12), aw - 40, band_h - (32 if detail else 24), paras, size=T_BODY, color="FFFFFF", gap=4,
+                       anchor="t" if detail else "m")
 
 
 # ------------------------------------------------------------------ a stream
@@ -465,7 +494,7 @@ def compare_rows(d: Deck, s, c):
          "total": {"value": 50, "figure": "Over 50 lakh found", "sub": "40 depots surveyed"},
          "kept": {"value": 15, "label": "15 lakh in scope, 25 depots"},
          "out_text": "Left out by the volume check and the floor check: over 35 lakh, 15 depots",
-         "parts_heading": "Where the 15 lakh in scope stands",
+         "parts_heading": "Where the saving in scope stands",
          "parts": [{"value": 6, "figure": "6 lakh", "label": "Live", "sub": "5 depots", "highlight": True},
                    {"value": 2, "figure": "2 lakh", "label": "Being fitted", "sub": "3 depots"},
                    {"value": 7, "figure": "7 lakh", "label": "Plan to be signed", "sub": "17 depots"}],

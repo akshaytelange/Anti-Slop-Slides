@@ -52,7 +52,7 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 | What changes, aspect by aspect? | `before_after` | `grouped_column` (numbers), `dumbbell` |
 | Which option wins and why? | What the options differ on, drawn: `who_serves_whom` (who does the work and what stops when one fails), `range_bars`, `chart_callout`, `harvey_matrix` | `option_cards` (with `pros` and `cons` when both sides matter), `comparison_table`, `matrix_2x2` |
 | How much came in, what did each filter take out, where does the rest stand? | `stream_flow` (widths to scale, a branch falls away at each filter, the rest splits) | `funnel` (no split at the end), `sankey` |
-| Who does what at each stage? | `roles_along_flow` (roles as rows, stages as columns, what comes out) | `swimlane`, `strategy_house` (roles with no order) |
+| Who does what at each stage? | `roles_along_flow` (process arrows, roles as rows with what each does at each stage in plain words, a band for the regular meeting, optional icons) | `swimlane`, `strategy_house` (roles with no order) |
 | How does it work, step by step? | `chevron_flow` | `swimlane` (several teams), `diagram` (branches, loops) |
 | Why is this a problem? | `cause_chain` | `driver_tree`, `waterfall` |
 | What happens when? | `roadmap` | `timeline` (owners, Gantt) |
@@ -187,3 +187,15 @@ The set was chosen by comparing published guides on consulting slides and keepin
 - Analyst Academy's comparison of 100 AI slides with 100 consulting slides (the basis of `rules-31-tells.md`): no text above the title, no takeaway banners, no edge strips, no rows of equal stat tiles.
 
 Two of the layouts follow choices the user made on a real deck: `chevron_flow` (arrow steps with details below) for process slides, and `big_number` (one large figure on the left, the working on the right in large type) for cost and benefit slides.
+
+
+## Icons
+
+Icons are rare. One test for every layout, existing or new: does the slide name a few recurring actors or things (roles, teams, a regular meeting, systems, sites) that the reader has to find again? If yes, an icon beside each label helps the eye return to it. If no, an icon is decoration and stays out.
+
+- Seven kinds, drawn from plain PowerPoint shapes so they recolour with the theme: `person`, `people`, `gear`, `calendar`, `document`, `screen`, `building`.
+- Always beside a label. Every item of that kind has one, or none has. One size and one colour on a slide. At most five a slide.
+- Never on bullets, numbers, charts, covers, card headings or table rows of one kind.
+- Off unless the spec sets `"icon"`. Two layouts take it: `roles_along_flow` (each role; the meeting band has its calendar) and `hub_cadence` (each part of the team).
+- `python3 layouts/build_layouts.py icons` prints the decision and reason for every layout in the catalog. Most have none: the data is the picture, the diagram's shape carries the meaning, an icon on a text point is a decorated bullet, rows of one kind would repeat one icon, or the parties are already drawn.
+- A new layout records its answer in its module with `icons.decide("id", "none: reason")` or `"yes: what the icon stands for"`, and draws with `icons.draw`. `check` fails for a layout with no recorded answer.

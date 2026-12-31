@@ -12,6 +12,19 @@ Writes into the output folder:
   slide_NN.png        the rendered slides
   squint_sheet.png    each slide beside its blurred "squint" version
   design_review.json  the measurements
+  review_notes.json   one entry a slide for the reviewer to fill in: what the eye
+                      lands on first, and each finding with its fix, or "nothing
+                      found". An entry belongs to one picture of the slide: when
+                      the slide is rebuilt and looks different, the entry is set
+                      aside and the slide has to be looked at again.
+  pictures/           every slide picture seen so far, by its id
+  before_after_slide_NN.png  written when fixing a finding changed a slide a lot:
+                      the slide before and after, side by side, for the person
+
+    python3 scripts/design_review.py deck.pptx --out review/ --ready
+
+fails until every slide has a filled entry for the picture as it is now, no
+finding is left without a fix or a reason, and no exact rule is broken.
 
 What it measures, per slide:
   focus      how many heavy regions the body has and whether two compete
@@ -21,12 +34,16 @@ What it measures, per slide:
   alignment  edges that miss each other by 1 to 3 pixels
   empty      boxes whose lower part is blank
   words      word count, long lines, centred paragraphs
+  band       an empty band under the title or above the source line
+  repeat     one figure written three or more times, the title included
 and across the deck: titles that do not sit at the same place on every slide.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -243,6 +260,132 @@ def title_text_top(sh, size: float) -> float:
     return px(sh.top) + px(sh.height) - height
 
 
+BAND_TOP = 150       # px: blank space between the title and the first thing drawn under it
+BAND_BOTTOM = 190    # px: blank space between the last thing drawn and the source line
+FOOT_Y = 668         # px: the source line and page number sit below this
+
+
+def ink_rows(img: Image.Image, top_px: float, bottom_px: float):
+    """Rows of the slide picture between two heights that hold anything drawn. Returns
+    (first, last) in slide pixels, or None when the band is blank."""
+    k = img.size[0] / 1280
+    a = np.asarray(img.convert("RGB").crop((int(40 * k), int(top_px * k), int(1240 * k), int(bottom_px * k))), dtype=int)
+    if a.size == 0:
+        return None
+    bg = np.array(img.convert("RGB").getpixel((3, 3)))   # the page colour, from the corner: a large panel must not pass for the page
+    rows = np.nonzero((np.abs(a - bg).sum(axis=2) > 60).sum(axis=1) > 2)[0]
+    if len(rows) == 0:
+        return None
+    return top_px + rows[0] / k, top_px + (rows[-1] + 1) / k
+
+
+FIGURE = re.compile(r"(?:[₹$£€]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:Cr|crore|lakh|k|m|bn|million|billion)\b)?"
+                    r"|\d[\d,]*(?:\.\d+)?\s?(?:%|Cr\b|crore\b|lakh\b|million\b|billion\b|bn\b))", re.I)
+
+
+def figure_key(f: str) -> str:
+    return re.sub(r"crore", "cr", re.sub(r"[\s,]", "", f.lower()))
+
+
+def repeated_figures(title: str, others: list[str]) -> list[tuple[str, int]]:
+    """Figures with a unit that the title states and the slide then writes at least twice more.
+    Once on the picture proves the title; a third and fourth time is the same thing said again."""
+    out = []
+    for f in dict.fromkeys(FIGURE.findall(title)):
+        key = figure_key(f)
+        n = sum(1 for t in others if key in {figure_key(x) for x in FIGURE.findall(t)})
+        if n >= 2:
+            out.append((f.strip(), n + 1))
+    return out
+
+
+def picture_id(img: Image.Image) -> str:
+    """A short id of what the slide looks like. A slide that is rebuilt and looks the same keeps its id."""
+    small = img.convert("L").resize((320, 180), Image.BILINEAR)
+    return hashlib.sha256(small.tobytes()).hexdigest()[:16]
+
+
+BIG_CHANGE = 0.15    # share of the picture that differs: above this the review has redrawn the slide, not tidied it
+
+
+def picture_change(a: Image.Image, b: Image.Image) -> float:
+    """Share of the slide picture that differs between two renders. A reworded line or a moved
+    edge changes a few percent; another layout or another main picture changes far more."""
+    x, y = (np.asarray(i.convert("L").resize((1280, 720), Image.BILINEAR).filter(ImageFilter.GaussianBlur(6)).resize((160, 90), Image.BILINEAR),
+                       dtype=int) for i in (a, b))
+    return float((np.abs(x - y) > 8).mean())   # blurred first, so thin lines and text count by the area they take up
+
+
+def before_after(before: Path, after: Path, out: Path, n: int) -> Path:
+    """One picture for the person: the slide before the review on the left, after it on the right."""
+    tw, th, pad, lab = 900, 506, 20, 34
+    sheet = Image.new("RGB", (2 * tw + 3 * pad, th + lab + 2 * pad), "white")
+    dr = ImageDraw.Draw(sheet)
+    for k, (p, name) in enumerate(((before, "BEFORE the review"), (after, "AFTER the review (in the deck now)"))):
+        x = pad + k * (tw + pad)
+        dr.text((x, pad), f"Slide {n}: {name}", fill=(40, 40, 40), font_size=20)
+        sheet.paste(Image.open(p).convert("RGB").resize((tw, th), Image.LANCZOS), (x, pad + lab))
+        dr.rectangle((x, pad + lab, x + tw - 1, pad + lab + th - 1), outline=(170, 170, 170))
+    sheet.save(out)
+    return out
+
+
+def blank_entry(n: int, pid: str, title: str) -> dict:
+    return {"slide": n, "title": title, "picture": pid, "eye_goes_to": "", "findings": [], "nothing_found": False}
+
+
+def entry_problem(e: dict) -> str | None:
+    """Why this slide's entry does not count as a review, or None when it does."""
+    if len(str(e.get("eye_goes_to", "")).split()) < 3:
+        return "not reviewed: say in \"eye_goes_to\" what stands out first in the blurred copy (three words or more)"
+    if e.get("redrawn"):
+        ch = e.get("change") or {}
+        if len(str(ch.get("what", "")).split()) < 3 or len(str(ch.get("why", "")).split()) < 3:
+            return ("the review changed this slide a lot: fill \"change\" with \"what\" changed and \"why\", for the person, who gets "
+                    f"{e['redrawn'].get('picture')} to choose from")
+        if not ch.get("restore") or not (Path(e["redrawn"].get("folder", ".")) / str(ch["restore"])).exists():
+            return ("the review changed this slide a lot: save the slide's block from the spec as it was before the change and name the file in "
+                    "\"change\": {\"restore\": ...} (a path inside the review folder), so the earlier version can be put back")
+    finds = e.get("findings") or []
+    if not finds and e.get("nothing_found") is not True:
+        return "not reviewed: list each finding with its fix, or set \"nothing_found\": true"
+    if finds and e.get("nothing_found") is True:
+        return "says \"nothing_found\" and lists findings: keep one"
+    for f in finds:
+        if not isinstance(f, dict) or len(str(f.get("what", "")).split()) < 3:
+            return "a finding needs \"what\": what is wrong, in words"
+        if len(str(f.get("left_because", "")).split()) < 4:
+            return (f"finding still on the slide (\"{str(f.get('what'))[:40]}\"): fix it and rebuild, which sets this entry aside for a new look, "
+                    "or give \"left_because\" (a reason of four words or more, reported to the person)")
+    return None
+
+
+def merge_notes(path: Path, slides: list[tuple[str, str]]) -> tuple[list[dict], list[str]]:
+    """Carry over the entries whose picture has not changed; start a blank one for every other slide,
+    keeping what was written before under "earlier". Returns the entries and what changed."""
+    old = []
+    if path.exists():
+        try:
+            old = json.loads(path.read_text()).get("slides", [])
+        except (ValueError, AttributeError):
+            old = []
+    by_pic = {e.get("picture"): e for e in old if isinstance(e, dict)}
+    by_no = {e.get("slide"): e for e in old if isinstance(e, dict)}
+    out, changed = [], []
+    for n, (pid, title) in enumerate(slides, 1):
+        if pid in by_pic:
+            e = dict(by_pic[pid]); e["slide"], e["title"] = n, title
+            out.append(e)
+            continue
+        e = blank_entry(n, pid, title)
+        prev = by_no.get(n)
+        if prev and (prev.get("eye_goes_to") or prev.get("findings") or prev.get("nothing_found")):
+            e["earlier"] = (prev.get("earlier") or []) + [{k: prev.get(k) for k in ("picture", "eye_goes_to", "findings", "nothing_found")}]
+            changed.append(f"Slide {n}: the picture changed since it was reviewed. Look at the new picture and fill the entry again.")
+        out.append(e)
+    return out, changed
+
+
 def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     shapes = [sh for sh in walk(slide.shapes) if sh.width and sh.height]
     look: list[str] = []
@@ -354,6 +497,22 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
                 rules.append(f"lines: wrapped lines of about {int(per_line)} characters (\"{p.runs[0].text[:24]}\"), limit {LINE_MAX}.")
             if p.alignment is not None and int(p.alignment) == 2 and n / max(1, per_line) > 2.2:
                 rules.append(f"lines: centred paragraph of three or more lines (\"{p.runs[0].text[:24]}\"). Left-align running text.")
+    # empty bands: space left over under the title or above the source line
+    if title:
+        rows = ink_rows(img, body_top + 2, FOOT_Y)
+        if rows:
+            gap_top, gap_bottom = rows[0] - body_top, FOOT_Y - rows[1]
+            if gap_top >= BAND_TOP:
+                look.append(f"band: {round(gap_top)} px are empty between the title and the first thing under it. Start the content under the title, "
+                            "or let it fill the page.")
+            if gap_bottom >= BAND_BOTTOM:
+                look.append(f"band: the lowest {round(gap_bottom)} px above the source line are empty. Let the content use the height, or centre it.")
+        # one figure said three times
+        t_text = title[0].text_frame.text
+        others = [sh.text_frame.text for sh in shapes if sh.has_text_frame and sh is not title[0] and px(sh.top) < 660 and sh.text_frame.text.strip()]
+        for f, n in repeated_figures(t_text, others):
+            look.append(f"repeat: \"{f}\" is written {n} times on this slide, the title included. The title and one place on the picture are enough.")
+
     return {"rules": rules, "look_at": look, "title_anchor": title_box, "accent_places": acc_n, "font_sizes": sizes, "words": words,
             "heavy_regions": [[round(s, 2), [int(c[0]), int(c[1])]] for s, c in regions[:4]]}
 
@@ -381,6 +540,8 @@ def main() -> int:
     ap.add_argument("pptx", type=Path)
     ap.add_argument("--out", type=Path, default=Path("design_review"))
     ap.add_argument("--strict", action="store_true", help="exit with status 1 when an exact rule is broken")
+    ap.add_argument("--ready", action="store_true", help="exit with status 1 unless every slide has a filled entry in review_notes.json "
+                    "for its picture as it is now, and no exact rule is broken")
     a = ap.parse_args()
     if not a.pptx.exists():
         print(f"Error: file not found: {a.pptx}", file=sys.stderr)
@@ -426,6 +587,54 @@ def main() -> int:
         broken += len(r["rules"])
     print(f"\n{broken} exact rule(s) broken. RULE lines are measured and must be fixed. LOOK lines say where to look:")
     print(f"open {sheet} and every slide picture, and judge them with references/design-review.md.")
+
+    # the written review: one entry a slide, tied to the picture it was written about
+    def slide_title(slide):
+        ts = [sh for sh in walk(slide.shapes) if sh.has_text_frame and sh.text_frame.text.strip() and px(sh.top) < 130]
+        return ts[0].text_frame.text.strip().replace("\n", " ")[:90] if ts else ""
+    notes_path = a.out / "review_notes.json"
+    entries, changed = merge_notes(notes_path, [(picture_id(Image.open(p)), slide_title(s)) for s, p in zip(prs.slides, imgs)])
+    # Keep every picture by its id, so a slide the review changes can be shown beside what it was.
+    kept = a.out / "pictures"
+    kept.mkdir(exist_ok=True)
+    for e, r, p in zip(entries, results, imgs):
+        e["measured"] = r["rules"] + r["look_at"]
+        now = kept / f"{e['picture']}.png"
+        if not now.exists():
+            Image.open(p).save(now)
+        last = (e.get("earlier") or [{}])[-1]
+        was = kept / f"{last.get('picture')}.png"
+        if last.get("findings") and was.exists() and not e.get("redrawn"):
+            share = picture_change(Image.open(was), Image.open(now))
+            if share >= BIG_CHANGE:
+                pic = before_after(was, now, a.out / f"before_after_slide_{e['slide']:02d}.png", e["slide"])
+                e["redrawn"] = {"share_changed": round(share, 2), "picture": pic.name, "folder": str(a.out)}
+                e.setdefault("change", {"what": "", "why": "", "restore": ""})
+                print(f"Slide {e['slide']}: the review changed this slide a lot ({share:.0%} of the picture). Before and after: {pic}")
+    notes_path.write_text(json.dumps({"deck": a.pptx.name, "how": "For every slide: look at the blurred copy, write what the eye lands on in "
+                                      "eye_goes_to, then list findings as {what, fix} or set nothing_found to true. Fix, rebuild, run again: a slide "
+                                      "whose picture changed gets a new blank entry. A finding that stays needs left_because.",
+                                      "slides": entries}, indent=1, ensure_ascii=False) + "\n")
+    open_slides = [(e["slide"], entry_problem(e)) for e in entries if entry_problem(e)]
+    for line in changed:
+        print(line)
+    done = len(entries) - len(open_slides)
+    print(f"Written review: {done} of {len(entries)} slides reviewed in {notes_path}.")
+    for n, why in open_slides if a.ready else open_slides[:3]:
+        print(f"  Slide {n}: {why}")
+    if not a.ready and len(open_slides) > 3:
+        print(f"  and {len(open_slides) - 3} more. Run with --ready to list them all; a deck is not ready until it passes.")
+    if a.ready:
+        if open_slides or broken:
+            print("NOT READY: the designer review is not complete for this file.")
+            return 1
+        left = sum(len(e.get("findings") or []) for e in entries)
+        fixed = sum(len(x.get("findings") or []) for e in entries for x in e.get("earlier") or [])
+        print(f"REVIEWED: every slide looked at as it is now. {fixed} finding(s) fixed in earlier rounds, {left} left with a reason.")
+        for e in entries:
+            if e.get("redrawn"):
+                print(f"  For the person to choose, slide {e['slide']}: {a.out / e['redrawn']['picture']}. Changed: {e['change']['what']} "
+                      f"Why: {e['change']['why']} To put the earlier version back: {e['change']['restore']}")
     return 1 if broken and a.strict else 0
 
 

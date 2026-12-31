@@ -117,3 +117,77 @@ def test_chart_exceptions_are_narrow():
     assert dr.is_bar_pair((178, 179, 576, 210), (178, 253, 466, 284))
     assert not dr.is_bar_pair((62, 120, 400, 300), (62, 343, 400, 523))
     assert not dr.is_bar_pair((178, 179, 576, 210), (190, 253, 466, 290))
+
+
+# ---- the written review: one entry a slide, tied to the picture it was written about
+def _pic(shade=255, mark=None):
+    im = Image.new("RGB", (1280, 720), (shade, shade, shade))
+    if mark:
+        ImageDraw.Draw(im).rectangle(mark, fill=(20, 60, 60))
+    return im
+
+
+def test_a_blank_or_half_filled_entry_is_not_a_review():
+    e = dr.blank_entry(1, "abc", "A title")
+    assert "not reviewed" in dr.entry_problem(e)
+    e["eye_goes_to"] = "the tall teal bar"
+    assert "nothing_found" in dr.entry_problem(e)
+    e["nothing_found"] = True
+    assert dr.entry_problem(e) is None
+    e["findings"] = [{"what": "the two cards are half empty", "fix": "balance the points"}]
+    assert "keep one" in dr.entry_problem(e)
+    e["nothing_found"] = False
+    assert "still on the slide" in dr.entry_problem(e)
+    e["findings"][0]["left_because"] = "the layout is shared, reported to the person"
+    assert dr.entry_problem(e) is None
+
+
+def test_a_review_goes_stale_when_the_slide_looks_different(tmp_path):
+    a, b = dr.picture_id(_pic()), dr.picture_id(_pic(mark=(200, 200, 600, 500)))
+    assert a != b and a == dr.picture_id(_pic())
+    path = tmp_path / "review_notes.json"
+    entries, changed = dr.merge_notes(path, [(a, "One"), (a + "x", "Two")])
+    assert not changed and all(dr.entry_problem(e) for e in entries)
+    for e in entries:
+        e["eye_goes_to"], e["nothing_found"] = "the bar on the right", True
+    import json
+    path.write_text(json.dumps({"slides": entries}))
+    entries, changed = dr.merge_notes(path, [(b, "One"), (a + "x", "Two")])   # slide 1 was rebuilt, slide 2 was not
+    assert len(changed) == 1 and "Slide 1" in changed[0]
+    assert dr.entry_problem(entries[0]) and entries[0]["earlier"][0]["nothing_found"] is True
+    assert dr.entry_problem(entries[1]) is None
+
+
+def test_ready_fails_until_every_slide_is_reviewed(tmp_path):
+    import json
+    import subprocess
+    spec = {"layout_sample": True, "slides": [{"layout": lid, **REGISTRY[lid]["example"]} for lid in ("big_number", "next_steps")]}
+    out, _ = bl.build(spec, tmp_path / "d.pptx")
+    cmd = [sys.executable, str(ROOT / "scripts" / "design_review.py"), str(out), "--out", str(tmp_path / "r"), "--ready"]
+    first = subprocess.run(cmd, capture_output=True, text=True)
+    if "No renderer found" in first.stderr:
+        pytest.skip("no renderer")
+    assert first.returncode == 1 and "NOT READY" in first.stdout and "Slide 2: not reviewed" in first.stdout
+    notes = tmp_path / "r" / "review_notes.json"
+    data = json.loads(notes.read_text())
+    for e in data["slides"]:
+        e["eye_goes_to"], e["nothing_found"] = "the large figure first", True
+    notes.write_text(json.dumps(data))
+    second = subprocess.run(cmd, capture_output=True, text=True)
+    assert "NOT READY" not in second.stdout and "Written review: 2 of 2" in second.stdout
+    assert ("REVIEWED" in second.stdout) == (second.returncode == 0)
+
+
+def test_a_title_figure_written_three_times_is_named_and_twice_is_not():
+    title = "Of 15 lakh in scope, 6 lakh is live"
+    assert dr.repeated_figures(title, ["15 lakh in scope, 25 depots", "Where the 15 lakh stands", "6 lakh"]) == [("15 lakh", 3)]
+    assert dr.repeated_figures(title, ["15 lakh in scope", "6 lakh", "2 lakh"]) == []
+    assert dr.repeated_figures("Cost fell 12% in a year", ["12%", "12 %", "112%"]) == [("12%", 3)]
+
+
+def test_an_empty_band_is_measured_on_the_picture():
+    full = _pic(mark=(60, 130, 1200, 640))
+    assert dr.ink_rows(full, 120, dr.FOOT_Y) == (130.0, 641.0)
+    assert dr.ink_rows(_pic(), 120, dr.FOOT_Y) is None
+    low = dr.ink_rows(_pic(mark=(60, 320, 1200, 640)), 120, dr.FOOT_Y)
+    assert low[0] - 120 >= dr.BAND_TOP
