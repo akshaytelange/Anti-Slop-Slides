@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Layout library command line.
 
-  build_layouts.py build spec.json out.pptx   Build a deck from a spec
-  build_layouts.py check spec.json            Check content against each layout's capacity
+  build_layouts.py build spec.json out.pptx   Build a deck from a spec (--mode read, present or both)
+  build_layouts.py both spec.json out.pptx    Build the pre-read and the presentation version together:
+                                              out-pre-read.pptx and out-presentation.pptx
+  build_layouts.py check spec.json            Check content against each layout's capacity, in both versions
   build_layouts.py suggest "question the slide answers" [--items N]
   build_layouts.py gallery out.pptx           One example slide per layout
   build_layouts.py catalog                    Rewrite catalog.json and CATALOG.md
@@ -17,6 +19,7 @@ import argparse
 import importlib.util
 import json
 import re
+import os
 import sys
 from pathlib import Path
 
@@ -26,6 +29,10 @@ sys.path.insert(0, str(HERE))
 from kit import Deck  # noqa: E402
 import library  # noqa: E402
 from library import REGISTRY  # noqa: E402
+import library_more  # noqa: E402,F401  (registers the added layouts)
+import library_present  # noqa: E402,F401  (registers the presentation layouts)
+import modes  # noqa: E402
+import present_examples  # noqa: E402,F401  (example wording for the presentation version)
 
 
 def load_custom():
@@ -56,12 +63,15 @@ def _count(where, items, slot, out):
         out.append(f"{where}: {len(items)} items, holds at most {hi}. Split the slide or pick another layout.")
 
 
-def validate(c: dict, n: int = 0) -> list[str]:
+def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
+    """Check one slide against its layout's capacity. In "present" mode the
+    slide is checked against the smaller capacity of the projected version."""
     lid = c.get("layout")
     if lid not in REGISTRY:
         return [f"slide {n}: unknown layout '{lid}'. Run 'suggest', or add a custom layout."]
     out: list[str] = []
-    for name, slot in REGISTRY[lid]["slots"].items():
+    slots = REGISTRY[lid]["slots"] if mode == "read" else modes.present_slots(REGISTRY[lid])
+    for name, slot in slots.items():
         where, val, kind = f"slide {n} ({lid}) {name}", c.get(name), slot["type"]
         if val in (None, "", []):
             if slot.get("required"):
@@ -95,23 +105,136 @@ def validate(c: dict, n: int = 0) -> list[str]:
                         _chars(f"{where}[{i}].{k}[{j}]", v, cap, out)
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
-    known = set(REGISTRY[lid]["slots"]) | {"layout"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
+    if mode == "present":
+        out = [p.replace(f"slide {n} (", f"slide {n}, presentation version (") + (" Put shorter wording in the slide's \"present\" block." if "characters" in p else "") for p in out]
     return out
 
 
-def build(spec: dict, out: Path, strict: bool = True) -> tuple[Path, list[str]]:
-    problems = [p for i, c in enumerate(spec["slides"], 1) for p in validate(c, i)]
+CHART_TALK = ("lead", "footnote", "commentary")   # text on a chart slide that the presenter says instead
+
+
+def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
+    """The presentation version of a pre-read spec: the new spec, the speaker
+    notes for each of its slides, and anything that needs the author's attention."""
+    slides, notes, problems = [], [], []
+    for n, c in enumerate(spec["slides"], 1):
+        full = modes.notes_for(c)
+        if "type" in c:      # chart and table slides from build_deck.py keep their exhibit and lose the side text
+            over = c.get("present") or {}
+            made = [{k: v for k, v in {**c, **over}.items() if k != "present" and (k not in CHART_TALK or k in over)}]
+        elif c.get("layout") in REGISTRY:
+            made = modes.to_present(c, REGISTRY[c["layout"]])
+            problems += [p for m in made for p in validate(m, n, "present")]
+        else:
+            made = [c]
+        problems += modes.same_story(c, made, n)
+        slides += made
+        notes += [full] + ["(Continued from the previous slide.)\n\n" + full] * (len(made) - 1)
+    return {**spec, "slides": slides}, notes, problems
+
+
+def read_spec(spec: dict) -> dict:
+    return {**spec, "slides": [{k: v for k, v in c.items() if k != "present"} for c in spec["slides"]]}
+
+
+def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = frozenset()):
+    """Write the speaker notes. Slides drawn by build_deck.py (chart_slides,
+    0-based) are set in reading sizes, so their text is moved to the projected
+    sizes here; native charts get projected label sizes on every slide."""
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+    from pptx.util import Pt
+    prs = Presentation(str(path))
+    for i, (slide, note) in enumerate(zip(prs.slides, notes)):
+        if note:
+            slide.notes_slide.notes_text_frame.text = note
+        for sh in slide.shapes:
+            if getattr(sh, "has_chart", False):
+                if sh.chart.font.size is None or sh.chart.font.size < Pt(16):
+                    sh.chart.font.size = Pt(16)
+                for el in sh.chart._chartSpace.iter(qn("a:defRPr"), qn("a:rPr")):
+                    if el.get("sz") and int(el.get("sz")) < 1600:
+                        el.set("sz", "1600")
+        if i in chart_slides:
+            for el in slide._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
+                if el.get("sz"):
+                    el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
+    prs.save(str(path))
+
+
+def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, present: bool):
+    """Decks with chart slides ("type") go through build_deck.py, which reads a spec file."""
+    import tempfile
+    sys.path.insert(0, str(HERE.parent / "scripts"))
+    import build_deck
+    import build_layouts as shared   # the copy build_deck.py imports, which may differ from __main__
+    fd, name = tempfile.mkstemp(suffix=".json", prefix=".spec-", dir=spec_dir)
+    os.close(fd)   # Windows cannot delete a file that still has an open handle
+    tmp = Path(name)
+    old = shared.Deck
+    try:
+        tmp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+        shared.Deck = modes.PresentDeck if present else old
+        build_deck.build_from_spec(tmp, out, theme or spec.get("theme") or "white_teal")
+    finally:
+        shared.Deck = old
+        tmp.unlink(missing_ok=True)
+
+
+def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, spec_dir: Path | None = None) -> tuple[Path, list[str]]:
+    """Build one version of a deck. mode "read" is the pre-read, "present" the presentation."""
+    mixed = any("type" in sl for sl in spec["slides"])
+    if mode == "read":
+        made, notes, problems = read_spec(spec), None, []
+    else:
+        made, notes, problems = present_spec(spec)
+    if mixed:
+        _build_mixed(made, out, spec.get("theme"), spec_dir or Path.cwd(), mode == "present")
+        warnings = []
+    else:
+        out, warnings = build(made, out, strict=strict and mode == "read", deck_class=modes.PresentDeck if mode == "present" else Deck)
+    if notes is not None:
+        _finish_present(out, notes, {i for i, c in enumerate(made["slides"]) if "type" in c})
+    return out, problems + [w for w in warnings if w not in problems]
+
+
+def both_paths(out: Path) -> tuple[Path, Path]:
+    stem = out.with_suffix("")
+    return Path(f"{stem}-pre-read.pptx"), Path(f"{stem}-presentation.pptx")
+
+
+def build_both(spec: dict, out: Path, strict: bool = True, spec_dir: Path | None = None) -> dict:
+    """Every brief gets both versions: the pre-read to send and the presentation to show."""
+    read_out, present_out = both_paths(Path(out))
+    _, read_notes = build_mode(spec, read_out, "read", strict, spec_dir)
+    _, present_notes = build_mode(spec, present_out, "present", strict, spec_dir)
+    return {"read": (read_out, read_notes), "present": (present_out, present_notes)}
+
+
+def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[Path, list[str]]:
+    mode = getattr(deck_class, "mode", "read")
+    problems = [p for i, c in enumerate(spec["slides"], 1) for p in validate(c, i, mode)]
     if problems and strict:
         raise SystemExit("Content does not fit:\n  " + "\n  ".join(problems))
-    d = Deck(spec.get("theme"))
+    d = deck_class(spec.get("theme"))
     for c in spec["slides"]:
         s = d.slide()
         REGISTRY[c["layout"]]["fn"](d, s, c)
     d.save(out)
     return out, problems + d.warnings
+
+
+def gallery_slide(lid: str) -> dict:
+    """A layout's example, with its example wording for the presentation version."""
+    e = REGISTRY[lid]
+    c = {"layout": lid, **e["example"]}
+    if e.get("present_example"):
+        c["present"] = e["present_example"]
+    return c
 
 
 # --------------------------------------------------------------- catalog
@@ -200,8 +323,13 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build"); b.add_argument("spec"); b.add_argument("out"); b.add_argument("--theme")
     b.add_argument("--loose", action="store_true", help="Build even when content exceeds a layout's capacity")
+    b.add_argument("--mode", choices=["read", "present", "both"], default="read",
+                   help="read: the pre-read. present: the presentation. both: one file of each")
+    bo = sub.add_parser("both"); bo.add_argument("spec"); bo.add_argument("out"); bo.add_argument("--theme")
+    bo.add_argument("--loose", action="store_true")
     c = sub.add_parser("check"); c.add_argument("spec")
     g = sub.add_parser("gallery"); g.add_argument("out"); g.add_argument("--theme")
+    g.add_argument("--mode", choices=["read", "present"], default="read")
     sub.add_parser("catalog")
     sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
     th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
@@ -211,29 +339,29 @@ def main():
         add_theme(a.name, a.accent, a.font, a.background)
         print(f"Added theme '{a.name}' to themes.json. Use it with --theme {a.name}.")
         return
-    if a.cmd in ("build", "check"):
+    if a.cmd in ("build", "check", "both"):
         spec = json.loads(Path(a.spec).read_text())
-        mixed = any("type" in sl for sl in spec["slides"])
         if a.cmd == "check":
             probs = [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
-            print("\n".join(probs) or "All content fits.")
+            probs += present_spec(spec)[2]
+            print("\n".join(probs) or "All content fits, in the pre-read and in the presentation version.")
             sys.exit(1 if probs else 0)
-        if mixed:
-            # Chart and table slides ("type") are drawn by build_deck.py, visual ones ("layout") by this library.
-            sys.path.insert(0, str(HERE.parent / "scripts"))
-            import build_deck
-            build_deck.build_from_spec(Path(a.spec), Path(a.out), a.theme or spec.get("theme") or "white_teal")
-            return
         if a.theme:
             spec["theme"] = a.theme
-        out, notes = build(spec, Path(a.out), strict=not a.loose)
-        print(f"Wrote {out} ({len(spec['slides'])} slides)")
-        for n in notes:
-            print("  check:", n)
+        mode = "both" if a.cmd == "both" else a.mode
+        spec_dir = Path(a.spec).resolve().parent
+        if mode == "both":
+            done = build_both(spec, Path(a.out), strict=not a.loose, spec_dir=spec_dir)
+        else:
+            done = {mode: build_mode(spec, Path(a.out), mode, strict=not a.loose, spec_dir=spec_dir)}
+        for m, (out, notes) in done.items():
+            print(f"Wrote {out} ({'pre-read' if m == 'read' else 'presentation'})")
+            for n in notes:
+                print("  check:", n)
     elif a.cmd == "gallery":
-        spec = {"theme": a.theme, "slides": [{"layout": k, **e["example"]} for k, e in REGISTRY.items()]}
-        out, notes = build(spec, Path(a.out))
-        print(f"Wrote {out} ({len(spec['slides'])} layouts)")
+        spec = {"theme": a.theme, "slides": [gallery_slide(k) for k in REGISTRY]}
+        out, notes = build_mode(spec, Path(a.out), a.mode)
+        print(f"Wrote {out} ({len(spec['slides'])} layouts, {'pre-read' if a.mode == 'read' else 'presentation'} version)")
         for n in notes:
             print("  check:", n)
     elif a.cmd == "catalog":

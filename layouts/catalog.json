@@ -54,7 +54,10 @@
     }
    ]
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "subtitle": "Why it takes six weeks, and what would change it"
+  }
  },
  {
   "id": "cover_hero",
@@ -451,7 +454,29 @@
    ],
    "source": "Pilot design (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "pillars": [
+    {
+     "head": "Ask once",
+     "text": "One form collects every document.",
+     "proof": "1",
+     "proof_label": "form, not 5 requests"
+    },
+    {
+     "head": "One owner",
+     "text": "A named person routes the case.",
+     "proof": "2",
+     "proof_label": "owners in the pilot"
+    },
+    {
+     "head": "Check in parallel",
+     "text": "All three reviews at once.",
+     "proof": "31",
+     "proof_label": "queue days removed"
+    }
+   ]
+  }
  },
  {
   "id": "numbered_takeaways",
@@ -619,7 +644,23 @@
    },
    "source": "Process timing study and pilot tracker (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "working": [
+    {
+     "label": "Suppliers a year",
+     "value": "160"
+    },
+    {
+     "label": "Hours each, before",
+     "value": "11.5"
+    },
+    {
+     "label": "Hours each, now",
+     "value": "3.5"
+    }
+   ]
+  }
  },
  {
   "id": "kpi_dashboard",
@@ -722,7 +763,45 @@
    ],
    "source": "Pilot tracker, Mar 2027 (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "tiles": [
+    {
+     "label": "Days to onboard",
+     "value": "10",
+     "delta": "Target 10",
+     "good": true
+    },
+    {
+     "label": "Repeat requests",
+     "value": "0.4",
+     "delta": "Target 0.2",
+     "good": false
+    },
+    {
+     "label": "Cases over 15 days",
+     "value": "3",
+     "delta": "Down from 19",
+     "good": true
+    }
+   ],
+   "panels": [
+    {
+     "heading": "What is driving it",
+     "points": [
+      "Parallel checks cut the queue",
+      "Two legal templates cause repeats"
+     ]
+    },
+    {
+     "heading": "What happens next",
+     "points": [
+      "Legal merges templates by 15 April",
+      "Third category joins in May"
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "chart_callout",
@@ -1099,7 +1178,47 @@
    },
    "source": "Pilot process map (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "steps": [
+    {
+     "name": "Submit form",
+     "details": [
+      "One online form"
+     ],
+     "number": "1",
+     "number_label": "form"
+    },
+    {
+     "name": "Route",
+     "details": [
+      "Owner checks it is complete"
+     ]
+    },
+    {
+     "name": "Check",
+     "details": [
+      "Three checks at once"
+     ],
+     "number": "3",
+     "number_label": "in parallel"
+    },
+    {
+     "name": "Approve",
+     "details": [
+      "Category head signs"
+     ]
+    },
+    {
+     "name": "First order",
+     "details": [
+      "Live in the system"
+     ],
+     "number": "10",
+     "number_label": "days median"
+    }
+   ]
+  }
  },
  {
   "id": "cause_chain",
@@ -1191,7 +1310,29 @@
    ],
    "source": "Process timing study and supplier feedback (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "chain": [
+    {
+     "cause": "Five teams each asked for documents",
+     "effects": [
+      "Suppliers sent the same file several times"
+     ]
+    },
+    {
+     "cause": "Each team waited for the one before",
+     "effects": [
+      "First orders slipped past the season start"
+     ]
+    },
+    {
+     "cause": "No one owned the case end to end",
+     "effects": [
+      "Stalled cases surfaced only on complaint"
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "roadmap",
@@ -1303,7 +1444,57 @@
    ],
    "source": "Draft plan (placeholder dates)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "phases": [
+    {
+     "name": "Pilot",
+     "dates": "Jan to Mar",
+     "items": [
+      "Two categories"
+     ]
+    },
+    {
+     "name": "Fix and decide",
+     "dates": "April",
+     "items": [
+      "Merge legal templates"
+     ]
+    },
+    {
+     "name": "Roll out",
+     "dates": "May to Aug",
+     "items": [
+      "Three more categories"
+     ]
+    },
+    {
+     "name": "Hand over",
+     "dates": "September",
+     "items": [
+      "Normal procurement work"
+     ]
+    }
+   ],
+   "milestones": [
+    {
+     "label": "Pilot results",
+     "date": "31 Mar"
+    },
+    {
+     "label": "Decision",
+     "date": "30 Apr"
+    },
+    {
+     "label": "Half live",
+     "date": "31 May"
+    },
+    {
+     "label": "All live",
+     "date": "30 Sep"
+    }
+   ]
+  }
  },
  {
   "id": "funnel",
@@ -1463,7 +1654,20 @@
    ],
    "source": "Supplier interviews and pilot tracker (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "attribution": "Supplier, packaging (placeholder)",
+   "evidence": [
+    {
+     "number": "3.1",
+     "text": "repeat requests per supplier, before"
+    },
+    {
+     "number": "27",
+     "text": "of 40 suppliers named it first"
+    }
+   ]
+  }
  },
  {
   "id": "case_study",
@@ -1581,7 +1785,15 @@
    ],
    "source": "Pilot tracker, packaging (placeholder data)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "context": "Packaging had the longest onboarding, 51 days.",
+   "approach": [
+    "One form, not five requests",
+    "One named case owner",
+    "Three checks at once"
+   ]
+  }
  },
  {
   "id": "image_callouts",
@@ -1656,7 +1868,10 @@
    ],
    "source": "Pilot review page (placeholder)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "image_need": "screenshot of the weekly review page"
+  }
  },
  {
   "id": "next_steps",
@@ -1741,7 +1956,31 @@
    ],
    "source": "Draft plan (placeholder owners and dates)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "actions": [
+    {
+     "action": "Merge the two legal templates",
+     "owner": "Head of Legal",
+     "due": "15 Apr"
+    },
+    {
+     "action": "Name a case owner per category",
+     "owner": "Category heads",
+     "due": "22 Apr"
+    },
+    {
+     "action": "Train the three owners",
+     "owner": "Pilot lead",
+     "due": "29 Apr"
+    },
+    {
+     "action": "Report wider pilot results",
+     "owner": "Pilot lead",
+     "due": "30 Jun"
+    }
+   ]
+  }
  },
  {
   "id": "risk_pairs",
@@ -1815,7 +2054,26 @@
    ],
    "source": "Roll-out risk review (placeholder)"
   },
-  "engine": "layouts"
+  "engine": "layouts",
+  "present_example": {
+   "risks": [
+    {
+     "risk": "Case owners are pulled back to other work",
+     "level": "High",
+     "mitigation": "Heads confirm 30% of the owner's time"
+    },
+    {
+     "risk": "Legal templates are not merged in time",
+     "level": "Medium",
+     "mitigation": "Start on the older template, switch in June"
+    },
+    {
+     "risk": "Suppliers skip the form and email",
+     "level": "Low",
+     "mitigation": "Teams reply with the form link"
+    }
+   ]
+  }
  },
  {
   "id": "four_box",
@@ -1896,6 +2154,1623 @@
     }
    ],
    "source": "Pilot review workshop (placeholder)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "marimekko",
+  "name": "Marimekko: market map by size and share",
+  "family": "Numbers",
+  "answers": "How big is each part of the market, and who holds what share of it?",
+  "use_when": "Two to six segments of different size, each split among the same two to five players or categories.",
+  "avoid_when": "Segments are the same size (use share_bars) or there is one split only (use chart_table).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "segments": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 5,
+    "item_chars": 18,
+    "note": "Players or categories, bottom to top"
+   },
+   "columns": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 6,
+    "fields": {
+     "name": 16
+    },
+    "note": "Each: name, total (number), shares (percent per segment, same order)"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 18,
+    "note": "The segment that proves the title"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   },
+   "total_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   }
+  },
+  "example": {
+   "title": "We hold a third of the two largest regions but under a tenth of the fastest-growing one",
+   "segments": [
+    "Us",
+    "Rival A",
+    "All others"
+   ],
+   "highlight": "Us",
+   "unit": " m",
+   "total_label": "Market size, 2026",
+   "columns": [
+    {
+     "name": "North",
+     "total": 420,
+     "shares": [
+      34,
+      28,
+      38
+     ]
+    },
+    {
+     "name": "West",
+     "total": 310,
+     "shares": [
+      31,
+      22,
+      47
+     ]
+    },
+    {
+     "name": "South",
+     "total": 180,
+     "shares": [
+      18,
+      40,
+      42
+     ]
+    },
+    {
+     "name": "East",
+     "total": 140,
+     "shares": [
+      8,
+      45,
+      47
+     ]
+    }
+   ],
+   "source": "Market model 2026 (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "share_bars",
+  "name": "Share bars: how the mix differs",
+  "family": "Numbers",
+  "answers": "How does the mix differ from one group to the next?",
+  "use_when": "Two to six groups split into the same two to five parts, where the message is the difference in mix.",
+  "avoid_when": "The groups differ a lot in size and size matters (use marimekko), or there is one group only.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "segments": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 5,
+    "item_chars": 18
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 6,
+    "fields": {
+     "name": 22
+    },
+    "note": "Each: name, shares (percent per segment)"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 18
+   }
+  },
+  "example": {
+   "title": "Small suppliers spend twice the share of their onboarding time waiting for legal review",
+   "segments": [
+    "Legal review",
+    "Quality audit",
+    "Finance setup",
+    "Other"
+   ],
+   "highlight": "Legal review",
+   "rows": [
+    {
+     "name": "Small suppliers",
+     "shares": [
+      46,
+      22,
+      18,
+      14
+     ]
+    },
+    {
+     "name": "Mid-size",
+     "shares": [
+      31,
+      27,
+      24,
+      18
+     ]
+    },
+    {
+     "name": "Large suppliers",
+     "shares": [
+      22,
+      30,
+      28,
+      20
+     ]
+    }
+   ],
+   "source": "Process timing study (placeholder data)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "segments": [
+    "Legal",
+    "Quality",
+    "Finance",
+    "Other"
+   ],
+   "highlight": "Legal"
+  }
+ },
+ {
+  "id": "tornado",
+  "name": "Tornado: which assumption matters most",
+  "family": "Numbers",
+  "answers": "Which assumptions move the result most?",
+  "use_when": "A base result and three to eight assumptions, each with the result at its low and its high case.",
+  "avoid_when": "The drivers add up to a change between two totals (use waterfall).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "base": {
+    "type": "number",
+    "required": true,
+    "note": "The result in the base case"
+   },
+   "base_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   },
+   "drivers": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 8,
+    "fields": {
+     "name": 34,
+     "range": 24
+    },
+    "note": "Each: name, low and high (the result in each case), optional range text such as '8% to 14%'"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   }
+  },
+  "example": {
+   "title": "Supplier volume moves the saving more than any other assumption",
+   "base": 1280,
+   "base_label": "Base case: 1,280 hours saved a year",
+   "unit": "",
+   "drivers": [
+    {
+     "name": "Suppliers onboarded a year",
+     "range": "120 to 200",
+     "low": 960,
+     "high": 1600
+    },
+    {
+     "name": "Hours per supplier, before",
+     "range": "10 to 13",
+     "low": 1040,
+     "high": 1520
+    },
+    {
+     "name": "Hours per supplier, now",
+     "range": "4.5 to 3",
+     "low": 1120,
+     "high": 1360
+    },
+    {
+     "name": "Share of repeat suppliers",
+     "range": "30% to 10%",
+     "low": 1200,
+     "high": 1330
+    }
+   ],
+   "source": "Saving model (placeholder data)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "drivers": [
+    {
+     "name": "Suppliers a year",
+     "low": 960,
+     "high": 1600
+    },
+    {
+     "name": "Hours each, before",
+     "low": 1040,
+     "high": 1520
+    },
+    {
+     "name": "Hours each, now",
+     "low": 1120,
+     "high": 1360
+    },
+    {
+     "name": "Repeat suppliers",
+     "low": 1200,
+     "high": 1330
+    }
+   ]
+  }
+ },
+ {
+  "id": "scatter_bubble",
+  "name": "Scatter or bubble chart with named points",
+  "family": "Numbers",
+  "answers": "How do the items sit on two measures, and which one stands apart?",
+  "use_when": "Three to twelve items measured on two numeric scales, with an optional third as bubble size.",
+  "avoid_when": "One axis is a score you made up (use matrix_2x2) or there are more than twelve points to name.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 12,
+    "fields": {
+     "name": 22
+    },
+    "note": "Each: name, x, y, optional size"
+   },
+   "x_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 40
+   },
+   "y_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 40
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 22
+   },
+   "insights": {
+    "type": "list",
+    "required": false,
+    "max_items": 2,
+    "fields": {
+     "head": 40,
+     "text": 110
+    }
+   }
+  },
+  "example": {
+   "title": "Packaging is the only large category that is also slow to onboard",
+   "x_label": "Suppliers onboarded a year",
+   "y_label": "Median days to onboard",
+   "highlight": "Packaging",
+   "points": [
+    {
+     "name": "Packaging",
+     "x": 62,
+     "y": 51,
+     "size": 30
+    },
+    {
+     "name": "Raw materials",
+     "x": 48,
+     "y": 33,
+     "size": 44
+    },
+    {
+     "name": "Logistics",
+     "x": 25,
+     "y": 38,
+     "size": 12
+    },
+    {
+     "name": "Services",
+     "x": 18,
+     "y": 24,
+     "size": 8
+    },
+    {
+     "name": "Equipment",
+     "x": 7,
+     "y": 47,
+     "size": 6
+    }
+   ],
+   "insights": [
+    {
+     "head": "Start with packaging",
+     "text": "It has the most suppliers and the longest wait, so the gain is largest there."
+    },
+    {
+     "head": "Bubble size is spend",
+     "text": "Raw materials is the largest spend but already close to target."
+    }
+   ],
+   "source": "Supplier register 2026 (placeholder data)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "insights": [
+    {
+     "head": "Start with packaging",
+     "text": "Most suppliers and the longest wait."
+    }
+   ]
+  }
+ },
+ {
+  "id": "heat_table",
+  "name": "Heat table: where the hot spots are",
+  "family": "Numbers",
+  "answers": "Where are the high and low spots across two dimensions?",
+  "use_when": "A grid of numbers on one scale, three to eight rows by two to seven columns, where the pattern is the message.",
+  "avoid_when": "The reader needs to compare exact values in one column (use chart_table), or cells are words (use comparison_table).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "columns": {
+    "type": "strings",
+    "required": true,
+    "min_items": 2,
+    "max_items": 7,
+    "item_chars": 16
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 8,
+    "fields": {
+     "name": 24
+    },
+    "note": "Each: name, values (one number per column)"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8
+   },
+   "scale_note": {
+    "type": "text",
+    "required": false,
+    "max_chars": 60,
+    "note": "What dark means, for example 'Darker = more days waiting'"
+   },
+   "low_is_dark": {
+    "type": "bool",
+    "required": false
+   }
+  },
+  "example": {
+   "title": "Waiting is concentrated in legal review, and it is worst for packaging and equipment",
+   "columns": [
+    "System entry",
+    "Category",
+    "Finance",
+    "Quality",
+    "Legal"
+   ],
+   "unit": "",
+   "scale_note": "Median queue days. Darker = longer wait.",
+   "rows": [
+    {
+     "name": "Packaging",
+     "values": [
+      2,
+      4,
+      7,
+      9,
+      16
+     ]
+    },
+    {
+     "name": "Raw materials",
+     "values": [
+      2,
+      3,
+      5,
+      8,
+      9
+     ]
+    },
+    {
+     "name": "Logistics",
+     "values": [
+      1,
+      3,
+      6,
+      7,
+      11
+     ]
+    },
+    {
+     "name": "Services",
+     "values": [
+      2,
+      2,
+      4,
+      3,
+      8
+     ]
+    },
+    {
+     "name": "Equipment",
+     "values": [
+      3,
+      4,
+      6,
+      10,
+      15
+     ]
+    }
+   ],
+   "source": "Process timing study, 120 cases (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "text_points",
+  "name": "Key messages in full sentences",
+  "family": "Summary",
+  "answers": "What are the main messages, written out in full?",
+  "use_when": "A pre-read page of two to six messages, each a bold sentence with the reasoning under it. The plain text slide of a consulting deck.",
+  "avoid_when": "The messages have numbers that prove them (use numbered_takeaways) or a visual structure exists (process, comparison, chart).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 6,
+    "fields": {
+     "head": 90,
+     "text": 230
+    }
+   }
+  },
+  "example": {
+   "title": "Onboarding is slow because of how the work is ordered, not how much work there is",
+   "lead": "Three findings from the timing study explain the six weeks; a fourth shows the fix works.",
+   "points": [
+    {
+     "head": "Most of the six weeks is waiting, not work.",
+     "text": "Across 120 cases, 31 of the 42 days passed with the file sitting in a queue between two teams. Hands-on effort was under 12 hours per supplier."
+    },
+    {
+     "head": "Each team asks the supplier separately.",
+     "text": "Finance, quality and legal request overlapping documents by email, so a supplier sends the same file about three times."
+    },
+    {
+     "head": "Nobody owns the case from start to finish.",
+     "text": "A stalled case is noticed only when the supplier complains, on average 15 days after it stopped moving."
+    },
+    {
+     "head": "Running the checks in parallel removes most of the wait.",
+     "text": "In the pilot, 40 suppliers were onboarded in a median of 10 days with one form and one named owner."
+    }
+   ],
+   "source": "Process timing study and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "before_now",
+  "name": "Before and now, with what it delivered",
+  "family": "Summary",
+  "answers": "What changed, and what did it deliver?",
+  "use_when": "A change told in two states with one to three results. The light form of one_page_case, and its presentation version.",
+  "avoid_when": "The reader needs how it was done and what is still open (use one_page_case), or the change has several aspects (use before_after).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "before": {
+    "type": "text",
+    "required": true,
+    "max_chars": 140
+   },
+   "now": {
+    "type": "text",
+    "required": true,
+    "max_chars": 140
+   },
+   "results": {
+    "type": "list",
+    "required": false,
+    "min_items": 1,
+    "max_items": 3,
+    "fields": {
+     "label": 24,
+     "value": 40
+    }
+   }
+  },
+  "example": {
+   "title": "One intake form cut supplier onboarding from six weeks to ten days",
+   "before": "Five teams each asked the supplier for documents, by email and in no fixed order.",
+   "now": "The supplier fills one form. One owner routes it and chases anything missing.",
+   "results": [
+    {
+     "label": "Time to onboard",
+     "value": "42 days to 10 days"
+    },
+    {
+     "label": "Repeat requests",
+     "value": "3.1 to 0.4 per supplier"
+    }
+   ],
+   "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "before": "Five teams each asked the supplier for documents."
+  }
+ },
+ {
+  "id": "pros_cons",
+  "name": "For and against, with the verdict",
+  "family": "Comparison",
+  "answers": "What speaks for it, what speaks against it, and where do we land?",
+  "use_when": "One proposal with two to four arguments on each side and a one-line verdict.",
+  "avoid_when": "Several options are compared (use option_cards) or the two sides share the same aspects (use before_after).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "pros": {
+    "type": "card",
+    "required": true,
+    "fields": {
+     "heading": 28
+    },
+    "min_items": 2,
+    "max_items": 4,
+    "item_chars": 90
+   },
+   "cons": {
+    "type": "card",
+    "required": true,
+    "fields": {
+     "heading": 28
+    },
+    "min_items": 2,
+    "max_items": 4,
+    "item_chars": 90
+   },
+   "verdict": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110
+   },
+   "verdict_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   }
+  },
+  "example": {
+   "title": "The case for rolling out now is stronger than the case for waiting for the portal",
+   "pros": {
+    "heading": "For rolling out now",
+    "items": [
+     "Ten-day onboarding is proven in two categories",
+     "No new system or budget is needed",
+     "Suppliers asked for it in 27 of 40 interviews"
+    ]
+   },
+   "cons": {
+    "heading": "Against",
+    "items": [
+     "Documents are still uploaded to the ERP by hand",
+     "Case owners need about 30% of their time",
+     "The portal will replace the form in nine months"
+    ]
+   },
+   "verdict": "Roll out now: the manual upload costs two hours a week, far less than the wait.",
+   "source": "Pilot review workshop (placeholder)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "verdict": "Roll out now: the upload costs two hours a week."
+  }
+ },
+ {
+  "id": "issue_tree",
+  "name": "Issue tree: the question broken into parts",
+  "family": "Process",
+  "answers": "How does the main question break down, and where is the answer?",
+  "use_when": "One question split into two to four branches, each with up to three sub-questions or findings. Also for hypothesis and decision trees.",
+  "avoid_when": "The branches are numbers that multiply or add up to a metric (use driver_tree).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "question": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90
+   },
+   "branches": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "head": 60
+    },
+    "sub": {
+     "leaves": [
+      3,
+      70
+     ]
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the branch that holds the answer"
+   }
+  },
+  "example": {
+   "title": "Of three possible causes of slow onboarding, only the order of work holds up",
+   "question": "Why does it take six weeks to onboard a supplier?",
+   "highlight": 2,
+   "branches": [
+    {
+     "head": "Is there too much work?",
+     "leaves": [
+      "Hands-on effort is under 12 hours",
+      "Effort is the same in fast and slow cases"
+     ]
+    },
+    {
+     "head": "Is the work badly ordered?",
+     "leaves": [
+      "31 of 42 days are queue time",
+      "Teams start only when the last one ends",
+      "Suppliers resend the same file three times"
+     ]
+    },
+    {
+     "head": "Are suppliers slow to respond?",
+     "leaves": [
+      "Median reply time is two days",
+      "No difference by supplier size"
+     ]
+    }
+   ],
+   "source": "Process timing study (placeholder data)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "branches": [
+    {
+     "head": "Is there too much work?",
+     "leaves": [
+      "Under 12 hours of effort",
+      "Same in fast and slow cases"
+     ]
+    },
+    {
+     "head": "Is the work badly ordered?",
+     "leaves": [
+      "31 of 42 days are queue time",
+      "Teams start one after another"
+     ]
+    },
+    {
+     "head": "Are suppliers slow to respond?",
+     "leaves": [
+      "Median reply is two days",
+      "No difference by size"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "cycle_loop",
+  "name": "Cycle: steps that repeat",
+  "family": "Process",
+  "answers": "What repeats, and what keeps it going?",
+  "use_when": "Three to six steps that feed back into the first: review cycles, flywheels, continuous improvement.",
+  "avoid_when": "The process has a start and an end (use chevron_flow).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 24,
+     "text": 60
+    }
+   },
+   "centre": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44,
+    "note": "What the loop produces"
+   }
+  },
+  "example": {
+   "title": "A weekly loop keeps every open case moving without anyone chasing by email",
+   "centre": "No case waits unseen for more than a week",
+   "steps": [
+    {
+     "name": "List open cases",
+     "text": "Every Monday, sorted by days open"
+    },
+    {
+     "name": "Name the blocker",
+     "text": "One line per case over 15 days"
+    },
+    {
+     "name": "Assign one owner",
+     "text": "A person, not a team"
+    },
+    {
+     "name": "Clear or escalate",
+     "text": "By Friday, or it goes to the category head"
+    }
+   ],
+   "source": "Pilot operating notes (placeholder)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "centre": "No case waits unseen"
+  }
+ },
+ {
+  "id": "maturity_stairs",
+  "name": "Maturity steps: where we are and where we aim",
+  "family": "Process",
+  "answers": "What level are we at today, and what does the next level take?",
+  "use_when": "Three to five levels that build on each other, with today's level and the target marked.",
+  "avoid_when": "The stages are a plan with dates (use roadmap).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "levels": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 22,
+     "text": 80
+    }
+   },
+   "current": {
+    "type": "int",
+    "required": true,
+    "note": "1-based index of today's level"
+   },
+   "target": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the level aimed for"
+   }
+  },
+  "example": {
+   "title": "Supplier onboarding is at level two of four; the pilot shows level three is within reach this year",
+   "current": 2,
+   "target": 3,
+   "levels": [
+    {
+     "name": "Ad hoc",
+     "text": "Each team asks by email in its own order"
+    },
+    {
+     "name": "Defined",
+     "text": "Steps are written down; requests still come one by one"
+    },
+    {
+     "name": "Coordinated",
+     "text": "One form, one owner, checks in parallel"
+    },
+    {
+     "name": "Self-service",
+     "text": "Supplier portal linked to the ERP"
+    }
+   ],
+   "source": "Assessment workshop (placeholder)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "title": "Onboarding is at level two of four; level three is within reach this year",
+   "levels": [
+    {
+     "name": "Ad hoc",
+     "text": "Each team asks by email"
+    },
+    {
+     "name": "Defined",
+     "text": "Written steps, one request at a time"
+    },
+    {
+     "name": "Coordinated",
+     "text": "One form, one owner"
+    },
+    {
+     "name": "Self-service",
+     "text": "Supplier portal"
+    }
+   ]
+  }
+ },
+ {
+  "id": "pyramid",
+  "name": "Pyramid: levels that rest on each other",
+  "family": "Process",
+  "answers": "What rests on what?",
+  "use_when": "Three to five levels where each depends on the one below: needs, capabilities, a strategy from vision down to actions.",
+  "avoid_when": "The levels are steps in time (use chevron_flow) or stages of maturity (use maturity_stairs).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "levels": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 22,
+     "text": 110
+    },
+    "note": "Top level first"
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the level the title is about"
+   }
+  },
+  "example": {
+   "title": "Faster onboarding rests on one named owner per case",
+   "highlight": 3,
+   "levels": [
+    {
+     "name": "Ten-day onboarding",
+     "text": "The result the supplier sees"
+    },
+    {
+     "name": "Parallel checks",
+     "text": "Finance, quality and legal work from the same file at the same time"
+    },
+    {
+     "name": "One named owner",
+     "text": "A person who routes the case and chases what is missing"
+    }
+   ],
+   "source": "Pilot design (placeholder)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "levels": [
+    {
+     "name": "Ten-day onboarding",
+     "text": "The result the supplier sees"
+    },
+    {
+     "name": "Parallel checks",
+     "text": "Three reviews from the same file"
+    },
+    {
+     "name": "One named owner",
+     "text": "Routes the case and chases gaps"
+    }
+   ]
+  }
+ },
+ {
+  "id": "quote_wall",
+  "name": "Several voices side by side",
+  "family": "Evidence",
+  "answers": "What do different people say about it?",
+  "use_when": "Two to four real quotes from different people or groups that together show a pattern.",
+  "avoid_when": "You have one quote (use quote_evidence) or no real quotes. Never write a quote yourself.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "quotes": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "quote": 170,
+     "who": 60
+    }
+   }
+  },
+  "example": {
+   "title": "Suppliers of every size describe the same problem in their own words",
+   "quotes": [
+    {
+     "quote": "[Placeholder quote. Replace with a real one from the interview notes.]",
+     "who": "Small supplier, packaging (placeholder)"
+    },
+    {
+     "quote": "[Placeholder quote. Replace with a real one from the interview notes.]",
+     "who": "Mid-size supplier, logistics (placeholder)"
+    },
+    {
+     "quote": "[Placeholder quote. Replace with a real one from the interview notes.]",
+     "who": "Large supplier, raw materials (placeholder)"
+    }
+   ],
+   "lead": "27 of 40 suppliers named repeat requests as their main frustration.",
+   "source": "Supplier interviews (placeholder)"
+  },
+  "engine": "layouts",
+  "present_example": {
+   "quotes": [
+    {
+     "quote": "[Placeholder quote. Replace with a real one.]",
+     "who": "Small, packaging"
+    },
+    {
+     "quote": "[Placeholder quote. Replace with a real one.]",
+     "who": "Mid-size, logistics"
+    },
+    {
+     "quote": "[Placeholder quote. Replace with a real one.]",
+     "who": "Large, raw materials"
+    }
+   ]
+  }
+ },
+ {
+  "id": "from_to",
+  "name": "One measure, from and to",
+  "family": "Presentation",
+  "answers": "What changed, in one figure?",
+  "use_when": "A change that one measure sums up: a before value and an after value, with a line on each state.",
+  "avoid_when": "Several measures matter equally (use stage_points) or there is no before value (use stage_number).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 36
+   },
+   "from_value": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "to_value": {
+    "type": "text",
+    "required": true,
+    "max_chars": 12
+   },
+   "before": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   },
+   "now": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   }
+  },
+  "example": {
+   "title": "One intake form cut supplier onboarding from six weeks to ten days",
+   "label": "Time to onboard",
+   "from_value": "42 days",
+   "to_value": "10 days",
+   "before": "Five teams each asked the supplier for documents.",
+   "now": "One form, one owner, checks in parallel.",
+   "source": "Pilot tracker, Jan to Mar 2027 (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_number",
+  "name": "One figure, full width",
+  "family": "Presentation",
+  "answers": "What is the one number?",
+  "use_when": "One figure that carries the slide, with what it measures and up to three inputs behind it.",
+  "avoid_when": "The audience must follow the arithmetic line by line; that belongs in the pre-read (big_number).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "number": {
+    "type": "text",
+    "required": true,
+    "max_chars": 10
+   },
+   "number_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "formula": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   },
+   "working": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "label": 30,
+     "value": 12
+    }
+   }
+  },
+  "example": {
+   "title": "The pilot saves about 1,280 staff hours a year across two categories",
+   "number": "1,280",
+   "number_label": "staff hours saved a year",
+   "formula": "160 x (11.5 - 3.5)",
+   "working": [
+    {
+     "label": "Suppliers a year",
+     "value": "160"
+    },
+    {
+     "label": "Hours each, before",
+     "value": "11.5"
+    },
+    {
+     "label": "Hours each, now",
+     "value": "3.5"
+    }
+   ],
+   "source": "Process timing study and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_steps",
+  "name": "Steps at full height",
+  "family": "Presentation",
+  "answers": "What are the steps, at a glance?",
+  "use_when": "Three to five steps in order, each a name with one figure or one phrase. The detail of each step is spoken.",
+  "avoid_when": "The audience needs the detail of every step in writing (use chevron_flow or roadmap in the pre-read).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 16,
+     "big": 6,
+     "text": 36
+    }
+   }
+  },
+  "example": {
+   "title": "A supplier now moves from form to first order in five steps",
+   "steps": [
+    {
+     "name": "Submit form",
+     "big": "1",
+     "text": "online form"
+    },
+    {
+     "name": "Route",
+     "text": "Owner checks it is complete"
+    },
+    {
+     "name": "Check",
+     "big": "3",
+     "text": "checks at once"
+    },
+    {
+     "name": "Approve",
+     "text": "Category head signs"
+    },
+    {
+     "name": "First order",
+     "big": "10",
+     "text": "days median"
+    }
+   ],
+   "source": "Pilot process map (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_points",
+  "name": "Two to four points, large",
+  "family": "Presentation",
+  "answers": "What are the few points to remember?",
+  "use_when": "Two to four points, each one short line, with an optional figure. One point may be marked as the one that matters most.",
+  "avoid_when": "More than four points, or points that need their reasoning on the slide (use numbered_takeaways or text_points in the pre-read).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "head": 56,
+     "text": 64,
+     "number": 6,
+     "number_label": 22,
+     "tag": 16
+    }
+   },
+   "highlight": {
+    "type": "int",
+    "required": false,
+    "note": "1-based index of the point that carries the accent"
+   }
+  },
+  "example": {
+   "title": "Queue time, not work time, explains the six-week onboarding",
+   "points": [
+    {
+     "head": "31 of 42 days are spent waiting",
+     "number": "74%",
+     "number_label": "of elapsed time"
+    },
+    {
+     "head": "Suppliers send the same file three times",
+     "number": "3.1",
+     "number_label": "repeat requests"
+    },
+    {
+     "head": "No one owns the case end to end"
+    },
+    {
+     "head": "The pilot removed most of the waiting",
+     "number": "10",
+     "number_label": "days median"
+    }
+   ],
+   "highlight": 4,
+   "source": "Process timing study and pilot tracker (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_statement",
+  "name": "One statement: the decision or the answer",
+  "family": "Presentation",
+  "answers": "What is the one thing we ask for, or the one answer?",
+  "use_when": "The moment in a talk when one sentence must stand alone: the decision asked for, the recommendation, the verdict.",
+  "avoid_when": "The audience also needs the list of actions on screen; that is the pre-read slide (next_steps).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "statement": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110
+   },
+   "detail": {
+    "type": "text",
+    "required": false,
+    "max_chars": 90
+   }
+  },
+  "example": {
+   "title": "We ask for approval to extend the pilot to three more categories in May",
+   "label": "Decision needed",
+   "statement": "Approve the roll-out to three more categories from 1 May.",
+   "detail": "No new budget. Each category names one case owner.",
+   "source": "Draft plan (placeholder owners and dates)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "stage_quote",
+  "name": "One quote, large",
+  "family": "Presentation",
+  "answers": "What did they say, in their words?",
+  "use_when": "One real quote that the room should read in full, with who said it and at most one figure beside it.",
+  "avoid_when": "You have no real quote. Never write one yourself.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "quote": {
+    "type": "text",
+    "required": true,
+    "max_chars": 150
+   },
+   "who": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "number": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8
+   },
+   "number_text": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   }
+  },
+  "example": {
+   "title": "Suppliers describe onboarding as being asked the same question by five people",
+   "quote": "[Placeholder quote. Replace with the supplier's own words from the interview notes.]",
+   "who": "Supplier, packaging (placeholder)",
+   "number": "27",
+   "number_text": "of 40 suppliers named it first",
+   "source": "Supplier interviews and pilot tracker (placeholder data)"
   },
   "engine": "layouts"
  },

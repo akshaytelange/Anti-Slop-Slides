@@ -130,7 +130,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 ### Pick each slide's layout from the library
 
-After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (45 layouts: 21 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). Full steps are in [references/layout-library.md](references/layout-library.md).
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (65 layouts: 41 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
 
 1. Write the question the slide answers. Run `python3 layouts/build_layouts.py suggest "<question>" --items <n>` and read the "use when" and "not when" of the top results.
 2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series.
@@ -138,6 +138,17 @@ After the storyline and before building, choose a layout for every slide from `l
 4. **If no layout fits, create one.** Copy `layouts/custom/_template.py`, draw it with the kit, give it a catalog entry and placeholder example, run `build_layouts.py catalog`, and tell the user a new layout was added. It is then available to every later deck.
 5. Build with `python3 layouts/build_layouts.py build spec.json deck.pptx --theme <theme>`. One spec can mix visual slides (`"layout": ...`) and chart or table slides (`"type": ...`). The default theme is `white_teal`; any theme in `themes.json` works, and `build_layouts.py theme <name> --accent "#RRGGBB"` makes one from a brand colour.
 6. Colours and fonts are linked to the PowerPoint theme in every deck the skill builds without a firm template (visual, chart-only or mixed), so the user can recolour the finished deck in PowerPoint with Design > Variants > Colors. Tell them this when you hand over the deck. In a custom layout, name colours (`accent`, `ink`, `muted`, `panel`, `tint`, `line`, `card`); never write a colour code.
+
+### Always deliver two versions: the pre-read and the presentation
+
+A deck that is read alone and a deck that is shown while someone talks need different slides. Unless the user says they want only one, every brief gets both files, and the user chooses. Full rules are in [references/two-versions.md](references/two-versions.md).
+
+1. Write the spec once, in full, for the **pre-read**: a reader with no presenter must understand every slide.
+2. Give a slide a `"present"` block where the screen needs shorter words: a phrase of 3 to 8 words per item, same facts, same numbers. Without it the presentation slide is derived by rule: dense layouts become their own screen composition (`one_page_case` becomes one large from-to figure, `chevron_flow` the steps at full height, `next_steps` only the decision), long lists are split over two slides, and the lead and secondary text move to the speaker notes.
+3. Run `python3 layouts/build_layouts.py check spec.json`. It checks both versions and reports any number that the presentation shows and the pre-read does not.
+4. Build with `python3 layouts/build_layouts.py both spec.json out/deck.pptx`. It writes `deck-pre-read.pptx` and `deck-presentation.pptx`. The presentation uses its own layouts and larger type (18 pt body), may have more slides than the pre-read, and carries everything it left out in the speaker notes.
+5. Run steps 5 and 6 of the Deck Loop on **both** files.
+6. Hand over both and say which is which: the pre-read to send as an attachment, the presentation to show in the room.
 
 ### Chart and table layouts
 
@@ -217,7 +228,9 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 
 ## Included Pack Resources
 
-- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py` (21 visual layouts as editable shapes), `kit.py` (the drawing functions), `build_layouts.py` (`build`, `check`, `suggest`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
+- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py`, `library_more.py` and `library_present.py` (41 visual layouts as editable shapes, six of them made for the screen), `modes.py` (the presentation version of every layout), `kit.py` (the drawing functions), `build_layouts.py` (`both`, `build`, `check`, `suggest`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
+- `references/two-versions.md` — The pre-read and the presentation version: what differs, the `"present"` block, the rule that derives the presentation slide, and the checks that keep both decks on the same story and numbers.
+- `references/consulting-layout-coverage.md` — The slide and chart types consulting firms use, which layout covers each, what is left out on purpose and what is still missing.
 - `references/layout-library.md` — How to pick a layout, what to do when none fits, how to copy a reference slide, how to change colours, and the research behind the set.
 
 - `themes.json` — Swappable flat palettes (`white_teal` for the layout library, `warm_teal`, `neutral_slate` default for charts, `violet_flat`, `executive_charcoal`, `forest_ops`).
