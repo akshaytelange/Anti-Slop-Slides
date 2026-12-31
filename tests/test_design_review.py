@@ -29,7 +29,7 @@ def test_accent_marks_the_proof_only(lid, tmp_path):
 
 def test_title_ends_at_the_same_place_on_every_layout(tmp_path):
     slides = [{"layout": lid, **REGISTRY[lid]["example"]} for lid in sorted(REGISTRY) if "title" in REGISTRY[lid]["example"]
-              and lid not in ("cover_split", "section_divider")]
+              and lid not in ("cover_split", "cover_hero", "section_divider")]
     out, _ = bl.build({"slides": slides}, tmp_path / "all.pptx")
     ends = {round((s.shapes[0].top + s.shapes[0].height) / 9525) for s in Presentation(str(out)).slides}
     assert ends == {93}
@@ -52,3 +52,35 @@ def test_contrast_and_empty_tail():
     d.rectangle((120, 120, 380, 180), fill=(30, 30, 30))
     assert dr.empty_tail(img, (100, 100, 300, 400)) > 0.7
     assert dr.near_misses([62, 64, 200, 300.2]) == [(62, 64)]
+
+
+def test_layouts_use_four_text_sizes_and_the_grid(tmp_path):
+    slides = [{"layout": lid, **REGISTRY[lid]["example"]} for lid in sorted(REGISTRY)]
+    out, _ = bl.build({"slides": slides}, tmp_path / "all.pptx")
+    sizes, off_lattice = set(), 0
+    for s in Presentation(str(out)).slides:
+        boxes = [sh for sh in s.shapes if sh.shape_type == 1 and sh.width > 40 * 9525 and sh.height > 24 * 9525]
+        assert dr.grid_gaps(boxes) == []
+        for sh in boxes:
+            for v in (sh.left - 62 * 9525, sh.top):
+                off_lattice += abs(v / 9525 - round(v / 9525 / 4) * 4) > 0.6 and 0 < sh.left < 1270 * 9525
+        for sh in s.shapes:
+            sizes.update(dr.font_sizes(sh))
+    assert {x for x in sizes if x < 30} == {10, 12.5, 15, 24}
+    assert {x for x in sizes if x >= 30} <= {36, 48, 96}
+    assert off_lattice == 0
+
+
+def test_cover_hero_builds_with_and_without_a_photo(tmp_path):
+    from PIL import Image as I
+    photo = tmp_path / "p.jpg"
+    I.new("RGB", (800, 1200), (90, 110, 120)).save(photo)
+    base = REGISTRY["cover_hero"]["example"]
+    out, notes = bl.build({"slides": [{"layout": "cover_hero", **base}, {"layout": "cover_hero", **base, "image": str(photo)},
+                                      {"layout": "cover_hero", "title": base["title"]}]}, tmp_path / "c.pptx")
+    assert notes == []
+    a, b, c = Presentation(str(out)).slides
+    assert not any(sh.shape_type == 13 for sh in a.shapes) and any(sh.shape_type == 13 for sh in b.shapes)
+    pic = next(sh for sh in b.shapes if sh.shape_type == 13)
+    assert pic.top == 0 and pic.left + pic.width == 12192000  # full bleed on the right
+    assert len(list(c.shapes)) < len(list(a.shapes))

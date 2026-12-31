@@ -1163,11 +1163,14 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
             "tell": "#23 Multiple typefaces",
             "detail": f"Found {len(fonts_used)} font families: {', '.join(sorted(fonts_used))}. Aim for 1.",
         })
-    if len(sizes_used) > 6:
+    # Four text sizes a deck; sizes of 30 pt and more are display figures
+    # (a big number, a cover title) and are counted apart.
+    text_sizes = sorted(s for s in sizes_used if s < 30)
+    if len(text_sizes) > 4:
         deck_findings.append({
             "severity": "WEAK",
             "tell": "#23 Too many font sizes",
-            "detail": f"Found {len(sizes_used)} font sizes: {sorted(sizes_used)}. Aim for 3-4 consistent sizes.",
+            "detail": f"Found {len(text_sizes)} text sizes: {text_sizes}. A deck uses four (display figures of 30 pt and more are counted apart).",
         })
     if len(counted_colors) > 2:
         deck_findings.append({

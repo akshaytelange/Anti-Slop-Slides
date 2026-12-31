@@ -57,6 +57,76 @@
   "engine": "layouts"
  },
  {
+  "id": "cover_hero",
+  "name": "Full-colour cover with the headline figure",
+  "family": "Structure",
+  "answers": "What is this deck about, and why should I care?",
+  "use_when": "The opening slide. A full-colour page with a large title; add the one headline figure, a short preview, or a photo you have the right to use.",
+  "avoid_when": "The brand template supplies its own cover. Never use a generic stock photo; with no real photo, leave image out.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 60,
+    "note": "Deck title, not a sentence"
+   },
+   "subtitle": {
+    "type": "text",
+    "required": false,
+    "max_chars": 110
+   },
+   "meta": {
+    "type": "text",
+    "required": false,
+    "max_chars": 60,
+    "note": "Audience or date"
+   },
+   "number": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8,
+    "note": "The headline figure of the deck"
+   },
+   "number_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44
+   },
+   "steps": {
+    "type": "list",
+    "required": false,
+    "max_items": 3,
+    "fields": {
+     "head": 44
+    }
+   },
+   "image": {
+    "type": "path",
+    "required": false,
+    "note": "A photo you have the right to use; it fills the right half"
+   }
+  },
+  "example": {
+   "title": "Supplier onboarding in ten days",
+   "subtitle": "Why it takes six weeks today and what would change it",
+   "meta": "Operations review, March 2027",
+   "number": "10",
+   "number_label": "days from form to first order, down from 42",
+   "steps": [
+    {
+     "head": "Where the time goes"
+    },
+    {
+     "head": "What we would change"
+    },
+    {
+     "head": "What we need from you"
+    }
+   ]
+  },
+  "engine": "layouts"
+ },
+ {
   "id": "section_divider",
   "name": "Section divider",
   "family": "Structure",

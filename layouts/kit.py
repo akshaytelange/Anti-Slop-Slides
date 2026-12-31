@@ -32,16 +32,34 @@ X0, X1 = 62, 1218          # left and right margins (0.65 in)
 BODY_Y0, BODY_Y1 = 160, 664  # body area under the title and lead
 BODY_W, BODY_H = X1 - X0, BODY_Y1 - BODY_Y0
 
-# Type scale (points). Body text never goes below FLOOR.
-T_TITLE, T_HEAD, T_BODY, T_SMALL, T_CAPTION, FLOOR = 24, 15, 13, 12, 10, 12
+# Type scale (points): four text sizes in a deck, the same four that chart
+# slides from build_deck.py use. Secondary text is set apart by colour, not by
+# a size of its own. Big figures use one of three display sizes.
+T_TITLE, T_HEAD, T_BODY, T_CAPTION = 24, 15, 12.5, 10
+T_SMALL = FLOOR = T_BODY
+T_DISPLAY = (36, 48, 96)
+GRID = 4  # every edge sits on a 4 px lattice; gaps between boxes are multiples of 8
 
 THEMES_PATH = Path(__file__).resolve().parent.parent / "themes.json"
 DEFAULT_THEME = "white_teal"
-SIZES = (10, 12, 13, 15, 18, 24, 36, 48, 96)  # every font size snaps to one of these
+SIZES = (T_CAPTION, T_BODY, T_HEAD, T_TITLE) + T_DISPLAY  # every font size snaps to one of these
 
 
-def snap(size: float) -> int:
+def snap(size: float) -> float:
+    if 17 < size < 21:
+        return T_HEAD  # a sub-heading never grows to the title size
     return min(SIZES, key=lambda v: (abs(v - size), v))
+
+
+def gx(v: float) -> float:
+    """Snap a horizontal position to the grid, measured from the left margin."""
+    if v <= 0 or v >= W:
+        return v  # full-bleed edges stay on the page edge
+    return X0 + round((v - X0) / GRID) * GRID
+
+
+def gy(v: float) -> float:
+    return round(v / GRID) * GRID
 
 
 def _mix(a: str, b: str, t: float) -> str:
@@ -65,6 +83,13 @@ def load_theme(name: str | None = None) -> dict:
         "grey": c.get("bar_ctx", "9A9A9A"),
         "alert": "991B1B", "amber": "B45309",
     }
+
+
+def fit_h(need: float, share: float = 0.8) -> float:
+    """Height for a row of boxes: as tall as the content needs, never less than
+    a share of the body and never more than the body. Empty space then sits
+    under the group, not inside each box."""
+    return gy(min(BODY_H, max(BODY_H * share, need)))
 
 
 def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
@@ -196,6 +221,9 @@ class Deck:
     def box(self, s, x, y, w, h, fill="card", line=None, radius=8, shape=MSO_SHAPE.ROUNDED_RECTANGLE, lw=0.75):
         if radius == 0 and shape == MSO_SHAPE.ROUNDED_RECTANGLE:
             shape = MSO_SHAPE.RECTANGLE
+        if shape != MSO_SHAPE.OVAL and w >= 24 and h >= 24:
+            # Snap both edges, not the size, so boxes that share an edge still do.
+            x, y, w, h = gx(x), gy(y), gx(x + w) - gx(x), gy(y + h) - gy(y)
         sh = s.shapes.add_shape(shape, self.E(x), self.E(y), self.E(w), self.E(h))
         if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
             sh.adjustments[0] = min(0.5, radius / min(w, h))
@@ -213,11 +241,15 @@ class Deck:
         return sh
 
     def text(self, s, x, y, w, h, paras, size=T_BODY, color="ink", bold=False, align="l", anchor="t",
-             shape=None, pad=0, floor=None, gap=0, fit=True):
+             shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True):
         """paras: a string, or a list of paragraphs. A paragraph is a string or
         a list of (text, {bold, color, size}) runs. Shrinks to fit the box."""
         paras = paras if isinstance(paras, list) else [paras]
         paras = [[(p, {})] if isinstance(p, str) else p for p in paras]
+        size = snap(size)
+        paras = [[(t, {**o, "size": snap(o["size"])} if "size" in o else o) for t, o in p] for p in paras]
+        if snap_grid and shape is None and w >= 24 and h >= 16:
+            x, y, w, h = gx(x), gy(y), gx(x + w) - gx(x), gy(y + h) - gy(y)
         floor = min(size, floor or (FLOOR if size >= FLOOR else size))
         inner_w, scale = w - 2 * pad, 1.0
         if fit and h > 0:
@@ -256,7 +288,7 @@ class Deck:
         return sh
 
     def tbox(self, s, x, y, w, h, paras, fill="card", line="line", size=T_SMALL, color="ink", align="l",
-             pad=12, bold=False, radius=8, anchor="m", gap=0):
+             pad=16, bold=False, radius=8, anchor="m", gap=0):
         """A box with text inside it."""
         b = self.box(s, x, y, w, h, fill=fill, line=line, radius=radius)
         self.text(s, x, y, w, h - 8, paras, size=size, color=color, align=align, anchor=anchor, bold=bold,
@@ -264,6 +296,7 @@ class Deck:
         return b
 
     def line(self, s, x1, y1, x2, y2, color="line", w=0.75, dash=False, arrow=False):
+        x1, y1, x2, y2 = gx(x1), gy(y1), gx(x2), gy(y2)
         c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, self.E(x1), self.E(y1), self.E(x2), self.E(y2))
         self.paint(c.line.color, color)
         c.line.width = Pt(w)
@@ -286,9 +319,9 @@ class Deck:
                       anchor="m", shape=c, fit=False)
         return c
 
-    def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=26, size=T_CAPTION + 1, w=None):
-        w = w or max(64, len(label) * size * 0.78 + 30)
-        p = self.box(s, x, y, w, h, fill=fill, radius=h / 2)
+    def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=24, size=T_CAPTION, w=None, line=None):
+        w = w or max(64, len(label) * size * 0.78 + 32)
+        p = self.box(s, x, y, w, h, fill=fill, radius=h / 2, line=line)
         self.text(s, 0, 0, w, h, label, size=size, color=color, bold=True, align="c", anchor="m", shape=p, fit=False)
         return p
 
@@ -307,21 +340,32 @@ class Deck:
         """A bordered card. Returns the y where its content starts."""
         self.box(s, x, y, w, h, fill=fill, line=line)
         if not heading:
-            return y + 18
-        self.text(s, x + 20, y + 16, w - 40, 26, heading, size=T_HEAD, color="ink", bold=True)
-        return y + 54
+            return y + 16
+        self.text(s, x + 24, y + 16, w - 48, 24, heading, size=T_HEAD, color="ink", bold=True)
+        return y + 56
+
+    @staticmethod
+    def bullets_need(items, w, size=T_BODY) -> float:
+        """Height a bullet list takes at its natural spacing."""
+        if not items:
+            return 0.0
+        return len(items) * (max(est_lines(str(i), w - 16, size) for i in items) * size * 1.65 + 22)
 
     def bullets(self, s, x, y, w, h, items, size=T_BODY, color="ink"):
-        """Evenly spaced bullet points inside a height h."""
+        """Evenly spaced bullet points inside a height h. size="auto" uses the
+        larger reading size when the list fits at it, so a short list does not
+        sit small in a large box."""
         if not items:
             return
+        if size == "auto":
+            size = T_HEAD if self.bullets_need(items, w, T_HEAD) <= h else T_BODY
         step = min(h / len(items), max(est_lines(str(i), w - 18, size) for i in items) * size * 1.65 + 22)
         for i, it in enumerate(items):
             if it == "":
                 continue
             yy = y + i * step
             self.box(s, x, yy + size * 0.62, 6, 6, fill="muted", shape=MSO_SHAPE.OVAL)
-            self.text(s, x + 18, yy, w - 18, step - 8, it, size=size, color=color)
+            self.text(s, x + 16, yy, w - 16, step - 8, it, size=size, color=color)
 
     def header(self, s, c):
         """Every slide starts with its action title; an optional lead sits
@@ -329,15 +373,15 @@ class Deck:
         # The title sits on the same baseline on every slide, chart slides
         # included: bottom-anchored in a fixed box, so one line and two lines
         # both end at y = 93 and the page does not jump between slides.
-        self.text(s, X0, 12, BODY_W, 81, c["title"], size=T_TITLE, bold=True, floor=20, anchor="b")
+        self.text(s, X0, 12, BODY_W, 81, c["title"], size=T_TITLE, bold=True, floor=T_TITLE, anchor="b", snap_grid=False)
         if c.get("lead"):
-            self.text(s, X0, 102, BODY_W, 44, c["lead"], size=T_BODY + 1, color="muted", floor=12)
+            self.text(s, X0, 104, BODY_W, 40, c["lead"], size=T_BODY, color="muted")
         self.footer(s, c)
 
     def footer(self, s, c):
         bits = [b for b in (c.get("note"), ("Source: " + c["source"]) if c.get("source") else None) if b]
         if bits:
-            self.text(s, X0, 678, BODY_W - 80, 30, "  ".join(bits), size=T_CAPTION, color="muted", floor=9)
+            self.text(s, X0, 680, BODY_W - 80, 28, "  ".join(bits), size=T_CAPTION, color="muted", floor=9)
         self.text(s, X1 - 60, 684, 60, 16, str(self._n), size=T_CAPTION, color="muted", align="r", fit=False)
 
     def bar_chart(self, s, x, y, w, h, cats, vals, highlight=0, fmt="0", horizontal=True):
@@ -373,8 +417,20 @@ class Deck:
             self.paint(pt.format.fill.fore_color, "accent" if i == highlight else "grey")
         return ch
 
-    def picture(self, s, x, y, w, h, path=None, need="image"):
-        """Place a picture scaled to fit, or a marked space that says what is missing."""
+    def picture(self, s, x, y, w, h, path=None, need="image", fill=False):
+        """Place a picture scaled to fit, or a marked space that says what is
+        missing. fill=True crops the picture to cover the whole area instead."""
+        if fill and path and Path(path).exists():
+            pic = s.shapes.add_picture(str(path), self.E(x), self.E(y))
+            want, have = w / h, pic.width / pic.height
+            if have > want:   # too wide: crop the sides
+                cut = (1 - want / have) / 2
+                pic.crop_left = pic.crop_right = cut
+            else:             # too tall: crop top and bottom
+                cut = (1 - have / want) / 2
+                pic.crop_top = pic.crop_bottom = cut
+            pic.left, pic.top, pic.width, pic.height = self.E(x), self.E(y), self.E(w), self.E(h)
+            return pic
         if path and Path(path).exists():
             pic = s.shapes.add_picture(str(path), self.E(x), self.E(y))
             k = min(self.E(w) / pic.width, self.E(h) / pic.height)

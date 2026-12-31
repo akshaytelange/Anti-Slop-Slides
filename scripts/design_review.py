@@ -164,12 +164,36 @@ def near_misses(values: list[float]) -> list[tuple[int, int]]:
     return [(a, b) for a, b in zip(vals, vals[1:]) if 1 <= b - a <= 3]
 
 
+TEXT_SIZES = 4       # text sizes a deck may use (below DISPLAY_FROM)
+DISPLAY_FROM = 30    # sizes from here up are display figures, not text
+ACCENT_MAX = 3       # places on one slide that may carry the accent
+LINE_MAX = 90        # characters in one line of body text
+BODY_MIN = 12        # points
+GRID, GAP = 4, 8     # edges sit on a 4 px lattice; gaps between boxes are multiples of 8
+
+
+def grid_gaps(boxes) -> list[str]:
+    """Gaps between neighbouring boxes that are not a multiple of 8 px."""
+    out = set()
+    rects = [(px(b.left), px(b.top), px(b.left) + px(b.width), px(b.top) + px(b.height)) for b in boxes]
+    for i, a in enumerate(rects):
+        for b in rects[i + 1:]:
+            for lo, hi, ov in ((a[2], b[0], min(a[3], b[3]) - max(a[1], b[1])), (b[2], a[0], min(a[3], b[3]) - max(a[1], b[1])),
+                               (a[3], b[1], min(a[2], b[2]) - max(a[0], b[0])), (b[3], a[1], min(a[2], b[2]) - max(a[0], b[0]))):
+                gap = hi - lo
+                if ov > 20 and 1.5 < gap <= 64 and abs(gap - round(gap / GAP) * GAP) > 0.75:
+                    out.add(round(gap))
+    return [f"{g} px" for g in sorted(out)]
+
+
 def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     shapes = [sh for sh in walk(slide.shapes) if sh.width and sh.height]
     look: list[str] = []
+    rules: list[str] = []
     texts = [(sh, font_sizes(sh)) for sh in shapes]
     sized = [(sh, max(sz)) for sh, sz in texts if sz]
-    title = max((t for t in sized if px(t[0].top) < 130), key=lambda t: t[1], default=None)
+    # A cover or divider has no title at the top; it is judged as a whole.
+    title = max((t for t in sized if px(t[0].top) + px(t[0].height) < 130), key=lambda t: t[1], default=None)
     title_box = None
     if title:
         tsh = title[0]
@@ -190,28 +214,29 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     acc = [sh for sh in shapes if uses_accent(sh._element, accent)]
     charts = [sh for sh in shapes if getattr(sh, "has_chart", False)]
     acc_n = len(acc) + sum(1 for sh in charts if uses_accent(sh.chart._chartSpace, accent))
-    if acc_n > 3:
-        look.append(f"accent: the accent colour is used in {acc_n} places. Keep it for what the title names; make the rest neutral.")
+    if acc_n > ACCENT_MAX:
+        rules.append(f"accent: used in {acc_n} places, limit {ACCENT_MAX}. Keep it for what the title names; make the rest neutral.")
 
     # type
     sizes = sorted({s for sh, sz in texts for s in sz if px(sh.top) < 660})  # footer and page number aside
-    if len(sizes) > 5:
-        look.append(f"type: {len(sizes)} font sizes ({', '.join(f'{s:g}' for s in sizes)}). Use at most five levels on a slide.")
+    display = [s for s in sizes if s >= DISPLAY_FROM]
+    if len(display) > 1 and title:
+        rules.append(f"type: {len(display)} display sizes ({', '.join(f'{s:g}' for s in display)}). One big-figure size a slide.")
     body_small = [s for sh, sz in texts for s in sz if s < 12 and px(sh.top) < 660 and len(sh.text_frame.text) > 14]  # short labels aside
     if body_small:
-        look.append(f"type: body text at {min(body_small):g} pt. Keep body text at 12 pt or more.")
+        rules.append(f"type: body text at {min(body_small):g} pt, minimum {BODY_MIN} pt.")
 
     # contrast
     faint = []
     for sh, big in sized:
-        if not sh.text_frame.text.strip():
-            continue
+        if len(sh.text_frame.text.strip()) < 3:
+            continue  # one or two small glyphs are all edge pixels; the measure is not reliable
         ratio = text_contrast(img, (px(sh.left), px(sh.top), px(sh.width), px(sh.height)))
         need = 3.0 if big >= 18 else 4.5
         if ratio is not None and ratio < need:
             faint.append(f"\"{sh.text_frame.text.strip()[:28]}\" {ratio:.1f}:1")
     if faint:
-        look.append("contrast: faint text, " + "; ".join(faint[:4]) + ". Small text needs 4.5:1, large text 3:1.")
+        rules.append("contrast: " + "; ".join(faint[:4]) + ". Minimum 4.5:1, or 3:1 for text of 18 pt and more.")
 
     # alignment
     big = [sh for sh in shapes if sh.shape_type == 1 and px(sh.width) > 40 and px(sh.height) > 24]  # boxes, not text frames
@@ -221,7 +246,10 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     rights = near_misses([px(sh.left) + px(sh.width) for sh in big if px(sh.width) > 60])
     for name, pairs in (("left", lefts), ("top", tops), ("bottom", bottoms), ("right", rights)):
         if pairs:
-            look.append(f"alignment: {name} edges miss by 1 to 3 px at {', '.join(f'{a}/{b}' for a, b in pairs[:4])}. Make them share one edge.")
+            rules.append(f"alignment: {name} edges miss by 1 to 3 px at {', '.join(f'{a}/{b}' for a, b in pairs[:4])}. Make them share one edge.")
+    bad_gaps = grid_gaps(big)
+    if bad_gaps:
+        rules.append(f"grid: gaps between boxes of {', '.join(bad_gaps[:6])}. Every gap is a multiple of {GAP} px.")
 
     # empty boxes
     hollow = []
@@ -244,11 +272,11 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         for p in tf.paragraphs:
             n = len("".join(r.text for r in p.runs))
             per_line = (px(sh.width) * 0.75) / (big * 0.5)
-            if big <= 15 and per_line > 95 and n > 95:
-                look.append(f"lines: a line of about {int(min(n, per_line))} characters (\"{p.runs[0].text[:24]}\"). Keep lines under 75 to 90.")
+            if big <= 15 and per_line > LINE_MAX and n > LINE_MAX:
+                rules.append(f"lines: a line of about {int(min(n, per_line))} characters (\"{p.runs[0].text[:24]}\"), limit {LINE_MAX}.")
             if p.alignment is not None and int(p.alignment) == 2 and n / max(1, per_line) > 2.2:
-                look.append(f"lines: centred paragraph of three or more lines (\"{p.runs[0].text[:24]}\"). Left-align running text.")
-    return {"look_at": look, "title_anchor": title_box, "accent_places": acc_n, "font_sizes": sizes, "words": words,
+                rules.append(f"lines: centred paragraph of three or more lines (\"{p.runs[0].text[:24]}\"). Left-align running text.")
+    return {"rules": rules, "look_at": look, "title_anchor": title_box, "accent_places": acc_n, "font_sizes": sizes, "words": words,
             "heavy_regions": [[round(s, 2), [int(c[0]), int(c[1])]] for s, c in regions[:4]]}
 
 
@@ -274,6 +302,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Measure what a designer would look at on each slide. Not a score.")
     ap.add_argument("pptx", type=Path)
     ap.add_argument("--out", type=Path, default=Path("design_review"))
+    ap.add_argument("--strict", action="store_true", help="exit with status 1 when an exact rule is broken")
     a = ap.parse_args()
     if not a.pptx.exists():
         print(f"Error: file not found: {a.pptx}", file=sys.stderr)
@@ -297,19 +326,27 @@ def main() -> int:
         for r in results[1:]:
             t = r["title_anchor"]
             if t and (abs(t[0] - usual[0]) > 1 or abs(t[1] - usual[1]) > 2):
-                r["look_at"].append(f"consistency: the title ends at x={t[0]}, y={t[1]}; on most slides it is x={usual[0]}, y={usual[1]}. "
+                r["rules"].append(f"consistency: the title ends at x={t[0]}, y={t[1]}; on most slides it is x={usual[0]}, y={usual[1]}. "
                                     "The title should not move from slide to slide.")
+    deck_sizes = sorted({s for r in results for s in r["font_sizes"] if s < DISPLAY_FROM})
+    deck_rules = []
+    if len(deck_sizes) > TEXT_SIZES:
+        deck_rules.append(f"type: the deck uses {len(deck_sizes)} text sizes ({', '.join(f'{s:g}' for s in deck_sizes)}), limit {TEXT_SIZES}.")
     sheet = squint_sheet(imgs, a.out / "squint_sheet.png")
     (a.out / "design_review.json").write_text(json.dumps(results, indent=1) + "\n")
-    flagged = 0
+    broken = len(deck_rules)
+    for item in deck_rules:
+        print(f"Deck: RULE {item}")
     for i, r in enumerate(results, 1):
-        print(f"Slide {i}: " + ("nothing measured to look at" if not r["look_at"] else ""))
+        print(f"Slide {i}: " + ("rules met, nothing flagged to look at" if not r["look_at"] and not r["rules"] else ""))
+        for item in r["rules"]:
+            print(f"  RULE  {item}")
         for item in r["look_at"]:
-            print(f"  - {item}")
-        flagged += bool(r["look_at"])
-    print(f"\n{flagged} of {len(results)} slides have something to look at. This is a list of where to look, not a verdict:")
-    print(f"open {sheet} and every slide picture, and review them with references/design-review.md.")
-    return 0
+            print(f"  LOOK  {item}")
+        broken += len(r["rules"])
+    print(f"\n{broken} exact rule(s) broken. RULE lines are measured and must be fixed. LOOK lines say where to look:")
+    print(f"open {sheet} and every slide picture, and judge them with references/design-review.md.")
+    return 1 if broken and a.strict else 0
 
 
 if __name__ == "__main__":

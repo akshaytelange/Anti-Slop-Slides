@@ -12,9 +12,35 @@ It is the same review for every slide. Chart slides add the checks in [data-stor
 4. Fix. A problem that comes from the layout is fixed in the layout (`layouts/library.py` or `layouts/kit.py`), so every later deck starts right. A problem that comes from this deck's content is fixed in the spec: shorten, split, or pick another layout.
 5. Rebuild, render and look again. Stop when a fresh look finds nothing, or after three rounds. Report what is left.
 
-The script's list tells you where to look. It is not a score and it does not pass a slide. A slide with nothing on the list can still look wrong, and a flagged item can be right for that slide. Decide by looking.
+The script prints two kinds of line. A `RULE` line is an exact rule that was measured and is broken; fix it. `--strict` makes the script exit with an error while any rule is broken. A `LOOK` line says where to look; it needs your judgement, and a flagged item can be right for that slide. A slide with no lines can still look wrong, so look at every picture.
 
 Never review the HTML or a description of a slide. Review the rendered slide. Keep everything as native shapes; do not convert the deck to HTML and back, which loses editable charts, fonts and the theme colours.
+
+## Exact rules and judgements
+
+Each researched principle is turned into a number wherever a number is honest. The rest stay questions, because any threshold would be invented.
+
+| Principle | Exact rule | Checked by |
+|---|---|---|
+| Type scale | Four text sizes in a deck: 10, 12.5, 15 and 24 pt. Big figures use 36, 48 or 96 pt, one such size on a content slide. | `RULE type`; the kit snaps every size to the scale |
+| Legibility | Body text is 12 pt or more. | `RULE type` |
+| Contrast | Text against its background is at least 4.5 to 1, or 3 to 1 from 18 pt. Measured on the rendered picture. | `RULE contrast` |
+| Line length | No line of body text over 90 characters. Running text of three lines or more is left-aligned. | `RULE lines` |
+| One accent | The accent colour appears in at most 3 places on a slide. | `RULE accent` |
+| Spacing | Every gap between boxes is a multiple of 8 px on the 1280 x 720 page (8, 16, 24, 32). Every edge sits on a 4 px lattice. | `RULE grid`; the kit snaps every edge |
+| Alignment | No two box edges miss each other by 1 to 3 px. | `RULE alignment` |
+| Consistency | The title ends at the same place on every content slide (x = 62, y = 93). | `RULE consistency` |
+| Capacity | Each layout slot has a maximum number of items and characters. | `build_layouts.py check` |
+
+| Principle | Why it stays a judgement | Pointer |
+|---|---|---|
+| One thing wins the eye, and it is the proof | Which thing should win depends on what the title says. | `LOOK focus`, the squint sheet |
+| Balance, no hollow boxes | A sparse box can be right when its neighbours carry the weight. | `LOOK empty` |
+| Grouping | Whether things belong together is a matter of meaning. | none; question 3 |
+| Density | A one-page summary rightly holds more words than a big-number slide. | `LOOK words` (above 130) |
+| Nothing that would not be missed | Needs a reader. | none; the last test |
+
+Chart and table slides drawn by `scripts/build_deck.py` use the same four text sizes and the same title position. Their inner spacing is set in inches by the chart engine, not on the 8 px grid.
 
 ## The eight questions
 

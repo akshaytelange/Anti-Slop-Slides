@@ -2,22 +2,21 @@
  "theme": "white_teal",
  "slides": [
   {
-   "layout": "cover_split",
+   "layout": "cover_hero",
    "title": "Supplier onboarding in ten days",
    "subtitle": "Why it takes six weeks today and what would change it",
    "meta": "Operations review, March 2027",
+   "number": "10",
+   "number_label": "days from form to first order, down from 42",
    "steps": [
     {
-     "head": "Where the time goes",
-     "text": "Four hand-offs hold most of the delay"
+     "head": "Where the time goes"
     },
     {
-     "head": "What we would change",
-     "text": "One intake form and one owner"
+     "head": "What we would change"
     },
     {
-     "head": "What we need",
-     "text": "A decision on the pilot"
+     "head": "What we need from you"
     }
    ]
   },
