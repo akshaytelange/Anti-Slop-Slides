@@ -3383,6 +3383,780 @@
   }
  },
  {
+  "id": "column_line",
+  "name": "Columns with a line: a size and a rate together",
+  "family": "Numbers",
+  "answers": "How did a rate move while the size behind it changed?",
+  "use_when": "One measure of size (columns) and one rate or ratio (line) over the same three to twelve periods or categories.",
+  "avoid_when": "Both series share one unit (use grouped_column or line_chart), or there are more than two series.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "categories": {
+    "type": "strings",
+    "required": true,
+    "min_items": 3,
+    "max_items": 12,
+    "item_chars": 10
+   },
+   "columns": {
+    "type": "numbers",
+    "required": true,
+    "note": "The size, one number per category"
+   },
+   "line": {
+    "type": "numbers",
+    "required": true,
+    "note": "The rate, one number per category"
+   },
+   "column_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 36
+   },
+   "line_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 36
+   },
+   "column_unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 6
+   },
+   "line_unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 6
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8,
+    "note": "'line' (default) or 'columns': the series that proves the title"
+   }
+  },
+  "example": {
+   "title": "Margin fell four points while revenue kept growing",
+   "categories": [
+    "2021",
+    "2022",
+    "2023",
+    "2024",
+    "2025",
+    "2026"
+   ],
+   "columns": [
+    310,
+    342,
+    371,
+    398,
+    431,
+    466
+   ],
+   "line": [
+    18.2,
+    18.0,
+    17.1,
+    16.3,
+    15.0,
+    14.1
+   ],
+   "column_label": "Revenue, m",
+   "line_label": "Operating margin",
+   "line_unit": "%",
+   "source": "Management accounts (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "histogram",
+  "name": "Histogram: how the cases are spread",
+  "family": "Numbers",
+  "answers": "How are the cases spread, and how many sit in the part that matters?",
+  "use_when": "One measure for many cases (20 or more), given as raw values or as counts per band; the title names a band or a tail.",
+  "avoid_when": "Fewer than six bands with names (use chart_callout), or a trend over time (use line_chart).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "values": {
+    "type": "numbers",
+    "required": false,
+    "note": "Raw values, one per case. Give these with bin_width, or give bins instead"
+   },
+   "bin_width": {
+    "type": "number",
+    "required": false
+   },
+   "bin_start": {
+    "type": "number",
+    "required": false
+   },
+   "bins": {
+    "type": "list",
+    "required": false,
+    "max_items": 16,
+    "fields": {
+     "label": 10
+    },
+    "note": "Each: label, count. Use when the counts are already known"
+   },
+   "highlight_from": {
+    "type": "number",
+    "required": false,
+    "note": "With values: bands from this value up are marked"
+   },
+   "highlight_to": {
+    "type": "number",
+    "required": false
+   },
+   "highlight": {
+    "type": "strings",
+    "required": false,
+    "max_items": 8,
+    "item_chars": 10,
+    "note": "With bins: labels of the marked bands"
+   },
+   "highlight_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 60,
+    "note": "What the marked share is, such as 'of cases took over 40 days'"
+   },
+   "x_label": {
+    "type": "text",
+    "required": true,
+    "max_chars": 40
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 12,
+    "note": "For the median, such as ' days'"
+   },
+   "insight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 110,
+    "note": "One sentence on what the spread means"
+   }
+  },
+  "example": {
+   "title": "One case in four takes more than 40 days to onboard",
+   "values": [
+    12,
+    14,
+    15,
+    17,
+    18,
+    19,
+    21,
+    22,
+    22,
+    23,
+    24,
+    25,
+    26,
+    26,
+    27,
+    28,
+    28,
+    29,
+    30,
+    31,
+    31,
+    32,
+    33,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    41,
+    42,
+    44,
+    46,
+    48,
+    51,
+    53,
+    57,
+    62,
+    68
+   ],
+   "bin_width": 10,
+   "bin_start": 10,
+   "highlight_from": 40,
+   "highlight_label": "of cases took more than 40 days",
+   "x_label": "Days from first request to first order",
+   "unit": " days",
+   "insight": "The slow cases are spread across all five teams, not held by one.",
+   "source": "Process timing study, 40 cases (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "range_bars",
+  "name": "Range bars: where the methods put the value",
+  "family": "Numbers",
+  "answers": "Where do the different methods put the value, and where does our figure sit against them?",
+  "use_when": "Three to seven methods or sources, each giving a low and a high value, and one figure to compare them with (an offer, a budget, a target).",
+  "avoid_when": "Each range is the swing of one assumption around a base (use tornado), or there is one value per item (use chart_callout).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 7,
+    "fields": {
+     "name": 34,
+     "note": 40
+    },
+    "note": "Each: name, low, high, optional note such as the multiple used"
+   },
+   "marker": {
+    "type": "number",
+    "required": false,
+    "note": "The figure the ranges are compared with"
+   },
+   "marker_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 36
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 34,
+    "note": "Name of the row that proves the title"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   }
+  },
+  "example": {
+   "title": "The offer sits inside every valuation range except the asset-based one",
+   "unit": " m",
+   "marker": 480,
+   "marker_label": "Offer: 480 m",
+   "highlight": "Net asset value",
+   "rows": [
+    {
+     "name": "Discounted cash flow",
+     "note": "9% to 11% discount rate",
+     "low": 430,
+     "high": 560
+    },
+    {
+     "name": "Trading multiples",
+     "note": "7x to 9x operating profit",
+     "low": 410,
+     "high": 530
+    },
+    {
+     "name": "Past transactions",
+     "note": "Six deals since 2022",
+     "low": 450,
+     "high": 590
+    },
+    {
+     "name": "52-week share price",
+     "note": "Low to high",
+     "low": 380,
+     "high": 505
+    },
+    {
+     "name": "Net asset value",
+     "note": "Book value, adjusted",
+     "low": 300,
+     "high": 420
+    }
+   ],
+   "source": "Valuation model (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "flow_bands",
+  "name": "Flow between two sides (Sankey)",
+  "family": "Numbers",
+  "answers": "Where does each part go, and which flow is the large one?",
+  "use_when": "A total that splits from two to five sources into two to five destinations, with a value for each flow.",
+  "avoid_when": "There is one path with losses (use funnel) or more than two levels (use diagram).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "flows": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 12,
+    "fields": {
+     "from": 22,
+     "to": 22
+    },
+    "note": "Each: from, to, value. Sides are listed in the order they first appear"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 22,
+    "note": "A source or destination: its flows are marked"
+   },
+   "left_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   },
+   "right_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10
+   }
+  },
+  "example": {
+   "title": "Two thirds of late cases end with the legal team",
+   "left_label": "Late cases by category",
+   "right_label": "Team holding the case",
+   "highlight": "Legal",
+   "flows": [
+    {
+     "from": "Packaging",
+     "to": "Legal",
+     "value": 34
+    },
+    {
+     "from": "Packaging",
+     "to": "Quality",
+     "value": 8
+    },
+    {
+     "from": "Raw materials",
+     "to": "Legal",
+     "value": 14
+    },
+    {
+     "from": "Raw materials",
+     "to": "Finance",
+     "value": 9
+    },
+    {
+     "from": "Logistics",
+     "to": "Legal",
+     "value": 6
+    },
+    {
+     "from": "Logistics",
+     "to": "Quality",
+     "value": 7
+    },
+    {
+     "from": "Logistics",
+     "to": "Finance",
+     "value": 4
+    }
+   ],
+   "source": "Process timing study, 82 late cases (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "venn",
+  "name": "Venn: what two or three things share",
+  "family": "Process",
+  "answers": "What do these two or three things have in common, and why does the overlap matter?",
+  "use_when": "Two or three groups, skills or conditions where the point is what lies in all of them.",
+  "avoid_when": "The parts do not overlap (use three_pillars) or the overlap has a measured size (use share_bars).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "circles": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "fields": {
+     "head": 18,
+     "text": 110
+    }
+   },
+   "overlap": {
+    "type": "text",
+    "required": true,
+    "max_chars": 16,
+    "note": "Two or three words for the middle"
+   },
+   "overlap_head": {
+    "type": "text",
+    "required": true,
+    "max_chars": 50
+   },
+   "overlap_text": {
+    "type": "text",
+    "required": false,
+    "max_chars": 150
+   }
+  },
+  "example": {
+   "title": "Only suppliers that are fast, certified and local can cover a rush order",
+   "circles": [
+    {
+     "head": "Fast",
+     "text": "Deliver within five days of an order. 62 suppliers do today."
+    },
+    {
+     "head": "Certified",
+     "text": "Hold a valid quality certificate. 48 suppliers do today."
+    },
+    {
+     "head": "Local",
+     "text": "Ship from within the region, so no customs wait. 35 suppliers."
+    }
+   ],
+   "overlap": "11 suppliers",
+   "overlap_head": "Eleven suppliers meet all three",
+   "overlap_text": "They are the only ones that can cover a rush order, and nine of them are in one category.",
+   "source": "Supplier register 2026 (placeholder data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "tile_map",
+  "name": "Tile map: regions as equal tiles",
+  "family": "Numbers",
+  "answers": "Which regions are high or low, and where do they sit next to each other?",
+  "use_when": "Six to forty regions with one value each, where rough position matters more than true shape or size.",
+  "avoid_when": "True borders or distances matter (place your own map picture with image_callouts), or position does not matter (use chart_table).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "tiles": {
+    "type": "list",
+    "required": true,
+    "min_items": 6,
+    "max_items": 40,
+    "fields": {
+     "name": 12
+    },
+    "note": "Each: name, col and row (0-based position on the grid), optional value"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 12,
+    "note": "The tile the title names"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 8
+   },
+   "scale_note": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   },
+   "low_is_dark": {
+    "type": "bool",
+    "required": false
+   },
+   "insights": {
+    "type": "list",
+    "required": false,
+    "max_items": 2,
+    "fields": {
+     "head": 40,
+     "text": 110
+    }
+   }
+  },
+  "example": {
+   "title": "Onboarding is slowest in the two eastern regions",
+   "unit": "",
+   "highlight": "East",
+   "scale_note": "Median days to onboard a supplier; darker is slower.",
+   "tiles": [
+    {
+     "name": "North-west",
+     "col": 0,
+     "row": 0,
+     "value": 24
+    },
+    {
+     "name": "North",
+     "col": 1,
+     "row": 0,
+     "value": 27
+    },
+    {
+     "name": "North-east",
+     "col": 2,
+     "row": 0,
+     "value": 46
+    },
+    {
+     "name": "West",
+     "col": 0,
+     "row": 1,
+     "value": 22
+    },
+    {
+     "name": "Centre",
+     "col": 1,
+     "row": 1,
+     "value": 31
+    },
+    {
+     "name": "East",
+     "col": 2,
+     "row": 1,
+     "value": 52
+    },
+    {
+     "name": "Coast",
+     "col": 3,
+     "row": 1,
+     "value": 38
+    },
+    {
+     "name": "South-west",
+     "col": 0,
+     "row": 2,
+     "value": 26
+    },
+    {
+     "name": "South",
+     "col": 1,
+     "row": 2,
+     "value": 29
+    },
+    {
+     "name": "Islands",
+     "col": 3,
+     "row": 2,
+     "value": 35
+    }
+   ],
+   "insights": [
+    {
+     "head": "Both share one legal team",
+     "text": "East and North-east send every contract to the same two reviewers."
+    },
+    {
+     "head": "The west is at target",
+     "text": "All three western regions onboard in under 27 days."
+    }
+   ],
+   "source": "Supplier register 2026 (placeholder regions and data)"
+  },
+  "engine": "layouts"
+ },
+ {
+  "id": "team",
+  "name": "Team: who does what",
+  "family": "Structure",
+  "answers": "Who is on the team, and what does each person bring?",
+  "use_when": "Two to six people with a role and up to three facts each. Works with or without photos.",
+  "avoid_when": "Reporting lines matter (use a custom org chart) or the point is who decides what (use raci).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "members": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 6,
+    "fields": {
+     "name": 26,
+     "role": 40,
+     "photo": null
+    },
+    "sub": {
+     "points": [
+      3,
+      64
+     ]
+    },
+    "note": "Each: name, role, up to three points, optional photo (file path)"
+   },
+   "highlight": {
+    "type": "text",
+    "required": false,
+    "max_chars": 26,
+    "note": "Name of the person the title is about, if any"
+   }
+  },
+  "example": {
+   "title": "The pilot team joins procurement, legal and systems under one lead",
+   "highlight": "Person One",
+   "members": [
+    {
+     "name": "Person One",
+     "role": "Pilot lead",
+     "points": [
+      "Owns the result and the weekly review",
+      "Ran the first two categories"
+     ]
+    },
+    {
+     "name": "Person Two",
+     "role": "Procurement",
+     "points": [
+      "Names a case owner in each category",
+      "Speaks for the buyers"
+     ]
+    },
+    {
+     "name": "Person Three",
+     "role": "Legal",
+     "points": [
+      "Merges the two contract templates",
+      "Clears cases within five days"
+     ]
+    },
+    {
+     "name": "Person Four",
+     "role": "Systems",
+     "points": [
+      "Builds the form and the routing",
+      "Links it to the supplier register"
+     ]
+    }
+   ],
+   "source": "Draft team plan (placeholder names)"
+  },
+  "engine": "layouts"
+ },
+ {
   "id": "from_to",
   "name": "One measure, from and to",
   "family": "Presentation",

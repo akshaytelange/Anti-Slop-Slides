@@ -125,3 +125,59 @@ def test_pre_read_ignores_the_present_block(tmp_path):
 @pytest.mark.parametrize("lid", ["marimekko", "share_bars", "tornado", "scatter_bubble", "heat_table", "issue_tree"])
 def test_suggest_finds_the_added_layouts(lid):
     assert bl.suggest(REGISTRY[lid]["answers"])[0][1]["id"] == lid
+
+
+NEW = ["column_line", "histogram", "range_bars", "flow_bands", "venn", "tile_map", "team"]
+
+
+def _one(lid, tmp_path, mode="read", **change):
+    out, problems = bl.build_mode({"slides": [{"layout": lid, **REGISTRY[lid]["example"], **change}]}, tmp_path / f"{lid}.pptx", mode)
+    assert problems == []
+    return Presentation(str(out)).slides[0]
+
+
+@pytest.mark.parametrize("lid", NEW)
+def test_suggest_finds_the_second_set_of_added_layouts(lid):
+    assert bl.suggest(REGISTRY[lid]["answers"])[0][1]["id"] == lid
+
+
+@pytest.mark.parametrize("mode", ["read", "present"])
+def test_the_added_layouts_pass_the_audit_gates(mode, tmp_path):
+    slides = [{"layout": lid, **REGISTRY[lid]["example"]} for lid in NEW]
+    out, problems = bl.build_mode({"slides": slides}, tmp_path / "new.pptx", mode)
+    assert problems == []
+    report = audit_deck.audit_pptx(out)
+    assert report["gate_counts"]["FLOOR"] == 0 and report["gate_counts"]["REFLEX"] == 0
+
+
+def test_column_line_is_one_native_chart_with_a_scale_for_each_series(tmp_path):
+    slide = _one("column_line", tmp_path)
+    charts = [sh.chart for sh in slide.shapes if sh.has_chart]
+    assert len(charts) == 1
+    xml = charts[0]._chartSpace.xml
+    assert xml.count("<c:barChart>") == 1 and xml.count("<c:lineChart>") == 1 and xml.count("<c:valAx>") == 2
+    assert "<c:legend>" not in xml
+
+
+def test_column_line_refuses_series_of_different_length(tmp_path):
+    with pytest.raises(ValueError, match="must match"):
+        _one("column_line", tmp_path, line=[1, 2, 3])
+
+
+def test_histogram_counts_the_raw_values_and_states_the_marked_share(tmp_path):
+    slide = _one("histogram", tmp_path)
+    chart = next(sh.chart for sh in slide.shapes if sh.has_chart)
+    assert list(chart.plots[0].series[0].values) == [6, 12, 12, 5, 3, 2]
+    assert "25%" in [sh.text_frame.text for sh in slide.shapes if sh.has_text_frame]
+
+
+def test_team_without_photos_shows_initials_and_no_missing_image_mark(tmp_path):
+    slide = _one("team", tmp_path)
+    words = [sh.text_frame.text for sh in slide.shapes if sh.has_text_frame]
+    assert "PO" in words and not any("IMAGE NEEDED" in w for w in words)
+
+
+def test_flow_bands_refuses_more_than_five_destinations(tmp_path):
+    flows = [{"from": "A", "to": f"T{i}", "value": 1} for i in range(6)]
+    with pytest.raises(ValueError, match="at most five"):
+        _one("flow_bands", tmp_path, flows=flows)

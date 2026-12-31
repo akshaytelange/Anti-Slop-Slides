@@ -167,6 +167,14 @@ PRESENT: dict[str, dict] = {
     "maturity_stairs": {"levels": {"fields": {"text": 44}}},
     "pyramid": {"levels": {"fields": {"text": 60}}},
     "quote_wall": {"quotes": {"max_items": 3, "fields": {"quote": 100, "who": 26}}},
+    "column_line": {"categories": {"max_items": 8, "item_chars": 10}},
+    "histogram": {"insight": {"drop": True}, "bins": {"max_items": 12, "fields": {"label": 10}}, "x_label": {"max_chars": 40}},
+    "range_bars": {"rows": {"max_items": 5, "fields": {"name": 26, "note": 0}}, "marker_label": {"max_chars": 30}},
+    "flow_bands": {"flows": {"max_items": 9, "fields": {"from": 18, "to": 18}}},
+    "venn": {"circles": {"max_items": 3, "fields": {"text": 0}}, "overlap": {"max_chars": 14}, "overlap_head": {"max_chars": 44},
+             "overlap_text": {"max_chars": 100}},
+    "tile_map": {"tiles": {"max_items": 40}, "scale_note": {"max_chars": 60}, "insights": {"max_items": 1, "fields": {"head": 30, "text": 70}}},
+    "team": {"members": {"max_items": 4, "fields": {"role": 30}, "sub": {"points": (1, 40)}}},
 }
 
 

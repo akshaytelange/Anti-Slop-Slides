@@ -2,6 +2,12 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: seven more layouts (2026-12-31)
+
+- **Seven layouts added**, the ones the coverage check still listed as missing: `column_line` (columns with a line, each on its own hidden scale and labelled directly), `histogram`, `range_bars` (valuation ranges against one figure), `flow_bands` (a two-sided Sankey), `venn`, `tile_map` (regions as equal tiles) and `team` (initials when there is no photo). They are in `layouts/library_extra.py`, and the catalog now has 72.
+- Each builds in both versions, follows the four text sizes and the 8 px grid, and takes its colours from the theme.
+- No map file with real borders is stored. `references/consulting-layout-coverage.md` says why and what to use instead.
+
 ## Unreleased: two versions of every deck, and thirteen more layouts (2026-12-31)
 
 - **Every brief now gets two decks from one spec**: a pre-read (full sentences, read alone) and a presentation (larger type, fewer items, short phrases, shown while someone talks). `build_layouts.py both spec.json out.pptx` writes `out-pre-read.pptx` and `out-presentation.pptx`; `build --mode present` builds one.

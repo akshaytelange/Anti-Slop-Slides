@@ -130,7 +130,7 @@ Run these steps in order. Do not skip to building. Steps 4 to 6 repeat at most 3
 
 ### Pick each slide's layout from the library
 
-After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (65 layouts: 41 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (72 layouts: 48 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
 
 1. Write the question the slide answers. Run `python3 layouts/build_layouts.py suggest "<question>" --items <n>` and read the "use when" and "not when" of the top results.
 2. Prefer a visual layout (`chevron_flow` for a process, `big_number` for a cost or benefit, `one_page_case` for a summary, `option_cards` for a choice) when the content is words and structure. Use a chart layout when the content is a data series.
@@ -228,7 +228,7 @@ These 5 separated **80% of AI slides** from **21% of real consulting slides**:
 
 ## Included Pack Resources
 
-- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py`, `library_more.py` and `library_present.py` (41 visual layouts as editable shapes, six of them made for the screen), `modes.py` (the presentation version of every layout), `kit.py` (the drawing functions), `build_layouts.py` (`both`, `build`, `check`, `suggest`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
+- `layouts/` — The layout library: `CATALOG.md` and `catalog.json` (every layout, the question it answers, when to use it, how much it holds), `library.py`, `library_more.py`, `library_extra.py` and `library_present.py` (48 visual layouts as editable shapes, six of them made for the screen), `modes.py` (the presentation version of every layout), `kit.py` (the drawing functions), `build_layouts.py` (`both`, `build`, `check`, `suggest`, `gallery`, `catalog`, `theme`), `custom/` (layouts added when none fits), `gallery.png` (a picture of every layout).
 - `references/two-versions.md` — The pre-read and the presentation version: what differs, the `"present"` block, the rule that derives the presentation slide, and the checks that keep both decks on the same story and numbers.
 - `references/consulting-layout-coverage.md` — The slide and chart types consulting firms use, which layout covers each, what is left out on purpose and what is still missing.
 - `references/layout-library.md` — How to pick a layout, what to do when none fits, how to copy a reference slide, how to change colours, and the research behind the set.
