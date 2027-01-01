@@ -326,14 +326,14 @@ def _poly(d: Deck, s, pts, fill):
                     note="One fewer than the stages: the filter between each pair, and what it left out"),
          "outlets": S("list", required=True, min_items=2, max_items=4, fields={"value": None, "label": 26, "note": 32, "highlight": None},
                       note="Where the last stage stands now; the values should add up to the last stage. One may be highlighted")},
-        {"title": "Of 40 depots surveyed, 25 passed both checks and 5 are already fitted",
-         "stages": [{"value": 40, "figure": "40", "note": "depots surveyed in the three regions"},
-                    {"value": 32, "figure": "32", "note": "handle enough parcels a week"},
-                    {"value": 25, "figure": "25", "note": "also have the floor space"}],
-         "gates": [{"name": "Volume check", "drop": "8 left out"}, {"name": "Floor-space check", "drop": "7 left out"}],
-         "outlets": [{"value": 5, "label": "5 fitted", "note": "Taking returns today", "highlight": True},
-                     {"value": 3, "label": "3 being fitted"},
-                     {"value": 17, "label": "17 waiting for a crew"}],
+        {"title": "Of 64 depots surveyed, 28 passed both checks and 8 are already fitted",
+         "stages": [{"value": 64, "figure": "64", "note": "depots surveyed in the three regions"},
+                    {"value": 45, "figure": "45", "note": "handle enough parcels a week"},
+                    {"value": 28, "figure": "28", "note": "also have the floor space"}],
+         "gates": [{"name": "Volume check", "drop": "19 left out"}, {"name": "Floor-space check", "drop": "17 left out"}],
+         "outlets": [{"value": 8, "label": "8 fitted", "note": "Taking returns today", "highlight": True},
+                     {"value": 6, "label": "6 being fitted"},
+                     {"value": 14, "label": "14 waiting for a crew"}],
          "source": "Returns desk survey (placeholder data)"})
 def stream_flow(d: Deck, s, c):
     d.header(s, c)
@@ -490,14 +490,14 @@ def compare_rows(d: Deck, s, c):
                     note="The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes "
                          "\"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. "
                          "\"highlight\": true on the one the title is about")},
-        {"title": "Of 15 lakh of saving in scope, 6 lakh is live and 9 lakh is on its way",
-         "total": {"value": 50, "figure": "Over 50 lakh found", "sub": "40 depots surveyed"},
-         "kept": {"value": 15, "label": "15 lakh in scope, 25 depots"},
-         "out_text": "Left out by the volume check and the floor check: over 35 lakh, 15 depots",
+        {"title": "Of 32 lakh of saving in scope, 12 lakh is live and 20 lakh is on its way",
+         "total": {"value": 80, "figure": "Over 80 lakh found", "sub": "64 depots surveyed"},
+         "kept": {"value": 32, "label": "32 lakh in scope, 28 depots"},
+         "out_text": "Left out by the volume check and the floor check: over 48 lakh, 36 depots",
          "parts_heading": "Where the saving in scope stands",
-         "parts": [{"value": 6, "figure": "6 lakh", "label": "Live", "sub": "5 depots", "highlight": True},
-                   {"value": 2, "figure": "2 lakh", "label": "Being fitted", "sub": "3 depots"},
-                   {"value": 7, "figure": "7 lakh", "label": "Plan to be signed", "sub": "17 depots"}],
+         "parts": [{"value": 12, "figure": "12 lakh", "label": "Live", "sub": "6 depots", "highlight": True},
+                   {"value": 5, "figure": "5 lakh", "label": "Being fitted", "sub": "4 depots"},
+                   {"value": 15, "figure": "15 lakh", "label": "Plan to be signed", "sub": "18 depots"}],
          "source": "Returns desk tracker (placeholder data)"})
 def whole_and_part(d: Deck, s, c):
     d.header(s, c)
@@ -545,4 +545,111 @@ def whole_and_part(d: Deck, s, c):
         lx, lw = spans[i][0] + 4, spans[i][1] - spans[i][0] - 8
         d.text(s, lx, y2 + h2 + 8, lw, 28, [[(p["label"], B)]], size=T_HEAD, color="accent" if on else "ink", align="c", anchor="m")
         d.text(s, lx, y2 + h2 + 36, lw, 28, mid(p, "sub"), size=T_BODY, color="muted", align="c", anchor="m")
+        x += w
+
+
+# ------------------------------------------------------------------ a funnel, what it implies, and the pipeline
+@layout("funnel_and_forecast", "A funnel, what its pass rate implies next, and the pipeline of what is kept", "Numbers",
+        "What passed each filter and why the rest dropped, what does that rate imply for the next period, and where does the kept part stand?",
+        "Three or four funnel stages drawn to scale with what each filter dropped and why, one forecast for the next period worked from "
+        "the funnel's pass rate in a coloured box, and below them one joined row of three to five pipeline states to scale, which may "
+        "end in a dotted piece for what is still to come. The slide compares two periods on purpose: set \"compares_periods\".",
+        "There is no forecast drawn from the funnel (use funnel, stream_flow or whole_and_part), or the forecast is the whole message "
+        "(use rising_bars_ask or big_number).",
+        {"stages": S("list", required=True, min_items=3, max_items=4, fields={"figure": 20, "label": 44, "sub": 90},
+                     note="Each with a numeric \"value\" that does not rise; \"sub\" says what the filter dropped and why"),
+         "next": S("row", required=True, fields={"heading": 20, "lead": 60, "figure": 12, "working": 170},
+                   note="The forecast: its period, the words before the figure, the figure, and the working that gets to it"),
+         "strip_heading": S(max_chars=80),
+         "steps": S("list", required=True, min_items=3, max_items=6, fields={"label": 24, "figure": 16, "sub": 44, "highlight": None, "dotted": None},
+                    note="Pipeline states with a numeric \"value\", drawn to scale in one joined row; \"dotted\": true on a last piece that is "
+                         "still to come (it needs no value); \"highlight\": true on the one the title is about")},
+        {"title": "At this year's 40% pass rate, 70 lakh next year needs about 175 lakh found",
+         "compares_periods": "This year's pass rate is the basis of next year's figure",
+         "stages": [{"value": 80, "figure": "80 lakh", "label": "Found this year", "sub": "64 depots surveyed"},
+                    {"value": 56, "figure": "56 lakh", "label": "Passed the volume check", "sub": "Dropped 24 lakh (19 depots): too few parcels a day"},
+                    {"value": 32, "figure": "32 lakh", "label": "Passed the floor check", "sub": "Dropped 24 lakh (17 depots): no room for a line"},
+                    {"value": 32, "figure": "32 lakh", "label": "Being fitted", "sub": "28 depots in scope"}],
+         "next": {"heading": "Next year", "lead": "To fit 70 lakh, we must find about", "figure": "175 lakh",
+                  "working": "40% of what was found this year passed both checks, so the target is divided by 40%."},
+         "strip_heading": "Where the 32 lakh stands today, and what more goes live by March",
+         "steps": [{"value": 6, "label": "Plan drafted", "figure": "6 lakh", "sub": "(8 depots)"},
+                   {"value": 9, "label": "Plan signed", "figure": "9 lakh", "sub": "(10 depots)"},
+                   {"value": 5, "label": "Being fitted", "figure": "5 lakh", "sub": "(4 depots)"},
+                   {"value": 12, "label": "Live", "figure": "12 lakh", "sub": "(6 depots)", "highlight": True},
+                   {"label": "More by March", "figure": "7 lakh", "sub": "(6 depots)", "dotted": True}],
+         "source": "Depot tracker; next year worked from this year's pass rate (placeholder data)"})
+def funnel_and_forecast(d: Deck, s, c):
+    from pptx.enum.dml import MSO_LINE
+    d.header(s, c)
+    big = on_screen(d)
+    y0 = BODY_Y0
+    st, nx = c["stages"], c["next"]
+    n = len(st)
+    strip_h = 96 if big else 104
+    under = 20 + 20 + 32 + 8 + strip_h                 # rule, heading and the joined row under the funnel
+    sg = 8
+    sh_ = max(52, min(96, int(((BODY_Y1 - y0 - under) - (n - 1) * sg) / n // 4 * 4)))
+    fmax = 280 if big else 304
+    cx = X0 + fmax / 2
+    gap, rw = 24, (336 if big else 348)
+    lw = BODY_W - rw - gap
+    vmax = float(st[0]["value"])
+    # To scale, but never narrower than the figure written on it.
+    ws = [max(fmax * float(t["value"]) / vmax, kit.bold_width(str(mid(t, "figure")), d.shown(T_HEAD)) + 28) for t in st]
+    ws.append(ws[-1])
+    tx = X0 + fmax + 32
+    for i, t in enumerate(st):
+        last = i == n - 1
+        yy = y0 + i * (sh_ + sg)
+        a, b = ws[i] / 2, (ws[i] + ws[i + 1]) / 4
+        _poly(d, s, [(cx - a, yy), (cx + a, yy), (cx + b, yy + sh_), (cx - b, yy + sh_)], "accent" if last else "grey")
+        tw = ws[i]
+        d.text(s, cx - tw / 2, yy + 4, tw, sh_ - 8, [[(mid(t, "figure"), B)]], size=T_HEAD, color="FFFFFF" if last else "ink",
+               align="c", anchor="m", fit=False)
+        has_sub = bool(mid(t, "sub"))
+        d.text(s, tx, yy + 4, lw - fmax - 40, sh_ / 2 - 4 if has_sub else sh_ - 8, [[(t["label"], B)]], size=T_HEAD, anchor="b" if has_sub else "m")
+        if has_sub:
+            d.text(s, tx, yy + sh_ / 2 + 2, lw - fmax - 40, sh_ / 2 - 6, t["sub"], size=T_BODY, color="muted", anchor="t")
+    fb = y0 + n * sh_ + (n - 1) * sg
+    # the forecast on colour: one large figure, the words that lead to it and the working under a rule
+    rx, ph = X0 + lw + gap, fb - y0
+    d.box(s, rx, y0, rw, ph, fill="accent", radius=8)
+    d.text(s, rx + 24, y0 + 16, rw - 48, 28, [[(mid(nx, "heading"), B)]], size=T_HEAD, color="FFFFFF", anchor="m")
+    mid_y = y0 + ph * 0.46
+    d.text(s, rx + 24, y0 + 48, rw - 48, mid_y - 36 - (y0 + 48), mid(nx, "lead"), size=T_HEAD, color="FFFFFF", anchor="b")
+    d.text(s, rx + 24, mid_y - 32, rw - 48, 72, [[(nx["figure"], B)]], size=d.one_line_size(nx["figure"], rw - 48, (48, 36), True), color="FFFFFF",
+           anchor="m", fit=False)
+    if mid(nx, "working"):
+        d.line(s, rx + 24, mid_y + 48, rx + rw - 24, mid_y + 48, color="FFFFFF")
+        d.text(s, rx + 24, mid_y + 60, rw - 48, fb - (mid_y + 60) - 12, nx["working"], size=T_BODY, color="FFFFFF")
+    # the pipeline: one joined row, widths to scale, then a dotted piece for what is still to come
+    ry = fb + 20
+    d.line(s, X0, ry, X1, ry)
+    d.text(s, X0, ry + 16, BODY_W, 32, [[(mid(c, "strip_heading"), B)]], size=T_HEAD, anchor="m")
+    steps = [p for p in c["steps"] if not p.get("dotted")]
+    dots = [p for p in c["steps"] if p.get("dotted")][:1]
+    by = ry + 56
+    bh = max(72, min(strip_h, BODY_Y1 - by))
+    dw = 216 if dots else 0
+    W = BODY_W - dw
+    least = 176 if big else 136
+    total = sum(float(p["value"]) for p in steps) or 1.0
+    raw = [max(W * float(p["value"]) / total, least) for p in steps]
+    fixed = sum(r for r in raw if r == least)
+    rest = sum(r for r in raw if r > least) or 1.0
+    wid = [r if r == least else r * (W - fixed) / rest for r in raw] + [dw] * len(dots)
+    x = X0
+    for i, p in enumerate(steps + dots):
+        dot, on, w = bool(p.get("dotted")), bool(p.get("highlight")), wid[i]
+        fill = "accent" if on else ("card" if dot else ("chip" if i % 2 == 0 else "grey"))
+        b = d.box(s, x, by, w, bh, fill=fill, line="muted" if dot else ("line" if fill == "chip" else None), radius=0)
+        if dot:
+            b.line.dash_style = MSO_LINE.DASH
+        col = "FFFFFF" if on else "ink"
+        third = (bh - 16) / 3
+        d.text(s, x + 8, by + 8, w - 16, third, [[(p["label"], B)]], size=T_BODY, color=col, align="c", anchor="m")
+        d.text(s, x + 8, by + 8 + third, w - 16, third, [[(mid(p, "figure"), B)]], size=T_HEAD, color=col, align="c", anchor="m", fit=False)
+        if mid(p, "sub"):
+            d.text(s, x + 8, by + 8 + 2 * third, w - 16, third, p["sub"], size=T_BODY, color=col, align="c", anchor="m")
         x += w

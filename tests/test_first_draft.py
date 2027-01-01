@@ -13,9 +13,9 @@ import build_layouts as bl  # noqa: E402
 import checks  # noqa: E402
 import draft_checks as dc  # noqa: E402
 
-BRIEF = """We surveyed 40 depots worth over 50 lakh of yearly saving. After the volume check and the floor check,
-25 depots worth 15 lakh are left. Of those, 5 are fitted, 3 are being fitted and the rest wait for a signed plan.
-Next year the board wants 50 lakh fitted. Fitted depots have saved 6 lakh so far."""
+BRIEF = """We surveyed 64 depots worth over 80 lakh of yearly saving. After the volume check and the floor check,
+28 depots worth 32 lakh are left. Of those, 6 are fitted, 4 are being fitted and the rest wait for a signed plan.
+Next year the board wants 70 lakh fitted. Fitted depots have saved 12 lakh so far."""
 
 READER = {"who": "the operations director",
           "asks": [{"q": "How much of the saving is real today?", "slide": 1},
@@ -35,30 +35,30 @@ def deck(tmp_path, slides, **top):
 
 
 def test_working_is_read_as_arithmetic():
-    assert round(dc.work_out("50 / (15 / 50)"), 1) == 166.7
-    assert dc.work_out("25 - 5 - 3") == 17
-    assert dc.work_out("15 lakh − 6 lakh − 2 lakh") == 7
-    assert dc.work_out("30% x 50") == 15
+    assert round(dc.work_out("70 / (32 / 80)"), 1) == 175.0
+    assert dc.work_out("28 - 6 - 4") == 18
+    assert dc.work_out("32 lakh − 12 lakh − 5 lakh") == 15
+    assert dc.work_out("40% x 80") == 32
     assert dc.work_out("the in-house team") is None
 
 
 def test_a_figure_nobody_gave_must_be_declared(tmp_path):
-    slide = {"layout": "big_number", "title": "Next year needs about 165 lakh surveyed", "number": "165 lakh",
-             "context": "At this rate that is 130 depots", "working": [{"label": "Board target", "value": "50 lakh"}]}
+    slide = {"layout": "big_number", "title": "Next year needs about 175 lakh surveyed", "number": "175 lakh",
+             "context": "At this rate that is 140 depots", "working": [{"label": "Board target", "value": "70 lakh"}]}
     spec = deck(tmp_path, [slide])
     found = dc.figure_problems(spec, BRIEF)
-    assert len(found) == 1 and "165" in found[0] and "130" in found[0] and "derived" in found[0]
-    spec["derived"] = [{"figure": "about 165 lakh", "working": "50 / (15 / 50)", "assumes": "the same share passes both checks next year"},
-                       {"figure": "130 depots", "working": "165 / (50 / 40)", "assumes": "every depot saves the same amount"}]
+    assert len(found) == 1 and "175" in found[0] and "140" in found[0] and "derived" in found[0]
+    spec["derived"] = [{"figure": "about 175 lakh", "working": "70 / (32 / 80)", "assumes": "the same share passes both checks next year"},
+                       {"figure": "140 depots", "working": "175 / (80 / 64)", "assumes": "every depot saves the same amount"}]
     assert not dc.figure_problems(spec, BRIEF)
-    assert not [p for p in dc.derived_problems(spec, BRIEF) if "165 lakh" in p.split(":")[0]]
+    assert not [p for p in dc.derived_problems(spec, BRIEF) if "175 lakh" in p.split(":")[0]]
 
 
 def test_a_working_that_does_not_give_the_figure_fails():
-    spec = {"derived": [{"figure": "16 depots", "working": "25 - 5 - 3", "assumes": "nothing: it is the rest of the total"}]}
+    spec = {"derived": [{"figure": "17 depots", "working": "28 - 6 - 4", "assumes": "nothing: it is the rest of the total"}]}
     found = dc.derived_problems(spec, BRIEF)
-    assert len(found) == 1 and "gives 17, not 16" in found[0]
-    spec["derived"][0]["figure"] = "17 depots"
+    assert len(found) == 1 and "gives 18, not 17" in found[0]
+    spec["derived"][0]["figure"] = "18 depots"
     assert not dc.derived_problems(spec, BRIEF)
     spec["derived"][0]["assumes"] = ""
     assert any("assumes" in p for p in dc.derived_problems(spec, BRIEF))
@@ -67,12 +67,12 @@ def test_a_working_that_does_not_give_the_figure_fails():
 
 
 def test_a_rate_or_average_needs_the_persons_own_ask(tmp_path):
-    rate = {"figure": "11 depots a month", "working": "130 / 12", "assumes": "surveys are spread evenly over the year"}
-    spec = deck(tmp_path, [], derived=[{"figure": "130", "working": "165 / (50 / 40)", "assumes": "every depot saves the same amount"}, rate])
+    rate = {"figure": "12 depots a month", "working": "140 / 12", "assumes": "surveys are spread evenly over the year"}
+    spec = deck(tmp_path, [], derived=[{"figure": "140", "working": "175 / (80 / 64)", "assumes": "every depot saves the same amount"}, rate])
     assert any("rate or an average" in p for p in dc.derived_problems(spec, BRIEF))
     rate["asked"] = "please show the monthly pace"          # not in the brief
     assert any("rate or an average" in p for p in dc.derived_problems(spec, BRIEF))
-    rate["asked"] = "Next year the board wants 50 lakh fitted"
+    rate["asked"] = "Next year the board wants 70 lakh fitted"
     assert not any("rate or an average" in p for p in dc.derived_problems(spec, BRIEF))
     slide = {"layout": "big_number", "title": "The team surveys 5 depots a month", "number": "5"}
     assert any("rate or an average" in p for p in dc.figure_problems(deck(tmp_path, [slide]), BRIEF))
@@ -87,28 +87,28 @@ def test_an_outside_source_or_an_assumed_figure_is_not_reported(tmp_path):
 
 
 def test_two_periods_on_one_picture_need_a_reason():
-    c = bars(bars=[{"value": 6, "figure": "6 lakh", "label": "Saved so far", "group": "This year"},
-                   {"value": 15, "figure": "15 lakh", "label": "Passed both checks", "group": "This year"},
-                   {"value": 50, "figure": "50 lakh", "label": "Board target", "group": "Next year"}])
+    c = bars(bars=[{"value": 12, "figure": "12 lakh", "label": "Saved so far", "group": "This year"},
+                   {"value": 32, "figure": "32 lakh", "label": "Passed both checks", "group": "This year"},
+                   {"value": 70, "figure": "70 lakh", "label": "Board target", "group": "Next year"}])
     found = dc.period_notes(c, 2)
     assert len(found) == 1 and "this period and next period" in found[0]
     assert not dc.period_notes({**c, "compares_periods": "The gap between this year and the target is the point"}, 2)
-    one = bars(bars=[{"value": 6, "figure": "6 lakh", "label": "Saved so far"}, {"value": 15, "figure": "15 lakh", "label": "Passed this year"}])
+    one = bars(bars=[{"value": 12, "figure": "12 lakh", "label": "Saved so far"}, {"value": 32, "figure": "32 lakh", "label": "Passed this year"}])
     assert not dc.period_notes(one, 2)
     assert not dc.period_notes({"type": "line_chart", "title": "Savings rose from last year to this year", "values": [4, 6]}, 2)
-    assert not dc.period_notes({"layout": "scr_summary", "title": "6 lakh this year and 50 lakh next year"}, 2)
+    assert not dc.period_notes({"layout": "scr_summary", "title": "12 lakh this year and 70 lakh next year"}, 2)
 
 
 def test_count_and_value_travel_together():
-    c = {"layout": "stream_flow", "title": "25 depots worth 15 lakh are left",
-         "stages": [{"label": "Surveyed", "value": 50, "note": "40 depots, over 50 lakh"}, {"label": "Left", "value": 15, "note": "25 depots, 15 lakh"}],
-         "outlets": [{"label": "Fitted", "value": 6, "note": "5 depots, 6 lakh"}, {"label": "Being fitted", "value": 2, "note": "3 depots"},
-                     {"label": "Waiting", "value": 7, "note": "17 depots, [DATA NEEDED: saving]"}]}
+    c = {"layout": "stream_flow", "title": "28 depots worth 32 lakh are left",
+         "stages": [{"label": "Surveyed", "value": 80, "note": "64 depots, over 80 lakh"}, {"label": "Left", "value": 32, "note": "28 depots, 32 lakh"}],
+         "outlets": [{"label": "Fitted", "value": 12, "note": "6 depots, 12 lakh"}, {"label": "Being fitted", "value": 5, "note": "4 depots"},
+                     {"label": "Waiting", "value": 15, "note": "18 depots, [DATA NEEDED: saving]"}]}
     found = dc.paired_notes(c, 3)
     assert len(found) == 1 and "Being fitted" in found[0] and "Waiting" not in found[0].split("and", 1)[1]
-    c["outlets"][1]["note"] = "3 depots, 2 lakh"
+    c["outlets"][1]["note"] = "4 depots, 5 lakh"
     assert not dc.paired_notes(c, 3)
-    c["outlets"][1]["note"] = "3 depots"
+    c["outlets"][1]["note"] = "4 depots"
     assert not dc.paired_notes({**c, "one_measure_ok": "The saving per state is not known and is listed as open"}, 3)
 
 
@@ -147,7 +147,7 @@ def test_a_deck_names_its_reader_and_their_questions(tmp_path):
 
 
 def test_a_short_form_is_spelled_out_once_or_listed():
-    slides = [{"layout": "big_number", "title": "17 depots wait in the SPV stage", "number": "17"}]
+    slides = [{"layout": "big_number", "title": "18 depots wait in the SPV stage", "number": "17"}]
     spec = {"reader": READER, "slides": slides}
     assert any("SPV (slide 1)" in p for p in dc.term_notes(spec))
     assert not dc.term_notes({"reader": {**READER, "knows": ["SPV"]}, "slides": slides})
@@ -157,15 +157,15 @@ def test_a_short_form_is_spelled_out_once_or_listed():
 
 
 def test_storyline_shows_what_the_author_added(tmp_path):
-    slide = {"layout": "big_number", "title": "Next year needs about 165 lakh surveyed", "number": "165 lakh",
+    slide = {"layout": "big_number", "title": "Next year needs about 175 lakh surveyed", "number": "175 lakh",
              "working": [{"label": "Still open", "value": "[DATA NEEDED: owner of the plans]"}]}
     spec = deck(tmp_path, [slide], structure="answer_first",
-                derived=[{"figure": "about 165 lakh", "working": "50 / (15 / 50)", "assumes": "the same share passes both checks next year"}])
+                derived=[{"figure": "about 175 lakh", "working": "70 / (32 / 80)", "assumes": "the same share passes both checks next year"}])
     text = dc.storyline(spec, BRIEF, {"big_number": "One figure with its working"})
-    assert "1. Next year needs about 165 lakh surveyed  [One figure with its working]" in text
-    assert "Worked out by me: about 165 lakh = 50 / (15 / 50). Holds if: the same share passes both checks next year" in text
+    assert "1. Next year needs about 175 lakh surveyed  [One figure with its working]" in text
+    assert "Worked out by me: about 175 lakh = 70 / (32 / 80). Holds if: the same share passes both checks next year" in text
     assert "Needed from you: owner of the plans" in text and dc._on_slide({"figure": "8 warehouses"}, {"title": "8 warehouses wait"}) and not dc._on_slide({"figure": "8 warehouses"}, {"title": "The next 8 million"}) and "What the operations director will ask:" in text
-    assert "Figures you gave that are on no slide: 6, 15, 25, 40, 50" in text
+    assert "Figures you gave that are on no slide: 12, 28, 32, 64, 70, 80" in text
 
 
 def test_build_refuses_a_deck_with_no_reader(tmp_path):
@@ -194,12 +194,12 @@ def test_options_need_a_recommendation_and_the_ask_names_it():
 
 
 def test_a_working_that_repeats_a_figure_and_a_summary_title_of_two_periods():
-    c = {"layout": "big_number", "title": "Next year needs 150 lakh surveyed", "number": "150 lakh",
-         "working": [{"label": "To fit", "value": "50 lakh"}, {"label": "To survey", "value": "150 lakh or more"}], "result": {"label": "Target", "value": "50 lakh"}}
+    c = {"layout": "big_number", "title": "Next year needs 175 lakh surveyed", "number": "175 lakh",
+         "working": [{"label": "To fit", "value": "70 lakh"}, {"label": "To survey", "value": "175 lakh or more"}], "result": {"label": "Target", "value": "70 lakh"}}
     assert any("repeats a figure" in p for p in dc.working_notes(c, 4))
     assert not dc.working_notes(bl.gallery_slide("big_number"), 4)
-    s = {"layout": "scr_summary", "title": "The desk has saved 6 lakh so far, and 50 lakh needs a faster search", "points": ["Next year the target is 50 lakh"]}
-    assert dc.summary_title_notes(s, 2) and not dc.summary_title_notes({**s, "title": "A second crew is the fastest way to 50 lakh"}, 2)
+    s = {"layout": "scr_summary", "title": "The desk has saved 12 lakh so far, and 70 lakh needs a faster search", "points": ["Next year the target is 70 lakh"]}
+    assert dc.summary_title_notes(s, 2) and not dc.summary_title_notes({**s, "title": "A second crew is the fastest way to 70 lakh"}, 2)
 
 
 def test_whole_and_part_adds_up_and_draws(tmp_path):
@@ -207,18 +207,18 @@ def test_whole_and_part_adds_up_and_draws(tmp_path):
     spec = {"layout_sample": True, "slides": [c]}
     assert not [p for p in bl.check(spec) if "advice" not in p]
     c["parts"][1]["value"] = 4
-    assert any("add up to 17" in p for p in bl.validate(c, 1))
+    assert any("add up to 31" in p for p in bl.validate(c, 1))
     assert "whole_and_part" not in checks.TEXT_BOXES
 
 
 def test_storyline_lists_what_the_person_gave_as_a_guess(tmp_path):
-    brief = "We need maybe 150 depots next year. About 40 were surveyed, and 12 or so failed."
+    brief = "We need maybe 180 depots next year. About 64 were surveyed, and 12 or so failed."
     text = dc.storyline({"slides": []}, brief, {})
-    assert "You gave these as a guess; confirm before they are shown as fact: 12, 150" in text
+    assert "You gave these as a guess; confirm before they are shown as fact: 12, 180" in text
 
 
 def test_notes_to_the_author_stay_off_the_slides():
-    c = {"layout": "big_number", "title": "Next year needs 150 lakh surveyed", "number": "150", "note": "Target as given in the brief; roles are our draft."}
+    c = {"layout": "big_number", "title": "Next year needs 175 lakh surveyed", "number": "175", "note": "Target as given in the brief; roles are our draft."}
     assert any("note to the person" in p for p in dc.author_note_notes(c, 4))
     assert not dc.author_note_notes({**c, "note": "Surveyed means a signed floor plan."}, 4)
 
@@ -245,9 +245,9 @@ def test_an_ask_can_be_approved_today():
 
 
 def test_the_amount_is_drawn_and_the_count_written():
-    c = {"layout": "stream_flow", "stages": [{"label": "Surveyed", "value": 40, "note": "40 depots, over 50 lakh"}, {"label": "Left", "value": 25, "note": "25 depots, 15 lakh"}]}
+    c = {"layout": "stream_flow", "stages": [{"label": "Surveyed", "value": 64, "note": "64 depots, over 80 lakh"}, {"label": "Left", "value": 28, "note": "28 depots, 32 lakh"}]}
     assert any("Draw the amount" in p for p in dc.amount_drawn_notes(c, 3))
-    c["stages"] = [{"label": "Surveyed", "value": 50, "note": "40 depots, over 50 lakh"}, {"label": "Left", "value": 15, "note": "25 depots, 15 lakh"}]
+    c["stages"] = [{"label": "Surveyed", "value": 80, "note": "64 depots, over 80 lakh"}, {"label": "Left", "value": 32, "note": "28 depots, 32 lakh"}]
     assert not dc.amount_drawn_notes(c, 3)
     part = copy.deepcopy(bl.gallery_slide("whole_and_part"))
     part["parts"][1].update(value=None, figure="[DATA NEEDED: lakh]")
@@ -342,3 +342,23 @@ def test_roles_layout_draws_plain_words_a_meeting_band_and_no_joined_dots(tmp_pa
     c2 = copy.deepcopy(c)
     c2["acts"].append({"lane": 1, "stage": 1, "text": "Again"})
     assert any("second entry" in p for p in bl.validate(c2, 1))
+
+
+def test_funnel_and_forecast_draws_to_scale_in_both_versions(tmp_path):
+    from pptx import Presentation
+    c = copy.deepcopy(bl.gallery_slide("funnel_and_forecast"))
+    spec = {"layout_sample": True, "slides": [c]}
+    assert not [p for p in bl.check(spec) if "advice" not in p]
+    for mode in ("read", "present"):
+        out, _ = bl.build_mode(spec, tmp_path / f"{mode}.pptx", mode=mode)
+        texts = [sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+        assert "175 lakh" in texts and "More by March" in texts
+    bad = copy.deepcopy(c)
+    bad["stages"][2]["value"] = 70
+    assert any("fall or stay level" in p for p in bl.validate(bad, 1))
+    bad = copy.deepcopy(c)
+    bad["steps"][0]["dotted"] = True
+    assert any("only the last step" in p for p in bl.validate(bad, 1))
+    bad = copy.deepcopy(c)
+    bad["steps"][1].pop("value")
+    assert any("numeric" in p for p in bl.validate(bad, 1))

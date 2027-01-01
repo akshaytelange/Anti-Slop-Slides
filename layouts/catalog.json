@@ -9711,48 +9711,48 @@
    }
   },
   "example": {
-   "title": "Of 40 depots surveyed, 25 passed both checks and 5 are already fitted",
+   "title": "Of 64 depots surveyed, 28 passed both checks and 8 are already fitted",
    "stages": [
     {
-     "value": 40,
-     "figure": "40",
+     "value": 64,
+     "figure": "64",
      "note": "depots surveyed in the three regions"
     },
     {
-     "value": 32,
-     "figure": "32",
+     "value": 45,
+     "figure": "45",
      "note": "handle enough parcels a week"
     },
     {
-     "value": 25,
-     "figure": "25",
+     "value": 28,
+     "figure": "28",
      "note": "also have the floor space"
     }
    ],
    "gates": [
     {
      "name": "Volume check",
-     "drop": "8 left out"
+     "drop": "19 left out"
     },
     {
      "name": "Floor-space check",
-     "drop": "7 left out"
+     "drop": "17 left out"
     }
    ],
    "outlets": [
     {
-     "value": 5,
-     "label": "5 fitted",
+     "value": 8,
+     "label": "8 fitted",
      "note": "Taking returns today",
      "highlight": true
     },
     {
-     "value": 3,
-     "label": "3 being fitted"
+     "value": 6,
+     "label": "6 being fitted"
     },
     {
-     "value": 17,
-     "label": "17 waiting for a crew"
+     "value": 14,
+     "label": "14 waiting for a crew"
     }
    ],
    "source": "Returns desk survey (placeholder data)"
@@ -10150,37 +10150,37 @@
    }
   },
   "example": {
-   "title": "Of 15 lakh of saving in scope, 6 lakh is live and 9 lakh is on its way",
+   "title": "Of 32 lakh of saving in scope, 12 lakh is live and 20 lakh is on its way",
    "total": {
-    "value": 50,
-    "figure": "Over 50 lakh found",
-    "sub": "40 depots surveyed"
+    "value": 80,
+    "figure": "Over 80 lakh found",
+    "sub": "64 depots surveyed"
    },
    "kept": {
-    "value": 15,
-    "label": "15 lakh in scope, 25 depots"
+    "value": 32,
+    "label": "32 lakh in scope, 28 depots"
    },
-   "out_text": "Left out by the volume check and the floor check: over 35 lakh, 15 depots",
+   "out_text": "Left out by the volume check and the floor check: over 48 lakh, 36 depots",
    "parts_heading": "Where the saving in scope stands",
    "parts": [
     {
-     "value": 6,
-     "figure": "6 lakh",
+     "value": 12,
+     "figure": "12 lakh",
      "label": "Live",
-     "sub": "5 depots",
+     "sub": "6 depots",
      "highlight": true
     },
     {
-     "value": 2,
-     "figure": "2 lakh",
+     "value": 5,
+     "figure": "5 lakh",
      "label": "Being fitted",
-     "sub": "3 depots"
+     "sub": "4 depots"
     },
     {
-     "value": 7,
-     "figure": "7 lakh",
+     "value": 15,
+     "figure": "15 lakh",
      "label": "Plan to be signed",
-     "sub": "17 depots"
+     "sub": "18 depots"
     }
    ],
    "source": "Returns desk tracker (placeholder data)"
@@ -10249,6 +10249,223 @@
      "highlight": null
     },
     "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about"
+   }
+  }
+ },
+ {
+  "id": "funnel_and_forecast",
+  "name": "A funnel, what its pass rate implies next, and the pipeline of what is kept",
+  "family": "Numbers",
+  "answers": "What passed each filter and why the rest dropped, what does that rate imply for the next period, and where does the kept part stand?",
+  "use_when": "Three or four funnel stages drawn to scale with what each filter dropped and why, one forecast for the next period worked from the funnel's pass rate in a coloured box, and below them one joined row of three to five pipeline states to scale, which may end in a dotted piece for what is still to come. The slide compares two periods on purpose: set \"compares_periods\".",
+  "avoid_when": "There is no forecast drawn from the funnel (use funnel, stream_flow or whole_and_part), or the forecast is the whole message (use rising_bars_ask or big_number).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 4,
+    "fields": {
+     "figure": 20,
+     "label": 44,
+     "sub": 90
+    },
+    "note": "Each with a numeric \"value\" that does not rise; \"sub\" says what the filter dropped and why"
+   },
+   "next": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "heading": 20,
+     "lead": 60,
+     "figure": 12,
+     "working": 170
+    },
+    "note": "The forecast: its period, the words before the figure, the figure, and the working that gets to it"
+   },
+   "strip_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "label": 24,
+     "figure": 16,
+     "sub": 44,
+     "highlight": null,
+     "dotted": null
+    },
+    "note": "Pipeline states with a numeric \"value\", drawn to scale in one joined row; \"dotted\": true on a last piece that is still to come (it needs no value); \"highlight\": true on the one the title is about"
+   }
+  },
+  "example": {
+   "title": "At this year's 40% pass rate, 70 lakh next year needs about 175 lakh found",
+   "compares_periods": "This year's pass rate is the basis of next year's figure",
+   "stages": [
+    {
+     "value": 80,
+     "figure": "80 lakh",
+     "label": "Found this year",
+     "sub": "64 depots surveyed"
+    },
+    {
+     "value": 56,
+     "figure": "56 lakh",
+     "label": "Passed the volume check",
+     "sub": "Dropped 24 lakh (19 depots): too few parcels a day"
+    },
+    {
+     "value": 32,
+     "figure": "32 lakh",
+     "label": "Passed the floor check",
+     "sub": "Dropped 24 lakh (17 depots): no room for a line"
+    },
+    {
+     "value": 32,
+     "figure": "32 lakh",
+     "label": "Being fitted",
+     "sub": "28 depots in scope"
+    }
+   ],
+   "next": {
+    "heading": "Next year",
+    "lead": "To fit 70 lakh, we must find about",
+    "figure": "175 lakh",
+    "working": "40% of what was found this year passed both checks, so the target is divided by 40%."
+   },
+   "strip_heading": "Where the 32 lakh stands today, and what more goes live by March",
+   "steps": [
+    {
+     "value": 6,
+     "label": "Plan drafted",
+     "figure": "6 lakh",
+     "sub": "(8 depots)"
+    },
+    {
+     "value": 9,
+     "label": "Plan signed",
+     "figure": "9 lakh",
+     "sub": "(10 depots)"
+    },
+    {
+     "value": 5,
+     "label": "Being fitted",
+     "figure": "5 lakh",
+     "sub": "(4 depots)"
+    },
+    {
+     "value": 12,
+     "label": "Live",
+     "figure": "12 lakh",
+     "sub": "(6 depots)",
+     "highlight": true
+    },
+    {
+     "label": "More by March",
+     "figure": "7 lakh",
+     "sub": "(6 depots)",
+     "dotted": true
+    }
+   ],
+   "source": "Depot tracker; next year worked from this year's pass rate (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "stages 3-4, steps 3-5",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "stages": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 4,
+    "fields": {
+     "figure": 14,
+     "label": 26,
+     "sub": 0
+    },
+    "note": "Each with a numeric \"value\" that does not rise; \"sub\" says what the filter dropped and why"
+   },
+   "next": {
+    "type": "row",
+    "required": true,
+    "fields": {
+     "heading": 16,
+     "lead": 44,
+     "figure": 10,
+     "working": 90
+    },
+    "note": "The forecast: its period, the words before the figure, the figure, and the working that gets to it"
+   },
+   "strip_heading": {
+    "type": "text",
+    "required": false,
+    "max_chars": 66
+   },
+   "steps": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "label": 14,
+     "figure": 10,
+     "sub": 0,
+     "highlight": null,
+     "dotted": null
+    },
+    "note": "Pipeline states with a numeric \"value\", drawn to scale in one joined row; \"dotted\": true on a last piece that is still to come (it needs no value); \"highlight\": true on the one the title is about"
    }
   }
  },
