@@ -238,6 +238,8 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                         out.append(f"slide {n} ({lid}) rows[{i}]: \"start\" and \"end\" are step numbers from 1 to {total}, start first.")
                     if r.get("milestone") is not None and not (whole(r["milestone"]) and 1 <= r["milestone"] <= total):
                         out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}.")
+                    if r.get("milestone_at") not in (None, "start", "middle", "end"):
+                        out.append(f"slide {n} ({lid}) rows[{i}].milestone_at: \"start\", \"middle\" or \"end\", not \"{r['milestone_at']}\".")
                 import kit as _kit
                 rows_ = c.get("rows") or []
                 named = [r for r in rows_ if r.get("state") is not None]

@@ -640,9 +640,21 @@ _QUIET = set("the and for with that this from have has are was were will its our
              "across would could should still being when what does make made need needs must them they your".split())
 
 
+_ENDINGS = ("ations", "ation", "ments", "ment", "ings", "ing", "iers", "ier", "ies", "ers", "er", "ed", "es", "ly", "al", "s", "e", "y")
+
+
+def _stem(w: str) -> str:
+    """A word without its ending, when at least four letters are left: "grade" and "grading" both give "grad", and
+    "million" stays "million", so it no longer meets "Mill Lane" the way a cut to four letters did."""
+    for end in _ENDINGS:
+        if w.endswith(end) and len(w) - len(end) >= 4:
+            return w[:-len(end)]
+    return w
+
+
 def _stems(text: str) -> set[str]:
-    """Meaningful words of a text, cut to four letters so "review" meets "reviews"."""
-    return {w[:4] for w in re.findall(r"[a-z]{4,}", str(text).casefold()) if w not in _QUIET}
+    """Meaningful words of a text without their endings, so "review" meets "reviews"."""
+    return {_stem(w) for w in re.findall(r"[a-z]{4,}", str(text).casefold()) if w not in _QUIET}
 
 
 EMPTY_SHARE = 0.5   # share of the body area left empty under the content before a slide is reported

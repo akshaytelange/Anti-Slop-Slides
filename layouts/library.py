@@ -55,14 +55,26 @@ QUIET_WORDS = set("the and for with from into that this each every one two three
                   "then when over under more most less first last step steps phase stage".split())
 
 
+_ENDINGS = ("ations", "ation", "ments", "ment", "ings", "ing", "iers", "ier", "ies", "ers", "er", "ed", "es", "ly", "al", "s", "e", "y")
+
+
+def _stem(w: str) -> str:
+    """A word without its ending, when at least four letters are left: "grade" and "grading" both give "grad", and
+    "million" stays "million", so it no longer meets "Mill Lane" the way a cut to four letters did."""
+    for end in _ENDINGS:
+        if w.endswith(end) and len(w) - len(end) >= 4:
+            return w[:-len(end)]
+    return w
+
+
 def _stems(text) -> set[str]:
-    """Words of a label or a title, cut to their first four letters, so "Grade" meets "grading"."""
+    """Words of a label or a title without their endings, so "Grade" meets "grading"."""
     out = set()
     for w in __import__("re").findall(r"[a-z]+|\d[\d.,]*", str(text).lower()):
         if w[0].isdigit():
             out.add(w.rstrip(".,"))
         elif len(w) >= 4 and w not in QUIET_WORDS:
-            out.add(w[:4])
+            out.add(_stem(w))
     return out
 
 

@@ -49,10 +49,11 @@ def gantt_total(c) -> int:
          "periods": S("list", min_items=1, max_items=6, fields={"name": 14},
                       note="Optional band above the scale. Each with \"units\": how many steps it spans; together they cover the scale"),
          "rows": S("list", required=True, min_items=4, max_items=10, fields={"name": 34, "group": 18, "label": 18},
-                   note="Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"),
+                   note="Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number; the diamond stands at the end of the bar's last step, at the start of its first step and in the middle of any other, and \"milestone_at\": \"start\", \"middle\" or \"end\" moves it), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"),
          "state_labels": S("row", fields={"done": 16, "in_progress": 16, "planned": 16, "late": 16}, note="Other words for the key of states"),
          "today": S("int", note="Step number where the today line is drawn"),
-         "today_label": S(max_chars=16), "milestone_label": S(max_chars=30),
+         "unit_name": S(max_chars=10, note="What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"),
+         "today_label": S(max_chars=16), "milestone_label": S(max_chars=30, note="Words for the diamond in the key; \"Milestone\" when left out"),
          "provisional_label": S(max_chars=30, note="Words for the lighter bar in the key; \"Dates not yet agreed\" when left out")},
         {"title": "The booking system goes live in week 20; staff training is the only task that cannot slip",
          "periods": [{"name": "Q1", "units": 13}, {"name": "Q2", "units": 13}],
@@ -99,10 +100,12 @@ def gantt(d: Deck, s, c):
             if room >= 9 * len(txt) + 4 and (every == 1 or k + every <= a1 or a1 == total):   # no stray label squeezed in before a divider
                 d.text(s, gx0 + k * ww, y + ph + 2, room, wh, txt, size=T_CAPTION, color="muted",
                        align="c" if every == 1 else "l", anchor="m", fit=False)
+    if mid(c, "unit_name") and not labels:           # 1, 2, 3 of what
+        d.text(s, X0 + gw, y + ph + 2, nw - 16, wh, c["unit_name"], size=T_CAPTION, color="muted", align="r", anchor="m", fit=False)
     top = y + ph + wh + 8
     key = []                                         # the two marks that need a word: a milestone and a provisional bar
-    if mid(c, "milestone_label") and any(r.get("milestone") for r in rows):
-        key.append(("milestone", c["milestone_label"]))
+    if any(r.get("milestone") for r in rows):
+        key.append(("milestone", mid(c, "milestone_label", "Milestone")))
     if any(r.get("provisional") and not r.get("highlight") for r in rows):
         key.append(("provisional", mid(c, "provisional_label", "Dates not yet agreed")))
     # A plan that reports progress colours each bar by its state, in the deck's own colour, and says so in a key.
@@ -114,7 +117,9 @@ def gantt(d: Deck, s, c):
     bh = 24.0 if rh >= 40 else max(8.0, rh - 12)
     d.line(s, X0, top, X1, top, color="ink")
     last_group = None
-    left_labels = []
+    left_labels, spans = [], []
+    t = c.get("today")
+    tx = gx0 + (t - 0.5) * ww if _is_num(t) and 1 <= t <= total else None
     for i, r in enumerate(rows):
         ry = top + i * rh
         on = bool(r.get("highlight"))
@@ -140,29 +145,50 @@ def gantt(d: Deck, s, c):
                 d.state_box(s, bx + split, ry + (rh - bh) / 2, bw - split, bh, st)
         else:
             d.box(s, bx, ry + (rh - bh) / 2, bw, bh, fill="accent" if on else ("tint" if soft else "grey"), line="muted" if soft else None, radius=0)
-        if mid(r, "label") and bx + bw + 8 + 120 <= X1:
-            d.text(s, bx + bw + 8, ry, X1 - bx - bw - 8, rh, r["label"], size=T_CAPTION, color="muted", anchor="m", fit=False)
-        elif mid(r, "label"):
-            left_labels.append((bx, ry, r["label"]))
+        lab_w = (9 * len(mid(r, "label")) + 8) if mid(r, "label") else 0
+        spans.append([bx - 9, bx + bw + 9])               # what the row holds across the scale: its bar, label and diamond
+        lx = bx + bw + 8
+        if lab_w and tx and lx - 4 <= tx <= lx + lab_w:   # the today line would run through the words: they start after it
+            lx = tx + 8
+        if lab_w and lx + max(120, lab_w) <= X1:
+            d.text(s, lx, ry, X1 - lx, rh, r["label"], size=T_CAPTION, color="muted", anchor="m", fit=False)
+            spans[-1][1] = lx + lab_w
+        elif lab_w:
+            left_labels.append((i, bx, ry, r["label"]))
         m = r.get("milestone")
         if _is_num(m):
             from pptx.enum.shapes import MSO_SHAPE
-            mx = gx0 + (m - 1) * ww
+            at = r.get("milestone_at") or ("end" if m == b else "start" if m == a else "middle")
+            mx = gx0 + (m - {"start": 1, "end": 0}.get(at, 0.5)) * ww
+            spans[-1] = [min(spans[-1][0], mx - 12), max(spans[-1][1], mx + 12)]
             d.box(s, mx - 9, ry + rh / 2 - 9, 18, 18, fill="ink", shape=MSO_SHAPE.DIAMOND)
     end = top + len(rows) * rh
     d.line(s, X0, end, X1, end, color="ink")
     for sx in starts:                               # where one period ends and the next begins
         d.line(s, sx, y, sx, end, color="muted")
-    t = c.get("today")
-    tx = gx0 + (t - 0.5) * ww if _is_num(t) and 1 <= t <= total else None
-    for bx, ry, txt in left_labels:                 # a bar that runs to the edge is labelled on its left, clear of every vertical line
+    for i, bx, ry, txt in left_labels:              # a bar that runs to the edge is labelled on its left, clear of every vertical line
         lw = 9 * len(txt) + 8
         x0 = bx - 8 - lw
         if x0 >= gx0 and not any(x0 - 4 <= v <= bx for v in starts + ([tx] if tx else [])):
             d.text(s, x0, ry + (rh - 20) / 2, lw, 20, txt, size=T_CAPTION, color="muted", align="r", anchor="m", fit=False)
+            spans[i][0] = x0
+        else:                                       # no room on either side: said, never dropped in silence
+            d.advise(f"gantt: the label \"{txt}\" of \"{rows[i]['name']}\" has no room beside its bar and is not drawn. Shorten it, or put it in the row's name.")
     if tx:
         d.line(s, tx, y + ph + wh, tx, end, color="ink", w=1.25, dash=True)
-        d.text(s, tx + 6, top + 2, 120, 20, mid(c, "today_label", "Today"), size=T_CAPTION, color="ink", fit=False)
+        word = mid(c, "today_label", "Today")
+        tw = (11 if big else 8) * len(word) + 8
+        # The word stands in the first row where nothing else is: right of the line, or left of it.
+        def free(i, side):
+            lo, hi = spans[i]
+            if side == "r":
+                return tx + 6 + tw <= lo or tx + 6 >= hi
+            return tx - 6 - tw >= gx0 and (tx - 6 <= lo or tx - 6 - tw >= hi)
+        spot = next(((i, side) for i in range(len(rows)) for side in ("r", "l") if free(i, side)), None)
+        i, side = spot or (0, "r")
+        ty = top + i * rh + ((rh - 20) / 2 if spot else 2)
+        d.text(s, tx + 6 if side == "r" else tx - 6 - tw, ty, tw, 20, word, size=T_CAPTION, color="ink",
+               align="l" if side == "r" else "r", anchor="m", fit=False)
     kx = X0 + gw
     if by_state:
         used = {st or "planned" for st, r in zip(states, rows) if not r.get("provisional")}

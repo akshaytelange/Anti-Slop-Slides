@@ -307,3 +307,29 @@ def test_suggest_reads_plain_questions():
     for q in ("how do we split the budget", "how have van loans grown", "what is the plan for the next six months"):
         assert not {e["id"] for _, e in bl.suggest(q)} & bl.FURNITURE, q
     assert bl.suggest("which cover for the opening slide")[0][1]["id"] in bl.FURNITURE
+
+
+def test_a_title_word_meets_a_label_by_the_word_not_by_four_letters():
+    from library import points_to
+    assert points_to("Grading takes nine days", "Grade")
+    assert points_to("Suppliers wait longest", "Supplier checks")
+    assert not points_to("Two million parcels a year", "Mill Lane")
+
+
+def test_gantt_milestone_on_the_last_day_stands_at_the_end_and_has_a_key(tmp_path):
+    from pptx import Presentation
+    c = sample("gantt")
+    c.pop("milestone_label")
+    c["rows"][5].update(start=18, end=20, milestone=20)
+    c["unit_name"] = "Week"
+    out = tmp_path / "g.pptx"
+    bl.build({"title": "t", "layout_sample": True, "slides": [c]}, out)
+    slide = Presentation(str(out)).slides[0]
+    texts = [sh.text_frame.text for sh in slide.shapes if sh.has_text_frame]
+    assert "Milestone" in texts and "Week" in texts
+    diamond = next(sh for sh in slide.shapes if sh.shape_type == 1 and "Diamond" in sh.name)
+    bars = [sh for sh in slide.shapes if sh.shape_type == 1 and abs(sh.height / 9525 - 24) < 1 and sh.width > sh.height]
+    centre = (diamond.left + diamond.width / 2) / 9525
+    assert any(abs((b.left + b.width) / 9525 - centre) < 1 for b in bars)
+    c["rows"][5]["milestone_at"] = "soon"
+    assert any("milestone_at" in p for p in bl.validate(c, 1))

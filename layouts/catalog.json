@@ -10631,7 +10631,7 @@
      "group": 18,
      "label": 18
     },
-    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"
+    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number; the diamond stands at the end of the bar's last step, at the start of its first step and in the middle of any other, and \"milestone_at\": \"start\", \"middle\" or \"end\" moves it), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"
    },
    "state_labels": {
     "type": "row",
@@ -10649,6 +10649,12 @@
     "required": false,
     "note": "Step number where the today line is drawn"
    },
+   "unit_name": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10,
+    "note": "What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"
+   },
    "today_label": {
     "type": "text",
     "required": false,
@@ -10657,7 +10663,8 @@
    "milestone_label": {
     "type": "text",
     "required": false,
-    "max_chars": 30
+    "max_chars": 30,
+    "note": "Words for the diamond in the key; \"Milestone\" when left out"
    },
    "provisional_label": {
     "type": "text",
@@ -10786,7 +10793,7 @@
      "group": 12,
      "label": 0
     },
-    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"
+    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number; the diamond stands at the end of the bar's last step, at the start of its first step and in the middle of any other, and \"milestone_at\": \"start\", \"middle\" or \"end\" moves it), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"
    },
    "state_labels": {
     "type": "row",
@@ -10804,6 +10811,12 @@
     "required": false,
     "note": "Step number where the today line is drawn"
    },
+   "unit_name": {
+    "type": "text",
+    "required": false,
+    "max_chars": 6,
+    "note": "What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"
+   },
    "today_label": {
     "type": "text",
     "required": false,
@@ -10812,7 +10825,8 @@
    "milestone_label": {
     "type": "text",
     "required": false,
-    "max_chars": 30
+    "max_chars": 30,
+    "note": "Words for the diamond in the key; \"Milestone\" when left out"
    },
    "provisional_label": {
     "type": "text",
