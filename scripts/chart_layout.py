@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
+import re
 import math
 import unicodedata
 
@@ -194,6 +195,8 @@ def render(api, slide, theme, s, page, source):
         y += text(api, slide, theme, MARGIN, y, CONTENT, s["lead"], 18, "muted") + 12
     bottom = 500
     footer = s.get("source", source)
+    if footer and not re.match(r"\s*sources?\b", str(footer), re.I):
+        footer = "Source: " + str(footer).strip()      # as every other slide writes it
     if footer:
         _, h = wrap(footer, theme["font"], CONTENT-60, 12.5)
         bottom = min(bottom, HEIGHT-22-h)

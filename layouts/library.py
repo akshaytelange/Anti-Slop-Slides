@@ -1141,6 +1141,16 @@ def next_steps(d: Deck, s, c):
     osize = {id(a): d.one_line_size(mid(a, "owner"), ow, (15 if d.mode == "present" else T_BODY + 1, T_BODY, T_CAPTION)) if open_item(mid(a, "owner"))
              else (15 if d.mode == "present" else T_BODY + 1) for a in acts}
     dsize = {id(a): d.one_line_size(mid(a, "due"), dw, (15, T_BODY, T_CAPTION), bold=True) for a in acts}
+    # Every open item on the slide is set at one size, the smallest any of them needs, in a column it
+    # does not run out of: two sizes of "[DATA NEEDED]" side by side read as two kinds of thing.
+    opens = [osize[id(a)] for a in acts if open_item(mid(a, "owner"))] + [dsize[id(a)] for a in acts if open_item(mid(a, "due"))]
+    if opens:
+        one = min(min(opens), T_BODY)
+        for a in acts:
+            if open_item(mid(a, "owner")):
+                osize[id(a)] = one
+            if open_item(mid(a, "due")):
+                dsize[id(a)] = one
     d.text(s, x + 64, BODY_Y0, 304, 24, "Action", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - ow - dw - 16, BODY_Y0, ow, 24, "Owner", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - dw - 16, BODY_Y0, dw, 24, "By", size=T_SMALL, color="muted", bold=True, align="r")
@@ -1155,7 +1165,7 @@ def next_steps(d: Deck, s, c):
         gap_o, gap_d = open_item(mid(a, "owner")), open_item(mid(a, "due"))
         d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=osize[id(a)], floor=T_CAPTION if gap_o else T_BODY, anchor="m",
                color="muted" if gap_o else "ink", wrap=not gap_o)
-        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=dsize[id(a)], bold=True, color="muted" if gap_d else "ink", align="r",
+        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=dsize[id(a)], bold=not gap_d, color="muted" if gap_d else "ink", align="r",
                anchor="m", wrap=False, floor=T_CAPTION)
 
 
@@ -1219,6 +1229,14 @@ def four_box(d: Deck, s, c):
         d.bullets(s, x + 24, y + 56, w - 48, h - 72, b.get("points") or [], size="auto")
 
 
+def table_cells(row: dict, n: int) -> list:
+    """A table row's cells. A row written with its first cell under "name" (as compare_rows has it)
+    is read the same way, so the other cells do not move one column to the left."""
+    cells = list(row.get("cells") or [])
+    name = row.get("name") or row.get("label")
+    return [name] + cells if name and len(cells) == n - 1 else cells
+
+
 @layout("plain_table", "Plain table: rows and columns of words", "Comparison",
         "Who does what, who pays what, or what applies where, read row by row?",
         "Facts that are a grid by nature: two to five columns and up to seven rows of short text, such as who pays for what and how. "
@@ -1239,7 +1257,7 @@ def plain_table(d: Deck, s, c):
     d.header(s, c)
     cols, rows = c["columns"], c["rows"]
     n = len(cols)
-    cells = [list(r.get("cells") or []) + [""] * n for r in rows]
+    cells = [table_cells(r, n) + [""] * n for r in rows]
     # The first column names the row and is narrower; the others share the rest by how much they hold.
     weight = [max([len(str(cols[j]))] + [len(str(r[j])) for r in cells]) for j in range(n)]
     weight = [min(max(wt, 14), 46) for wt in weight]

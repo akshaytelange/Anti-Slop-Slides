@@ -563,7 +563,10 @@ class Deck:
         va.visible = False
         va.has_major_gridlines = False
         low = min([v for v in vals if isinstance(v, (int, float))] or [0])
-        va.minimum_scale = 0 if low >= 0 else low * 1.18      # bars below zero are drawn, with room for their labels
+        # Bars below zero are drawn. Their value labels stand beyond the bar's end, where the category
+        # names also are, so the scale runs a quarter of its span past the lowest value to keep the two apart.
+        high = max([v for v in vals if isinstance(v, (int, float))] or [0])
+        va.minimum_scale = 0 if low >= 0 else low - 0.28 * (max(high, 0) - low)
         ca.reverse_order = horizontal
         self.paint(ca.format.line.color, "line")
         ca.major_tick_mark = XL_TICK_MARK.NONE

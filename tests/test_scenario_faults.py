@@ -136,3 +136,12 @@ def test_a_number_where_a_text_belongs_is_drawn(tmp_path):
     c["number"] = 5
     out, _ = bl.build({"slides": [c]}, tmp_path / "s.pptx", strict=False)
     assert out.exists()
+
+
+def test_a_table_row_with_too_few_cells_is_reported_and_a_named_row_keeps_its_columns():
+    import library
+    sl = {"layout": "plain_table", "title": "Each team brings one thing", "columns": ["Team", "What it brings", "Due"],
+          "rows": [{"name": "Finance", "cells": ["The budget", "4 May"]}, {"cells": ["Sales", "The forecast", "6 May"]}, {"cells": ["People", "The hiring list"]}]}
+    assert library.table_cells(sl["rows"][0], 3) == ["Finance", "The budget", "4 May"]
+    found = bl.validate(sl, 1)
+    assert any("rows[2].cells: 2 cells for 3 columns" in p for p in found) and not any("rows[0]" in p for p in found)

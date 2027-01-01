@@ -278,7 +278,10 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     raw = (spec or {}).get("slides") or []
     k = slides.index(opener) if opener in slides else 1
     picture_opener = n < 10 and k < len(raw) and isinstance(raw[k], dict) and "layout" in raw[k] and "type" not in raw[k]
-    if answer_opens and n >= 5 and not picture_opener and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
+    # A report by exception opens on the status: a status table, or a title that states it, is its answer.
+    status_opener = structure == "exception_report" and opener is not None and (
+        opener["type"] in ("rag_matrix", "harvey_matrix") or bool(STATUS_WORD_RE.search(opener["title"])))
+    if answer_opens and n >= 5 and not picture_opener and not status_opener and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
         issues.append({
             "slide": 2,
             "severity": "LOW",

@@ -3192,6 +3192,12 @@ def build_from_spec(
                     chart_layout.render(sys.modules[__name__], slide, theme, slide_spec, idx, default_source)
                 except ValueError as exc:
                     raise ValueError(f"Slide {idx}: {exc}") from exc
+                except (KeyError, TypeError, AttributeError, IndexError, ZeroDivisionError) as exc:
+                    layouts_dir = str(SCRIPT_DIR.parent / "layouts")
+                    if layouts_dir not in sys.path:
+                        sys.path.insert(0, layouts_dir)
+                    import build_layouts
+                    raise ValueError(build_layouts.draw_fault(slide_spec, idx, exc)) from exc
                 # Lead and footnote are already included in the adaptive geometry.
                 furniture = dict(slide_spec, lead=None, footnote=None)
             else:

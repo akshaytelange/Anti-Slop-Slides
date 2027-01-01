@@ -172,6 +172,14 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                         out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}.")
                 if c.get("today") is not None and not (whole(c["today"]) and 1 <= c["today"] <= total):
                     out.append(f"slide {n} ({lid}) today: a step number from 1 to {total}.")
+    if lid == "plain_table" and mode == "read":
+        import library
+        cols = len(c.get("columns") or [])
+        for i, r in enumerate(c.get("rows") or []):
+            got = len(library.table_cells(r, cols)) if isinstance(r, dict) else 0
+            if got != cols:
+                out.append(f"slide {n} ({lid}) rows[{i}].cells: {got} cells for {cols} columns. Give every row one cell a column "
+                           "(\"\" for a cell that is empty on purpose), so no cell stands under the wrong heading.")
     if lid == "coverage_marks":
         for i, g in enumerate(c.get("groups") or []):
             tot, cov = g.get("total"), g.get("covered")
@@ -646,6 +654,8 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
                 for m in made:       # the commentary is spoken, so the chart takes the width it leaves
                     if m.get("chart_layout") == "commentary" and not m.get("commentary"):
                         m["chart_layout"] = "full_width"
+                        LAST_SPOKEN.append(f"slide {n} ({c.get('type')}) commentary: the presentation slide shows the chart at full width; "
+                                           "its commentary is only in the speaker notes." + modes.SPOKEN)
             problems += [p for m in made if "layout" in m and m.get("layout", "").startswith("stage_") for p in validate(m, n, "present")]
         elif c.get("layout") in REGISTRY:
             made = modes.to_present(c, REGISTRY[c["layout"]], said, simple=simple_all or (rule == "same" and not modes.simple_asked(c)))
