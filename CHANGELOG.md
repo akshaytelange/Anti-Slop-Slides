@@ -8,6 +8,8 @@ All notable changes to this project. Dates are commit dates. All example data is
 - **Process cards lead with the date or key number** (`chevron_flow`), with short lines and no bullets; a step with a `"state"` takes that state's shade.
 - **Due dates get a column** (`progress_to_total` `"columns"` and `"cells"`); a date nobody set is drawn as "No date set".
 - **Colours follow the theme** on process arrows, pipeline rows, plain Gantt bars, chart context bars and the agenda's band.
+- **The agenda's band is saved as a shade of the theme colour**, so PowerPoint's Colors menu recolours it too; it was a fixed colour before.
+- **A custom layout's screen limits are explained and can be set.** The presentation version takes a share of the limits a layout declares; `check` and `limits` now say so, and `screen=` on a field states its own.
 - **`"speaker_notes"`** on any slide, and `"no_closing_ask"` for a deck the person wants without an ask.
 - `whole_and_part` no longer draws a small line under the highlighted part; its coloured label marks it.
 - Faults from a second real deck: see the pull request.

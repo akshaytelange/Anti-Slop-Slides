@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 import kit  # noqa: E402
 from kit import Deck  # noqa: E402
 import library  # noqa: E402
-from library import REGISTRY  # noqa: E402
+from library import COMMON, REGISTRY  # noqa: E402
 import library_more  # noqa: E402,F401  (registers the added layouts)
 import library_extra  # noqa: E402,F401  (registers the seven layouts added last)
 import library_frames  # noqa: E402,F401  (registers the seven structure layouts)
@@ -160,6 +160,25 @@ def normalize_highlight(c: dict, n: int = 0) -> list[str]:
             if isinstance(it, dict) and it.get("highlight") is True:
                 del it["highlight"]
         c["highlight"] = names[idx] if lid in HL_NAME or lid in HL_STRICT else idx + base
+    return out
+
+
+def scaled_note(c: dict, n: int, found: list[str]) -> list[str]:
+    """A layout made for one deck states its limits once, for the pre-read, and the presentation version takes a share
+    of them. The first message about such a field says where its limit comes from, and how the layout sets its own."""
+    lid = c.get("layout")
+    if not is_custom(lid):
+        return found
+    slots, now, told, out = REGISTRY[lid]["slots"], modes.present_slots(REGISTRY[lid]), set(), []
+    for p in found:
+        m = re.search(rf"\({re.escape(lid)}\) (\w+)", p)
+        name = m.group(1) if m else None
+        if name in slots and name not in told and name not in COMMON and slots[name].get("screen") is None and _cap(slots[name]) != _cap(now.get(name)):
+            told.add(name)
+            p += (f" The presentation limits of \"{name}\" are worked out from the layout's own (pre-read: {_cap(slots[name])}; presentation: {_cap(now.get(name))}), "
+                  "because larger type leaves less room. If the drawing holds more on screen, write that on the field in the layout: S(..., screen=\"same\"), "
+                  "or screen={\"max_chars\": ..., \"max_items\": ..., \"fields\": {...}}.")
+        out.append(p)
     return out
 
 
@@ -817,6 +836,7 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
     for n, c in enumerate(spec["slides"], 1):
         full = modes.notes_for(c)
         said: list[str] = []
+        at = len(problems)
         over = c.get("present") if isinstance(c.get("present"), dict) else {}
         known = "type" in c or c.get("layout") in REGISTRY
         kept = modes.keep_slide(c, said, simple_all) if known and (rule == "same" or over.get("simple") is False) else None
@@ -849,6 +869,7 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
             problems += [p for m in made for p in validate(m, n, "present")]
         problems += [f"slide {n} {m}" for m in said if not m.endswith(modes.SPOKEN)]
         LAST_SPOKEN.extend(f"slide {n} {m}" for m in said if m.endswith(modes.SPOKEN))
+        problems[at:] = scaled_note(c, n, problems[at:])
         if kept is None and "type" not in c and c.get("layout") not in REGISTRY:
             made = [c]
         problems += modes.same_story(c, made, n)
@@ -1381,21 +1402,23 @@ def _cap(slot: dict | None) -> str:
 
 
 def limits(lid: str) -> str:
-    """What every field of a layout holds. The presentation keeps the pre-read slide, so one
-    limit serves both versions; the last column is the simpler screen version, used only for a
-    slide too dense for a room or when its author asks for it."""
+    """What every field of a layout holds, in the pre-read and in the presentation version. The presentation keeps the
+    picture and its larger type leaves less room for words, so its limits are smaller."""
     e = REGISTRY[lid]
-    lines = [f"{lid}: {e['name']}", f"{'field':<16}{'pre-read and presentation':<58}simpler screen version"]
+    lines = [f"{lid}: {e['name']}", f"{'field':<16}{'pre-read':<66}presentation version"]
     staged = lid in modes.STAGE_NOTE
-    ps = {} if staged else modes.present_slots(e)
+    ps = modes.present_slots(e)
     for name, slot in e["slots"].items():
         if name in ("part", "assumed"):
             continue
-        screen = ("90 characters" if name == "title" else _cap(slot) if name == "source" else "see below") if staged else _cap(ps.get(name))
-        lines.append(f"{name:<16}{_cap(slot):<58}{screen}")
+        screen = _cap(ps.get(name))
+        lines.append(f"{name:<16}{_cap(slot):<66}{screen}")
     if staged:
         lines.append("The simpler screen version is " + modes.STAGE_NOTE[lid])
-    lines.append(f"A slide of more than {modes.DENSE_WORDS} words takes the simpler version on screen, and the build says so. "
+    if is_custom(lid) and any(s.get("screen") is None for k, s in e["slots"].items() if k not in COMMON):
+        lines.append("The presentation limits of this custom layout are worked out from its pre-read limits. Where the drawing holds more or "
+                     "less on screen, write them on the field: S(..., screen=\"same\") or S(..., screen={\"max_chars\": ...}).")
+    lines.append(f"A slide of more than {modes.DENSE_WORDS} words takes the simpler screen version, and the build says so. "
                  "Ask for it on one slide with \"present\": {\"simple\": true}.")
     return "\n".join(lines)
 
@@ -1441,7 +1464,7 @@ def write_catalog():
              f"{len(entries)} layouts. Engine `layouts` is drawn by `layouts/build_layouts.py`; "
              "engine `build_deck` is drawn by `scripts/build_deck.py` (use `--theme warm_teal` to match).", "",
              "The presentation version of a slide is the same slide in larger type. The last-but-one column is the "
-             "simpler screen version, used only when a slide is too dense for a room or its author asks for it.", ""]
+             "what it holds on screen, where larger type leaves less room; \"Becomes ...\" names the simpler layout a slide takes only when it is too dense for a room or its author asks for it.", ""]
     fams: dict[str, list[dict]] = {}
     for e in entries:
         fams.setdefault(e["family"], []).append(e)

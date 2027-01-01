@@ -89,7 +89,7 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 
 ### Before you write: limits, arrows, accents
 
-- `python3 layouts/build_layouts.py limits <layout>` prints what every field holds, and what the simpler screen version holds. `layouts/CATALOG.md` has a "Simpler screen version" column with the same in short.
+- `python3 layouts/build_layouts.py limits <layout>` prints what every field holds in the pre-read and in the presentation version. `layouts/CATALOG.md` has a "Simpler screen version" column with the same in short.
 - The accent goes only on the element the slide's title is about. No layout adds one by default; set `"highlight"` (or `key_effect` / `key_cause`) to choose it. `check` names each accented element and warns when the title does not point to it.
 - A `funnel` is drawn to scale: a stage of 3 after a stage of 6 is half as wide, and a bar too thin for its figure shows the figure beside it.
 - **Arrows mean order.** `cause_chain` draws an arrow from one cause to the next only with `"linked": true`; separate causes get none. The branch row of `chevron_flow` draws arrows between its items only with `"sequence": true` inside `branch`; parallel exceptions get none.
@@ -126,7 +126,7 @@ Then test the sketch with three questions. Could a reader state the title from t
 Then compose the new layout rather than forcing one:
 
 1. Copy `layouts/custom/_template.py` to `layouts/custom/<id>.py`.
-2. Fill in the catalog entry: the question it answers, when to use it, when not to, the slots and their limits, and placeholder example content.
+2. Fill in the catalog entry: the question it answers, when to use it, when not to, the slots and their limits, and placeholder example content. The limits are the pre-read's; the presentation version takes a share of them because its type is larger. Where the drawing holds something else on screen, write it on the field with `screen="same"` or `screen={"max_chars": ..., "max_items": ..., "fields": {...}}`.
 3. Draw it with the kit functions only, following the rules in section 4.
 4. Build it and look at the render: `python3 layouts/build_layouts.py gallery out.pptx`, then `python3 scripts/render_slides.py out.pptx --sheet`.
 5. Run `python3 layouts/build_layouts.py catalog` so the catalog lists it. The next deck can pick it like any other layout.

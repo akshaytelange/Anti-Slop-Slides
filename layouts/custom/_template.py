@@ -16,6 +16,11 @@ Rules for a new layout (see references/layout-library.md):
   with icons.draw beside their labels, on every one or on none, at most five.
 - Declare how much content it holds in `slots`, and give placeholder `example`
   content with no real or confidential data.
+- The limits you write are the pre-read's. The presentation version has larger
+  type, so by default it takes about half the characters and three quarters of
+  the items, and `check` says so. Where you have looked at the drawing on screen
+  and it holds something else, say it on the field: S(..., screen="same"), or
+  S(..., screen={"max_chars": 60, "max_items": 4, "fields": {"text": 70}}).
 """
 from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, X0, X1, Deck
 from library import S, layout

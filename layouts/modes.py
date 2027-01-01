@@ -251,11 +251,20 @@ def present_slots(entry: dict) -> dict:
     if entry.get("family") == "Presentation" or entry["id"] in SAME_ON_SCREEN:   # its capacity is already the projected one
         return {k: copy.deepcopy(v) for k, v in entry["slots"].items() if k not in DROP}
     for name, slot in entry["slots"].items():
-        own = rules.get(name) or {}
+        screen = slot.get("screen")       # what a layout itself says this field holds on screen; nothing is scaled then
+        own = rules.get(name) or (screen if isinstance(screen, dict) else {})
         if name in DROP or own.get("drop"):
             continue
         s = copy.deepcopy(slot)
         if name == "source":      # the source line is never shortened: it may carry what the figures rest on
+            out[name] = s
+            continue
+        s.pop("screen", None)
+        if screen is not None:    # the author's own limits: the pre-read's, with the ones written for the screen in their place
+            for k, v in own.items():
+                s[k] = {**s[k], **v} if isinstance(v, dict) and isinstance(s.get(k), dict) else v
+            if s.get("max_items") and s.get("min_items"):
+                s["min_items"] = min(s["min_items"], s["max_items"])
             out[name] = s
             continue
         if s["type"] == "text" and s.get("max_chars") and s.get("setting"):
