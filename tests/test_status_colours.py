@@ -228,7 +228,7 @@ def test_a_chart_slide_text_that_would_wrap_on_screen_keeps_its_reading_size(tmp
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     texts = {"short": ("Fits", 12.5), "long": ("This sentence fills its box at reading size.", 12.5), "head": ("Heading", 15)}
     for i, (txt, size) in enumerate(texts.values()):
-        tb = slide.shapes.add_textbox(Inches(1), Inches(1 + i), Inches(4.4), Inches(0.3))
+        tb = slide.shapes.add_textbox(Inches(1), Inches(2 + i * 0.32), Inches(3.2), Inches(0.3))    # one right under the other
         tb.text_frame.word_wrap = True
         run = tb.text_frame.paragraphs[0].add_run()
         run.text, run.font.size = txt, Pt(size)
@@ -237,11 +237,23 @@ def test_a_chart_slide_text_that_would_wrap_on_screen_keeps_its_reading_size(tmp
     assert sizes[0] == sizes[1] == 12.5          # one kind of text keeps one size
     assert sizes[2] > 15                         # the heading still grows
     roomy = prs.slides.add_slide(prs.slide_layouts[6])
-    tb = roomy.shapes.add_textbox(Inches(1), Inches(1), Inches(4.4), Inches(1.0))     # a cell in a tall row
+    tb = roomy.shapes.add_textbox(Inches(1), Inches(2), Inches(3.2), Inches(1.0))     # a cell in a tall row
     tb.text_frame.word_wrap = True
     run = tb.text_frame.paragraphs[0].add_run()
     run.text, run.font.size = "This sentence fills its box at reading size.", Pt(12.5)
     assert bl._grow_chart_text(roomy, qn) == 0 and run.font.size.pt > 12.5           # it wraps inside its own box: it grows
+    free = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = free.shapes.add_textbox(Inches(1), Inches(2), Inches(3.2), Inches(0.3))      # a low box with nothing under it
+    tb.text_frame.word_wrap = True
+    run = tb.text_frame.paragraphs[0].add_run()
+    run.text, run.font.size = "This sentence fills its box at reading size.", Pt(12.5)
+    assert bl._grow_chart_text(free, qn) == 0 and run.font.size.pt > 12.5             # it leaves its box into empty space: it grows
+    narrow = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = narrow.shapes.add_textbox(Inches(1), Inches(2), Inches(0.9), Inches(1.0))    # an axis label in a narrow box
+    tb.text_frame.word_wrap = True
+    run = tb.text_frame.paragraphs[0].add_run()
+    run.text, run.font.size = "Judgement required", Pt(12.5)
+    assert bl._grow_chart_text(narrow, qn) == 1 and run.font.size.pt == 12.5          # a word would be cut in two: it stays
 
 
 def test_a_highlight_is_understood_in_every_form():

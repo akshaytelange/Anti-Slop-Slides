@@ -22,6 +22,7 @@ import argparse
 import importlib.util
 import contextlib
 import json
+import math
 import re
 import os
 import sys
@@ -925,11 +926,48 @@ def read_spec(spec: dict) -> dict:
     return {**spec, "slides": [{k: v for k, v in c.items() if k != "present"} for c in spec["slides"]]}
 
 
+def _lines(txt: str, width: float, size: float, bold: bool, font: str = "Calibri") -> int:
+    """Lines a paragraph takes in a box `width` px wide, from the stored character widths. A text that fits takes
+    one; one that wraps loses about a tenth of each line to the words that do not fit on it."""
+    total = 0
+    for part in str(txt).replace("\v", "\n").split("\n"):
+        w = kit.bold_width(part, size, font) * (1 if bold else 0.93)
+        total += 1 if w <= width else math.ceil(w / (width * 0.9))
+    return max(1, total)
+
+
+def _would_touch(slide, sh, more: float) -> bool:
+    """Would this text, `more` px taller than its box, reach another shape? It grows away from its anchor: down
+    from the top, up from the bottom, both ways from the middle. Shapes it already lies on (a band behind a row, a
+    bar under its label) do not count, because it is meant to be there."""
+    from pptx.enum.text import MSO_ANCHOR
+    px = lambda v: (v or 0) / 9525   # noqa: E731
+    x0, y0, x1, y1 = px(sh.left), px(sh.top), px(sh.left) + px(sh.width), px(sh.top) + px(sh.height)
+    anchor = sh.text_frame.vertical_anchor
+    up = more if anchor == MSO_ANCHOR.BOTTOM else more / 2 if anchor == MSO_ANCHOR.MIDDLE else 0
+    strips = [(y0 - up, y0), (y1, y1 + more - up)]
+    if y1 + more - up > 672:                       # the source line and the page number stand below this
+        return True
+    for other in slide.shapes:
+        if other is sh or other.top is None:
+            continue
+        a0, b0, a1, b1 = px(other.left), px(other.top), px(other.left) + px(other.width), px(other.top) + px(other.height)
+        if a1 <= x0 + 2 or a0 >= x1 - 2:
+            continue                                # beside it, not above or below
+        if b0 < y1 - 2 and b1 > y0 + 2:
+            continue                                # already under or behind the text: a band, a bar, a cell fill
+        if any(b0 < hi - 1 and b1 > lo + 1 for lo, hi in strips if hi - lo > 1):
+            return True
+    return False
+
+
 def _grow_chart_text(slide, qn) -> int:
     """Chart slides are drawn at reading sizes in boxes sized for them. Their text is set to the projected sizes
     afterwards, and the boxes do not move: a text that would then take more lines than it was given prints over
     its neighbour. Such a text keeps its reading size, and the caller says so. Returns how many were kept."""
     stay = set()            # reading sizes of which one text would wrap: every text of that size stays, so one kind of text has one size
+    import build_deck
+    chrome = [sh for sh in slide.shapes if sh.top is not None and not build_deck.TITLE_RULE_Y <= sh.top < build_deck.CONTENT_BOTTOM]
     fixed = []
     if slide.name == "chart_layout":
         # A full-width or commentary chart is drawn once, at 18 and 20 pt, with its lines already broken: only the
@@ -937,30 +975,38 @@ def _grow_chart_text(slide, qn) -> int:
         import build_deck
         fixed = [sh for sh in slide.shapes if sh.top is not None and build_deck.TITLE_RULE_Y <= sh.top < build_deck.CONTENT_BOTTOM]
     for sh in slide.shapes:
-        if not (getattr(sh, "has_text_frame", False) and sh.width and sh.text_frame.word_wrap is not False) or sh in fixed:
+        if not (getattr(sh, "has_text_frame", False) and sh.width and sh.text_frame.word_wrap is not False) or sh in fixed or sh in chrome:
             continue
         width, room = sh.width / 9525 - 8, (sh.height or 0) / 9525
-        need, wrapped = 0.0, set()
+        need, wrapped, last, broken = 0.0, set(), 0.0, False
         for para in sh.text_frame.paragraphs:
             txt = "".join(r.text for r in para.runs)
             sizes = [r.font.size.pt for r in para.runs if r.font.size]
+            need += sum(v.pt for v in (para.space_before, para.space_after) if v is not None and hasattr(v, "pt")) / 0.75
+            # A line is the font's own height (about 1.22 of its size) times the paragraph's line spacing.
+            tall = 1.22 * (para.line_spacing if isinstance(para.line_spacing, float) else 1.0) / 0.75
             if not txt.strip() or not sizes:
+                need += last * tall                  # an empty paragraph is a line of space
                 continue
             bold = any(r.font.bold for r in para.runs)
+            font = next((r.font.name for r in para.runs if r.font.name and not r.font.name.startswith("+")), None) or "Calibri"
             now, then = max(sizes), modes.up(max(sizes))
-            lines = kit.est_lines(txt, width, then, bold)
-            need += lines * then * 1.2 / 0.75
-            if then > now and now < 22 and lines > kit.est_lines(txt, width, now, bold):
+            lines, last = _lines(txt, width, then, bold, font), then
+            need += lines * then * tall
+            word = max((kit.bold_width(w_, then, font) * (1 if bold else 0.93) for w_ in txt.split()), default=0)
+            if then > now and now < 22 and (lines > _lines(txt, width, now, bold, font) or word > width):
                 wrapped.add(round(now * 100))
-        # A text that wraps inside a box with room for it (a table cell in a tall row) harms nothing. Only one
-        # that would leave its box, onto what is drawn below, holds its size back.
-        if wrapped and need > room + 4:
+                broken = broken or word > width      # a word that no longer fits its box is cut in two wherever it stands
+        # A text that wraps inside a box with room for it (a table cell in a tall row) harms nothing, and neither
+        # does one that leaves its box into empty space. Only one that would reach what is drawn beside it holds
+        # its size back.
+        if wrapped and (broken or (need > room + 4 and _would_touch(slide, sh, need - room))):
             stay |= wrapped
     for sh in slide.shapes:
         if sh in fixed:
             continue
         for el in sh._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
-            if el.get("sz") and int(el.get("sz")) not in stay:
+            if el.get("sz") and (int(el.get("sz")) not in stay or sh in chrome):
                 el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
     return len(stay)
 
@@ -1018,11 +1064,14 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
             slide.notes_slide.notes_text_frame.text = note
         for sh in slide.shapes:
             if getattr(sh, "has_chart", False):
-                if sh.chart.font.size is None or sh.chart.font.size < Pt(modes.P_BODY):
-                    sh.chart.font.size = Pt(modes.P_BODY)
+                # A small chart (one panel of several) has no room for labels at the full projected size: a label
+                # such as "87%" breaks in two. It takes the smaller projected size.
+                aim = modes.P_BODY if sh.height >= 1828800 else 14
+                if sh.chart.font.size is None or sh.chart.font.size < Pt(aim):
+                    sh.chart.font.size = Pt(aim)
                 for el in sh.chart._chartSpace.iter(qn("a:defRPr"), qn("a:rPr")):
-                    if el.get("sz") and int(el.get("sz")) < modes.P_BODY * 100:
-                        el.set("sz", str(modes.P_BODY * 100))
+                    if el.get("sz") and int(el.get("sz")) < aim * 100:
+                        el.set("sz", str(aim * 100))
         if i in chart_slides:
             kept = _grow_chart_text(slide, qn)
             if kept:
