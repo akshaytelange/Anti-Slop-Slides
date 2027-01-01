@@ -15,7 +15,7 @@ KINDS = {"person": "one named role", "people": "a group or a team", "gear": "a t
          "calendar": "a regular meeting", "document": "a document or a sign-off", "screen": "a system", "building": "a site, plant or office"}
 MAX_ICONS = 5
 # layout -> where its optional "icon" fields sit: (list field, ...)
-ICON_LAYOUTS = {"roles_along_flow": ("lanes",), "hub_cadence": ("reports",)}
+ICON_LAYOUTS = {"roles_along_flow": ("lanes",), "hub_cadence": ("reports",), "summary_panel": ("points",)}
 
 
 def draw(d, s, kind, x, y, size=40, col="ink", back="FFFFFF"):
@@ -84,12 +84,13 @@ def icon_notes(c: dict, n: int) -> list[str]:
 WITH_ICONS = {
     "roles_along_flow": "each role is a row the reader looks up again and again; the meeting band carries a calendar",
     "hub_cadence": "each part of the team is named once and referred to in the reviews below",
+    "summary_panel": "one icon a point, only when no point has a figure to lead with; every point or none",
 }
 WITHOUT_ICONS = {
     "The data is the picture; an icon would compete with the bars, marks or figure": [
         "big_number", "chart_callout", "column_line", "flow_bands", "heat_table", "histogram", "idea_grid", "kpi_dashboard", "marimekko",
         "range_bars", "scatter_bubble", "share_bars", "speed_control", "stream_flow", "tile_map", "tornado", "waffle", "whole_and_part",
-        "rising_bars_ask", "funnel_and_forecast", "composed", "coverage_marks", "progress_to_total", "ranked_bars_long", "from_to", "stage_number", "bullet", "chart_table", "diverging_bar", "driver_tree", "dual_ranked", "dumbbell",
+        "rising_bars_ask", "funnel_and_forecast", "composed", "projects_by_stage", "coverage_marks", "progress_to_total", "ranked_bars_long", "from_to", "stage_number", "bullet", "chart_table", "diverging_bar", "driver_tree", "dual_ranked", "dumbbell",
         "grouped_column", "hero_metric", "line_chart", "line_panels", "stacked_column", "waterfall", "time_matrix"],
     "The shape of the diagram already carries the meaning (arrows, levels, a loop, a tree)": [
         "cause_chain", "chevron_flow", "cycle_loop", "flow_focus", "funnel", "hub_spoke", "issue_tree", "journey_map", "maturity_stairs",

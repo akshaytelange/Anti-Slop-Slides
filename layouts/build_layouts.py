@@ -42,6 +42,7 @@ import library_present  # noqa: E402,F401  (registers the presentation layouts)
 import library_screen  # noqa: E402,F401  (registers the five layouts drawn for a room)
 import library_pictures  # noqa: E402,F401  (registers the three layouts that draw the message instead of listing it)
 import library_plans  # noqa: E402,F401  (registers the plan, coverage, progress and long ranking layouts)
+import library_status  # noqa: E402,F401  (registers the summary panel and projects by stage)
 import library_compose  # noqa: E402,F401  (registers the layout that combines components)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)

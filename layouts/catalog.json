@@ -11613,6 +11613,330 @@
   }
  },
  {
+  "id": "summary_panel",
+  "name": "Summary panel: the main points side by side on one colour",
+  "family": "Summary",
+  "answers": "What are the two to four things to take away, and what do we ask?",
+  "use_when": "The summary slide of a review or status deck: two to four points of equal weight, each a short heading and one sentence, led by its key figure (or by an icon when no point has a figure). An optional line under the panel carries the ask or what happens next.",
+  "avoid_when": "The points build on each other (use scr_summary), one outweighs the rest (use numbered_takeaways), or there are more than four (split the message).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "figure": 10,
+     "figure_label": 26,
+     "head": 40,
+     "text": 130
+    }
+   },
+   "ask_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "ask": {
+    "type": "text",
+    "required": false,
+    "max_chars": 130
+   }
+  },
+  "example": {
+   "title": "Onboarding is down from 42 days to 10, and the pilot is ready to widen",
+   "points": [
+    {
+     "figure": "10 days",
+     "figure_label": "median, was 42",
+     "head": "Onboarding time is on target",
+     "text": "Both pilot categories reached the ten-day target in March."
+    },
+    {
+     "figure": "31",
+     "figure_label": "queue days removed",
+     "head": "Parallel checks took out the waiting",
+     "text": "Finance, quality and legal now review at the same time."
+    },
+    {
+     "figure": "0.4",
+     "figure_label": "repeat requests a case",
+     "head": "Repeat requests are double the target",
+     "text": "Two legal templates cause them; they merge by 15 April."
+    }
+   ],
+   "ask_label": "Decision today",
+   "ask": "Extend the pilot to three more categories from 1 May.",
+   "source": "Pilot tracker, Mar 2027 (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "points 2-4",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "points": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 4,
+    "fields": {
+     "figure": 10,
+     "figure_label": 22,
+     "head": 40,
+     "text": 80
+    }
+   },
+   "ask_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "ask": {
+    "type": "text",
+    "required": false,
+    "max_chars": 100
+   }
+  }
+ },
+ {
+  "id": "projects_by_stage",
+  "name": "Projects by stage: every item as a bar, grouped by the stage it has reached",
+  "family": "Comparison",
+  "answers": "What is every item worth, and which stage has each reached?",
+  "use_when": "Ten to 26 items in two columns on one scale, grouped by stage in the order of the work. Each group has its name, its count and its total, and one shade of the deck's colour, the finished stage the darkest. An item with no amount is listed with the words given for it.",
+  "avoid_when": "Fewer than ten items (use a bar chart), or the point is the total and its parts (use whole_and_part).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   },
+   "groups": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 5,
+    "fields": {
+     "name": 40,
+     "total": 34
+    }
+   },
+   "left_groups": {
+    "type": "int",
+    "required": false,
+    "note": "How many groups stand in the left column; 1 when left out"
+   }
+  },
+  "example": {
+   "title": "Seven of sixteen stores have the new tills, and five more are being fitted",
+   "unit": "Tills",
+   "left_groups": 2,
+   "groups": [
+    {
+     "name": "Not started",
+     "total": "4 stores, 37 tills",
+     "items": [
+      {
+       "name": "Harbour Road",
+       "value": 14
+      },
+      {
+       "name": "Mill Lane",
+       "value": 9
+      },
+      {
+       "name": "Station Square",
+       "value": 8
+      },
+      {
+       "name": "Old Market",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "name": "Being fitted",
+     "total": "5 stores, 61 tills",
+     "items": [
+      {
+       "name": "Riverside",
+       "value": 18
+      },
+      {
+       "name": "Park View",
+       "value": 15
+      },
+      {
+       "name": "North Gate",
+       "value": 12
+      },
+      {
+       "name": "Castle Street",
+       "value": 11
+      },
+      {
+       "name": "Airport",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "name": "Live",
+     "total": "7 stores, 96 tills",
+     "items": [
+      {
+       "name": "City Centre",
+       "value": 24
+      },
+      {
+       "name": "West End",
+       "value": 19
+      },
+      {
+       "name": "Lakeside",
+       "value": 16
+      },
+      {
+       "name": "University",
+       "value": 13
+      },
+      {
+       "name": "Hill Top",
+       "value": 10
+      },
+      {
+       "name": "Canal Side",
+       "value": 8
+      },
+      {
+       "name": "South Park",
+       "value": 6
+      }
+     ]
+    }
+   ],
+   "source": "Fitting tracker (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "groups 2-5",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   },
+   "groups": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 5,
+    "fields": {
+     "name": 40,
+     "total": 34
+    }
+   },
+   "left_groups": {
+    "type": "int",
+    "required": false,
+    "note": "How many groups stand in the left column; 1 when left out"
+   }
+  }
+ },
+ {
   "id": "composed",
   "name": "Two or three components on one slide",
   "family": "Composed",

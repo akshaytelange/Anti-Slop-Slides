@@ -226,6 +226,8 @@ PRESENT: dict[str, dict] = {
                             "steps": {"max_items": 5, "fields": {"label": 14, "figure": 10, "sub": 0}}},
     "composed": {"arrangement": {"max_chars": 14}},
     "gantt": {"rows": {"max_items": 10, "fields": {"name": 28, "group": 12, "label": 0}}, "periods": {"max_items": 4}, "unit_labels": {"max_items": 24, "item_chars": 6}},
+    "summary_panel": {"points": {"max_items": 4, "fields": {"figure": 10, "figure_label": 22, "head": 40, "text": 80}}, "ask": {"max_chars": 100}},
+    "projects_by_stage": {"groups": {"max_items": 5, "fields": {"name": 40, "total": 34}}},
     "coverage_marks": {"groups": {"max_items": 6, "fields": {"name": 22, "note": 40}}},
     "progress_to_total": {"items": {"max_items": 6, "fields": {"name": 24, "figure": 24, "note": 0}}},
     "ranked_bars_long": {"items": {"max_items": 30, "fields": {"name": 18, "figure": 10}}},

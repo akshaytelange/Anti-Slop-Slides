@@ -17,11 +17,11 @@
  "scripts/render_slides.py": "ff5d4865456708c3",
  "scripts/storyboard.py": "f3c52b0451eed716",
  "scripts/time_series.py": "1e4075d89c7f164d",
- "layouts/build_layouts.py": "64185327822ca7db",
+ "layouts/build_layouts.py": "d9c1215c6c64c497",
  "layouts/checks.py": "67a46e9790acab1a",
  "layouts/components.py": "675fed3ac9f42cda",
  "layouts/draft_checks.py": "ce67c708fc3d9854",
- "layouts/icons.py": "89f98182aa1769ed",
+ "layouts/icons.py": "ae509353c4c62716",
  "layouts/kit.py": "d57ba8c41624ea24",
  "layouts/library.py": "eb0ad526768330ca",
  "layouts/library_compose.py": "bb7f883cd7b2807f",
@@ -32,6 +32,7 @@
  "layouts/library_plans.py": "5f2af45f45f7bb1f",
  "layouts/library_present.py": "fbbda14e300e0ad7",
  "layouts/library_screen.py": "51fd409ae50f7d01",
- "layouts/modes.py": "5e4092f21bfd4d9b",
+ "layouts/library_status.py": "abd1c8ea21c85645",
+ "layouts/modes.py": "ff143858af48b9b5",
  "layouts/present_examples.py": "72fb554eee964bc8"
 }

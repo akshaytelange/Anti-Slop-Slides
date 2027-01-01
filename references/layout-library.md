@@ -3,7 +3,7 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py`, `layouts/library_pictures.py`, `layouts/library_plans.py` and `layouts/library_compose.py` (with the parts in `layouts/components.py`) draw the 76 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py`, `layouts/library_pictures.py`, `layouts/library_plans.py`, `layouts/library_status.py` and `layouts/library_compose.py` (with the parts in `layouts/components.py`) draw the 78 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
 
 Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).
@@ -43,6 +43,8 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 |---|---|---|
 | What is this deck about? | `cover_hero` (full-colour cover, with the headline figure or a photo) | `cover_split`, `cover` |
 | What is the whole story on one page? | `one_page_case` (a change, before and now) | `scr_summary` (three-step logic), `exec_summary` (reasons) |
+| What are the two to four things to take away from this review, and what do we ask? | `summary_panel` (one filled panel, each point led by its key figure, the ask in a line below) | `numbered_takeaways` (one point outweighs the rest), `kpi_dashboard` (the figures need detail) |
+| What is every project worth, and which stage has each reached? | `projects_by_stage` (ten to 26 items as bars on one scale, grouped by stage, earliest first) | `ranked_bars_long` (no stages), `whole_and_part` (the totals, not the items) |
 | Where are we, where must we get to, and what do we ask? | `rising_bars_ask` (amounts to scale, the gap, the ask) | `scr_summary` (when there are no amounts) |
 | What are the main points? | `numbered_takeaways` (unequal weight) | `three_pillars` (parallel and equal) |
 | What is the one number, and how is it worked out? | `big_number` | `hero_metric`, `waterfall` |

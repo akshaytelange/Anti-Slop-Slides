@@ -795,3 +795,41 @@ def test_a_count_in_a_title_is_shown_by_that_many_like_things(tmp_path):
     for i in range(14):
         s.shapes.add_textbox(Inches(1), Inches(1 + i * 0.3), Inches(3), Inches(0.25)).text_frame.text = f"Team {chr(65 + i)}"
     assert audit_deck.number_is_supported(14.0, audit_deck.collect_slide_evidence_numbers(s, None))
+
+
+# ---- the summary panel and projects by stage ----
+def test_the_summary_panel_leads_each_point_with_its_figure_on_one_filled_panel(tmp_path):
+    from pptx import Presentation
+    sl = sample("summary_panel")
+    assert bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path) == []
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [sl]}, tmp_path / "d.pptx")
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        shapes = list(Presentation(str(f)).slides[0].shapes)
+        tops = {sh.text_frame.text: sh.top for sh in shapes if sh.has_text_frame and sh.text_frame.text}
+        for p in sl["points"]:
+            assert tops[p["figure"]] < tops[p["head"]] < tops[p["text"]]
+        assert sl["ask"] in tops and tops[sl["ask"]] > max(tops[p["text"]] for p in sl["points"])
+
+
+def test_the_summary_panel_takes_icons_only_on_every_point_and_only_without_figures(tmp_path):
+    import icons
+    sl = sample("summary_panel")
+    for p, kind in zip(sl["points"], ("screen", "person", "people")):
+        p.pop("figure"), p.pop("figure_label")
+        p["icon"] = kind
+    assert icons.icon_notes(sl, 1) == []
+    bl.build({"title": "T", "slides": [sl]}, tmp_path / "p.pptx")
+    sl["points"][0].pop("icon")
+    assert "every one an icon or none" in icons.icon_notes(sl, 1)[0]
+
+
+def test_projects_by_stage_draws_every_item_and_names_one_with_no_amount(tmp_path):
+    from pptx import Presentation
+    sl = sample("projects_by_stage")
+    sl["groups"][0]["items"][0]["value"] = None
+    assert bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path) == []
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [sl]}, tmp_path / "d.pptx")
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        texts = [sh.text_frame.text for sh in Presentation(str(f)).slides[0].shapes if sh.has_text_frame]
+        assert all(it["name"] in texts for g in sl["groups"] for it in g["items"])
+        assert "No amount yet" in texts and "Live" in texts
