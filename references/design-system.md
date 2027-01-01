@@ -51,7 +51,7 @@ Default typeface: **`Calibri`** (or **`Arial`** / firm brand font). Regular and 
 |---|---|---|
 | **Canvas** | `#FFFFFF` | Pure white slide background |
 | **Primary Ink** | `#0F1F38` (or `#1E293B`) | Action titles, totals, bold focal text |
-| **Body / Muted** | `#475569` / `#64748B` | Secondary copy, axis labels, source footers |
+| **Body / Muted** | `#475569` / `#58667A` | Secondary copy, axis labels, source footers |
 | **Hairline / Track** | `#CBD5E1` / `#E2E8F0` | Dividers, subtle tints (`#F8FAFC` / `#F1F5F9`), bar tracks |
 | **Primary Accent** | `#007A6E` (Teal) or `#0F4C81` (Slate Blue) | Focal bar, live value, target, hero metric (*1 focal role per slide*) |
 | **Semantic Alert** | `#991B1B` (Muted Crimson) | *Only* for negative value drops, blockers, or schedule slips |

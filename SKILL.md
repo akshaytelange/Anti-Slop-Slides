@@ -38,7 +38,7 @@ Use this flat, restrained palette unless the user supplies brand colors or refer
 
 - **Background:** `#FFFFFF` (pure white)
 - **Primary Text / Ink:** `#1E293B` (dark slate charcoal)
-- **Muted Gray (captions / rules):** `#64748B` (slate gray), light rule `#CBD5E1`, subtle track `#E2E8F0`
+- **Muted Gray (captions / rules):** `#58667A` (slate gray), light rule `#CBD5E1`, subtle track `#E2E8F0`
 - **Context bars:** `#8A96A6` (light slate, so the one accent bar stands out); totals and filled boxes with white text use `#334155`
 - **Single Accent (highlights only):** `#0F4C81` (corporate slate blue) — use *only* on the one bar, number, or element that proves the slide title. If you cannot explain why something uses the accent, make it gray.
 
