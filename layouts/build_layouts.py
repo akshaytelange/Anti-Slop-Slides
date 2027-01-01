@@ -589,6 +589,7 @@ def title_figures(c: dict, made: list[dict], n: int) -> list[str]:
             "It was in content the screen drops. Put it in a field the screen draws, in the slide's \"present\" block."]
 
 
+LAST_SPOKEN: list[str] = []   # words the last present_spec left to the presenter: information for `check`, not faults
 CHART_TALK = ("lead", "footnote", "commentary")   # text on a chart slide that the presenter says instead
 
 
@@ -596,6 +597,7 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
     """The presentation version of a pre-read spec: the new spec, the speaker
     notes for each of its slides, and anything that needs the author's attention."""
     slides, notes, problems = [], [], []
+    LAST_SPOKEN.clear()
     # "presentation": "same" keeps every pre-read slide whole on screen; "simple" moves the whole
     # deck to the simpler screen layouts; the default keeps each picture and cuts its words.
     rule = spec.get("presentation") if spec.get("presentation") in ("same", "simple") else "cut"
@@ -624,11 +626,15 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
                 made = modes.summary_slide(c)
             else:
                 made = [{k: v for k, v in {**c, **over}.items() if k not in ("present", "simple") and (k not in CHART_TALK or k in over)}]
+                for m in made:       # the commentary is spoken, so the chart takes the width it leaves
+                    if m.get("chart_layout") == "commentary" and not m.get("commentary"):
+                        m["chart_layout"] = "full_width"
             problems += [p for m in made if "layout" in m and m.get("layout", "").startswith("stage_") for p in validate(m, n, "present")]
         elif c.get("layout") in REGISTRY:
             made = modes.to_present(c, REGISTRY[c["layout"]], said, simple=simple_all or (rule == "same" and not modes.simple_asked(c)))
             problems += [p for m in made for p in validate(m, n, "present")]
-        problems += [f"slide {n} {m}" for m in said]
+        problems += [f"slide {n} {m}" for m in said if not m.endswith(modes.SPOKEN)]
+        LAST_SPOKEN.extend(f"slide {n} {m}" for m in said if m.endswith(modes.SPOKEN))
         if kept is None and "type" not in c and c.get("layout") not in REGISTRY:
             made = [c]
         problems += modes.same_story(c, made, n)
@@ -1053,7 +1059,7 @@ def main():
             found = check(spec, Path(a.spec).resolve().parent)
             probs = [p for p in found if not p.endswith(INFO)]
             print("\n".join(probs) or ("All content fits in the pre-read." if pre_read_only(spec) else "All content fits, in the pre-read and in the presentation version."))
-            for line in [p for p in found if p.endswith(INFO)]:
+            for line in [p for p in found if p.endswith(INFO)] + list(LAST_SPOKEN):
                 print("note:", line)
             for line in [] if pre_read_only(spec) else screen_titles(spec):
                 print("advice:", line)

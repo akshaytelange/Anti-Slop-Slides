@@ -429,7 +429,13 @@ def to_screen(comps: list, shorten) -> list:
                 if isinstance(p.get(k), list):
                     p[k] = [shorten(str(x), v[3]) for x in p[k]]
             for k, (_, _, hi_p, fields) in spec["lists"].items():
-                items = (p.get(k) or [])[:hi_p]
+                items = list(p.get(k) or [])
+                hl = p.get("highlight")
+                if len(items) > hi_p and isinstance(hl, int) and not isinstance(hl, bool) and hi_p < hl <= len(items):
+                    # the bar the title names stays on screen: it takes the last place that is shown
+                    items = items[:hi_p - 1] + [items[hl - 1]]
+                    p["highlight"] = hi_p
+                items = items[:hi_p]
                 for item in items:
                     for f, pair in fields.items():
                         if pair[1] == 0:

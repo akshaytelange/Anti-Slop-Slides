@@ -405,7 +405,7 @@ def to_simple(slide: dict, entry: dict, messages: list[str] | None = None, stage
             keep = set(o) - {"layout"} if part["layout"] == slide["layout"] else set()
             if messages is not None:
                 messages += _cut_notes(part, present_slots(REGISTRY[part["layout"]]), keep)
-            drawn.append(_auto(part, REGISTRY[part["layout"]], explicit=keep))
+            drawn.append(_auto(part, REGISTRY[part["layout"]], explicit=keep, cuts=messages))
         # Wording written for the picture is not held against a deck that asked for the simpler layouts everywhere.
         if messages is not None and o and not (deck_wide and "layout" not in o):
             messages += _undrawn(o, drawn, slide["layout"])
@@ -624,9 +624,28 @@ STAGE_NOTE = {
 }
 
 
-def _auto(c: dict, entry: dict, explicit=frozenset()) -> dict:
+# A text the deck exists to get agreed. The screen never shortens it: when it is over the limit,
+# `check` reports the length and the author writes the screen wording.
+NEVER_CUT = ("ask", "statement", "decision", "recommendation")
+SPOKEN = " Nothing to fix if the presenter says it; to show it, write the screen wording in a \"present\" block."
+# Lists whose items are positions (a table row's cells): every one is kept, in place.
+POSITIONAL = ("cells",)
+
+
+def _auto(c: dict, entry: dict, explicit=frozenset(), cuts: list | None = None) -> dict:
     slots = present_slots(entry)
     out = {"layout": c["layout"]}
+
+    def short(v, cap, where):
+        """The first sentence of a text over the screen limit; every cut is named in `cuts`."""
+        if not isinstance(v, str) or where.split(".")[-1].split("[")[0] in NEVER_CUT:
+            return v
+        new = first_sentence(v, cap)
+        if new != v and cuts is not None:
+            cuts.append(f"({c['layout']}) {where}: the presentation slide shows only the first sentence (\"{new[:60]}\"); the rest "
+                        f"(\"{v[len(new):].strip(' .')[:60]}\") is only in the speaker notes." + SPOKEN)
+        return new
+
     for name, slot in slots.items():
         val = c.get(name)
         if val in (None, "", []):
@@ -637,33 +656,45 @@ def _auto(c: dict, entry: dict, explicit=frozenset()) -> dict:
         kind = slot["type"]
         val = copy.deepcopy(val)
         if kind == "text":
-            val = first_sentence(val, slot.get("max_chars"))
+            val = short(val, slot.get("max_chars"), name)
         elif kind == "strings":
-            val = [first_sentence(v, slot.get("item_chars")) for v in val[: slot.get("max_items") or len(val)]]
+            val = [short(v, slot.get("item_chars"), f"{name}[{i}]") for i, v in enumerate(val[: slot.get("max_items") or len(val)])]
         elif kind == "numbers":
             pass
         elif kind == "components":
             import components
-            val = components.to_screen(val, first_sentence)
+            val = components.to_screen(val, lambda v, cap: short(v, cap, name))
         elif kind in ("card", "branch"):
             items = (val.get("items") or [])[: slot.get("max_items") or None]
-            val["items"] = [first_sentence(v, slot.get("item_chars")) for v in items]
+            val["items"] = [short(v, slot.get("item_chars"), f"{name}.items[{i}]") for i, v in enumerate(items)]
         elif kind == "row":
-            val = {k: first_sentence(v, slot.get("fields", {}).get(k)) if isinstance(v, str) else v for k, v in val.items()}
+            val = {k: short(v, slot.get("fields", {}).get(k), f"{name}.{k}") if isinstance(v, str) else v for k, v in val.items()}
         elif kind == "list":
             val = val[: slot.get("max_items") or len(val)]
-            for item in val:
+            for i, item in enumerate(val):
+                if not isinstance(item, dict):
+                    continue
                 for k, cap in slot.get("fields", {}).items():
                     if cap == 0:
                         item.pop(k, None)
                     elif isinstance(item.get(k), str):
-                        item[k] = first_sentence(item[k], cap)
+                        item[k] = short(item[k], cap, f"{name}[{i}].{k}")
                 for k, (mx, cap) in slot.get("sub", {}).items():
-                    if item.get(k):
+                    if isinstance(item.get(k), list) and item[k]:
+                        lines = [short(v, cap, f"{name}[{i}].{k}[{j}]") for j, v in enumerate(item[k])]
+                        if k in POSITIONAL:
+                            # A cell belongs under its column heading: none is removed or moved. One that is
+                            # too long for the screen is reported by `check` like any other text over its limit.
+                            item[k] = lines
+                            continue
                         # The screen keeps the first line and, up to its limit, the further lines short
                         # enough for it. A line too long for the screen is spoken; it is in the notes.
-                        lines = [first_sentence(v, cap) for v in item[k]]
-                        item[k] = (lines[:1] + [v for v in lines[1:] if not cap or len(str(v)) <= cap])[:mx]
+                        kept = (lines[:1] + [v for v in lines[1:] if not cap or len(str(v)) <= cap])[:mx]
+                        gone = [v for v in lines[1:mx] if v not in kept]
+                        if gone and cuts is not None:
+                            cuts.append(f"({c['layout']}) {name}[{i}].{k}: \"{str(gone[0])[:50]}\"" + (f" and {len(gone) - 1} more" if len(gone) > 1 else "")
+                                        + f" is over {cap} characters and is left off the presentation slide; it is only in the speaker notes." + SPOKEN)
+                        item[k] = kept
         out[name] = val
     # Lists that run in step (a chart's categories and its values) are cut to the same length.
     if "categories" in out:
