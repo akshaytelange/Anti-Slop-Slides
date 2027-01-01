@@ -487,9 +487,18 @@ def compare_rows(d: Deck, s, c):
         if on and mid(c, "highlight_reason"):
             d.row_tag(s, X1, ry, c["highlight_reason"])
             top, inner = top + 18, inner - 18
-        d.text(s, X0 + 12, top, name_w - 20, inner / 2 if has_sub else inner, [[(r["name"], B)]], size=T_HEAD, anchor="b" if has_sub else "m")
-        if has_sub:
-            d.text(s, X0 + 12, top + inner / 2 + 2, name_w - 20, inner / 2 - 2, r["sub"], size=T_BODY, color="ink" if on else "muted", anchor="t")
+        # The name and its note are one block in the middle of the row, each with the lines it needs. Two halves
+        # of the row held one line each, so a name of two lines ran into the note and the note into the rule.
+        n_lines = kit.bold_lines(str(r["name"]), name_w - 20, d.shown(T_HEAD))
+        s_lines = kit.est_lines(str(r["sub"]), name_w - 20, d.shown(T_BODY)) if has_sub else 0
+        need = (n_lines * d.shown(T_HEAD) + s_lines * d.shown(T_BODY)) * 1.6
+        if need > inner - 4:
+            holds = max(1, int(inner / (d.shown(T_BODY) * 1.6)))
+            raise ValueError(f"compare_rows: the name and note of row {i + 1} (\"{str(r['name'])[:24]}\") need {n_lines + s_lines} lines and a row "
+                             f"holds {holds} with {len(rows)} rows. Shorten the name to one line (about {int((name_w - 20) / (d.shown(T_HEAD) * 0.75))} characters), "
+                             "drop or shorten the note, or use fewer rows.")
+        paras = [[(r["name"], B)]] + ([[(r["sub"], {"size": T_BODY, "color": "ink" if on else "muted"})]] if has_sub else [])
+        d.text(s, X0 + 12, top, name_w - 20, inner, paras, size=T_HEAD, anchor="m", fit=False)
         if stages:
             # One circle a stage, filled as far as this row has got, with that stage's name under it.
             k = max(0, min(len(stages), int(r.get("stage") or 0)))

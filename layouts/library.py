@@ -654,7 +654,11 @@ def option_cards(d: Deck, s, c):
     # larger screen type), it takes a row of its own above the names, in every card, so the names stay level.
     own_row = any(o.get("chosen") and figure_width(o["name"], d.shown(T_HEAD)) + pw + 8 > w - 48 for o in ops)
     up = 32 if own_row else 0
-    head = (136 if any(o.get("summary") for o in ops) else 80) + up
+    # The summary takes the lines its longest text needs (two as a rule), so a third or fourth line does not run
+    # into the rule under it.
+    sum_lines = max((est_lines(mid(o, "summary"), w - 48, d.shown(T_BODY)) for o in ops if o.get("summary")), default=0)
+    sum_h = max(56, sum_lines * d.shown(T_BODY) * 1.6 + 16) if sum_lines else 0
+    head = 80 + sum_h + up
     lab_h = 36 if big else 28
 
     def groups(o):
@@ -679,7 +683,7 @@ def option_cards(d: Deck, s, c):
         if on:
             d.pill(s, x + w - 24 - pw, BODY_Y0 + (20 if own_row else 24), tag, w=pw)
         if any(k.get("summary") for k in ops):
-            d.text(s, x + 24, BODY_Y0 + 56 + up, w - 48, 56, mid(o, "summary"), size=T_BODY, color="muted")
+            d.text(s, x + 24, BODY_Y0 + 56 + up, w - 48, sum_h, mid(o, "summary"), size=T_BODY, color="muted")
         d.line(s, x + 24, BODY_Y0 + head - 16, x + w - 24, BODY_Y0 + head - 16)
         y, room = BODY_Y0 + head, h - head - foot
         gs = groups(o)

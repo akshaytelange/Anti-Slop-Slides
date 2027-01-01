@@ -494,3 +494,24 @@ def test_gaps_between_stacked_boxes_return_to_the_grid_after_a_squeeze():
     gaps = {round((b.top - a.top - a.height) / 9525) for a, b in zip(boxes, boxes[1:])}
     assert gaps == {16}
     assert len({b.height for b in boxes}) == 1               # the last box changes with the rest
+
+
+def test_compare_rows_refuses_a_name_and_note_the_row_cannot_hold():
+    c = copy.deepcopy(REGISTRY["compare_rows"]["example"])
+    c["rows"] = [dict(copy.deepcopy(c["rows"][0]), name="A name that takes two lines", sub="And a note that takes two lines as well") for _ in range(5)]
+    d = kit.Deck("white_teal")
+    with pytest.raises(ValueError, match="compare_rows: the name and note of row 1"):
+        REGISTRY["compare_rows"]["fn"](d, d.slide(), c)
+
+
+def test_option_cards_summary_of_four_lines_clears_the_rule_under_it():
+    c = copy.deepcopy(REGISTRY["option_cards"]["example"])
+    c["options"] = [dict(o, summary="Delays to the planning desk while managers review stock levels across northern stores with suppliers") for o in c["options"]]
+    while len(c["options"]) < 4:
+        c["options"].append(dict(copy.deepcopy(c["options"][0]), chosen=False))
+    d = kit.Deck("white_teal")
+    s = d.slide()
+    REGISTRY["option_cards"]["fn"](d, s, c)
+    box = next(sh for sh in s.shapes if sh.has_text_frame and sh.text_frame.text.startswith("Delays to the planning"))
+    lines = kit.est_lines(box.text_frame.text, box.width / 9525, 12.5)
+    assert lines >= 4 and box.height / 9525 >= lines * 12.5 * 1.6
