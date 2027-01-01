@@ -15,14 +15,14 @@ A deck can fit every box, pass the audit and still come back with a list of corr
 
 ```json
 "derived": [
-  {"figure": "about 165 lakh", "working": "50 / (15 / 50)", "assumes": "the same share passes both checks next year"},
-  {"figure": "17 depots", "working": "25 - 5 - 3", "assumes": "nothing: it is the rest of the total"}
+  {"figure": "about 175 lakh", "working": "70 / (32 / 80)", "assumes": "the same share passes both checks next year"},
+  {"figure": "18 depots", "working": "28 - 6 - 4", "assumes": "nothing: it is the rest of the total"}
 ]
 ```
 
 `check` redoes the arithmetic in `"working"` and fails when it does not give the figure, when it starts from a number the brief does not hold, and when a slide shows a figure that is in none of the four places. Small counts with no unit ("three options") are not traced.
 
-**A rate or an average needs the person's own ask.** "11 depots a month", "an average of 1.25 lakh each", "130 depots at this rate" all assume every item is the same size. The person usually knows that one item can be worth ten others, and the figure then reads as a mistake. Leave it off the slides. If you think it helps, ask: "Would a monthly pace help? It would assume depots are of similar size." It stays only when `"asked"` quotes words of theirs that ask for it.
+**A rate or an average needs the person's own ask.** "12 depots a month", "an average of 1.1 lakh each", "140 depots at this rate" all assume every item is the same size. The person usually knows that one item can be worth ten others, and the figure then reads as a mistake. Leave it off the slides. If you think it helps, ask: "Would a monthly pace help? It would assume depots are of similar size." It stays only when `"asked"` quotes words of theirs that ask for it.
 
 The correction this comes from: a slide said a team needed "about four ideas a month" and "130 ideas", worked out from an average. The owner had never said that and knew one idea could carry a fifth of the target.
 
@@ -38,11 +38,11 @@ This year's result beside next year's target looks like progress towards it, as 
 
 ## 3. Measures of the same things travel together, and parts reach their total
 
-When the brief gives both a count and a value for the whole ("25 depots worth 15 lakh"), the reader follows both through the slide. A part shown with only one of them ("3 depots being fitted") breaks the thread, and a total whose parts cannot be added up ("15 lakh, of which 6 is live") invites the question the slide should have answered.
+When the brief gives both a count and a value for the whole ("28 depots worth 32 lakh"), the reader follows both through the slide. A part shown with only one of them ("4 depots being fitted") breaks the thread, and a total whose parts cannot be added up ("32 lakh, of which 6 is live") invites the question the slide should have answered.
 
-- At intake, a missing second measure or a missing split is a gap the brief raises itself. It takes one of the five questions: "Of the 15 lakh, how much is live, being fitted and waiting?"
+- At intake, a missing second measure or a missing split is a gap the brief raises itself. It takes one of the five questions: "Of the 32 lakh, how much is live, being fitted and waiting?"
 - With no answer, write `[DATA NEEDED: saving for the 3 being fitted]` in its place. Do not leave the measure out silently.
-- A remainder you work out ("7 lakh = 15 - 6 - 2") is a derived figure under rule 1.
+- A remainder you work out ("15 lakh = 32 - 12 - 5") is a derived figure under rule 1.
 
 **The main measure sizes the picture.** A reader held to the value reads a band sized by the count wrongly. Draw to scale by the value, write it large, and put the count under it (`whole_and_part`: the whole, the part kept, and where the kept part stands; its states must add up to the kept part or `check` fails).
 
@@ -94,10 +94,10 @@ A question with no slide is a slide to add or an open item to report. After buil
 ```
 Structure: answer first
 
-1. 25 depots worth 15 lakh passed both checks, and 6 lakh is live  [A stream that narrows and splits]
-   Worked out by me: 7 lakh = 15 - 6 - 2. Holds if: nothing: it is the rest of the total
-2. Next year's 50 lakh needs about 165 lakh surveyed  [One figure with its working]
-   Worked out by me: about 165 lakh = 50 / (15 / 50). Holds if: the same share passes both checks next year
+1. 28 depots worth 32 lakh passed both checks, and 12 lakh is live  [A stream that narrows and splits]
+   Worked out by me: 15 lakh = 32 - 12 - 5. Holds if: nothing: it is the rest of the total
+2. Next year's 70 lakh needs about 175 lakh surveyed  [One figure with its working]
+   Worked out by me: about 175 lakh = 70 / (32 / 80). Holds if: the same share passes both checks next year
 3. Two of five depots already sort by machine  [Like-for-like rows with a stage reached]
    Each row answers: How far has each depot got with machine sorting? Compared on: Lines running, What they sort, Who built it
 

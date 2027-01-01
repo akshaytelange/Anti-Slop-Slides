@@ -141,6 +141,18 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             for key, top in (("lane", len(c.get("lanes") or [])), ("stage", len(c.get("stages") or []))):
                 if not isinstance(a.get(key), int) or not 1 <= a[key] <= top:
                     out.append(f"slide {n} ({lid}) acts[{i}].{key}: a number from 1 to {top}.")
+    if lid == "funnel_and_forecast":
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)   # noqa: E731
+        vals = [t.get("value") for t in c.get("stages") or []]
+        if not all(num(v) and v > 0 for v in vals):
+            out.append(f"slide {n} ({lid}) stages: every stage needs a numeric \"value\" above zero to be drawn to scale.")
+        elif any(b > a for a, b in zip(vals, vals[1:])):
+            out.append(f"slide {n} ({lid}) stages: a later stage is larger than the one before it. A funnel's values fall or stay level.")
+        steps = c.get("steps") or []
+        if any(not num(p.get("value")) or p["value"] <= 0 for p in steps if not p.get("dotted")):
+            out.append(f"slide {n} ({lid}) steps: every step that is not \"dotted\" needs a numeric \"value\" above zero to be drawn to scale.")
+        if sum(1 for p in steps if p.get("dotted")) > 1 or any(p.get("dotted") for p in steps[:-1]):
+            out.append(f"slide {n} ({lid}) steps: only the last step may be \"dotted\" (what is still to come).")
     if lid == "rising_bars_ask":
         vals = [b.get("value") for b in c.get("bars") or []]
         if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vals):

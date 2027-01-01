@@ -414,7 +414,7 @@ SHAPES = [
     ("a change between two states or over time", "the two states joined, or a line through time",
      ["from_to", "line_chart", "line_panels", "column_line", "maturity_stairs", "dumbbell"]),
     ("a flow that loses or splits amounts", "a band whose width is the amount",
-     ["stream_flow", "funnel", "flow_bands", "waterfall"]),
+     ["stream_flow", "funnel", "funnel_and_forecast", "flow_bands", "waterfall"]),
     ("steps in an order, or dates", "marks along a line, in order",
      ["chevron_flow", "roadmap", "timeline", "journey_map", "flow_focus", "cycle_loop", "stage_steps"]),
     ("who does what, and when", "roles as rows across the stages",

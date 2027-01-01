@@ -179,9 +179,9 @@ def test_ready_fails_until_every_slide_is_reviewed(tmp_path):
 
 
 def test_a_title_figure_written_three_times_is_named_and_twice_is_not():
-    title = "Of 15 lakh in scope, 6 lakh is live"
-    assert dr.repeated_figures(title, ["15 lakh in scope, 25 depots", "Where the 15 lakh stands", "6 lakh"]) == [("15 lakh", 3)]
-    assert dr.repeated_figures(title, ["15 lakh in scope", "6 lakh", "2 lakh"]) == []
+    title = "Of 32 lakh in scope, 12 lakh is live"
+    assert dr.repeated_figures(title, ["32 lakh in scope, 28 depots", "Where the 32 lakh stands", "12 lakh"]) == [("32 lakh", 3)]
+    assert dr.repeated_figures(title, ["32 lakh in scope", "12 lakh", "5 lakh"]) == []
     assert dr.repeated_figures("Cost fell 12% in a year", ["12%", "12 %", "112%"]) == [("12%", 3)]
 
 

@@ -131,9 +131,9 @@ def test_deck_of_words_in_boxes_is_reported():
 
 
 def test_dictated_brief_gives_no_false_alarm():
-    spec = {"slides": [{"layout": "text_points", "title": "40 depots handle 3,000 parcels a week on a budget of ₹2 Cr",
-                        "points": [{"head": "We looked at 40 depots"}, {"head": "The survey budget is ₹2 Cr"}]}]}
-    brief = ("So basically I want to show where the desk stands. Initially we looked at around 40 depots, like roughly 3,000 parcels a week.\n"
+    spec = {"slides": [{"layout": "text_points", "title": "64 depots handle 3,000 parcels a week on a budget of ₹2 Cr",
+                        "points": [{"head": "We looked at 64 depots"}, {"head": "The survey budget is ₹2 Cr"}]}]}
+    brief = ("So basically I want to show where the desk stands. Initially we looked at around 64 depots, like roughly 3,000 parcels a week.\n"
              "The budget for the survey is 2 crore.")
     assert checks.brief_text_problems(spec, brief)[0] == []
     assert checks.brief_text_problems(spec, "The warehouse roof needs urgent repair before winter.")[0]
@@ -176,7 +176,7 @@ def test_picture_layouts_check_what_cannot_be_drawn():
     bars["bars"][0]["value"] = 80
     assert any("must be the largest" in p for p in bl.validate(bars, 1))
     stream = ex("stream_flow")
-    stream["stages"][1]["value"] = 45
+    stream["stages"][1]["value"] = 70
     assert any("must fall" in p for p in bl.validate(stream, 1))
     stream = ex("stream_flow")
     stream["gates"].pop()

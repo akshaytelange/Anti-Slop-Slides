@@ -126,7 +126,7 @@ def derived_problems(spec: dict, brief: str | None) -> list[str]:
     for i, d in enumerate(derived(spec), 1):
         fig, name = _first_figure(d.get("figure")), str(d.get("figure") or f"entry {i}")
         if fig is None:
-            out.append(f"derived {i}: \"figure\" must state the figure as the slide writes it (\"about 165\").")
+            out.append(f"derived {i}: \"figure\" must state the figure as the slide writes it (\"about 175\").")
             continue
         got = work_out(d.get("working") or "")
         if got is None:
