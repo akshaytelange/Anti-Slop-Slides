@@ -90,7 +90,7 @@ def test_fit_reserves_copy_and_footer(tmp_path):
     assert short.height > long.height
     for key in ("note", "footnote", "source"):
         box = next(sh for sh in prs.slides[1].shapes if sh.has_text_frame
-                   and " ".join(sh.text.split()) == with_copy[key])
+                   and " ".join(sh.text.split()) == ("Source: " if key == "source" else "") + with_copy[key])
         assert box.top >= long.top + long.height
 
 

@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from pptx.enum.shapes import MSO_SHAPE
 
-from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, Deck
-from library import B, S, layout
+from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, Deck, est_lines
+from library import B, S, centred_top, layout
 
 
 def _screen(d: Deck) -> bool:
@@ -276,9 +276,26 @@ def flow_focus(d: Deck, s, c):
     n = len(steps)
     focus = int(c["focus"]) if c.get("focus") and c.get("panel") else None
     hi = focus or (int(c["highlight"]) if c.get("highlight") else 0)
-    y0, ov = BODY_Y0, 14
+    ov = 14
     cw = (BODY_W + ov * (n - 1)) / n
     ch = 72 if _screen(d) else 56
+    foot = c.get("foot")
+    colw = (BODY_W - 8 * (n - 1)) / n
+    # The panel and the cards are as tall as what they say. What is left over is shared above and
+    # below the picture, so a short step is not drawn as a large, mostly empty box.
+    if focus:
+        pts = (c["panel"].get("items") or [])
+        row = 64 if _screen(d) else 56
+        ph = max(104 + len(pts) * row + 16, 248 if c["panel"].get("number") else 0)
+        need = ch + 24 + ph
+    else:
+        lines = max(est_lines(str(st.get("line", "")), colw - 32, d.shown(T_HEAD)) for st in steps)
+        card_h = max(96, lines * d.shown(T_HEAD) * 1.9 + 40) // 8 * 8
+        need = ch + 16 + card_h + (120 if foot else 0)
+    y0 = centred_top(need)
+    if y0 == BODY_Y0:           # nearly full: use the whole body, as before
+        ph = BODY_Y1 - (y0 + ch + 24)
+        card_h = BODY_Y1 - (y0 + ch + 16) - (120 if foot else 0)
     for i, st in enumerate(steps):
         on = i + 1 == hi
         d.chevron(s, X0 + i * (cw - ov), y0, cw, ch, st["name"], fill="accent" if on else "chip",
@@ -289,13 +306,11 @@ def flow_focus(d: Deck, s, c):
         px = X0 + (focus - 1) * (cw - ov) + cw / 2
         d.box(s, px - 14, top - 8, 28, 16, fill="accent", shape=MSO_SHAPE.ISOSCELES_TRIANGLE)
         py = top + 8
-        ph = BODY_Y1 - py
         d.box(s, X0, py, BODY_W, ph, fill="tint", line="accent", lw=1.5)
         p = c["panel"]
         num = p.get("number")
         tw = BODY_W - 96 - (360 if num else 0)
         d.text(s, X0 + 48, py + 32, tw, 48, p.get("head") or steps[focus - 1]["name"], size=24, bold=True, anchor="m")
-        pts = p.get("items") or []
         d.line(s, X0 + 48, py + 96, X0 + 48 + tw, py + 96, color="accent", w=1)
         step = (ph - 128) / max(1, len(pts))
         for k, t in enumerate(pts):
@@ -308,9 +323,6 @@ def flow_focus(d: Deck, s, c):
             d.text(s, nx, py + ph / 2 - 84, 320, 80, num, size=48, bold=True, color="accent", anchor="b", wrap=False, fit=False)
             d.text(s, nx, py + ph / 2 + 12, 320, 80, p.get("number_label", ""), size=T_HEAD)
         return
-    foot = c.get("foot")
-    colw = (BODY_W - 8 * (n - 1)) / n
-    card_h = BODY_Y1 - top - (120 if foot else 0)
     for i, st in enumerate(steps):
         x = X0 + i * (colw + 8)
         on = i + 1 == hi

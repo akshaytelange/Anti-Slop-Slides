@@ -135,12 +135,17 @@ def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
 # (space first). A title's printed width is read from these, so a long title that still prints
 # on one line is not taken for two.
 _BOLD_W = "226326438498507729705233312312498498258306267430507507507507507507507507507507276276498498498463898606561529630488459637631267331547423874659676532686563473495653591906551520478325430325498498300494537418537503316474537246255480246813537538537537355399347537473745459474397344475344498"
-WIDE_FONTS = {"Arial": 1.12, "Verdana": 1.25, "Tahoma": 1.1, "Segoe UI": 1.08, "Helvetica": 1.12}   # against Calibri
+# Arial Bold has its own widths (Helvetica shares them): one factor against Calibri is wrong by up to 5% either way,
+# which is a whole word at the end of a title line.
+_ARIAL_BOLD_W = "278333474556556889722238333333389584278333278278556556556556556556556556556556333333584584584611975722722722722667611778722278556722611833722778667778722667611722667944667667611333278333584556333556611556611556333611611278278556278889611611611611389556333611556778556556500389280389584"
+_OWN_W = {"Arial": _ARIAL_BOLD_W, "Helvetica": _ARIAL_BOLD_W, "Liberation Sans": _ARIAL_BOLD_W}
+WIDE_FONTS = {"Verdana": 1.25, "Tahoma": 1.1, "Segoe UI": 1.08}   # other fonts, as a factor against Calibri
 
 
 def bold_width(txt: str, size_pt: float, font: str = "Calibri") -> float:
     """Printed width in px of bold text at a size in points (1 pt = 4/3 px on the 1280 px page)."""
-    em = sum(int(_BOLD_W[(ord(ch) - 32) * 3:(ord(ch) - 32) * 3 + 3]) if 32 <= ord(ch) < 127 else 560 for ch in txt) / 1000
+    table = _OWN_W.get(font, _BOLD_W)
+    em = sum(int(table[(ord(ch) - 32) * 3:(ord(ch) - 32) * 3 + 3]) if 32 <= ord(ch) < 127 else 560 for ch in txt) / 1000
     return em * size_pt * 4 / 3 * WIDE_FONTS.get(font, 1.0)
 
 
@@ -188,7 +193,85 @@ def without_assumed_echo(text: str) -> str:
     return " ".join(keep).strip()
 
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+# The states of work, drawn in the deck's own colour so a change of palette carries them. The further along, the
+# darker: finished work is the darkest, work under way is lighter, planned work is an outline, and late work is red.
+# None of them is the full accent, which stays free for the one element the title is about.
+STATES = ("done", "in_progress", "planned", "late")
+STATE_WORDS = {"done": "Done", "in_progress": "In progress", "planned": "Planned", "late": "Late"}
+STATE_STYLE = {"done": {"fill": ("accent", -0.25), "line": None, "text": "FFFFFF"},
+               "in_progress": {"fill": ("accent", 0.45), "line": None, "text": "ink"},
+               "planned": {"fill": "card", "line": ("accent", -0.25), "text": "ink"},
+               "late": {"fill": "alert", "line": None, "text": "FFFFFF"}}
+
+
+def state_of(value):
+    """The state a spec names, or None. Accepts a few everyday spellings."""
+    word = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+    word = {"complete": "done", "completed": "done", "live": "done", "ongoing": "in_progress", "under_way": "in_progress",
+            "wip": "in_progress", "not_started": "planned", "to_do": "planned", "delayed": "late", "overdue": "late",
+            "slipped": "late"}.get(word, word)
+    return word if word in STATES else None
+
+
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG contrast of two hex colours."""
+    def lum(h):
+        h = str(h).lstrip("#")
+        if len(h) != 6:
+            return 0.0
+        ch = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        ch = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in ch]
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def red_like(hex_colour: str) -> bool:
+    """True for a colour a reader would call red: it cannot also stand for finished work beside late work."""
+    import colorsys
+    h = str(hex_colour).lstrip("#")
+    if len(h) != 6:
+        return False
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    hue, light, sat = colorsys.rgb_to_hls(r, g, b)
+    return (hue <= 0.055 or hue >= 0.93) and sat >= 0.4 and 0.15 <= light <= 0.75
+
+
+def ramp(i, n, light=0.7, dark=0.0, accent=None):
+    """Step i of n (from 0) on a scale from a light to a dark shade of the deck's colour: the order of the work,
+    with the furthest stage the darkest. Returns (fill, text colour)."""
+    b = light if n <= 1 else light + (dark - light) * i / (n - 1)
+    ink = "FFFFFF" if b <= 0.2 else "ink"
+    if accent and red_like(accent):
+        # In a red deck red means late, so a scale of progress runs in the text colour instead (see state_style).
+        b = max(0.0, 0.1 + 0.75 * (1 - (i / (n - 1) if n > 1 else 1)))
+        return ("ink", round(b, 2)), ("FFFFFF" if b <= 0.35 else "ink")
+    if accent and ink == "FFFFFF":          # white only where it can be read on this deck's colour
+        h = str(accent).lstrip("#")
+        rgb = [int(h[k:k + 2], 16) for k in (0, 2, 4)] if len(h) == 6 else [0, 0, 0]
+        shade = [v + (255 - v) * b if b > 0 else v * (1 + b) for v in rgb]
+        if contrast_ratio("".join(f"{int(v):02X}" for v in shade), "FFFFFF") < 3:
+            ink = "ink"
+    return ("accent", round(b, 2)), ink
+
+
 FIXED = {"alert", "amber"}  # meaning-carrying colours that must not change with the palette
+
+
+def clean_paras(paras) -> list:
+    """Paragraphs as lists of (text, options) runs. A number written where a text is expected
+    ("number": 5) is drawn as that number, and a null as nothing, so a small slip in the spec
+    does not stop the build."""
+    def word(v):
+        return "" if v is None else (v if isinstance(v, str) else str(v))
+    paras = paras if isinstance(paras, list) else [paras]
+    out = []
+    for p in paras:
+        if isinstance(p, list):
+            out.append([(word(r[0]), r[1] if len(r) > 1 and isinstance(r[1], dict) else {}) if isinstance(r, (list, tuple)) and r else (word(r), {}) for r in p])
+        else:
+            out.append([(word(p), {})])
+    return out
 
 
 class Deck:
@@ -260,6 +343,11 @@ class Deck:
             color_format._color._xClr.insert(0, sat)
         elif brightness:
             color_format.brightness = brightness
+            if isinstance(name, tuple) and brightness > 0:
+                # A lighter shade of a strong colour turns neon unless it is also calmer.
+                sat = etree.Element(qn("a:satMod"))
+                sat.set("val", "60000")
+                color_format._color._xClr.insert(0, sat)
 
     def link_fixed_colours(self):
         """Slides drawn by build_deck.py use fixed colour codes. Point the ones
@@ -326,6 +414,8 @@ class Deck:
         if fill:
             sh.fill.solid()
             self.paint(sh.fill.fore_color, fill)
+            # Remembered in drawing order, so text can tell whether it stands on the deck's colour or on a card laid over it.
+            self._fills = getattr(self, "_fills", [])[-600:] + [(s, sh, x, y, w, h, fill == "accent")]
         else:
             sh.fill.background()
         if line:
@@ -340,8 +430,7 @@ class Deck:
              shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True, wrap=True, spacing=None):
         """paras: a string, or a list of paragraphs. A paragraph is a string or
         a list of (text, {bold, color, size}) runs. Shrinks to fit the box."""
-        paras = paras if isinstance(paras, list) else [paras]
-        paras = [[(p, {})] if isinstance(p, str) else p for p in paras]
+        paras = clean_paras(paras)
         size = snap(size)
         paras = [[(t, {**o, "size": snap(o["size"])} if "size" in o else o) for t, o in p] for p in paras]
         if snap_grid and shape is None and w >= 24 and h >= 16:
@@ -361,7 +450,15 @@ class Deck:
             if need > h + 6:
                 snippet = "".join(t for t, _ in paras[0])[:40]
                 self.warnings.append(f"slide {self._n}: text may overflow its box: \"{snippet}...\"")
+        on_pale = self._on_pale_accent(s, shape, x + w / 2, y + h / 2)
         sh = shape or s.shapes.add_textbox(self.E(x), self.E(y), self.E(w), self.E(h))
+        if fit and shape is None and h > 0 and not any("size" in o for p in paras for _, o in p):
+            # Remembered for level_text: texts of one kind (one column of row names, one row of headings) that each
+            # shrank alone end at different sizes, and are then set at the smallest of them.
+            kind = (size, bool(bold or any(o.get("bold") for p in paras for _, o in p)), str(color), align)
+            used = snap(max(min(size, floor), size * scale))
+            getattr(self, "_kinds", None) is None and setattr(self, "_kinds", [])
+            self._kinds.append((self._n, kind + ("col", round(x), round(w), round(h)), kind + ("row", round(y), round(h)), sh, used))
         tf = sh.text_frame
         tf.word_wrap = wrap   # a big figure is set with wrap=False, so its unit never drops to a second line
         tf.margin_left = tf.margin_right = self.E(pad)
@@ -382,8 +479,54 @@ class Deck:
                 want = o.get("size", size)
                 f.size = Pt(snap(max(min(want, floor), want * scale)))
                 f.bold = o.get("bold", bold)
-                self.paint(f.color, o.get("color", color))
+                ink = o.get("color", color)
+                if ink == "accent" and not on_pale and self._pale_accent():
+                    ink = ("accent", -0.5)     # a pale brand colour cannot be read as text on white: its dark shade can
+                self.paint(f.color, "ink" if on_pale and ink == "FFFFFF" else ink)
         return sh
+
+    def level_text(self) -> int:
+        """Texts of one kind on the slide just drawn take one size: the smallest any of them needed.
+
+        Each text shrinks to fit its own box, so five row names could print at three sizes because one of them was
+        long. A kind is the texts that asked for the same size, weight and colour and stand in one column (same left
+        edge, width and height) or one row (same top and height). Returns how many texts were changed."""
+        mine = [k for k in getattr(self, "_kinds", []) if k[0] == self._n]
+        self._kinds = []
+        changed = 0
+        for which in (1, 2):
+            groups: dict = {}
+            for rec in mine:
+                groups.setdefault(rec[which], []).append(rec)
+            for g in groups.values():
+                least = min(r[4] for r in g)
+                if len(g) < 2 or all(r[4] == least for r in g):
+                    continue
+                for n, rec in enumerate(mine):
+                    if rec in g and rec[4] != least:
+                        for para in rec[3].text_frame.paragraphs:
+                            for run in para.runs:
+                                run.font.size = Pt(least)
+                        mine[n] = rec[:4] + (least,)
+                        changed += 1
+        return changed
+
+    def _pale_accent(self) -> bool:
+        t = getattr(self, "t", None)
+        return isinstance(t, dict) and contrast_ratio(t.get("accent", "000000"), "FFFFFF") < 3
+
+    def _on_pale_accent(self, s, shape, cx, cy) -> bool:
+        """White text is the rule on the deck's colour. On a pale one (a yellow, a light green) white cannot be read,
+        so text that stands on an accent box is drawn dark there."""
+        if not self._pale_accent():
+            return False
+        on = False
+        for slide, sh, x, y, w, h, accent in getattr(self, "_fills", []):
+            if slide is s and sh is shape:
+                return accent
+            if slide is s and shape is None and x <= cx <= x + w and y <= cy <= y + h:
+                on = accent              # the box drawn last at this point is the one the text stands on
+        return on
 
     def tbox(self, s, x, y, w, h, paras, fill="card", line="line", size=T_SMALL, color="ink", align="l",
              pad=16, bold=False, radius=8, anchor="m", gap=0):
@@ -431,6 +574,7 @@ class Deck:
         return max(least, math.ceil((len(str(label)) * size * 0.78 + 32) / 8) * 8)
 
     def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=24, size=T_CAPTION, w=None, line=None):
+        label = "" if label is None else str(label)
         w = w or max(64, len(label) * size * 0.78 + 32)
         p = self.box(s, x, y, w, h, fill=fill, radius=h / 2, line=line)
         self.text(s, 0, 0, w, h, label, size=size, color=color, bold=True, align="c", anchor="m", shape=p, fit=False)
@@ -533,6 +677,37 @@ class Deck:
             self.text(s, X0, y, BODY_W - 80, h, [paras], size=T_CAPTION, color="muted", floor=9, snap_grid=False)
         self.text(s, X1 - 60, 684, 60, 16, str(self._n), size=T_CAPTION, color="muted", align="r", fit=False)
 
+    def row_tag(self, s, x1, y, text, width=360):
+        """Why a row is marked, written at the top right of its band. A mark with no stated reason reads as decoration."""
+        if str(text or "").strip():
+            self.text(s, x1 - width - 12, y + 4, width, 18, [[(str(text).strip(), {"bold": True})]], size=T_CAPTION, color="accent",
+                      align="r", anchor="m", fit=False)
+
+    def state_box(self, s, x, y, w, h, state, radius=0):
+        """One bar or mark in the colour of its state."""
+        st = self.state_style(state)
+        return self.box(s, x, y, w, h, fill=st["fill"], line=st["line"], radius=radius, lw=1.25 if st["line"] else 0.75)
+
+    def state_style(self, state):
+        """The look of one state in this deck. In a deck whose own colour is a red, finished work in that colour
+        could not be told from late work, so there the scale runs in the text colour and red stays for late alone."""
+        if state != "late" and red_like(self.t.get("accent", "")):
+            return {"done": {"fill": "ink", "line": None, "text": "FFFFFF"},
+                    "in_progress": {"fill": ("ink", 0.55), "line": None, "text": "ink"},
+                    "planned": {"fill": "card", "line": "ink", "text": "ink"}}[state]
+        return STATE_STYLE[state]
+
+    def state_key(self, s, x, y, states, words=None, size=None):
+        """The key for the states a slide uses, in the order of the work. Returns the x where it ends."""
+        size = size or T_CAPTION
+        for st in [k for k in STATES if k in states]:
+            self.state_box(s, x, y + 5, 28, 14, st)
+            txt = str((words or {}).get(st) or STATE_WORDS[st])
+            tw = bold_width(txt, self.shown(size)) + 12
+            self.text(s, x + 36, y, tw, 24, txt, size=size, color="muted", anchor="m", fit=False)
+            x += 36 + tw + 12
+        return x
+
     def bar_chart(self, s, x, y, w, h, cats, vals, highlight=0, fmt="0", horizontal=True):
         """A native, editable bar chart: one accent bar, the rest grey."""
         cd = CategoryChartData()
@@ -546,7 +721,11 @@ class Deck:
         va, ca = ch.value_axis, ch.category_axis
         va.visible = False
         va.has_major_gridlines = False
-        va.minimum_scale = 0
+        low = min([v for v in vals if isinstance(v, (int, float))] or [0])
+        # Bars below zero are drawn. Their value labels stand beyond the bar's end, where the category
+        # names also are, so the scale runs a quarter of its span past the lowest value to keep the two apart.
+        high = max([v for v in vals if isinstance(v, (int, float))] or [0])
+        va.minimum_scale = 0 if low >= 0 else low - 0.28 * (max(high, 0) - low)
         ca.reverse_order = horizontal
         self.paint(ca.format.line.color, "line")
         ca.major_tick_mark = XL_TICK_MARK.NONE

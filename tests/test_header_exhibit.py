@@ -52,11 +52,12 @@ def test_content_starts_under_the_rule(tmp_path, slide):
     assert min(sh.top for sh in body(prs.slides[0])) == build_deck.BODY_TOP
 
 
-def test_hero_metric_keeps_its_centring(tmp_path):
+def test_hero_metric_starts_where_other_slides_start(tmp_path):
+    # It used to be centred in the exhibit area, which left a band under the title that no other slide has.
     hero = {"type": "hero_metric", "title": "$1.1M funds year one", "metric": "$1.1M", "metric_label": "Year-one cost",
             "blocks": [{"heading": "What it buys", "body": "A platform."}]}
     _, prs = build(tmp_path, hero)
-    assert min(sh.top for sh in body(prs.slides[0])) > build_deck.BODY_TOP + Inches(0.3)
+    assert min(sh.top for sh in body(prs.slides[0])) == build_deck.BODY_TOP
 
 
 def test_one_line_titles_keep_24pt_under_a_tracker(tmp_path):

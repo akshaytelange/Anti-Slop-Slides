@@ -1,4 +1,4 @@
-"""Six layouts that draw the message instead of listing it in boxes.
+"""Seven layouts that draw the message instead of listing it in boxes.
 
   rising_bars_ask    amounts to scale that rise to a target, with the ask that closes the gap
   who_serves_whom    options drawn as who serves which parts, and what stops when one of them fails
@@ -6,6 +6,7 @@
   stream_flow        a stream to scale that loses a branch at each filter and splits at the end
   whole_and_part     a whole, the part of it that is kept, and where that part stands, by value
   compare_rows       one row an item, the same measures for every row, and how far each has got
+  two_options        two options as columns, one row a measure, the better value of each pair in bold
 
 Each replaces a card layout where the content has a shape of its own: a summary whose point is a
 gap between amounts, options that differ in who does the work, roles that act at different stages.
@@ -15,7 +16,7 @@ content is made up.
 from __future__ import annotations
 
 from kit import BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, X1, Deck, est_lines
-from library import S, layout, mid, on_screen
+from library import S, centred_top, layout, mid, on_screen
 
 import kit
 
@@ -156,7 +157,16 @@ def who_serves_whom(d: Deck, s, c):
     under = ds + (8 + 24 if c.get("parts_label") else 8) + cap_h + 16 + ((16 + rows + 12) if rows else 0)
     # The lines from each provider to its parts take the height the words leave free, so the
     # picture is the largest thing in the card and the card reaches down the slide.
-    drop = max(56, min(176, BODY_Y1 - 24 - (ny + nh) - under))
+    space = BODY_Y1 - 24 - (ny + nh) - under
+    drop = max(40, min(176, space))
+    if space < 40 - 12:
+        # The words under the picture need more height than the slide has left. Drawing them anyway printed the last
+        # lines over the source line and off the slide, so the slide is refused with what to change.
+        longest = max((str(t) for o in opts for t in (o.get("pros") or []) + (o.get("cons") or [])), key=len, default="")
+        one_line = int((w - 28) * 0.75 / (d.shown(T_BODY) * 0.5))
+        raise ValueError(f"who_serves_whom: the pros and cons need {int(rows)} px and {int(rows + space - 40)} are left under the picture "
+                         f"with this title{' and lead' if c.get('lead') else ''}. Keep every line to one line (about {one_line} characters; the longest has "
+                         f"{len(longest)}), give fewer lines, shorten the title to one line or take out the lead.")
     dy = ny + nh + drop
     line_y = dy + ds + (8 + 24 if c.get("parts_label") else 8) + cap_h + 16
     foot = min(BODY_Y1, line_y + 16 + rows + 12) if rows else line_y
@@ -189,7 +199,7 @@ def who_serves_whom(d: Deck, s, c):
                    shape=node, fit=False)
         yy = dy + ds + 8
         if c.get("parts_label"):
-            d.text(s, x, yy, w, 20, c["parts_label"], size=T_CAPTION, color="muted", align="c")
+            d.text(s, x, yy, w, 20, c["parts_label"], size=T_CAPTION, color="ink", align="c")
             yy += 24
         d.text(s, x, yy, w, cap_h, [[(mid(o, "caption"), B)]], size=T_BODY, align="c", anchor="m", color="accent" if on else "ink")
         if not rows:
@@ -259,6 +269,22 @@ def roles_along_flow(d: Deck, s, c):
     foot = BODY_Y1 - band_h - (16 if band_h else 0) - out_h
     top = y + 56
     lane_h = min(128, (foot - top) / len(lanes))
+    # What one lane must hold: its name and role on the left, and its longest entry under a stage. More than the lane
+    # has prints over the next lane, so the slide is refused with what to change.
+    px = lambda lines, size: lines * d.shown(size) * 1.2 / 0.75   # noqa: E731
+    for j, ln in enumerate(lanes):
+        name_h = px(est_lines(ln["name"], name_w - ix - 12, d.shown(T_HEAD), True), T_HEAD)
+        role_h = px(est_lines(mid(ln, "role"), name_w - ix - 12, d.shown(T_BODY)), T_BODY) if mid(ln, "role") else 0
+        # With a role line the name has the upper half of the lane and the role the lower half.
+        left = 2 * max(name_h + 8, role_h + 10) if role_h else name_h + 16
+        cells = max((px(est_lines(a["text"], sw - 8, d.shown(T_BODY)), T_BODY) + 12 for a in acts if int(a.get("lane", 0)) == j + 1), default=0)
+        if max(left, cells) > lane_h + 8:
+            what = "its name and role" if left >= cells else "its longest entry under a stage"
+            per_line = int((name_w - ix - 12 if left >= cells else sw - 8) * 0.75 / (d.shown(T_BODY) * 0.5))
+            raise ValueError(f"roles_along_flow: lane {j + 1} (\"{ln['name']}\") needs {int(max(left, cells))} px for {what} and each of the "
+                             f"{len(lanes)} lanes has {int(lane_h)}. A line there holds about {per_line} characters: shorten it"
+                             + (", leave out the meeting band" if band_h else "") + (", leave out the outputs row" if out_h else "")
+                             + ", or use fewer lanes.")
     for j, ln in enumerate(lanes):
         ly = top + j * lane_h
         on = bool(ln.get("highlight"))
@@ -318,7 +344,7 @@ def _poly(d: Deck, s, pts, fill):
         "How much came in, what did each filter take out, and where does the rest stand now?",
         "One count that shrinks through one to three filters and then splits into two to four states. Every width is to "
         "scale, so what was lost and what is left can be compared by eye.",
-        "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use sankey), or there are "
+        "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use flow_bands), or there are "
         "more than three filters.",
         {"stages": S("list", required=True, min_items=2, max_items=4, fields={"value": None, "figure": 8, "note": 44},
                      note="In falling order; \"value\" is the number the stream is drawn to, \"figure\" what is written on it"),
@@ -406,7 +432,8 @@ def stream_flow(d: Deck, s, c):
          "stage_basis": S(max_chars=150, note="Required with \"stages\": what published evidence puts a row at each stage, drawn under the rows"),
          "stages": S("strings", min_items=3, max_items=5, item_chars=16, note="The stages in order, earliest first; each row's \"stage\" is the number it has reached"),
          "rows": S("list", required=True, min_items=3, max_items=6, fields={"name": 26, "sub": 30, "stage": None}, sub={"cells": (4, 64)}),
-         "highlight": S("int", note="1-based number of the row the title is about")},
+         "highlight": S("int", note="1-based number of the row the title is about"),
+         "highlight_reason": S(max_chars=40, note="Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")")},
         {"title": "Two of five depots already sort by machine, and ours has finished its pilot",
          "reader_asks": "How far has each depot got with machine sorting?",
          "item_label": "Depot", "columns": ["Lines running", "What they sort", "Who built it"],
@@ -417,7 +444,7 @@ def stream_flow(d: Deck, s, c):
                   {"name": "South", "sub": "Opened 2016", "stage": 2, "cells": ["1 line, on trial", "Returns only", "Supplier A"]},
                   {"name": "West", "sub": "Opened 2023", "stage": 2, "cells": ["1 line, on trial", "Parcels only", "Own engineers"]},
                   {"name": "Central", "sub": "Opened 2012", "stage": 1, "cells": ["None yet", "Not decided", "Not published"]}],
-         "highlight": 4, "source": "Depot survey (placeholder data)"})
+         "highlight": 4, "highlight_reason": "Our depot", "source": "Depot survey (placeholder data)"})
 def compare_rows(d: Deck, s, c):
     d.header(s, c)
     rows, cols, stages = c["rows"], c["columns"], c.get("stages") or []
@@ -427,7 +454,9 @@ def compare_rows(d: Deck, s, c):
     x_cells = x_stage + (stage_w + 16 if stages else 0)
     cw = (X1 - x_cells) / len(cols)
     head_h = 40
-    y = BODY_Y0
+    # Two or three rows do not fill the slide: they keep their height and the table stands in the middle of the space.
+    foot0 = ((64 if mid(c, "stage_basis") else 36) if stages else 0)
+    y = centred_top(head_h + min(120, (BODY_Y1 - foot0 - BODY_Y0 - head_h) / len(rows)) * len(rows) + foot0)
     HEAD = {"bold": True}
     d.text(s, X0 + 12, y, name_w - 12, head_h, [[(mid(c, "item_label"), HEAD)]], size=T_HEAD, color="muted", anchor="m")
     if stages:
@@ -437,12 +466,16 @@ def compare_rows(d: Deck, s, c):
     y += head_h
     d.line(s, X0, y, X1, y, color="ink")
     basis = mid(c, "stage_basis") if stages else ""
-    foot = 44 if basis else 0
+    # Say what the circles are before saying how a row earns one.
+    circles = "Circles show the stage reached: " + ", ".join(f"{q + 1} {x}" for q, x in enumerate(stages)) if stages else ""
+    foot = (64 if basis else 36) if stages else 0
     row_h = min(120, (BODY_Y1 - foot - y) / len(rows))
     end = y + row_h * len(rows)
     d.line(s, X0, end, X1, end, color="ink")
+    if circles:
+        d.text(s, X0, end + 8, BODY_W, 28, circles, size=T_BODY, color="muted", anchor="m", fit=False)
     if basis:
-        d.text(s, X0, end + 8, BODY_W, foot - 8, basis, size=T_BODY if len(basis) > 110 else T_HEAD, color="muted", anchor="m")
+        d.text(s, X0, end + 36, BODY_W, 28, basis, size=T_BODY, color="muted", anchor="m")
     mark = int(c.get("highlight") or 0)
     for i, r in enumerate(rows):
         ry = y + i * row_h
@@ -453,9 +486,21 @@ def compare_rows(d: Deck, s, c):
             d.line(s, X0, ry, X1, ry)
         has_sub = bool(r.get("sub")) and row_h >= 72
         top, inner = ry + 6, row_h - 12            # inside the marked row's band
-        d.text(s, X0 + 12, top, name_w - 20, inner / 2 if has_sub else inner, [[(r["name"], B)]], size=T_HEAD, anchor="b" if has_sub else "m")
-        if has_sub:
-            d.text(s, X0 + 12, top + inner / 2 + 2, name_w - 20, inner / 2 - 2, r["sub"], size=T_BODY, color="muted", anchor="t")
+        if on and mid(c, "highlight_reason"):
+            d.row_tag(s, X1, ry, c["highlight_reason"])
+            top, inner = top + 18, inner - 18
+        # The name and its note are one block in the middle of the row, each with the lines it needs. Two halves
+        # of the row held one line each, so a name of two lines ran into the note and the note into the rule.
+        n_lines = kit.bold_lines(str(r["name"]), name_w - 20, d.shown(T_HEAD))
+        s_lines = kit.est_lines(str(r["sub"]), name_w - 20, d.shown(T_BODY)) if has_sub else 0
+        need = (n_lines * d.shown(T_HEAD) + s_lines * d.shown(T_BODY)) * 1.6
+        if need > inner - 4:
+            holds = max(1, int(inner / (d.shown(T_BODY) * 1.6)))
+            raise ValueError(f"compare_rows: the name and note of row {i + 1} (\"{str(r['name'])[:24]}\") need {n_lines + s_lines} lines and a row "
+                             f"holds {holds} with {len(rows)} rows. Shorten the name to one line (about {int((name_w - 20) / (d.shown(T_HEAD) * 0.75))} characters), "
+                             "drop or shorten the note, or use fewer rows.")
+        paras = [[(r["name"], B)]] + ([[(r["sub"], {"size": T_BODY, "color": "ink" if on else "muted"})]] if has_sub else [])
+        d.text(s, X0 + 12, top, name_w - 20, inner, paras, size=T_HEAD, anchor="m", fit=False)
         if stages:
             # One circle a stage, filled as far as this row has got, with that stage's name under it.
             k = max(0, min(len(stages), int(r.get("stage") or 0)))
@@ -464,15 +509,93 @@ def compare_rows(d: Deck, s, c):
             named = k and row_h >= 56
             cy = ry + row_h / 2 - (15 if named else 0)
             for q in range(len(stages)):
-                colour = "accent" if on else "ink"
+                colour = "accent" if on else d.state_style("done")["fill"]   # the deck's own colour, so a change of palette carries the circles
+                if on and kit.red_like(d.t.get("accent", "")):
+                    colour = "ink"                                      # in a red deck red is kept for what is late
                 d.circle(s, x_stage + rad + q * step, cy, rad, fill=colour if q < k else "card", line=None if q < k else colour)
             if named:
-                d.text(s, x_stage, cy + rad + 1, stage_w, 34, stages[k - 1], size=T_BODY, color="muted", anchor="t")
+                d.text(s, x_stage, cy + rad + 1, stage_w, 34, stages[k - 1], size=T_BODY, color="ink" if on else "muted", anchor="t")
         for j, cell in enumerate((r.get("cells") or [])[:len(cols)]):
             quiet = str(cell).strip().lower() in ("not published", "none yet", "not decided", "not known")
             long = max(len(str(x)) for x in (r.get("cells") or [""])) > 44 or len(rows) > 5
             d.text(s, x_cells + j * cw, top, cw - 16, inner, str(cell), size=T_BODY if long and len(rows) > 5 else T_HEAD, anchor="m",
                    color="muted" if quiet else "ink")
+
+
+# ------------------------------------------------------------------ two options, measure by measure
+@layout("two_options", "Two options side by side, measure by measure", "Comparison",
+        "Which of the two options should we choose, and on what does each one win?",
+        "A choice between exactly two options (lease or buy, build or partner, supplier A or B, plan 1 or plan 2) that differ on "
+        "three to six measures. One column an option, one row a measure, so each pair of values is read across; the better value "
+        "of a pair is bold, and the option you recommend stands on a band with a label that says so.",
+        "Three or more options (use compare_rows, comparison_table or option_cards), one measure decides and it is an amount "
+        "(use chart_callout or before_now), or the options are scored on weighted criteria (use harvey_matrix).",
+        {"options": S("list", required=True, min_items=2, max_items=2, fields={"name": 28, "note": 56},
+                      note="Exactly two, in the order the reader knows them; \"note\" is one line under the name (what the option is)"),
+         "measures": S("list", required=True, min_items=3, max_items=6, fields={"name": 28, "better": None}, sub={"values": (2, 44)},
+                       note="Each with \"values\": the two values, first option first; optional \"better\": 1 or 2 for the option that wins "
+                            "on this measure (drawn bold), left out when neither does"),
+         "recommended": S("int", note="1 or 2: the option the title recommends; left out when the slide only compares"),
+         "recommended_label": S(max_chars=24, note="Words on the recommended column; \"Recommended\" when left out"),
+         "decides": S(max_chars=120, note="Optional line under the rows: what decides between the two")},
+        {"title": "Leasing the vans costs 60,000 less over five years and keeps 230,000 in the bank",
+         "options": [{"name": "Lease the vans", "note": "Five years, repairs included"},
+                     {"name": "Buy the vans", "note": "Paid this year, own workshop"}],
+         "measures": [{"name": "Cost over five years", "values": ["410,000", "470,000"], "better": 1},
+                      {"name": "Cash needed this year", "values": ["30,000", "260,000"], "better": 1},
+                      {"name": "Days off the road", "values": ["2 a repair", "5 a repair"], "better": 1},
+                      {"name": "Value after five years", "values": ["None", "About 90,000"], "better": 2},
+                      {"name": "Main risk", "values": ["The fee rises 3% a year", "Resale value is a guess"]}],
+         "recommended": 1, "decides": "Buying only wins if the vans are kept for eight years or more.",
+         "source": "Fleet comparison (placeholder data)"})
+def two_options(d: Deck, s, c):
+    d.header(s, c)
+    big = on_screen(d)
+    opts, rows = c["options"][:2], c["measures"]
+    rec = int(c.get("recommended") or 0)
+    name_w = 280 if big else 264
+    gap = 16
+    cw = (X1 - X0 - name_w - gap) / 2
+    xs = [X0 + name_w, X0 + name_w + cw + gap]
+    rec_top = 26 if rec in (1, 2) else 8             # the recommended label stands above the option names
+    note_lines = max((est_lines(mid(o, "note"), cw - 32, d.shown(T_BODY)) for o in opts if mid(o, "note")), default=0)
+    head_h = rec_top + 28 + (note_lines * _line_h(d, T_BODY) + 10 if note_lines else 4)
+    head_h = -(-head_h // 8) * 8
+    decides = mid(c, "decides")
+    marked = any(r.get("better") in (1, 2) for r in rows)
+    foot = (40 if decides else 0) + (28 if marked else 0)
+    room = BODY_Y1 - BODY_Y0 - head_h - foot
+    row_h = next((v for v in (80, 72, 64, 56, 48) if v * len(rows) <= room), room / len(rows))
+    y = centred_top(head_h + row_h * len(rows) + foot)
+    end = y + head_h + row_h * len(rows)
+    if rec in (1, 2):                                # the recommended option stands on a band, and the band says why
+        x = xs[rec - 1]
+        d.box(s, x, y, cw, end - y, fill="tint", radius=0)
+        d.box(s, x, y, cw, 4, fill="ink" if kit.red_like(d.t.get("accent", "")) else "accent", radius=0)
+        d.row_tag(s, x + cw, y + 4, mid(c, "recommended_label", "Recommended"), width=cw - 24)
+    for k, o in enumerate(opts):
+        on = rec == k + 1
+        top = y + rec_top
+        d.text(s, xs[k] + 16, top, cw - 32, 28, [[(o["name"], B)]], size=T_HEAD, color="ink", anchor="m", fit=False)
+        if mid(o, "note"):
+            d.text(s, xs[k] + 16, top + 28, cw - 32, head_h - (top - y) - 32, o["note"], size=T_BODY, color="ink" if on else "muted", anchor="t")
+    d.line(s, X0, y + head_h, X1, y + head_h, color="ink")
+    for i, r in enumerate(rows):
+        ry = y + head_h + i * row_h
+        if i:
+            d.line(s, X0, ry, X1, ry)
+        d.text(s, X0, ry, name_w - 16, row_h, [[(r["name"], B)]], size=T_BODY, color="muted", anchor="m")
+        values = list(r.get("values") or [])[:2]
+        for k, v in enumerate(values):
+            won = r.get("better") == k + 1
+            d.text(s, xs[k] + 16, ry, cw - 32, row_h, [[(str(v), B if won else {})]], size=T_HEAD, color="ink", anchor="m")
+    d.line(s, X0, end, X1, end, color="ink")
+    fy = end + 8
+    if decides:
+        d.text(s, X0, fy, BODY_W, 28, [[("What decides it: ", B), (decides, {})]], size=T_BODY, color="ink", anchor="m")
+        fy += 32
+    if marked:
+        d.text(s, X0, fy, BODY_W, 20, "Bold marks the better of the two on that measure.", size=T_CAPTION, color="muted", anchor="m", fit=False)
 
 
 # ------------------------------------------------------------------ a whole and its part
@@ -489,34 +612,45 @@ def compare_rows(d: Deck, s, c):
          "parts": S("list", required=True, min_items=2, max_items=4, fields={"figure": 22, "label": 20, "sub": 24, "value": None, "highlight": None},
                     note="The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes "
                          "\"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. "
-                         "\"highlight\": true on the one the title is about")},
+                         "\"highlight\": true on the one the title is about. Write the states in the order of the work, earliest stage on "
+                         "the left and the finished state last; they take shades of the deck's colour, the furthest along the darkest"),
+         "furthest": S(max_chars=5, note="\"first\" when the finished state must stand on the left; \"last\" (the usual order of work) when left out")},
         {"title": "Of 32 lakh of saving in scope, 12 lakh is live and 20 lakh is on its way",
          "total": {"value": 80, "figure": "Over 80 lakh found", "sub": "64 depots surveyed"},
          "kept": {"value": 32, "label": "32 lakh in scope, 28 depots"},
          "out_text": "Left out by the volume check and the floor check: over 48 lakh, 36 depots",
          "parts_heading": "Where the saving in scope stands",
-         "parts": [{"value": 12, "figure": "12 lakh", "label": "Live", "sub": "6 depots", "highlight": True},
+         "parts": [{"value": 15, "figure": "15 lakh", "label": "Plan to be signed", "sub": "18 depots"},
                    {"value": 5, "figure": "5 lakh", "label": "Being fitted", "sub": "4 depots"},
-                   {"value": 15, "figure": "15 lakh", "label": "Plan to be signed", "sub": "18 depots"}],
+                   {"value": 12, "figure": "12 lakh", "label": "Live", "sub": "6 depots", "highlight": True}],
          "source": "Returns desk tracker (placeholder data)"})
 def whole_and_part(d: Deck, s, c):
     d.header(s, c)
     tot, kept, parts = c["total"], c["kept"], c["parts"]
     y = BODY_Y0
+    if BODY_W * float(kept["value"]) / float(tot["value"]) >= BODY_W - 8:
+        # One bar only: the total line, the bar and its labels stand together in the middle of the space.
+        y = centred_top(88 + min(328, BODY_Y1 - 72 - (BODY_Y0 + 88)) + 72)
     fw = kit.figure_width(tot["figure"], d.shown(T_HEAD) + 4) + 32
     d.text(s, X0, y, fw, 32, [[(tot["figure"], B)]], size=T_HEAD, anchor="m")
     d.text(s, X0 + fw, y, BODY_W - fw, 32, mid(tot, "sub"), size=T_HEAD, color="muted", anchor="m")
     y1, h1 = y + 40, 64
     kw = max(160, BODY_W * float(kept["value"]) / float(tot["value"]))
-    d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill="grey", line=None, size=T_BODY, align="c", anchor="m")
+    same = kw >= BODY_W - 8     # the whole is kept (a budget, a full scope): one bar, not the same amount drawn twice
+    if not same:
+        d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill=("ink", 0.7) if kit.red_like(d.t.get("accent", "")) else ("accent", 0.6), line=None, size=T_BODY, align="c", anchor="m")
     if kw < BODY_W - 8:
-        d.tbox(s, X0 + kw, y1, BODY_W - kw, h1, mid(c, "out_text"), fill="chip", line="line", size=T_BODY, color="muted", align="c", anchor="m")
+        d.tbox(s, X0 + kw, y1, BODY_W - kw, h1, mid(c, "out_text"), fill="chip", line="line", size=T_BODY, color="ink", align="c", anchor="m")
     foot = 72                                  # label and second measure under each part
     y2 = min(y1 + h1 + 96, BODY_Y1 - foot - 120)
     h2 = min(264, BODY_Y1 - foot - y2)
-    # The kept part opens out to the full width below: the same amount, drawn larger.
-    d.line(s, X0, y1 + h1, X0, y2, color="muted", dash=True)
-    d.line(s, X0 + kw, y1 + h1, X1, y2, color="muted", dash=True)
+    if same:
+        h2 = min(328, BODY_Y1 - foot - (y + 88))      # the one bar is the picture: it takes the height two bars would share
+        y2 = y + 88
+    else:
+        # The kept part opens out to the full width below: the same amount, drawn larger.
+        d.line(s, X0, y1 + h1, X0, y2, color="muted", dash=True)
+        d.line(s, X0 + kw, y1 + h1, X1, y2, color="muted", dash=True)
     d.text(s, X0 + 16, y2 - 40, BODY_W / 2, 32, [[(mid(c, "parts_heading"), B)]], size=T_HEAD, anchor="m")
     known = sum(float(p["value"]) for p in parts if p.get("value") is not None)
     unknown = [p for p in parts if p.get("value") is None]
@@ -534,15 +668,26 @@ def whole_and_part(d: Deck, s, c):
         if a[1] > b[0]:
             a[1] = b[0] = (a[1] + b[0]) / 2
     x = X0
+    # The states run in the order of the work. Each takes a shade of the deck's own colour, the furthest along the
+    # darkest, so a change of palette carries the whole picture and no state is an unexplained grey.
+    first = c.get("furthest") == "first"
     for i, p in enumerate(parts):
         w = width(p)
         on = bool(p.get("highlight"))
         open_ = p.get("value") is None
-        fill = "card" if open_ else ("accent" if on else ("grey" if i % 2 else "chip"))
-        d.box(s, x, y2, w, h2, fill=fill, line="muted" if open_ else ("line" if fill == "chip" else None), radius=0)
+        # The finished state is the darkest whether or not it is the one the title names; the highlight is a rule
+        # under its part and its label in the accent, never a darker fill on an earlier state.
+        fill, ink = kit.ramp(len(parts) - 1 - i if first else i, len(parts), light=0.8, dark=-0.2, accent=d.t.get("accent"))
+        if open_:
+            fill, ink = "card", "muted"
+        d.box(s, x, y2, w, h2, fill=fill, line="muted" if open_ else None, radius=0)
+        if i and not open_:
+            d.line(s, x, y2, x, y2 + h2, color="FFFFFF", w=1.5)     # a hairline keeps two neighbouring shades apart
         size = T_BODY if open_ else d.one_line_size(p["figure"], w - 16, (36, 24, 15), bold=True)
-        d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=size, color="muted" if open_ else ("FFFFFF" if on else "ink"), align="c", anchor="m")
+        d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=size, color=ink, align="c", anchor="m")
         lx, lw = spans[i][0] + 4, spans[i][1] - spans[i][0] - 8
+        if on and not open_:
+            d.box(s, x, y2 + h2, w, 4, fill="accent", radius=0)
         d.text(s, lx, y2 + h2 + 8, lw, 28, [[(p["label"], B)]], size=T_HEAD, color="accent" if on else "ink", align="c", anchor="m")
         d.text(s, lx, y2 + h2 + 36, lw, 28, mid(p, "sub"), size=T_BODY, color="muted", align="c", anchor="m")
         x += w
@@ -648,6 +793,13 @@ def funnel_and_forecast(d: Deck, s, c):
             b.line.dash_style = MSO_LINE.DASH
         col = "FFFFFF" if on else "ink"
         third = (bh - 16) / 3
+        for key in ("label", "sub"):                 # each of the three lines of a cell is one line high
+            wide = kit.bold_width(mid(p, key), d.shown(T_BODY), d.t.get("font") or "Calibri") * (1 if key == "label" else 0.93) if mid(p, key) else 0
+            if wide > w - 12:                        # measured with the stored character widths, not guessed
+                per_line = int(len(mid(p, key)) * (w - 12) / wide)
+                raise ValueError(f"funnel_and_forecast: in the row under the funnel, the {key} \"{mid(p, key)}\" needs two lines and a cell "
+                                 f"holds one line for each of its three texts. This cell is to scale and holds about {per_line} characters: "
+                                 f"shorten the {key}" + (" or leave it out" if key == "sub" else "") + ".")
         d.text(s, x + 8, by + 8, w - 16, third, [[(p["label"], B)]], size=T_BODY, color=col, align="c", anchor="m")
         d.text(s, x + 8, by + 8 + third, w - 16, third, [[(mid(p, "figure"), B)]], size=T_HEAD, color=col, align="c", anchor="m", fit=False)
         if mid(p, "sub"):

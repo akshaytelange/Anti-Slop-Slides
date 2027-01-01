@@ -45,7 +45,7 @@ else:
     import long_storyline
 
 HEDGE_RE = re.compile(r"\b(may|might|could|potentially|explore|consider|possibly|somewhat|various|several)\b", re.IGNORECASE)
-QUANT_RE = re.compile(r"(\$|€|£|₹|\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:pp|bps|M|B|K|x|hrs?|days?|weeks?|months?|sites?|rows?|tickets?)?\b)", re.IGNORECASE)
+QUANT_RE = re.compile(r"(\$|€|£|₹|\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:pp|bps|M|B|K|x|hrs?|days?|weeks?|months?|sites?|rows?|tickets?)?\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|half|third|quarter|double|twice|both)\b)", re.IGNORECASE)
 COMPOUND_RE = re.compile(r"\b(while|whereas|and\s+also)\b", re.IGNORECASE)
 LABEL_TITLES = {
     "overview",
@@ -65,6 +65,7 @@ LABEL_TITLES = {
 GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
 PLACEHOLDER_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED[^\]]*\]", re.IGNORECASE)
 # Layout-library slides ("layout") that play the same storyline role as a build_deck type.
+THANKS_RE = re.compile(r"^(thank you|thanks|many thanks|thank you for your time)[.!]?$", re.I)
 LAYOUT_ROLES = {"cover_split": "cover", "cover_hero": "cover", "one_page_case": "exec_summary", "scr_summary": "exec_summary", "numbered_takeaways": "exec_summary", "section_divider": "agenda", "next_steps": "decision_ask", "roadmap": "timeline"}
 # The shape of the argument, chosen from the brief before titles are written
 # (references/brief-and-structure.md). Absent means answer first.
@@ -84,9 +85,10 @@ NAME_STOP = {
     "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
     "November", "December", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "We", "Our", "The",
 }
-STATUS_WORD_RE = re.compile(r"\b(red|amber|green|at risk|on track|off track|delayed)\b", re.IGNORECASE)
+STATUS_WORD_RE = re.compile(r"\b(red|amber|green|at risk|on track|off track|delayed|on plan|behind plan|ahead of plan|on schedule|behind schedule|late)\b", re.IGNORECASE)
 STATUS_SUBJECT_RE = re.compile(r"\b(programme|program|project|portfolio|overall|rollout|roll-out|delivery|initiative|migration|launch|workstream|plan)\b", re.IGNORECASE)
-DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|cut|stop|prioritize|lock|ship)\b", re.IGNORECASE)
+DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|cut|stop|prioritize|prioritise|lock|ship|agree|move|close|choose|pick|adopt|extend|delay|postpone|"
+                         r"hire|buy|sign|start|pause|replace|keep|release|appoint|back|commit|ask)\b", re.IGNORECASE)
 
 
 def _exhibit_signature(s: dict[str, Any]) -> tuple | None:
@@ -215,6 +217,9 @@ def summary_checks(spec_slides: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def critique_storyline(path: Path) -> dict[str, Any]:
     spec = json.loads(path.read_text(encoding="utf-8")) if path.suffix.lower() == ".json" else None
     slides = _load_slides(path, spec)
+    # A thank-you slide the person asked for is not part of the argument: the deck still closes on the slide before it.
+    while len(slides) > 1 and THANKS_RE.match(str(slides[-1].get("title") or "").strip()):
+        slides.pop()
     issues: list[dict[str, Any]] = []
     n = len(slides)
     hypothesis_deck = _is_hypothesis_deck(spec, slides)
@@ -272,7 +277,15 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     opener = (slides[2] if n >= 6 and slides[1]["type"] == "agenda" else slides[1]) if n >= 2 else None
     # A story arc, a reference document and training do not open on the answer
     answer_opens = structure not in ("story_arc", "reference", "teaching")
-    if answer_opens and n >= 5 and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
+    # The first-draft rules refuse a text summary in a layout-library deck of eight content slides or fewer:
+    # there the first content slide carries the answer as a picture, so it is not asked to be a summary.
+    raw = (spec or {}).get("slides") or []
+    k = slides.index(opener) if opener in slides else 1
+    picture_opener = n < 10 and k < len(raw) and isinstance(raw[k], dict) and "layout" in raw[k] and "type" not in raw[k]
+    # A report by exception opens on the status: a status table, or a title that states it, is its answer.
+    status_opener = structure == "exception_report" and opener is not None and (
+        opener["type"] in ("rag_matrix", "harvey_matrix") or bool(STATUS_WORD_RE.search(opener["title"])))
+    if answer_opens and n >= 5 and not picture_opener and not status_opener and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
         issues.append({
             "slide": 2,
             "severity": "LOW",

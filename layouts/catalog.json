@@ -277,6 +277,62 @@
   }
  },
  {
+  "id": "thank_you",
+  "name": "Closing thank-you slide",
+  "family": "Structure",
+  "answers": "Is the talk over, and what happens next?",
+  "use_when": "The person asks for a thank-you slide at the end. It comes after the ask or the next steps, never in their place, and may carry one line on what happens next and whom to contact.",
+  "avoid_when": "Nobody asked for one: a deck ends on its ask or its next steps, and a thank-you slide adds a page with no message. Never put the decision, a summary or new figures on it.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 30,
+    "note": "\"Thank you\", or the same in the deck's language"
+   },
+   "next": {
+    "type": "text",
+    "required": false,
+    "max_chars": 110,
+    "note": "One line on what happens next, such as when the decision is due"
+   },
+   "contact": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80,
+    "note": "Who to write to"
+   }
+  },
+  "example": {
+   "title": "Thank you",
+   "next": "We come back on 14 May with the supplier's price.",
+   "contact": "Questions to the project office"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "text only",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "\"Thank you\", or the same in the deck's language"
+   },
+   "next": {
+    "type": "text",
+    "required": false,
+    "max_chars": 61,
+    "note": "One line on what happens next, such as when the decision is due"
+   },
+   "contact": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44,
+    "note": "Who to write to"
+   }
+  }
+ },
+ {
   "id": "one_page_case",
   "name": "The whole case on one page",
   "family": "Summary",
@@ -2985,6 +3041,12 @@
     "type": "int",
     "required": false,
     "note": "1-based number of the row the title is about"
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   },
   "example": {
@@ -3079,6 +3141,12 @@
     "type": "int",
     "required": false,
     "note": "1-based number of the row the title is about"
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 22,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   }
  },
@@ -9643,7 +9711,7 @@
   "family": "Numbers",
   "answers": "How much came in, what did each filter take out, and where does the rest stand now?",
   "use_when": "One count that shrinks through one to three filters and then splits into two to four states. Every width is to scale, so what was lost and what is left can be compared by eye.",
-  "avoid_when": "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use sankey), or there are more than three filters.",
+  "avoid_when": "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use flow_bands), or there are more than three filters.",
   "slots": {
    "title": {
     "type": "text",
@@ -9912,6 +9980,12 @@
     "type": "int",
     "required": false,
     "note": "1-based number of the row the title is about"
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   },
   "example": {
@@ -9984,6 +10058,7 @@
     }
    ],
    "highlight": 4,
+   "highlight_reason": "Our depot",
    "source": "Depot survey (placeholder data)"
   },
   "engine": "layouts",
@@ -10067,6 +10142,221 @@
     "type": "int",
     "required": false,
     "note": "1-based number of the row the title is about"
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 22,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
+   }
+  }
+ },
+ {
+  "id": "two_options",
+  "name": "Two options side by side, measure by measure",
+  "family": "Comparison",
+  "answers": "Which of the two options should we choose, and on what does each one win?",
+  "use_when": "A choice between exactly two options (lease or buy, build or partner, supplier A or B, plan 1 or plan 2) that differ on three to six measures. One column an option, one row a measure, so each pair of values is read across; the better value of a pair is bold, and the option you recommend stands on a band with a label that says so.",
+  "avoid_when": "Three or more options (use compare_rows, comparison_table or option_cards), one measure decides and it is an amount (use chart_callout or before_now), or the options are scored on weighted criteria (use harvey_matrix).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "options": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 2,
+    "fields": {
+     "name": 28,
+     "note": 56
+    },
+    "note": "Exactly two, in the order the reader knows them; \"note\" is one line under the name (what the option is)"
+   },
+   "measures": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 28,
+     "better": null
+    },
+    "sub": {
+     "values": [
+      2,
+      44
+     ]
+    },
+    "note": "Each with \"values\": the two values, first option first; optional \"better\": 1 or 2 for the option that wins on this measure (drawn bold), left out when neither does"
+   },
+   "recommended": {
+    "type": "int",
+    "required": false,
+    "note": "1 or 2: the option the title recommends; left out when the slide only compares"
+   },
+   "recommended_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24,
+    "note": "Words on the recommended column; \"Recommended\" when left out"
+   },
+   "decides": {
+    "type": "text",
+    "required": false,
+    "max_chars": 120,
+    "note": "Optional line under the rows: what decides between the two"
+   }
+  },
+  "example": {
+   "title": "Leasing the vans costs 60,000 less over five years and keeps 230,000 in the bank",
+   "options": [
+    {
+     "name": "Lease the vans",
+     "note": "Five years, repairs included"
+    },
+    {
+     "name": "Buy the vans",
+     "note": "Paid this year, own workshop"
+    }
+   ],
+   "measures": [
+    {
+     "name": "Cost over five years",
+     "values": [
+      "410,000",
+      "470,000"
+     ],
+     "better": 1
+    },
+    {
+     "name": "Cash needed this year",
+     "values": [
+      "30,000",
+      "260,000"
+     ],
+     "better": 1
+    },
+    {
+     "name": "Days off the road",
+     "values": [
+      "2 a repair",
+      "5 a repair"
+     ],
+     "better": 1
+    },
+    {
+     "name": "Value after five years",
+     "values": [
+      "None",
+      "About 90,000"
+     ],
+     "better": 2
+    },
+    {
+     "name": "Main risk",
+     "values": [
+      "The fee rises 3% a year",
+      "Resale value is a guess"
+     ]
+    }
+   ],
+   "recommended": 1,
+   "decides": "Buying only wins if the vans are kept for eight years or more.",
+   "source": "Fleet comparison (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "options 2, measures 3-5",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "options": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 2,
+    "fields": {
+     "name": 24,
+     "note": 40
+    },
+    "note": "Exactly two, in the order the reader knows them; \"note\" is one line under the name (what the option is)"
+   },
+   "measures": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 24,
+     "better": null
+    },
+    "sub": {
+     "values": [
+      2,
+      30
+     ]
+    },
+    "note": "Each with \"values\": the two values, first option first; optional \"better\": 1 or 2 for the option that wins on this measure (drawn bold), left out when neither does"
+   },
+   "recommended": {
+    "type": "int",
+    "required": false,
+    "note": "1 or 2: the option the title recommends; left out when the slide only compares"
+   },
+   "recommended_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24,
+    "note": "Words on the recommended column; \"Recommended\" when left out"
+   },
+   "decides": {
+    "type": "text",
+    "required": false,
+    "max_chars": 90,
+    "note": "Optional line under the rows: what decides between the two"
    }
   }
  },
@@ -10146,7 +10436,13 @@
      "value": null,
      "highlight": null
     },
-    "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about"
+    "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about. Write the states in the order of the work, earliest stage on the left and the finished state last; they take shades of the deck's colour, the furthest along the darkest"
+   },
+   "furthest": {
+    "type": "text",
+    "required": false,
+    "max_chars": 5,
+    "note": "\"first\" when the finished state must stand on the left; \"last\" (the usual order of work) when left out"
    }
   },
   "example": {
@@ -10164,11 +10460,10 @@
    "parts_heading": "Where the saving in scope stands",
    "parts": [
     {
-     "value": 12,
-     "figure": "12 lakh",
-     "label": "Live",
-     "sub": "6 depots",
-     "highlight": true
+     "value": 15,
+     "figure": "15 lakh",
+     "label": "Plan to be signed",
+     "sub": "18 depots"
     },
     {
      "value": 5,
@@ -10177,10 +10472,11 @@
      "sub": "4 depots"
     },
     {
-     "value": 15,
-     "figure": "15 lakh",
-     "label": "Plan to be signed",
-     "sub": "18 depots"
+     "value": 12,
+     "figure": "12 lakh",
+     "label": "Live",
+     "sub": "6 depots",
+     "highlight": true
     }
    ],
    "source": "Returns desk tracker (placeholder data)"
@@ -10248,7 +10544,13 @@
      "value": null,
      "highlight": null
     },
-    "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about"
+    "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about. Write the states in the order of the work, earliest stage on the left and the finished state last; they take shades of the deck's colour, the furthest along the darkest"
+   },
+   "furthest": {
+    "type": "text",
+    "required": false,
+    "max_chars": 3,
+    "note": "\"first\" when the finished state must stand on the left; \"last\" (the usual order of work) when left out"
    }
   }
  },
@@ -10466,6 +10768,827 @@
      "dotted": null
     },
     "note": "Pipeline states with a numeric \"value\", drawn to scale in one joined row; \"dotted\": true on a last piece that is still to come (it needs no value); \"highlight\": true on the one the title is about"
+   }
+  }
+ },
+ {
+  "id": "gantt",
+  "name": "Gantt chart: tasks as bars on a time scale",
+  "family": "Process",
+  "answers": "Which task runs when, what overlaps, and where are we today?",
+  "use_when": "Four to ten tasks or workstreams with a start and an end on one time scale. You choose the scale for the slide: \"units\" is how many steps it has (days, weeks, months, quarters, sprints) and \"unit_labels\" names them when numbers are not enough (\"Jan\", \"Feb\"). Optional: a band of periods above the scale (quarters over weeks, years over quarters, phases over sprints), a group name that repeats down the rows (workstream, owner, site), one milestone a row, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. Colour has one meaning a slide. A plan: the accent is the row the title names. A progress report: give every row a \"state\" (done, in_progress, planned, late) and the bars take the theme colour, finished work the darkest, work under way lighter, planned work an outline and late work red, with a key under the chart; \"done_until\" draws the finished part of a bar that is under way. Rows run in the order of the work, first task at the top.",
+  "avoid_when": "Three to five phases with what each delivers (use roadmap), dates without durations (use timeline), or more than ten rows (group them into workstreams first, or split the plan by workstream).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "units": {
+    "type": "int",
+    "required": false,
+    "note": "How many steps the scale has (2 to 53). Leave out when \"unit_labels\" or \"periods\" give it"
+   },
+   "unit_labels": {
+    "type": "strings",
+    "required": false,
+    "min_items": 2,
+    "max_items": 24,
+    "item_chars": 6,
+    "note": "One short label a step, in place of numbers"
+   },
+   "periods": {
+    "type": "list",
+    "required": false,
+    "min_items": 1,
+    "max_items": 6,
+    "fields": {
+     "name": 14
+    },
+    "note": "Optional band above the scale. Each with \"units\": how many steps it spans; together they cover the scale"
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 4,
+    "max_items": 10,
+    "fields": {
+     "name": 34,
+     "group": 18,
+     "label": 18
+    },
+    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number; the diamond stands at the end of the bar's last step, at the start of its first step and in the middle of any other, and \"milestone_at\": \"start\", \"middle\" or \"end\" moves it), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"
+   },
+   "state_labels": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "done": 16,
+     "in_progress": 16,
+     "planned": 16,
+     "late": 16
+    },
+    "note": "Other words for the key of states"
+   },
+   "today": {
+    "type": "int",
+    "required": false,
+    "note": "Step number where the today line is drawn"
+   },
+   "unit_name": {
+    "type": "text",
+    "required": false,
+    "max_chars": 10,
+    "note": "What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"
+   },
+   "today_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 16
+   },
+   "milestone_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30,
+    "note": "Words for the diamond in the key; \"Milestone\" when left out"
+   },
+   "provisional_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30,
+    "note": "Words for the lighter bar in the key; \"Dates not yet agreed\" when left out"
+   }
+  },
+  "example": {
+   "title": "The booking system goes live in week 20; staff training is the only task that cannot slip",
+   "periods": [
+    {
+     "name": "Q1",
+     "units": 13
+    },
+    {
+     "name": "Q2",
+     "units": 13
+    }
+   ],
+   "rows": [
+    {
+     "group": "System",
+     "name": "Choose the supplier",
+     "start": 1,
+     "end": 4
+    },
+    {
+     "group": "System",
+     "name": "Configure the booking rules",
+     "start": 5,
+     "end": 12
+    },
+    {
+     "group": "System",
+     "name": "Move patient records",
+     "start": 10,
+     "end": 16
+    },
+    {
+     "group": "People",
+     "name": "Train reception staff",
+     "start": 15,
+     "end": 19,
+     "highlight": true
+    },
+    {
+     "group": "People",
+     "name": "Write to patients",
+     "start": 14,
+     "end": 20
+    },
+    {
+     "group": "Go-live",
+     "name": "Two clinics first",
+     "start": 20,
+     "end": 22,
+     "milestone": 20
+    },
+    {
+     "group": "Go-live",
+     "name": "All clinics",
+     "start": 23,
+     "end": 26,
+     "provisional": true
+    }
+   ],
+   "today": 9,
+   "today_label": "Today",
+   "milestone_label": "Go-live, week 20",
+   "source": "Project plan (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "unit_labels 2-24, periods 1-4, rows 4-8",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "units": {
+    "type": "int",
+    "required": false,
+    "note": "How many steps the scale has (2 to 53). Leave out when \"unit_labels\" or \"periods\" give it"
+   },
+   "unit_labels": {
+    "type": "strings",
+    "required": false,
+    "min_items": 2,
+    "max_items": 24,
+    "item_chars": 6,
+    "note": "One short label a step, in place of numbers"
+   },
+   "periods": {
+    "type": "list",
+    "required": false,
+    "min_items": 1,
+    "max_items": 4,
+    "fields": {
+     "name": 14
+    },
+    "note": "Optional band above the scale. Each with \"units\": how many steps it spans; together they cover the scale"
+   },
+   "rows": {
+    "type": "list",
+    "required": true,
+    "min_items": 4,
+    "max_items": 8,
+    "fields": {
+     "name": 28,
+     "group": 12,
+     "label": 0
+    },
+    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number; the diamond stands at the end of the bar's last step, at the start of its first step and in the middle of any other, and \"milestone_at\": \"start\", \"middle\" or \"end\" moves it), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"
+   },
+   "state_labels": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "done": 9,
+     "in_progress": 9,
+     "planned": 9,
+     "late": 9
+    },
+    "note": "Other words for the key of states"
+   },
+   "today": {
+    "type": "int",
+    "required": false,
+    "note": "Step number where the today line is drawn"
+   },
+   "unit_name": {
+    "type": "text",
+    "required": false,
+    "max_chars": 6,
+    "note": "What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"
+   },
+   "today_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 16
+   },
+   "milestone_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30,
+    "note": "Words for the diamond in the key; \"Milestone\" when left out"
+   },
+   "provisional_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30,
+    "note": "Words for the lighter bar in the key; \"Dates not yet agreed\" when left out"
+   }
+  }
+ },
+ {
+  "id": "coverage_marks",
+  "name": "One mark for each item in a group, filled when it is covered",
+  "family": "Numbers",
+  "answers": "In each area, how many are there and how many have we covered?",
+  "use_when": "Three to eight groups (areas, functions, regions, sites) of up to twenty items each (stakeholders, plants, teams, contracts), where the reader wants to see both how many there are and how many are covered: met, trained, signed, live. One circle an item, filled when covered, so small groups and large ones are read at the same glance. The group the title is about takes the accent.",
+  "avoid_when": "A group has more than twenty items (use progress_to_total), the items differ in size and size matters (use share_bars or progress_to_total with amounts), or only one share is the message (use waffle or big_number).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "groups": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 8,
+    "fields": {
+     "name": 28,
+     "note": 60
+    },
+    "note": "Each with \"total\" (1 to 20) and \"covered\" (0 to total); \"highlight\": true on the group the title is about"
+   },
+   "covered_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "open_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "group_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
+   }
+  },
+  "example": {
+   "title": "We have met 21 of 34 clinic managers; the south region is the gap, with 2 of 9",
+   "group_label": "Region",
+   "covered_label": "Met",
+   "open_label": "Not yet met",
+   "highlight_reason": "Furthest behind",
+   "groups": [
+    {
+     "name": "North",
+     "total": 8,
+     "covered": 7,
+     "note": "Last one booked for next week"
+    },
+    {
+     "name": "East",
+     "total": 6,
+     "covered": 5,
+     "note": "One on leave until May"
+    },
+    {
+     "name": "West",
+     "total": 11,
+     "covered": 7,
+     "note": "Four new managers since March"
+    },
+    {
+     "name": "South",
+     "total": 9,
+     "covered": 2,
+     "note": "No regional lead to arrange the visits",
+     "highlight": true
+    }
+   ],
+   "source": "Visit log (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "groups 3-6",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "groups": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 22,
+     "note": 40
+    },
+    "note": "Each with \"total\" (1 to 20) and \"covered\" (0 to total); \"highlight\": true on the group the title is about"
+   },
+   "covered_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "open_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "group_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 22,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
+   }
+  }
+ },
+ {
+  "id": "progress_to_total",
+  "name": "For each item, how much of its total is done",
+  "family": "Numbers",
+  "answers": "How far is each one towards its own total?",
+  "use_when": "Three to eight items (workstreams, sites, budgets, targets), each with an amount done and a total, where the reader compares how far each has got. Every track has the same length and fills to the share done; the amounts are written beside it, so a small total and a large one are both readable. The bars take the theme colour: a complete item the darkest, one under way lighter, a late one red. The item the title is about has its name in the accent.",
+  "avoid_when": "The totals themselves are the message (use chart_callout or rising_bars_ask), there is one total only (use big_number or waffle), or the items are counted one by one and few (use coverage_marks).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "items": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 8,
+    "fields": {
+     "name": 30,
+     "figure": 24,
+     "note": 50
+    },
+    "note": "Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about (its name and share take the accent); \"late\": true draws the bar in red; \"done\": null for a count nobody has reported, drawn as a dashed track with the words in \"unknown\" (\"Not reported\"), never as zero"
+   },
+   "item_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "done_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "state_labels": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "done": 16,
+     "in_progress": 16,
+     "late": 16
+    },
+    "note": "Other words for the key: complete, under way, late"
+   }
+  },
+  "example": {
+   "title": "Four of five workstreams are past halfway; record transfer is at 20%",
+   "item_label": "Workstream",
+   "done_label": "Done so far",
+   "items": [
+    {
+     "name": "Supplier contract",
+     "done": 9,
+     "total": 10,
+     "figure": "9 of 10 clauses agreed"
+    },
+    {
+     "name": "Booking rules",
+     "done": 45,
+     "total": 60,
+     "figure": "45 of 60 rules set up"
+    },
+    {
+     "name": "Staff training",
+     "done": 66,
+     "total": 110,
+     "figure": "66 of 110 staff trained"
+    },
+    {
+     "name": "Patient letters",
+     "done": 5200,
+     "total": 9000,
+     "figure": "5,200 of 9,000 sent"
+    },
+    {
+     "name": "Record transfer",
+     "done": 8,
+     "total": 40,
+     "figure": "8 of 40 batches moved",
+     "highlight": true
+    }
+   ],
+   "source": "Project tracker (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "items 3-6",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "items": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 24,
+     "figure": 24,
+     "note": 0
+    },
+    "note": "Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about (its name and share take the accent); \"late\": true draws the bar in red; \"done\": null for a count nobody has reported, drawn as a dashed track with the words in \"unknown\" (\"Not reported\"), never as zero"
+   },
+   "item_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 20
+   },
+   "done_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   },
+   "state_labels": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "done": 9,
+     "in_progress": 9,
+     "late": 9
+    },
+    "note": "Other words for the key: complete, under way, late"
+   }
+  }
+ },
+ {
+  "id": "ranked_bars_long",
+  "name": "Twenty or more items ranked on one scale",
+  "family": "Numbers",
+  "answers": "Where does every one of them stand, from highest to lowest?",
+  "use_when": "Twelve to forty items of one kind (states, branches, products, suppliers) with one amount each, where the reader looks up their own and the title names the few that matter. The bars run in two columns on one scale, highest first; the named items take the accent, and an optional line marks the average or the target.",
+  "avoid_when": "Fewer than twelve items (use chart_callout, which has room for an insight), the items sit on a map and place matters (use tile_map), or two amounts an item are compared (use dumbbell or range_bars).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "items": {
+    "type": "list",
+    "required": true,
+    "min_items": 12,
+    "max_items": 40,
+    "fields": {
+     "name": 22,
+     "figure": 10
+    },
+    "note": "Each with a numeric \"value\"; drawn highest first; \"highlight\": true on up to three the title names"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   },
+   "mark": {
+    "type": "int",
+    "required": false,
+    "note": "A value drawn as a line across both columns, such as the average or the target"
+   },
+   "mark_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
+   }
+  },
+  "example": {
+   "title": "Missed visits run from 2% to 19% of bookings; Harbour and Mill Lane are twice the average",
+   "unit": "Missed visits as a share of bookings, %",
+   "mark": 8,
+   "mark_label": "Average 8%",
+   "items": [
+    {
+     "name": "Harbour",
+     "value": 19,
+     "highlight": true
+    },
+    {
+     "name": "Mill Lane",
+     "value": 17,
+     "highlight": true
+    },
+    {
+     "name": "Old Town",
+     "value": 13
+    },
+    {
+     "name": "Eastgate",
+     "value": 12
+    },
+    {
+     "name": "Quarry Road",
+     "value": 11
+    },
+    {
+     "name": "Kingsway",
+     "value": 11
+    },
+    {
+     "name": "Ferry Point",
+     "value": 10
+    },
+    {
+     "name": "Northfield",
+     "value": 9
+    },
+    {
+     "name": "Abbey",
+     "value": 9
+    },
+    {
+     "name": "Westbrook",
+     "value": 8
+    },
+    {
+     "name": "Canal Side",
+     "value": 8
+    },
+    {
+     "name": "Orchard",
+     "value": 8
+    },
+    {
+     "name": "High Cross",
+     "value": 7
+    },
+    {
+     "name": "Riverside",
+     "value": 7
+    },
+    {
+     "name": "Market Street",
+     "value": 6
+    },
+    {
+     "name": "Hillview",
+     "value": 6
+    },
+    {
+     "name": "Station Road",
+     "value": 5
+    },
+    {
+     "name": "Parkside",
+     "value": 5
+    },
+    {
+     "name": "Lakeside",
+     "value": 4
+    },
+    {
+     "name": "Meadow",
+     "value": 4
+    },
+    {
+     "name": "St Anne's",
+     "value": 3
+    },
+    {
+     "name": "Green Lane",
+     "value": 3
+    },
+    {
+     "name": "Bridge End",
+     "value": 2
+    },
+    {
+     "name": "Fairview",
+     "value": 2
+    }
+   ],
+   "source": "Clinic booking system, last quarter (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "items 12-30",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "items": {
+    "type": "list",
+    "required": true,
+    "min_items": 12,
+    "max_items": 30,
+    "fields": {
+     "name": 18,
+     "figure": 10
+    },
+    "note": "Each with a numeric \"value\"; drawn highest first; \"highlight\": true on up to three the title names"
+   },
+   "unit": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40
+   },
+   "mark": {
+    "type": "int",
+    "required": false,
+    "note": "A value drawn as a line across both columns, such as the average or the target"
+   },
+   "mark_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24
    }
   }
  },

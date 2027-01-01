@@ -174,9 +174,12 @@ def text_contrast(img: Image.Image, box) -> float | None:
     bg = counts.most_common(1)[0][0]
     # The text colour is the common colour furthest from the background;
     # anti-aliased edge pixels are rarer, so a frequency floor drops them.
-    floor = max(4, len(flat) // 600)
-    best = max((contrast(c, bg) for c, n in counts.items() if n >= floor), default=1.0)
-    return best
+    # The floor is measured against what is not background, not against the box: a few characters in a
+    # large cell would otherwise fall under it and read as text with no contrast at all.
+    ink = len(flat) - counts[bg]
+    floor = max(4, min(len(flat) // 600, ink // 12))
+    found = [contrast(c, bg) for c, n in counts.items() if n >= floor and c != bg]
+    return max(found) if found else None   # nothing to measure is not a failure
 
 
 def near_misses(values: list[float]) -> list[tuple[int, int]]:
@@ -192,6 +195,16 @@ BODY_MIN = 12        # points
 CAPTION_MAX = 60     # characters: the 10 pt size is for labels, units and owners, not sentences
 TOUCH = 8            # px: accent shapes closer than this are one mark (a line and its end dot)
 GRID, GAP = 4, 8     # edges sit on a 4 px lattice; gaps between boxes are multiples of 8
+
+
+def _neutral_fill(sh, accent: str | None) -> bool:
+    """A shape filled with a colour that is neither the accent nor the page."""
+    sp = sh._element.find("{*}spPr")
+    fill = sp.find(f"{A}solidFill") if sp is not None else None
+    if fill is None or not len(fill) or uses_accent(sh._element, accent):
+        return False
+    val = (fill[0].get("val") or "").upper()
+    return val not in ("FFFFFF", "BG1", "LT1", (accent or "").upper())
 
 
 def accent_places(boxes) -> int:
@@ -225,16 +238,99 @@ def is_bar_pair(a, b) -> bool:
     return rows or cols
 
 
-def grid_gaps(boxes) -> list[str]:
+MARK_MAX = 96        # px: on a chart drawn from shapes, a bar or column is at most this thick
+
+
+def _rect(sh):
+    return (px(sh.left), px(sh.top), px(sh.left) + px(sh.width), px(sh.top) + px(sh.height))
+
+
+def chart_marks(shapes) -> list[tuple[str, list]]:
+    """The bars and columns of a chart drawn from shapes, as ("col" | "row", shapes) groups.
+
+    Marks of one kind share a thickness: columns one width, bars one height. Only what the data sets is left to
+    the data: how long a mark is, and so where its far edge falls, and how far apart the marks stand. Where a mark
+    starts and whether the marks are evenly spaced is still checked (chart_faults)."""
+    boxes = [sh for sh in shapes if sh.shape_type == 1 and not (sh.has_text_frame and sh.text_frame.text.strip())
+             and px(sh.width) >= 4 and px(sh.height) >= 4 and px(sh.top) > 100]
+    cand: dict[tuple[str, int], list] = {}
+    for sh in boxes:
+        if px(sh.width) <= MARK_MAX:
+            cand.setdefault(("col", round(px(sh.width))), []).append(sh)
+        if px(sh.height) <= MARK_MAX:
+            cand.setdefault(("row", round(px(sh.height))), []).append(sh)
+    # A group of squares only (the swatches of a key, the dots of a dot plot) is not a set of bars.
+    long_ = lambda k, g: any((px(s.height) if k[0] == "col" else px(s.width)) >= 2 * k[1] for s in g)   # noqa: E731
+    cand = {k: g for k, g in cand.items() if len(g) >= 2 and long_(k, g)}
+    taken, groups = set(), []
+    for k, g in sorted(cand.items(), key=lambda kv: -len(kv[1])):     # a shape that fits two groups joins the larger
+        g = [s for s in g if id(s) not in taken]
+        if len(g) >= 2:
+            taken.update(id(s) for s in g)
+            groups.append((k[0], g))
+    return groups
+
+
+def _clusters(values: list[float], tol: float) -> list[list[float]]:
+    out: list[list[float]] = []
+    for v in sorted(values):
+        if out and v - out[-1][-1] <= tol:
+            out[-1].append(v)
+        else:
+            out.append([v])
+    return out
+
+
+def chart_faults(groups) -> list[str]:
+    """What is still wrong with the marks of a drawn chart: one that starts from no shared edge, and uneven spacing."""
+    out = []
+    for kind, g in groups:
+        rects = [_rect(s) for s in g]
+        a, b = (1, 3) if kind == "col" else (0, 2)          # the edges along the value: top and bottom, or left and right
+        chained = [any(abs(r[e] - o[f]) <= 1 for o in rects if o is not r for e in (a, b) for f in (a, b)) for r in rects]
+        # Bars start from one baseline, or from where the bar before them ended (stacked, waterfall, diverging).
+        # Where no mark does (the links of a dumbbell), there is no baseline to hold them to.
+        if sum(chained) * 2 >= len(rects) and not all(chained):
+            r = rects[chained.index(False)]
+            out.append(f"{'a column' if kind == 'col' else 'a bar'} at {round(r[0])}, {round(r[1])} starts from no shared edge: "
+                       "every bar starts at the baseline or where the one before it ends")
+        starts = [c[0] for c in _clusters([r[0] if kind == "col" else r[1] for r in rects], 1.0)]
+        kinds = _clusters([q - p for p, q in zip(starts, starts[1:])], 1.5)
+        # A column that is missing (a value of zero has no box) leaves a step that is a sum of the usual steps:
+        # the step inside a group, the step between groups, and whole multiples of them.
+        base = [k[0] for k in kinds[:2]]
+        made = lambda v: any(abs(v - (i * base[0] + j * (base[1] if len(base) > 1 else 0))) <= 2.5   # noqa: E731
+                             for i in range(0, 7) for j in range(0, 7) if i + j)
+        kinds = [k for n, k in enumerate(kinds) if n < 2 or not made(k[0])]
+        if len(kinds) > 2 or (len(kinds) == 2 and all(len(k) == 1 for k in kinds) and kinds[1][0] < 2 * kinds[0][0]) \
+                or any(1.5 < q[0] - p[-1] < 8 for p, q in zip(kinds, kinds[1:])):
+            out.append(f"{'columns' if kind == 'col' else 'bars'} are unevenly spaced ({', '.join(str(round(k[0])) for k in kinds[:4])} px apart): "
+                       "one step between bars, and at most one wider step between groups")
+    return out
+
+
+def grid_gaps(boxes, groups=()) -> list[str]:
     """Gaps between neighbouring boxes that are not a multiple of 8 px."""
     out = set()
-    rects = [(px(b.left), px(b.top), px(b.left) + px(b.width), px(b.top) + px(b.height)) for b in boxes]
+    rects = [_rect(b) for b in boxes]
+    member = {id(s): n for n, (_, g) in enumerate(groups) for s in g}
+    kind = {id(s): k for k, g in groups for s in g}
+    marks = [_rect(s) for _, g in groups for s in g]
+    holds = lambda r: any(r[0] <= m[0] and r[1] <= m[1] and r[2] >= m[2] and r[3] >= m[3] and r != m for m in marks)   # noqa: E731
     for i, a in enumerate(rects):
-        for b in rects[i + 1:]:
+        for j, b in enumerate(rects[i + 1:], i + 1):
             if is_bar_pair(a, b):
                 continue
-            for lo, hi, ov in ((a[2], b[0], min(a[3], b[3]) - max(a[1], b[1])), (b[2], a[0], min(a[3], b[3]) - max(a[1], b[1])),
-                               (a[3], b[1], min(a[2], b[2]) - max(a[0], b[0])), (b[3], a[1], min(a[2], b[2]) - max(a[0], b[0]))):
+            ma, mb = member.get(id(boxes[i])), member.get(id(boxes[j]))
+            if ma is not None and ma == mb:
+                continue  # the step between two marks of one chart follows the data; chart_faults checks it is even
+            if (ma is not None and holds(b)) or (mb is not None and holds(a)):
+                continue  # a band drawn behind one row of a chart follows that row
+            ka, kb = kind.get(id(boxes[i])), kind.get(id(boxes[j]))
+            for n, (lo, hi, ov) in enumerate(((a[2], b[0], min(a[3], b[3]) - max(a[1], b[1])), (b[2], a[0], min(a[3], b[3]) - max(a[1], b[1])),
+                                              (a[3], b[1], min(a[2], b[2]) - max(a[0], b[0])), (b[3], a[1], min(a[2], b[2]) - max(a[0], b[0])))):
+                if "row" in (ka, kb) and n < 2 or "col" in (ka, kb) and n >= 2:
+                    continue  # the far end of a bar is where its value puts it
                 gap = hi - lo
                 if ov > 20 and 1.5 < gap <= 64 and abs(gap - round(gap / GAP) * GAP) > 0.75:
                     out.add(round(gap))
@@ -276,13 +372,16 @@ def ink_rows(img: Image.Image, top_px: float, bottom_px: float):
     if a.size == 0:
         return None
     bg = np.array(img.convert("RGB").getpixel((3, 3)))   # the page colour, from the corner: a large panel must not pass for the page
-    rows = np.nonzero((np.abs(a - bg).sum(axis=2) > 60).sum(axis=1) > 2)[0]
+    # the same threshold as title_gap: a pale panel is something drawn, not an empty band
+    rows = np.nonzero((np.abs(a - bg).sum(axis=2) > 24).sum(axis=1) > 2)[0]
     if len(rows) == 0:
         return None
     return top_px + rows[0] / k, top_px + (rows[-1] + 1) / k
 
 
 GAP_OVER = 24        # px: a title-to-content gap this much above the deck's usual one is a band
+CENTRED_MIN = 64     # px: a picture with at least this much space above it, and the same below, is centred on purpose
+CENTRED_TOL = 40     # px: how far the two spaces may differ
 GAP_MAX = 72         # px: under a one-line title, this much or more is a band whatever the rest of the deck does (the usual gap is 44 to 50)
 
 
@@ -338,6 +437,7 @@ def picture_id(img: Image.Image) -> str:
     return hashlib.sha256(small.tobytes()).hexdigest()[:16]
 
 
+SAME_LOOK = 0.01     # share of the picture that differs: below this it is the same slide (a page number moved)
 BIG_CHANGE = 0.15    # share of the picture that differs: above this the review has redrawn the slide, not tidied it
 
 
@@ -393,25 +493,43 @@ def entry_problem(e: dict) -> str | None:
     return None
 
 
-def merge_notes(path: Path, slides: list[tuple[str, str]]) -> tuple[list[dict], list[str]]:
+def merge_notes(path: Path, slides: list[tuple[str, str]], same_look=None) -> tuple[list[dict], list[str]]:
     """Carry over the entries whose picture has not changed; start a blank one for every other slide,
-    keeping what was written before under "earlier". Returns the entries and what changed."""
+    keeping what was written before under "earlier". Returns the entries and what changed.
+
+    A slide that only moved (another slide was added or removed before it) has a new page number in
+    its corner and so a new picture id. `same_look(old_id, new_id)` says whether two pictures are the
+    same slide but for such a detail; its entry is then carried over, and a slide is never compared
+    with whatever slide had its number before."""
     old = []
     if path.exists():
         try:
             old = json.loads(path.read_text()).get("slides", [])
         except (ValueError, AttributeError):
             old = []
-    by_pic = {e.get("picture"): e for e in old if isinstance(e, dict)}
-    by_no = {e.get("slide"): e for e in old if isinstance(e, dict)}
+    old = [e for e in old if isinstance(e, dict)]
+    by_pic = {e.get("picture"): e for e in old}
+    by_no = {e.get("slide"): e for e in old}
+    new_pics = {pid for pid, _ in slides}
+    new_titles = {title for _, title in slides}
     out, changed = [], []
     for n, (pid, title) in enumerate(slides, 1):
         if pid in by_pic:
             e = dict(by_pic[pid]); e["slide"], e["title"] = n, title
             out.append(e)
             continue
+        named = [e for e in old if e.get("title") == title and e.get("picture") not in new_pics]
+        moved = next((e for e in named if same_look and same_look(e.get("picture"), pid)), None)
+        if moved:
+            e = dict(moved); e["slide"], e["picture"] = n, pid
+            out.append(e)
+            continue
         e = blank_entry(n, pid, title)
-        prev = by_no.get(n)
+        at_n = by_no.get(n) or {}
+        # The slide that had this number is "earlier" only when it has gone from the deck: if its picture or its
+        # title is still there, it moved, and this one is new.
+        free = at_n.get("picture") not in new_pics and at_n.get("title") not in new_titles
+        prev = named[0] if len(named) == 1 else (at_n if not named and free else None)
         if prev and (prev.get("eye_goes_to") or prev.get("findings") or prev.get("nothing_found")):
             e["earlier"] = (prev.get("earlier") or []) + [{k: prev.get(k) for k in ("picture", "eye_goes_to", "findings", "nothing_found")}]
             changed.append(f"Slide {n}: the picture changed since it was reviewed. Look at the new picture and fill the entry again.")
@@ -460,7 +578,28 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     in_group = lambda sh: sh._element.getparent().tag.endswith("}grpSp")  # noqa: E731
     drawn_charts = {id(sh._element.getparent()) for sh in acc if in_group(sh)}
     charts = [sh for sh in shapes if getattr(sh, "has_chart", False)]
-    acc_n = accent_places([sh for sh in acc if not in_group(sh)]) + len(drawn_charts) \
+    # On a chart drawn from shapes, the marks of the highlighted series (five accent bars, one a group) are one place,
+    # as they are in a native chart, and a value written on or beside such a mark belongs to it.
+    data_drawn = str(getattr(slide, "name", "") or "").startswith("chart")
+    loose = [sh for sh in acc if not in_group(sh)]
+    series = []
+    if data_drawn or str(getattr(slide, "name", "") or "").startswith("marks"):
+        series = [sh for sh in loose if not (sh.has_text_frame and sh.text_frame.text.strip())]
+        # A highlight is a few marks among neutral ones. Where every mark of that shape carries the accent, nothing
+        # is highlighted, and each one counts as a place of its own.
+        kinds = {sh.auto_shape_type for sh in series if sh.shape_type == 1}
+        # The marks are the bars and columns of the chart; for other shapes (dots, balls), those of the same kind and size.
+        bars = {id(s) for _, g in chart_marks(shapes) for s in g}
+        sizes = {(round(px(sh.width)), round(px(sh.height))) for sh in series}
+        plain = [sh for sh in shapes if sh.shape_type == 1 and sh not in series and sh.auto_shape_type in kinds
+                 and not (sh.has_text_frame and sh.text_frame.text.strip()) and px(sh.top) > 100 and _neutral_fill(sh, accent)
+                 and (id(sh) in bars or (round(px(sh.width)), round(px(sh.height))) in sizes)]
+        if kinds and not plain:
+            series = []
+        near = lambda a, b: (px(a.left) - 16 < px(b.left) + px(b.width) and px(b.left) - 16 < px(a.left) + px(a.width)   # noqa: E731
+                             and px(a.top) - 16 < px(b.top) + px(b.height) and px(b.top) - 16 < px(a.top) + px(a.height))
+        loose = [sh for sh in loose if sh not in series and not any(near(sh, m) for m in series)]
+    acc_n = accent_places(loose) + (1 if series else 0) + len(drawn_charts) \
         + sum(1 for sh in charts if uses_accent(sh.chart._chartSpace, accent))
     if acc_n > ACCENT_MAX:
         rules.append(f"accent: used in {acc_n} places, limit {ACCENT_MAX}. Keep it for what the title names; make the rest neutral.")
@@ -492,14 +631,22 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
 
     # alignment
     big = [sh for sh in shapes if sh.shape_type == 1 and px(sh.width) > 40 and px(sh.height) > 24]  # boxes, not text frames
-    lefts = near_misses([px(sh.left) for sh in big])
-    tops = near_misses([px(sh.top) for sh in big])
-    bottoms = near_misses([px(sh.top) + px(sh.height) for sh in big if px(sh.height) > 60])
-    rights = near_misses([px(sh.left) + px(sh.width) for sh in big if px(sh.width) > 60])
+    # On a chart drawn from shapes, a bar is as long as its value and the bars stand as far apart as their number
+    # allows. Only those two things are left to the data: the marks are checked for a shared start and an even step
+    # instead, and every other box on the slide is held to the lattice as usual.
+    groups = chart_marks(shapes) if data_drawn else []
+    mark_ids = {id(s) for _, g in groups for s in g}
+    laid = [sh for sh in big if id(sh) not in mark_ids]
+    lefts = near_misses([px(sh.left) for sh in laid])
+    tops = near_misses([px(sh.top) for sh in laid])
+    bottoms = near_misses([px(sh.top) + px(sh.height) for sh in laid if px(sh.height) > 60])
+    rights = near_misses([px(sh.left) + px(sh.width) for sh in laid if px(sh.width) > 60])
     for name, pairs in (("left", lefts), ("top", tops), ("bottom", bottoms), ("right", rights)):
         if pairs:
             rules.append(f"alignment: {name} edges miss by 1 to 3 px at {', '.join(f'{a}/{b}' for a, b in pairs[:4])}. Make them share one edge.")
-    bad_gaps = grid_gaps(big)
+    for fault in chart_faults(groups):
+        rules.append(f"chart: {fault}.")
+    bad_gaps = grid_gaps(big, groups)
     if bad_gaps:
         rules.append(f"grid: gaps between boxes of {', '.join(bad_gaps[:6])}. Every gap is a multiple of {GAP} px.")
 
@@ -519,8 +666,8 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         look.append(f"words: {words} words. Above about 130 a slide stops reading at a glance; cut or split.")
     for sh, big in sized:
         tf = sh.text_frame
-        if px(sh.top) > 660:
-            continue  # source line and page number
+        if px(sh.top) > 660 or (px(sh.top) + px(sh.height) > 690 and tf.text.lstrip().lower().startswith("source")):
+            continue  # source line (also one that takes two lines and so starts higher) and page number
         for p in tf.paragraphs:
             n = len("".join(r.text for r in p.runs))
             per_line = (px(sh.width) * 0.75) / (big * 0.5)
@@ -531,14 +678,23 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
             if p.alignment is not None and int(p.alignment) == 2 and n / max(1, per_line) > 2.2:
                 rules.append(f"lines: centred paragraph of three or more lines (\"{p.runs[0].text[:24]}\"). Left-align running text.")
     # empty bands: space left over under the title or above the source line
+    centred = False
     if title:
-        rows = ink_rows(img, body_top + 2, FOOT_Y)
+        # From where the title's own ink ends: a large title's descenders reach below its box.
+        tg = title_gap(img, title[1])
+        start = max(body_top, tg[1] + 2) if tg else body_top
+        rows = ink_rows(img, start + 2, FOOT_Y)
         if rows:
             gap_top, gap_bottom = rows[0] - body_top, FOOT_Y - rows[1]
-            if gap_top >= BAND_TOP:
+            # A small picture placed in the middle of the body is a choice, not a band: the space above
+            # and below it is the same. It is neither a band nor a title gap.
+            centred = gap_top >= CENTRED_MIN and abs(gap_top - gap_bottom) <= CENTRED_TOL
+            if centred:
+                pass
+            elif gap_top >= BAND_TOP:
                 look.append(f"band: {round(gap_top)} px are empty between the title and the first thing under it. Start the content under the title, "
                             "or let it fill the page.")
-            if gap_bottom >= BAND_BOTTOM:
+            if not centred and gap_bottom >= BAND_BOTTOM:
                 look.append(f"band: the lowest {round(gap_bottom)} px above the source line are empty. Let the content use the height, or centre it.")
         # one figure said three times
         t_text = title[0].text_frame.text
@@ -560,7 +716,7 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         rules.append(f"bottom edge: content runs to y={round(worst)}, past the body area (ends at {FOOT_Y - 4}). A layout sizes itself to the "
                      "space left under the title and lead; shorten the content or fix the layout's fixed height.")
 
-    return {"rules": rules, "look_at": look, "title_anchor": title_box, "title_gap": gap, "accent_places": acc_n, "font_sizes": sizes, "words": words,
+    return {"rules": rules, "look_at": look, "title_anchor": title_box, "title_gap": None if centred else gap, "accent_places": acc_n, "font_sizes": sizes, "words": words,
             "heavy_regions": [[round(s, 2), [int(c[0]), int(c[1])]] for s, c in regions[:4]]}
 
 
@@ -661,10 +817,16 @@ def main() -> int:
         ts = [sh for sh in walk(slide.shapes) if sh.has_text_frame and sh.text_frame.text.strip() and px(sh.top) < 130]
         return ts[0].text_frame.text.strip().replace("\n", " ")[:90] if ts else ""
     notes_path = a.out / "review_notes.json"
-    entries, changed = merge_notes(notes_path, [(picture_id(Image.open(p)), slide_title(s)) for s, p in zip(prs.slides, imgs)])
     # Keep every picture by its id, so a slide the review changes can be shown beside what it was.
     kept = a.out / "pictures"
     kept.mkdir(exist_ok=True)
+    ids = [picture_id(Image.open(p)) for p in imgs]
+    new_at = dict(zip(ids, imgs))
+
+    def same_look(old_id, new_id):   # the same slide but for its page number or a pixel of rendering
+        was = kept / f"{old_id}.png"
+        return was.exists() and picture_change(Image.open(was), Image.open(new_at[new_id])) < SAME_LOOK
+    entries, changed = merge_notes(notes_path, [(i, slide_title(s)) for i, s in zip(ids, prs.slides)], same_look)
     for e, r, p in zip(entries, results, imgs):
         e["measured"] = r["rules"] + r["look_at"]
         now = kept / f"{e['picture']}.png"

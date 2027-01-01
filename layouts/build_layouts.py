@@ -22,6 +22,7 @@ import argparse
 import importlib.util
 import contextlib
 import json
+import math
 import re
 import os
 import sys
@@ -40,6 +41,7 @@ import library_frames  # noqa: E402,F401  (registers the seven structure layouts
 import library_present  # noqa: E402,F401  (registers the presentation layouts)
 import library_screen  # noqa: E402,F401  (registers the five layouts drawn for a room)
 import library_pictures  # noqa: E402,F401  (registers the three layouts that draw the message instead of listing it)
+import library_plans  # noqa: E402,F401  (registers the plan, coverage, progress and long ranking layouts)
 import library_compose  # noqa: E402,F401  (registers the layout that combines components)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)
@@ -74,13 +76,99 @@ def _count(where, items, slot, out):
         out.append(f"{where}: {len(items)} items, holds at most {hi}. Split the slide or pick another layout.")
 
 
+# Where each layout keeps the items a highlight can point at, and the form the layout itself reads.
+HL_NUMBER = {"numbered_takeaways": "points", "chevron_flow": "steps", "roadmap": "phases", "plain_table": "rows", "issue_tree": "branches",
+             "pyramid": "levels", "waffle": "groups", "stage_steps": "steps", "stage_points": "points", "hub_cadence": "cadence",
+             "flow_focus": "steps", "compare_rows": "rows"}                       # 1-based number on the slide
+HL_ZERO = {"chart_callout": "categories", "funnel": "stages"}                    # 0-based number on the slide
+HL_NAME = {"range_bars": "rows", "team": "members", "org_chart": "reports", "hub_spoke": "parts", "value_chain": "primary",
+           "nine_box": "items", "tile_map": "tiles"}                             # the item's name on the slide
+HL_FLAG = {"gantt": "rows", "progress_to_total": "items", "coverage_marks": "groups", "ranked_bars_long": "items",
+           "whole_and_part": "parts"}                                            # "highlight": true on the item
+
+
+def _item_name(it) -> str:
+    if isinstance(it, dict):
+        cells = it.get("cells")
+        for k in ("name", "label", "head", "headline", "heading", "when", "title"):
+            if isinstance(it.get(k), str):
+                return it[k]
+        return str(cells[0]) if isinstance(cells, list) and cells else ""
+    return str(it[0]) if isinstance(it, list) and it else str(it)
+
+
+# Layouts whose highlight must be one of the names drawn: a name found nowhere on the slide marks nothing.
+HL_STRICT = {"marimekko": "segments", "share_bars": "segments", "scatter_bubble": "points"}
+
+
+def normalize_highlight(c: dict, n: int = 0) -> list[str]:
+    """A highlight is written in four ways across the layouts: a number from 1, a number from 0, the item's name,
+    or "highlight": true on the item. An author cannot keep them apart, so every layout takes any of them and this
+    turns it into the form the layout reads. One that points at nothing is reported, never ignored."""
+    lid = c.get("layout")
+    if lid in ("plain_table", "compare_rows") and isinstance(c.get("rows"), list):
+        # A table row written as a plain list, as most people write one, is read as the row it means.
+        for i, r in enumerate(c["rows"]):
+            if isinstance(r, list):
+                cells = ["" if v is None else str(v) for v in r]
+                c["rows"][i] = {"cells": cells} if lid == "plain_table" else {"name": cells[0] if cells else "", "cells": cells[1:]}
+    if lid == "flow_bands" and isinstance(c.get("highlight"), str) and isinstance(c.get("flows"), list):
+        ends = {str(f.get(k)) for f in c["flows"] if isinstance(f, dict) for k in ("from", "to") if f.get(k)}
+        if ends and c["highlight"].strip().casefold() not in {x.casefold() for x in ends}:
+            return [f"slide {n} ({lid}) highlight: \"{c['highlight']}\" is no source or destination on the slide. They are: "
+                    + ", ".join(f'"{x}"' for x in sorted(ends)[:10]) + "."]
+    key = HL_NUMBER.get(lid) or HL_ZERO.get(lid) or HL_NAME.get(lid) or HL_FLAG.get(lid) or HL_STRICT.get(lid)
+    items = c.get(key) if key else None
+    if not isinstance(items, list) or not items:
+        return []
+    names = [_item_name(it) for it in items]
+    base = 0 if lid in HL_ZERO else 1
+    where = f"slide {n} ({lid}) highlight"
+    flagged = [i for i, it in enumerate(items) if isinstance(it, dict) and it.get("highlight") is True]
+    h = c.get("highlight")
+    idx, out = None, []
+    if isinstance(h, bool):
+        return [f"{where}: true says a highlight is wanted but not which one. Give the number of the item (from {base}) or its name."] if h else []
+    if isinstance(h, float) and not h.is_integer():
+        return [f"{where}: {h:g} is not a whole number. Give the number of the item (from {base}) or its name."]
+    if isinstance(h, (int, float)):
+        h = int(h)
+        idx = h - base
+        if lid in HL_NUMBER and h == 0:
+            return []                                        # 0 is the documented way to ask for no highlight
+        if not 0 <= idx < len(items):
+            return [f"{where}: {h} points at no item; there are {len(items)}, numbered from {base}."]
+    elif isinstance(h, str) and h.strip():
+        low = [x.strip().casefold() for x in names]
+        if h.strip().casefold() in low:
+            idx = low.index(h.strip().casefold())
+        elif lid not in HL_NAME or key == "rows" or lid in HL_STRICT:
+            return [f"{where}: \"{h}\" is the name of no item on the slide. The items are: " + ", ".join(f'"{x}"' for x in names[:8]) + "."]
+    elif flagged and lid not in HL_FLAG:
+        idx = flagged[0]
+        if len(flagged) > 1:
+            out.append(f"{where}: {len(flagged)} items are marked and this layout marks one. Keep the one the title is about.")
+    if idx is None:
+        return out
+    if lid in HL_FLAG:
+        if h is not None:
+            c.pop("highlight", None)
+            items[idx]["highlight"] = True if isinstance(items[idx], dict) else None
+    else:
+        for it in items:
+            if isinstance(it, dict) and it.get("highlight") is True:
+                del it["highlight"]
+        c["highlight"] = names[idx] if lid in HL_NAME or lid in HL_STRICT else idx + base
+    return out
+
+
 def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     """Check one slide against its layout's capacity. In "present" mode the
     slide is checked against the smaller capacity of the projected version."""
     lid = c.get("layout")
     if lid not in REGISTRY:
         return [f"slide {n}: unknown layout '{lid}'. Run 'suggest', or add a custom layout."]
-    out: list[str] = []
+    out: list[str] = normalize_highlight(c, n)
     slots = REGISTRY[lid]["slots"] if mode == "read" else modes.present_slots(REGISTRY[lid])
     for name, slot in slots.items():
         where, val, kind = f"slide {n} ({lid}) {name}", c.get(name), slot["type"]
@@ -143,6 +231,141 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             for key, top in (("lane", len(c.get("lanes") or [])), ("stage", len(c.get("stages") or []))):
                 if not isinstance(a.get(key), int) or not 1 <= a[key] <= top:
                     out.append(f"slide {n} ({lid}) acts[{i}].{key}: a number from 1 to {top}.")
+    num_ = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)   # noqa: E731
+    if lid == "gantt":
+        whole = lambda v: isinstance(v, int) and not isinstance(v, bool)   # noqa: E731
+        periods, labels, units = c.get("periods") or [], c.get("unit_labels") or [], c.get("units")
+        bad = False
+        if periods and not all(whole(p.get("units")) and p["units"] >= 1 for p in periods):
+            out.append(f"slide {n} ({lid}) periods: every period needs \"units\", how many steps of the scale it spans (a whole number).")
+            bad = True
+        if not (labels or periods or whole(units)):
+            out.append(f"slide {n} ({lid}): give the time scale: \"units\" (how many days, weeks, months or quarters), \"unit_labels\", or \"periods\" with their \"units\".")
+            bad = True
+        if not bad:
+            total = library_plans.gantt_total(c)
+            if periods and sum(p["units"] for p in periods) != total:
+                out.append(f"slide {n} ({lid}) periods: they span {sum(p['units'] for p in periods)} steps and the scale has {total}. The periods cover the whole scale.")
+            if whole(units) and units != total:
+                out.append(f"slide {n} ({lid}) units: {units}, but the labels or periods give {total}. Leave \"units\" out or make them agree.")
+            if not 2 <= total <= 53:
+                out.append(f"slide {n} ({lid}): the scale has {total} steps and holds 2 to 53. Use a coarser unit (months for weeks, quarters for months), or roadmap for a longer plan.")
+            else:
+                for i, r in enumerate(c.get("rows") or []):
+                    a_, b_ = r.get("start"), r.get("end")
+                    if not (whole(a_) and whole(b_) and 1 <= a_ <= b_ <= total):
+                        out.append(f"slide {n} ({lid}) rows[{i}]: \"start\" and \"end\" are step numbers from 1 to {total}, start first.")
+                    if r.get("milestone") is not None and not (whole(r["milestone"]) and 1 <= r["milestone"] <= total):
+                        out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}.")
+                    if r.get("milestone_at") not in (None, "start", "middle", "end"):
+                        out.append(f"slide {n} ({lid}) rows[{i}].milestone_at: \"start\", \"middle\" or \"end\", not \"{r['milestone_at']}\".")
+                import kit as _kit
+                rows_ = c.get("rows") or []
+                named = [r for r in rows_ if r.get("state") is not None]
+                for i, r in enumerate(rows_):
+                    if r.get("state") is not None and not _kit.state_of(r["state"]):
+                        out.append(f"slide {n} ({lid}) rows[{i}].state: \"{r['state']}\" is not a state. Use done, in_progress, planned or late.")
+                    elif named and r.get("state") is None and not r.get("provisional"):
+                        out.append(f"slide {n} ({lid}) rows[{i}]: other rows give a \"state\" and this one does not, so its bar would read as planned. "
+                                   "Give every row its state (done, in_progress, planned, late).")
+                    du = r.get("done_until")
+                    if du is not None and not (whole(du) and whole(r.get("start")) and whole(r.get("end")) and r["start"] <= du <= r["end"]):
+                        out.append(f"slide {n} ({lid}) rows[{i}].done_until: the last finished step, a number from the row's start to its end.")
+                if named and any(r.get("highlight") for r in rows_):
+                    out.append(f"slide {n} ({lid}): the bars are coloured by state, so \"highlight\" has no colour left to use. Take it off; "
+                               "the title and the state say which row matters.")
+                if c.get("today") is not None and not (whole(c["today"]) and 1 <= c["today"] <= total):
+                    out.append(f"slide {n} ({lid}) today: a step number from 1 to {total}.")
+    # Data that is wrong and would still be drawn: a blank row for a missing value, a funnel that widens, shares that
+    # are not a whole, a range that ends before it starts. Each is said here, because the picture would not show it.
+    if lid not in ("whole_and_part", "progress_to_total", "composed"):
+        for key, items in c.items():
+            if isinstance(items, list):
+                for i, it in enumerate(items):
+                    if isinstance(it, dict) and "value" in it and it["value"] is None:
+                        out.append(f"slide {n} ({lid}) {key}[{i}].value: empty, so \"{_item_name(it)}\" would be drawn as a blank. Give the "
+                                   "number, or take the item out and say on the slide that it is not known.")
+    for key, items in c.items():                    # a plain list of figures with a hole in it
+        if key in ("values", "series") and isinstance(items, list) and items and any(v is None for v in items) \
+                and all(v is None or num_(v) for v in items):
+            k = items.index(None)
+            out.append(f"slide {n} ({lid}) {key}[{k}]: empty, so that bar or point would be drawn as a blank. Give the number, or take "
+                       "the item out and say on the slide that it is not known.")
+    if lid == "who_serves_whom" and mode == "read" and isinstance(c.get("options"), list) and c["options"]:
+        # What a line of pros and cons holds depends on how many options share the width, and how many lines fit
+        # depends on how many wrap. The limits of one field cannot say that, so the sum is checked here.
+        n_opt = len(c["options"])
+        per_line = int(((1156 - 16 * (n_opt - 1)) / n_opt - 76) * 0.75 / 6.25)
+        for i, o in enumerate(c["options"]):
+            if isinstance(o, dict):
+                lines_ = [str(x) for x in (o.get("pros") or []) + (o.get("cons") or [])]
+                tall = sum(-(-len(x) // per_line) * 20 + 8 for x in lines_)
+                if tall > 188:
+                    out.append(f"slide {n} ({lid}) options[{i}]: its {len(lines_)} pros and cons take {sum(-(-len(x) // per_line) for x in lines_)} lines "
+                               f"and the card holds about 6. With {n_opt} options a line holds about {per_line} characters: keep each "
+                               "point to one line, or give fewer points.")
+    if lid == "two_options":
+        if c.get("recommended") not in (None, 0, 1, 2):
+            out.append(f"slide {n} ({lid}) recommended: 1 or 2, the option the title recommends.")
+        opts_ = [o for o in c.get("options") or [] if isinstance(o, dict)]
+        if c.get("recommended") in (1, 2) and len(opts_) == 2:
+            # The band must stand on the option the title argues for: a title that names only the other one contradicts it.
+            from library import QUIET_WORDS
+            starts = lambda text: {w[:3] for w in re.findall(r"[a-z]{3,}", str(text).lower()) if w not in QUIET_WORDS}   # noqa: E731  "buy" meets "buying"
+            mine, other = (starts(opts_[k].get("name", "")) for k in ((0, 1) if c["recommended"] == 1 else (1, 0)))
+            said = starts(c.get("title", ""))
+            if said & (other - mine) and not said & (mine - other):
+                out.append(f"slide {n} ({lid}) recommended: the title names \"{opts_[2 - c['recommended']].get('name')}\" and the band is on "
+                           f"\"{opts_[c['recommended'] - 1].get('name')}\". Mark the option the title recommends, or correct the title.")
+        for i, r in enumerate(c.get("measures") or []):
+            if isinstance(r, dict):
+                if not isinstance(r.get("values"), list) or len(r["values"]) != 2 or any(v is None or str(v).strip() == "" for v in r["values"]):
+                    out.append(f"slide {n} ({lid}) measures[{i}].values: two values, the first option's first. Write what is known "
+                               "(\"Not known\") where one is missing, so no value stands under the wrong option.")
+                if r.get("better") not in (None, 0, 1, 2):
+                    out.append(f"slide {n} ({lid}) measures[{i}].better: 1 or 2, the option that wins on this measure, or leave it out.")
+    if lid == "funnel":
+        vals = [s_.get("value") for s_ in c.get("stages") or [] if isinstance(s_, dict)]
+        for i in range(1, len(vals)):
+            if num_(vals[i]) and num_(vals[i - 1]) and vals[i] > vals[i - 1]:
+                out.append(f"slide {n} ({lid}) stages[{i}].value: {vals[i]:g} is more than the stage before it ({vals[i - 1]:g}). A funnel "
+                           "only narrows; check the order of the stages or the figures.")
+    if lid in ("share_bars", "marimekko"):
+        for i, r in enumerate(c.get("rows" if lid == "share_bars" else "columns") or []):
+            sh_ = r.get("shares") if isinstance(r, dict) else None
+            if isinstance(sh_, list) and sh_ and all(num_(v) for v in sh_) and abs(sum(sh_) - 100) > 1.5:
+                out.append(f"slide {n} ({lid}) \"{_item_name(r)}\": the shares add up to {sum(sh_):g}, not 100. Correct them, or add the "
+                           "part that is missing (\"Other\").")
+    if lid == "range_bars":
+        for i, r in enumerate(c.get("rows") or []):
+            if isinstance(r, dict) and num_(r.get("low")) and num_(r.get("high")) and r["low"] > r["high"]:
+                out.append(f"slide {n} ({lid}) rows[{i}] (\"{_item_name(r)}\"): low ({r['low']:g}) is above high ({r['high']:g}). Swap them.")
+    if lid == "plain_table" and mode == "read":
+        import library
+        cols = len(c.get("columns") or [])
+        for i, r in enumerate(c.get("rows") or []):
+            got = len(library.table_cells(r, cols)) if isinstance(r, dict) else 0
+            if got != cols:
+                out.append(f"slide {n} ({lid}) rows[{i}].cells: {got} cells for {cols} columns. Give every row one cell a column "
+                           "(\"\" for a cell that is empty on purpose), so no cell stands under the wrong heading.")
+    if lid == "coverage_marks":
+        for i, g in enumerate(c.get("groups") or []):
+            tot, cov = g.get("total"), g.get("covered")
+            if not (isinstance(tot, int) and isinstance(cov, int) and not isinstance(tot, bool) and 1 <= tot <= 20 and 0 <= cov <= tot):
+                out.append(f"slide {n} ({lid}) groups[{i}]: \"total\" is a whole number from 1 to 20 and \"covered\" from 0 to the total. "
+                           "For larger groups use progress_to_total.")
+    if lid == "progress_to_total":
+        for i, it in enumerate(c.get("items") or []):
+            unknown = "done" in it and it["done"] is None and num_(it.get("total")) and it["total"] > 0
+            if not unknown and not (num_(it.get("done")) and num_(it.get("total")) and it["total"] > 0 and 0 <= it["done"] <= it["total"]):
+                out.append(f"slide {n} ({lid}) items[{i}]: needs numeric \"done\" and \"total\", with the total above zero and done no larger than it. "
+                           "For a count nobody has reported write \"done\": null, which is drawn as not reported and not as zero.")
+    if lid == "ranked_bars_long":
+        its = c.get("items") or []
+        if not all(num_(it.get("value")) and it["value"] >= 0 for it in its):
+            out.append(f"slide {n} ({lid}) items: every item needs a numeric \"value\" of zero or more to be drawn to scale.")
+        if sum(1 for it in its if it.get("highlight")) > 3:
+            out.append(f"slide {n} ({lid}) items: more than three are highlighted. The accent is for the few the title names.")
     if lid == "composed":
         import components
         out += components.problems(c, n, mode)
@@ -201,7 +424,7 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found", "unconfirmed"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -318,6 +541,38 @@ def brief_text(spec: dict, spec_dir: Path | None, path: str | None = None) -> st
     return f.read_text(encoding="utf-8")
 
 
+def data_text(spec: dict, spec_dir: Path | None) -> str:
+    """Tables and extracts the figures come from ("data_files" in the spec). Figures on the slides are
+    traced to them as they are to the brief, but they are not points the deck has to cover: a
+    sentence in a 300-line extract is not something the person asked to see on a slide."""
+    names = spec.get("data_files") or []
+    names = [names] if isinstance(names, str) else names
+    out = []
+    for name in names:
+        f = Path(name) if Path(name).is_absolute() else (spec_dir or Path.cwd()) / name
+        if not f.exists():
+            raise SystemExit(f"The data file {f} named in \"data_files\" does not exist.")
+        text = f.read_text(encoding="utf-8-sig", errors="replace")
+        if f.suffix.lower() in (".csv", ".tsv", ".tab"):
+            text = table_text(text, "\t" if f.suffix.lower() != ".csv" else None)
+        out.append(text)
+    return "\n".join(out)
+
+
+def table_text(text: str, delimiter: str | None = None) -> str:
+    """A CSV or TSV file as text in which every cell stands alone. Read as plain text, "290,410,31"
+    is one number with thousands separators; read by column it is three figures."""
+    import csv
+    import io
+    if delimiter is None:
+        try:
+            delimiter = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|").delimiter
+        except csv.Error:
+            delimiter = ","
+    rows = csv.reader(io.StringIO(text), delimiter=delimiter, skipinitialspace=True)
+    return "\n".join(" ; ".join(cell.strip() for cell in row) for row in rows)
+
+
 def pre_read_only(spec: dict) -> bool:
     """"versions": "pre-read" in the spec: the person asked for the pre-read alone."""
     return str(spec.get("versions") or "").lower().replace("_", "-") in ("pre-read", "preread", "read")
@@ -386,7 +641,7 @@ def with_assumed(spec: dict, mode: str = "read") -> dict:
 
 
 # ------------------------------------------------------- deck-level looks
-QUIET = {"cover_split", "cover_hero", "section_divider"}
+QUIET = {"cover_split", "cover_hero", "section_divider", "thank_you"}
 
 
 def one_look(slides: list[dict], version: str) -> list[str]:
@@ -417,7 +672,10 @@ def body_top(d, c: dict) -> int:
         return kit.BODY_TOP
     if c.get("lead"):   # under a one-line title the lead sits closer and the content starts higher
         return BODY_TOP_LEAD_ONE_LINE if d.title_lines(c) == 1 else kit.BODY_TOP
-    return BODY_TOP_ONE_LINE if d.title_lines(c) == 1 else BODY_TOP_TWO_LINES
+    if d.title_lines(c) == 1:
+        return BODY_TOP_ONE_LINE
+    # On screen the title is set larger, so its second line ends lower and the content starts lower with it.
+    return BODY_TOP_TWO_LINES + (16 if getattr(d, "big_type", False) else 0)
 
 
 @contextlib.contextmanager
@@ -529,6 +787,7 @@ def title_figures(c: dict, made: list[dict], n: int) -> list[str]:
             "It was in content the screen drops. Put it in a field the screen draws, in the slide's \"present\" block."]
 
 
+LAST_SPOKEN: list[str] = []   # words the last present_spec left to the presenter: information for `check`, not faults
 CHART_TALK = ("lead", "footnote", "commentary")   # text on a chart slide that the presenter says instead
 
 
@@ -536,6 +795,7 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
     """The presentation version of a pre-read spec: the new spec, the speaker
     notes for each of its slides, and anything that needs the author's attention."""
     slides, notes, problems = [], [], []
+    LAST_SPOKEN.clear()
     # "presentation": "same" keeps every pre-read slide whole on screen; "simple" moves the whole
     # deck to the simpler screen layouts; the default keeps each picture and cuts its words.
     rule = spec.get("presentation") if spec.get("presentation") in ("same", "simple") else "cut"
@@ -564,11 +824,17 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
                 made = modes.summary_slide(c)
             else:
                 made = [{k: v for k, v in {**c, **over}.items() if k not in ("present", "simple") and (k not in CHART_TALK or k in over)}]
+                for m in made:       # the commentary is spoken, so the chart takes the width it leaves
+                    if m.get("chart_layout") == "commentary" and not m.get("commentary"):
+                        m["chart_layout"] = "full_width"
+                        LAST_SPOKEN.append(f"slide {n} ({c.get('type')}) commentary: the presentation slide shows the chart at full width; "
+                                           "its commentary is only in the speaker notes." + modes.SPOKEN)
             problems += [p for m in made if "layout" in m and m.get("layout", "").startswith("stage_") for p in validate(m, n, "present")]
         elif c.get("layout") in REGISTRY:
             made = modes.to_present(c, REGISTRY[c["layout"]], said, simple=simple_all or (rule == "same" and not modes.simple_asked(c)))
             problems += [p for m in made for p in validate(m, n, "present")]
-        problems += [f"slide {n} {m}" for m in said]
+        problems += [f"slide {n} {m}" for m in said if not m.endswith(modes.SPOKEN)]
+        LAST_SPOKEN.extend(f"slide {n} {m}" for m in said if m.endswith(modes.SPOKEN))
         if kept is None and "type" not in c and c.get("layout") not in REGISTRY:
             made = [c]
         problems += modes.same_story(c, made, n)
@@ -607,6 +873,12 @@ def content_notes(spec: dict) -> list[str]:
     library_deck = any("layout" in c and "type" not in c for c in spec.get("slides") or [])
     out = []
     for n, c in enumerate(spec.get("slides") or [], 1):
+        # The storyline critic and the audit of the built deck both reject this, so say it before the build.
+        for where, title in (("", c.get("title")), (", presentation version", (c.get("present") or {}).get("title") if isinstance(c.get("present"), dict) else None)):
+            plain = re.sub(r"\d\s*[–:-]\s*\d", "", str(title or ""))
+            if (c.get("layout") or c.get("type")) not in ("cover", "cover_split", "cover_hero") and re.search(r":|—|–", plain):
+                out.append(f"slide {n}{where}: the title is split by a colon or a dash (\"{str(title)[:60]}\"). Write it as one plain sentence: "
+                           "say the point, not a label and then the point.")
         out += checks.qualifier_notes(c, n) + checks.title_proof_notes(c, n) + checks.ask_notes(c, n, library_deck) + checks.padding_notes(c, n)
         out += draft_checks.content_notes(c, n)
     return out
@@ -622,9 +894,11 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     only_read = pre_read_only(spec)
     brief = brief_text(spec, spec_dir)
     probs = draft_checks.handover_problems(spec, bool(brief)) + assumed_problems(spec) + brief_problems(spec) + content_notes(spec)
-    probs += draft_checks.derived_problems(spec, brief) + draft_checks.term_notes(spec, brief)
+    data = data_text(spec, spec_dir)
+    given = (brief or "") + ("\n" + data if data else "")     # where a figure may come from: the brief and the data files
+    probs += draft_checks.derived_problems(spec, given or brief) + draft_checks.term_notes(spec, brief)
     if brief:
-        probs += checks.brief_text_problems(spec, brief)[0] + draft_checks.figure_problems(spec, brief) + draft_checks.few_more_notes(spec, brief)
+        probs += checks.brief_text_problems(spec, brief)[0] + draft_checks.figure_problems(spec, given) + draft_checks.few_more_notes(spec, brief)
     spec = with_assumed(spec)
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
@@ -635,6 +909,7 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     if not spec.get("words_in_boxes_ok"):
         probs += checks.boxes_notes(spec["slides"], "pre-read")
     probs += checks.variety_notes(spec)
+    probs += checks.section_notes(spec)
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
         import contextlib
         import io
@@ -652,6 +927,8 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
                             probs.append(w)
             except SystemExit as e:
                 probs.append(str(e))
+            except SpecError as e:
+                probs.append(str(e))
             except ValueError as e:
                 # The chart builder stops at the first slide that does not fit; list what it said instead of a traceback.
                 probs += [ln.strip() for ln in str(e).splitlines()[1:] if ln.strip() and ln.strip() not in probs] or [str(e)]
@@ -660,6 +937,131 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
 
 def read_spec(spec: dict) -> dict:
     return {**spec, "slides": [{k: v for k, v in c.items() if k != "present"} for c in spec["slides"]]}
+
+
+def _lines(txt: str, width: float, size: float, bold: bool, font: str = "Calibri") -> int:
+    """Lines a paragraph takes in a box `width` px wide, from the stored character widths. A text that fits takes
+    one; one that wraps loses about a tenth of each line to the words that do not fit on it."""
+    total = 0
+    for part in str(txt).replace("\v", "\n").split("\n"):
+        w = kit.bold_width(part, size, font) * (1 if bold else 0.93)
+        total += 1 if w <= width else math.ceil(w / (width * 0.9))
+    return max(1, total)
+
+
+def _would_touch(slide, sh, more: float) -> bool:
+    """Would this text, `more` px taller than its box, reach another shape? It grows away from its anchor: down
+    from the top, up from the bottom, both ways from the middle. Shapes it already lies on (a band behind a row, a
+    bar under its label) do not count, because it is meant to be there."""
+    from pptx.enum.text import MSO_ANCHOR
+    px = lambda v: (v or 0) / 9525   # noqa: E731
+    x0, y0, x1, y1 = px(sh.left), px(sh.top), px(sh.left) + px(sh.width), px(sh.top) + px(sh.height)
+    anchor = sh.text_frame.vertical_anchor
+    up = more if anchor == MSO_ANCHOR.BOTTOM else more / 2 if anchor == MSO_ANCHOR.MIDDLE else 0
+    strips = [(y0 - up, y0), (y1, y1 + more - up)]
+    if y1 + more - up > 672:                       # the source line and the page number stand below this
+        return True
+    for other in slide.shapes:
+        if other is sh or other.top is None:
+            continue
+        a0, b0, a1, b1 = px(other.left), px(other.top), px(other.left) + px(other.width), px(other.top) + px(other.height)
+        if a1 <= x0 + 2 or a0 >= x1 - 2:
+            continue                                # beside it, not above or below
+        if b0 < y1 - 2 and b1 > y0 + 2:
+            continue                                # already under or behind the text: a band, a bar, a cell fill
+        if any(b0 < hi - 1 and b1 > lo + 1 for lo, hi in strips if hi - lo > 1):
+            return True
+    return False
+
+
+def _grow_chart_text(slide, qn) -> int:
+    """Chart slides are drawn at reading sizes in boxes sized for them. Their text is set to the projected sizes
+    afterwards, and the boxes do not move: a text that would then take more lines than it was given prints over
+    its neighbour. Such a text keeps its reading size, and the caller says so. Returns how many were kept."""
+    stay = set()            # reading sizes of which one text would wrap: every text of that size stays, so one kind of text has one size
+    import build_deck
+    chrome = [sh for sh in slide.shapes if sh.top is not None and not build_deck.TITLE_RULE_Y <= sh.top < build_deck.CONTENT_BOTTOM]
+    fixed = []
+    if slide.name == "chart_layout":
+        # A full-width or commentary chart is drawn once, at 18 and 20 pt, with its lines already broken: only the
+        # title, the source line and the page number take the projected sizes.
+        import build_deck
+        fixed = [sh for sh in slide.shapes if sh.top is not None and build_deck.TITLE_RULE_Y <= sh.top < build_deck.CONTENT_BOTTOM]
+    for sh in slide.shapes:
+        if not (getattr(sh, "has_text_frame", False) and sh.width and sh.text_frame.word_wrap is not False) or sh in fixed or sh in chrome:
+            continue
+        width, room = sh.width / 9525 - 8, (sh.height or 0) / 9525
+        need, wrapped, last, broken = 0.0, set(), 0.0, False
+        for para in sh.text_frame.paragraphs:
+            txt = "".join(r.text for r in para.runs)
+            sizes = [r.font.size.pt for r in para.runs if r.font.size]
+            need += sum(v.pt for v in (para.space_before, para.space_after) if v is not None and hasattr(v, "pt")) / 0.75
+            # A line is the font's own height (about 1.22 of its size) times the paragraph's line spacing.
+            tall = 1.22 * (para.line_spacing if isinstance(para.line_spacing, float) else 1.0) / 0.75
+            if not txt.strip() or not sizes:
+                need += last * tall                  # an empty paragraph is a line of space
+                continue
+            bold = any(r.font.bold for r in para.runs)
+            font = next((r.font.name for r in para.runs if r.font.name and not r.font.name.startswith("+")), None) or "Calibri"
+            now, then = max(sizes), modes.up(max(sizes))
+            lines, last = _lines(txt, width, then, bold, font), then
+            need += lines * then * tall
+            word = max((kit.bold_width(w_, then, font) * (1 if bold else 0.93) for w_ in txt.split()), default=0)
+            if then > now and now < 22 and (lines > _lines(txt, width, now, bold, font) or word > width):
+                wrapped.add(round(now * 100))
+                broken = broken or word > width      # a word that no longer fits its box is cut in two wherever it stands
+        # A text that wraps inside a box with room for it (a table cell in a tall row) harms nothing, and neither
+        # does one that leaves its box into empty space. Only one that would reach what is drawn beside it holds
+        # its size back.
+        if wrapped and (broken or (need > room + 4 and _would_touch(slide, sh, need - room))):
+            stay |= wrapped
+    for sh in slide.shapes:
+        if sh in fixed:
+            continue
+        for el in sh._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
+            if el.get("sz") and (int(el.get("sz")) not in stay or sh in chrome):
+                el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
+    return len(stay)
+
+
+def _fit_source(slide):
+    """The source line of a chart slide has one line's height at the foot. Projected larger it can need two: it then
+    starts one line higher, so it ends where it always ends, and the exhibit above gives it that room."""
+    import build_deck
+    from pptx.util import Emu, Inches
+    foot = next((sh for sh in slide.shapes if sh.has_text_frame and sh.top is not None and sh.top >= build_deck.CONTENT_BOTTOM
+                 and sh.width > build_deck.CONTENT_W * 0.5 and sh.text_frame.text.strip()), None)
+    if foot is None:
+        return
+    run = next((r for p in foot.text_frame.paragraphs for r in p.runs if r.font.size), None)
+    size = run.font.size.pt if run else 10
+    lines = min(3, kit.est_lines(foot.text_frame.text.strip(), foot.width / 9525 - 8, size, False))
+    if lines < 2:
+        return
+    more = int((lines - 1) * size * 1.2 / 0.75 * 9525)
+    lowest = max((sh.top + sh.height for sh in slide.shapes if sh is not foot and sh.top is not None and sh.height
+                  and build_deck.TITLE_RULE_Y < sh.top < build_deck.CONTENT_BOTTOM), default=0)
+    over = lowest - (foot.top - more - Inches(0.08))
+    if over > 0:                                   # before the source line moves, or it would be moved with the exhibit
+        build_deck._move_content(slide, build_deck.BODY_TOP, build_deck.BODY_TOP, build_deck.CONTENT_BOTTOM, build_deck.CONTENT_BOTTOM - over)
+    foot.top, foot.height = Emu(foot.top - more), Emu(foot.height + more)
+
+
+def _clear_tall_title(slide):
+    """A chart slide's title grows with the projected type and its body does not move. When the larger title
+    takes two lines it ends just above the body, so the body gives it a little room."""
+    import build_deck
+    from pptx.util import Inches
+    titled = [sh for sh in slide.shapes if sh.has_text_frame and sh.top is not None and sh.top < build_deck.TITLE_RULE_Y - Inches(0.2)
+              and sh.width > build_deck.CONTENT_W * 0.8 and sh.text_frame.text.strip()]
+    if not titled:
+        return
+    title = titled[0]
+    run = next((r for p in title.text_frame.paragraphs for r in p.runs if r.font.size), None)
+    size = run.font.size.pt if run else modes.up(24)
+    font = (run.font.name if run and run.font.name and not run.font.name.startswith("+") else None) or "Calibri"
+    if kit.bold_lines(title.text_frame.text.strip(), title.width / 9525, size, font) >= 2:
+        build_deck._move_content(slide, build_deck.BODY_TOP, build_deck.BODY_TOP + Inches(0.16), build_deck.CONTENT_BOTTOM, build_deck.CONTENT_BOTTOM)
 
 
 def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = frozenset()):
@@ -675,15 +1077,24 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
             slide.notes_slide.notes_text_frame.text = note
         for sh in slide.shapes:
             if getattr(sh, "has_chart", False):
-                if sh.chart.font.size is None or sh.chart.font.size < Pt(modes.P_BODY):
-                    sh.chart.font.size = Pt(modes.P_BODY)
+                # A small chart (one panel of several) has no room for labels at the full projected size: a label
+                # such as "87%" breaks in two. It takes the smaller projected size.
+                aim = modes.P_BODY if sh.height >= 1828800 else 14
+                if sh.chart.font.size is None or sh.chart.font.size < Pt(aim):
+                    sh.chart.font.size = Pt(aim)
                 for el in sh.chart._chartSpace.iter(qn("a:defRPr"), qn("a:rPr")):
-                    if el.get("sz") and int(el.get("sz")) < modes.P_BODY * 100:
-                        el.set("sz", str(modes.P_BODY * 100))
+                    if el.get("sz") and int(el.get("sz")) < aim * 100:
+                        el.set("sz", str(aim * 100))
         if i in chart_slides:
-            for el in slide._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
-                if el.get("sz"):
-                    el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
+            kept = _grow_chart_text(slide, qn)
+            if kept:
+                LAST_SPOKEN.append(f"slide {i + 1}, presentation version: {kept} of this chart slide's text sizes stay as in the pre-read, "
+                                   "because at the projected size a text would wrap onto the line below it. Shorten the longest texts in the "
+                                   "slide's \"present\" block to have them projected larger.")
+            _clear_tall_title(slide)
+            _fit_source(slide)
+            if not str(getattr(slide, "name", "") or "").startswith("chart"):
+                sys.modules["build_deck"]._snap_gaps(slide)
     prs.save(str(path))
 
 
@@ -718,7 +1129,11 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
     bad = assumed_problems(spec)
     if bad and strict:
         raise SystemExit("Assumed figures are not marked correctly:\n  " + "\n  ".join(bad))
-    spec = with_assumed(spec, mode)
+    # Each version works on its own copy. Drawing rewrites a slide in place (a highlight written as a flag on an item
+    # becomes the number the layout reads), and the copy the pre-read had changed reached the presentation version
+    # without its highlight.
+    import copy as _copy
+    spec = with_assumed(_copy.deepcopy(spec), mode)
     mixed = any("type" in sl for sl in spec["slides"])
     if mode == "read":
         made, notes, problems = read_spec(spec), None, one_look(spec["slides"], "pre-read")
@@ -748,11 +1163,124 @@ def both_paths(out: Path) -> tuple[Path, Path]:
 def build_both(spec: dict, out: Path, strict: bool = True, spec_dir: Path | None = None) -> dict:
     """Every brief gets both versions: the pre-read to send and the presentation to show."""
     read_out, present_out = both_paths(Path(out))
-    _, read_notes = build_mode(spec, read_out, "read", strict, spec_dir)
+    # A slide can fit the pre-read and not the screen, where type is larger. Both versions are tried before anything
+    # is refused, so one run names every slide that does not fit and says in which version.
+    refused, read_notes = [], []
+    try:
+        _, read_notes = build_mode(spec, read_out, "read", strict, spec_dir)
+    except SpecError as e:
+        refused.append("In the pre-read:\n  " + str(e))
     if pre_read_only(spec):   # the person asked for the pre-read alone, so the screen version is not built or checked
+        if refused:
+            raise SpecError(refused[0].split("\n  ", 1)[1])
         return {"read": (read_out, read_notes)}
-    _, present_notes = build_mode(spec, present_out, "present", strict, spec_dir)
+    try:
+        _, present_notes = build_mode(spec, present_out, "present", strict, spec_dir)
+    except SpecError as e:
+        refused.append("In the presentation version (larger type, so a slide can fit the pre-read and not the screen; "
+                       "shorten the text in the slide's \"present\" block or in the slide):\n  " + str(e))
+    if refused:
+        raise SpecError("\n".join(refused))
     return {"read": (read_out, read_notes), "present": (present_out, present_notes)}
+
+
+def load_spec(path: Path) -> dict:
+    """The spec file as a dict with a list of slides, or a plain message saying what is wrong with it."""
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        raise SystemExit(f"There is no spec file at {path}.")
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"{path.name} is not valid JSON: {e.msg} at line {e.lineno}, column {e.colno}.")
+    if isinstance(spec, list) and all(isinstance(c, dict) for c in spec):
+        spec = {"slides": spec}                    # a bare list of slides is a deck
+    if not isinstance(spec, dict) or not isinstance(spec.get("slides"), list) or not spec["slides"]:
+        raise SystemExit(f"{path.name}: a spec is an object with a \"slides\" list of at least one slide.")
+    bad = [i for i, c in enumerate(spec["slides"], 1) if not isinstance(c, dict) or not (c.get("layout") or c.get("type"))]
+    if bad:
+        raise SystemExit(f"{path.name}: slide {', '.join(map(str, bad))} has no \"layout\" (or \"type\"). Every slide is an object that names one.")
+    return spec
+
+
+def spec_fault(spec: dict, exc: Exception) -> str:
+    """For an error raised outside the drawing: the slides whose values could explain it."""
+    out = []
+    for n, c in enumerate(spec.get("slides") or [], 1):
+        line = draw_fault(c, n, exc)
+        if "could not be drawn" not in line and "needs it." not in line.split(":")[0]:
+            out.append(line)
+    return "\n  ".join(out[:6]) or (f"{type(exc).__name__}: {exc}. A field holds a value of the wrong kind (a number where a text belongs, "
+                                    "or the other way round); compare the slide with its example in layouts/CATALOG.md.")
+
+
+class SpecError(ValueError):
+    """A slide whose content cannot be drawn, said in words the author can act on."""
+
+
+DRAW_ERRORS = (KeyError, TypeError, AttributeError, IndexError, ZeroDivisionError, ValueError)
+
+
+def _walk(v, path=""):
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k != "present":
+                yield from _walk(x, f"{path}.{k}" if path else k)
+    elif isinstance(v, list):
+        yield path, v
+        for i, x in enumerate(v):
+            yield from _walk(x, f"{path}[{i}]")
+    else:
+        yield path, v
+
+
+def draw_fault(c: dict, n: int, exc: Exception) -> str:
+    """Why a slide could not be drawn, naming the slide and the field instead of a Python traceback."""
+    lid = c.get("layout") or c.get("type")
+    head = f"slide {n} ({lid})"
+    found = []
+    if isinstance(exc, KeyError) and exc.args and isinstance(exc.args[0], str):
+        key = exc.args[0]
+        for path, v in _walk(c):
+            if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                miss = [i for i, x in enumerate(v) if x.get(key) in (None, "")]
+                if miss and (len(miss) < len(v) or key in (REGISTRY.get(lid, {}).get("slots", {}).get(path.split(".")[-1], {}).get("fields") or {})):
+                    found += [f"{path}[{i}].{key}: missing, and the drawing needs it" for i in miss]
+        if not found:
+            found.append(f"\"{key}\": missing, and the drawing needs it")
+    else:
+        for path, v in _walk(c):
+            if v is None:
+                found.append(f"{path}: is null. Give it a value or leave the field out")
+            elif isinstance(v, list) and v and all(isinstance(x, list) for x in v) and len({len(x) for x in v}) > 1:
+                found.append(f"{path}: its rows have {sorted({len(x) for x in v})} items; give every row the same number")
+            elif isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                # a number where the others give a text, or the other way round
+                for k in {k for x in v for k in x}:
+                    kinds = {i: type(x.get(k)) for i, x in enumerate(v) if x.get(k) is not None and not isinstance(x.get(k), bool)}
+                    if len(set(kinds.values()) - {int, float}) + bool(set(kinds.values()) & {int, float}) > 1:
+                        odd = [i for i, ty in kinds.items() if list(kinds.values()).count(ty) == 1]
+                        found += [f"{path}[{i}].{k}: is a {kinds[i].__name__}, unlike the other items" for i in odd]
+        if not found and isinstance(exc, ValueError) and str(exc).startswith(f"{lid}:"):
+            found.append("does not fit. " + str(exc).split(":", 1)[1].strip())      # the layout's own words for what to change, in full
+            return "; ".join(f"{head} {f}" for f in found[:4])
+        if not found:
+            what = str(exc).strip() or type(exc).__name__
+            found.append(f"could not be drawn ({type(exc).__name__}: {what[:120]}). Compare its fields with `limits {lid}` and the example in layouts/CATALOG.md")
+    return "; ".join(f"{head} {f}" for f in found[:4]) + "."
+
+
+def draw_slide(d, s, c: dict, n: int):
+    try:
+        normalize_highlight(c, n)
+        if hasattr(d, "_kinds"):
+            d._kinds = []
+        REGISTRY[c["layout"]]["fn"](d, s, c)
+        if hasattr(d, "level_text"):
+            d.level_text()
+    except SpecError:
+        raise
+    except DRAW_ERRORS as exc:
+        raise SpecError(draw_fault(c, n, exc)) from exc
 
 
 def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[Path, list[str]]:
@@ -764,14 +1292,24 @@ def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[
         raise SystemExit("Content does not fit:\n  " + "\n  ".join(problems))
     d = deck_class(spec.get("theme"))
     d.assumed_ok = spec.get("assumed_figures") is True
-    for c in spec["slides"]:
+    refused = []
+    for n, c in enumerate(spec["slides"], 1):
         s = d.slide()
         y0 = body_top(d, c)
-        with body_from(y0):
-            REGISTRY[c["layout"]]["fn"](d, s, c)
+        try:
+            with body_from(y0):
+                draw_slide(d, s, c, n)
+        except SpecError as e:
+            # Every slide that cannot be drawn is named in one run, and the slides that can are still checked, so the
+            # author does not fix one slide only to meet the next refusal on the run after.
+            refused.append(str(e))
+            continue
         if c["layout"] in checks.SPACE_CHECKED and not any(w.startswith(f"slide {d._n}:") and "empty" in w for w in d.warnings):
             for note in checks.space_notes(s, lambda v: v / kit.EMU_PER_PX, y0, kit.BODY_Y1):
                 d.advise(f"({c['layout']}) {note}")
+    if refused:
+        also = [w for w in d.warnings if w not in refused]
+        raise SpecError("\n  ".join(refused + ([f"On the slides that can be drawn ({len(also)} notes):"] + also if also else [])))
     d.save(out)
     # The presentation was checked slide by slide against the screen capacity before it was drawn
     # (present_spec), under the pre-read's slide numbers; it is not reported a second time here.
@@ -840,12 +1378,41 @@ def limits(lid: str) -> str:
     return "\n".join(lines)
 
 
+def chart_limits(lid: str) -> str:
+    """What is known about a chart or table layout ("type" slides, drawn by scripts/build_deck.py): what it holds,
+    the rows of references/spec-fields.md that name it, and where a full example is."""
+    entry = next((e for e in all_entries() if e["id"] == lid and e.get("engine") != "layouts"), None)
+    if not entry:
+        raise SystemExit(f"Unknown layout '{lid}'. Run 'suggest' or read layouts/CATALOG.md.")
+    lines = [f"{lid}: {entry['name']} (a chart or table layout: write \"type\": \"{lid}\", not \"layout\")",
+             f"holds: {entry.get('holds') or 'see the example'}", f"use when: {entry.get('use_when', '')}", f"not when: {entry.get('avoid_when', '')}"]
+    ref = HERE.parent / "references" / "spec-fields.md"
+    rows = [ln for ln in ref.read_text(encoding="utf-8").splitlines() if ln.startswith("|") and f"`{lid}`" in ln] if ref.exists() else []
+    if rows:
+        lines.append("fields that name it in references/spec-fields.md:")
+        for ln in rows[:14]:
+            cells = [x.strip() for x in ln.strip("|").split("|")]
+            lines.append(f"  {cells[0]}: {cells[-1][:230]}")
+    lines.append(f"A full example of every chart and table layout is in examples/ (search the spec files for \"type\": \"{lid}\"). "
+                 "Its text has no character limits of its own: build both versions and look at the slide, and on screen a text that "
+                 "would leave its box keeps its pre-read size, which check reports.")
+    return "\n".join(lines)
+
+
 def all_entries() -> list[dict]:
     return [public(e) for e in REGISTRY.values()] + builder_layouts()
 
 
+def is_custom(layout_id: str) -> bool:
+    """A layout saved in layouts/custom/ for one deck, not part of the shared library."""
+    fn = REGISTRY.get(layout_id, {}).get("fn")
+    return bool(fn) and str(getattr(fn, "__module__", "")).startswith("custom_")
+
+
 def write_catalog():
-    entries = all_entries()
+    # The tracked catalog lists the shared library only. A deck's own layouts in layouts/custom/ are
+    # found by `suggest` and `limits` as usual, and never change the files under version control.
+    entries = [e for e in all_entries() if not is_custom(e["id"])]
     (HERE / "catalog.json").write_text(json.dumps(entries, indent=1, ensure_ascii=False) + "\n")
     lines = ["# Layout catalog", "",
              "Generated by `python3 layouts/build_layouts.py catalog`. Do not edit by hand.", "",
@@ -876,7 +1443,28 @@ def holds(e: dict) -> str:
     return ", ".join(bits) or "text only"
 
 
-STOP = set("a an the is are was of to in on for and or what how who which do does did we it this that with by at be as from our us you i".split())
+STOP = set("a an the is are was of to in on for and or what how who which do does did we it this that with by at be as from our us you i "
+           "have has had many much two three four five six could would should can will go goes going get gets there their them they "
+           "these those than then so if not no about into over per".split())
+# What a plain question means in the words the catalog uses. "How have loans grown" has no word of any description in it,
+# so the nouns decided and a Venn came first; the verb says it is a trend.
+MEANS = [(r"\b(?:grow\w*|grew|increas\w*|decreas\w*|declin\w*|fall\w*|fell|ris(?:e|en|ing)|rose|trend\w*|since|over the (?:year|month|quarter)s?)\b", "changed time"),
+         (r"\b(?:split|divid\w*|allocat\w*|break ?down|made up|composition|spent|spend)\b", "share mix whole part"),
+         (r"\b(?:next steps?|actions?|owns?|owners?|by when)\b", "need who does when"),
+         (r"\b(?:plan|schedule|timeline|calendar|months?|weeks?|quarters?)\b.{0,30}\b(?:next|coming|ahead)\b|\b(?:next|coming)\b.{0,30}\b(?:months?|weeks?|quarters?)\b|\bschedule|timeline\b", "task runs when happens"),
+         (r"\b(?:most|biggest|largest|highest|lowest|smallest|top|worst)\b", "rank highest lowest"),
+         (r"\b(?:choose|chose|choice|select|pick|prefer|recommend\w*|best|should we (?:use|buy|take|go)|which (?:option|supplier|vendor|partner|tool|route|plan|site))\b",
+          "options consider win compare criterion"),
+         (r"\b(?:differ\w*|versus|vs|against each other|side by side)\b", "options compare criterion measures"),
+         (r"\bwho does what\b|\b(?:responsib\w*|accountab\w*|roles?)\b", "responsible accountable consulted informed role does"),
+         (r"\brisks?\b|\bgo wrong\b", "wrong risk"),
+         (r"\bhow many\b|\bhow much\b", "figure number")]
+TWO_ASK = re.compile(r"\b(?:two|both) (?:options?|plans?|routes?|suppliers?|vendors?|offers?|choices|alternatives|bids|sites|tools)\b|\beither\b"
+                     r"|\b(?:lease|rent|build|make|buy|partner|keep|replace|repair|hire|outsource|insource|stay|move) or "
+                     r"(?:lease|rent|build|make|buy|partner|keep|replace|repair|hire|outsource|insource|stay|move)\b", re.I)
+# Covers, dividers and the thank-you slide answer a question about the deck, never one about its content.
+FURNITURE = {"cover_hero", "cover_split", "cover", "section_divider", "thank_you", "agenda"}
+FURNITURE_ASK = re.compile(r"\b(?:cover|opening|title slide|first slide|divider|section|agenda|thank|closing slide|last slide)\b", re.I)
 
 
 SUMMARY_ASK = re.compile(r"\b(summary|summarise|summarize|one slide|single slide|one page|whole story|overview)\b", re.IGNORECASE)
@@ -897,6 +1485,9 @@ ONE_AMOUNT_ASK = re.compile(r"\b(?:how much|how many|share of|grown|growth|trend
 
 def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[float, dict]]:
     q = words(query)
+    for pattern, meaning in MEANS:
+        if re.search(pattern, query.lower()):
+            q |= words(meaning)
     parts = len(re.findall(r"\b(?:what|why|how|who|when|which)\b", query.lower()))
     scored = []
     for e in all_entries():
@@ -911,11 +1502,15 @@ def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[fl
         # a trend, a share or steps in order is left to the chart or the flow.
         if e["id"] == "compare_rows":
             score += -4 if ONE_AMOUNT_ASK.search(query) else 4 if EACH_ASK.search(query) else 0
+        if e["id"] == "two_options":                    # a choice between exactly two; with three or more it is the wrong picture
+            score += 8 if TWO_ASK.search(query) else -4
         if e["id"] == "funnel_and_forecast" and not (FUNNEL_WORDS.search(query) and FORECAST_WORDS.search(query)):
             score -= 8
         # A question with two parts of different shapes ("where does each stand, and what meeting moves them") is a composition.
         if e["id"] == "composed":
             score += 2 if parts == 2 or (parts < 2 and re.search(r",? and (?:what|how|who|which|where)\b|; ", query.lower())) else -2
+        if e["id"] in FURNITURE and not FURNITURE_ASK.search(query):
+            score = 0
         if items and e["engine"] == "layouts":
             caps = [(s.get("min_items") or 1, s["max_items"]) for s in e["slots"].values() if s.get("required") and s.get("max_items")]
             if caps and not any(lo <= items <= hi for lo, hi in caps):
@@ -978,12 +1573,15 @@ def main():
         print(f"Added theme '{a.name}' to themes.json. Use it with --theme {a.name}.")
         return
     if a.cmd in ("build", "check", "both"):
-        spec = json.loads(Path(a.spec).read_text())
+        spec = load_spec(Path(a.spec))
         if a.cmd == "check":
-            found = check(spec, Path(a.spec).resolve().parent)
+            try:
+                found = check(spec, Path(a.spec).resolve().parent)
+            except DRAW_ERRORS as e:      # last resort: say which slide holds the value a check could not read
+                raise SystemExit("check stopped on a value it could not read.\n  " + spec_fault(spec, e))
             probs = [p for p in found if not p.endswith(INFO)]
             print("\n".join(probs) or ("All content fits in the pre-read." if pre_read_only(spec) else "All content fits, in the pre-read and in the presentation version."))
-            for line in [p for p in found if p.endswith(INFO)]:
+            for line in [p for p in found if p.endswith(INFO)] + list(LAST_SPOKEN):
                 print("note:", line)
             for line in [] if pre_read_only(spec) else screen_titles(spec):
                 print("advice:", line)
@@ -1003,10 +1601,13 @@ def main():
             raise SystemExit("Not built: a deck is built for a named reader, from a saved brief.\n  " + "\n  ".join(unread))
         mode = "both" if a.cmd == "both" else a.mode
         spec_dir = Path(a.spec).resolve().parent
-        if mode == "both":
-            done = build_both(spec, Path(a.out), strict=not a.loose, spec_dir=spec_dir)
-        else:
-            done = {mode: build_mode(spec, Path(a.out), mode, strict=not a.loose, spec_dir=spec_dir)}
+        try:
+            if mode == "both":
+                done = build_both(spec, Path(a.out), strict=not a.loose, spec_dir=spec_dir)
+            else:
+                done = {mode: build_mode(spec, Path(a.out), mode, strict=not a.loose, spec_dir=spec_dir)}
+        except ValueError as e:      # a slide that cannot be drawn: its own words, no traceback
+            raise SystemExit(f"Not built.\n  {e}")
         for m, (out, notes) in done.items():
             print(f"Wrote {out} ({'pre-read' if m == 'read' else 'presentation'})")
             for n in notes:
@@ -1019,8 +1620,9 @@ def main():
             print("  check:", n)
     elif a.cmd == "limits":
         if a.layout not in REGISTRY:
-            raise SystemExit(f"Unknown layout '{a.layout}'. Run 'suggest' or read layouts/CATALOG.md.")
-        print(limits(a.layout))
+            print(chart_limits(a.layout))
+        else:
+            print(limits(a.layout))
     elif a.cmd == "coverage":
         import checks
         spec = json.loads(Path(a.spec).read_text())

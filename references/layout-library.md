@@ -3,7 +3,7 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py` and `layouts/library_pictures.py` draw the 68 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py`, `layouts/library_pictures.py`, `layouts/library_plans.py` and `layouts/library_compose.py` (with the parts in `layouts/components.py`) draw the 76 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
 
 Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).
@@ -35,7 +35,7 @@ The record, on the slide in the spec:
 4. **Check that the content fits**: `python3 layouts/build_layouts.py check spec.json`. If it reports too many items or too many characters, shorten the text or split the slide. Never shrink the font to force a fit.
 5. **Rows that compare like with like are a picture.** Several items of one kind on the same measures (companies, projects, use cases, vendors, departments, plants, risks) go in `compare_rows`, `heat_table` or `range_bars`, after writing the question the reader asks of every row. They need no `"no_picture"` record. When one measure carries the message and it is an amount, a chart still comes first, and steps in order are still a flow. A table of unlike facts (`plain_table`) still does.
 6. **Picture before cards.** If the content is amounts, a sequence, a structure or positions on a scale, pick the layout that draws that shape. Card and table layouts are the last resort and need the `"no_picture"` record above. `check` reports a deck where more than half of the content slides (and at least three) are words in boxes; set `"words_in_boxes_ok": "<why>"` in the spec only when the content truly is lists.
-6. **Rotate.** Do not use the same layout on three slides in a row. If the content repeats in shape, the storyline probably has slides that should merge.
+7. **Rotate.** Do not use the same layout on three slides in a row. If the content repeats in shape, the storyline probably has slides that should merge.
 
 Quick guide by question. Where a row names a card or table layout, it is step (d): reach it only after the picture layouts and a new drawing have failed.
 
@@ -51,7 +51,11 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 | How has it changed over time? | `line_chart` | `stacked_column`, `line_panels` |
 | What changes, aspect by aspect? | `before_after` | `grouped_column` (numbers), `dumbbell` |
 | Which option wins and why? | What the options differ on, drawn: `who_serves_whom` (who does the work and what stops when one fails), `range_bars`, `chart_callout`, `harvey_matrix` | `option_cards` (with `pros` and `cons` when both sides matter), `comparison_table`, `matrix_2x2` |
-| How much came in, what did each filter take out, where does the rest stand? | `stream_flow` (widths to scale, a branch falls away at each filter, the rest splits) | `funnel` (no split at the end), `sankey` |
+| How much came in, what did each filter take out, where does the rest stand? | `stream_flow` (widths to scale, a branch falls away at each filter, the rest splits) | `funnel` (no split at the end), `flow_bands` |
+| Which task runs when, and where are we today? | `gantt` (bars on a time scale you choose: days, weeks, months or quarters; optional periods above, groups of rows, a today line, one milestone a row) | `roadmap`, `timeline` |
+| In each area, how many are there and how many have we covered? | `coverage_marks` (one circle an item, filled when covered) | `progress_to_total`, `waffle` |
+| How far is each one towards its own total? | `progress_to_total` (one track an item, filled to the share done, amounts beside it) | `coverage_marks`, `chart_callout` |
+| Where does each of twenty or more items stand? | `ranked_bars_long` (two columns on one scale, highest first, a line for the average) | `chart_callout`, `tile_map` |
 | What passed the filters, what does that rate imply next, and where does the kept part stand? | `funnel_and_forecast` (funnel with reasons, forecast box, joined pipeline row with a dotted piece to come) | `funnel`, `stream_flow`, `whole_and_part` |
 | Who does what at each stage? | `roles_along_flow` (process arrows, roles as rows with what each does at each stage in plain words, a band for the regular meeting, optional icons) | `swimlane`, `strategy_house` (roles with no order) |
 | How does it work, step by step? | `chevron_flow` | `swimlane` (several teams), `diagram` (branches, loops) |

@@ -59,13 +59,17 @@ def check_sections(spec, index):
 
 
 def long_checks(spec):
-    slides = spec.get("slides", [])
+    slides = list(spec.get("slides", []))
+    while len(slides) > 1 and slides[-1].get("layout") == "thank_you":
+        slides.pop()      # a thank-you slide comes after the closing slide, not in its place
     if len(slides) < 12:
         return
     index = next((i for i, s in enumerate(slides) if s.get("type") == "exec_summary"), None)
     opening = ""
     if index is None:
-        yield issue(1, "Missing section map", "Map questions, answers and pages in an executive summary.")
+        # An agenda is the map of a long deck; only a deck with neither is asked for one.
+        if not any(s.get("type") == "agenda" for s in slides):
+            yield issue(1, "Missing section map", "Map questions, answers and pages in an executive summary, or open with an agenda.")
     else:
         yield from check_sections(spec, index)
         opening = slides[index].get("ask") or slides[index].get("title", "")
@@ -75,6 +79,8 @@ def long_checks(spec):
     recommendation = decision.get("recommendation") or EXCEPTION.sub("", opening).rstrip(" ,.")
     close = slides[-1]
     text = normalize(f"{close.get('title', '')} {close.get('ask', '')}")
+    if isinstance(recommendation, str) and not recommendation.strip():
+        return             # nothing was recommended earlier in the deck, so there is nothing for the close to repeat
     if not isinstance(recommendation, str) or not contains(text, recommendation) or any(
             contains(text, prefix + recommendation) for prefix in ("not ", "never ", "don't ")):
         yield issue(len(slides), "Closing decision", "Repeat the recommendation in the closing title or ask.")

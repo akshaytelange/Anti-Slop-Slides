@@ -89,23 +89,23 @@ WITHOUT_ICONS = {
     "The data is the picture; an icon would compete with the bars, marks or figure": [
         "big_number", "chart_callout", "column_line", "flow_bands", "heat_table", "histogram", "idea_grid", "kpi_dashboard", "marimekko",
         "range_bars", "scatter_bubble", "share_bars", "speed_control", "stream_flow", "tile_map", "tornado", "waffle", "whole_and_part",
-        "rising_bars_ask", "funnel_and_forecast", "composed", "from_to", "stage_number", "bullet", "chart_table", "diverging_bar", "driver_tree", "dual_ranked", "dumbbell",
+        "rising_bars_ask", "funnel_and_forecast", "composed", "coverage_marks", "progress_to_total", "ranked_bars_long", "from_to", "stage_number", "bullet", "chart_table", "diverging_bar", "driver_tree", "dual_ranked", "dumbbell",
         "grouped_column", "hero_metric", "line_chart", "line_panels", "stacked_column", "waterfall", "time_matrix"],
     "The shape of the diagram already carries the meaning (arrows, levels, a loop, a tree)": [
         "cause_chain", "chevron_flow", "cycle_loop", "flow_focus", "funnel", "hub_spoke", "issue_tree", "journey_map", "maturity_stairs",
-        "pyramid", "roadmap", "strategy_house", "value_chain", "venn", "stage_steps", "diagram", "timeline", "swimlane"],
+        "pyramid", "roadmap", "gantt", "strategy_house", "value_chain", "venn", "stage_steps", "diagram", "timeline", "swimlane"],
     "Text points and summaries: an icon on each point is a decorated bullet": [
         "before_now", "numbered_takeaways", "one_page_case", "scr_summary", "text_points", "three_pillars", "stage_points",
         "stage_statement", "next_steps", "risk_pairs", "pros_cons", "option_cards", "agenda", "exec_summary", "decision_ask"],
     "Rows or cells of one kind: the same icon on every row tells the reader nothing": [
-        "before_after", "compare_rows", "four_box", "nine_box", "plain_table", "who_pays", "comparison_table", "harvey_matrix",
+        "before_after", "compare_rows", "two_options", "four_box", "nine_box", "plain_table", "who_pays", "comparison_table", "harvey_matrix",
         "matrix_2x2", "raci", "rag_matrix"],
     "The parties are already drawn as marks, boxes or photos": [
         "who_serves_whom", "separate_or_joined", "org_chart", "team"],
     "The quote, photo or screenshot is the picture": [
         "case_study", "image_callouts", "quote_evidence", "quote_wall", "stage_quote"],
     "Covers and dividers: an icon there is decoration": [
-        "cover_hero", "cover_split", "section_divider"],
+        "cover_hero", "cover_split", "section_divider", "thank_you"],
 }
 _DECIDED: dict[str, str] = {}
 

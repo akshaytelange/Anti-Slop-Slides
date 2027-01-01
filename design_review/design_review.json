@@ -3,39 +3,98 @@
   "rules": [],
   "look_at": [],
   "title_anchor": null,
+  "title_gap": null,
+  "accent_places": 0,
+  "font_sizes": [
+   18.0,
+   20.0,
+   36.0
+  ],
+  "words": 51,
+  "heavy_regions": [
+   [
+    0.74,
+    [
+     149,
+     339
+    ]
+   ],
+   [
+    0.26,
+    [
+     418,
+     338
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": null,
+  "title_gap": null,
   "accent_places": 1,
   "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   48.0,
+   96.0
+  ],
+  "words": 46,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     950,
+     353
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (0,0) 47% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": null,
+  "title_gap": null,
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   96.0
+  ],
+  "words": 30,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     210,
+     375
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": null,
+  "title_gap": null,
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
    20.0,
    48.0
   ],
-  "words": 7,
+  "words": 17,
   "heavy_regions": [
    [
-    0.36,
+    1.0,
     [
-     472,
-     285
-    ]
-   ],
-   [
-    0.31,
-    [
-     172,
-     285
-    ]
-   ],
-   [
-    0.25,
-    [
-     140,
-     361
-    ]
-   ],
-   [
-    0.08,
-    [
-     717,
-     283
+     210,
+     375
     ]
    ]
   ]
@@ -48,26 +107,63 @@
    28,
    "starts"
   ],
-  "accent_places": 1,
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 2,
   "font_sizes": [
+   14.0,
    18.0,
    20.0,
    28.0
   ],
-  "words": 96,
+  "words": 113,
   "heavy_regions": [
    [
-    0.66,
+    0.71,
     [
-     320,
-     206
+     115,
+     437
     ]
    ],
    [
-    0.34,
+    0.28,
     [
-     295,
-     474
+     131,
+     147
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 102,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     969,
+     222
     ]
    ]
   ]
@@ -82,12 +178,2444 @@
    28,
    "starts"
   ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 3,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 57,
+  "heavy_regions": []
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 0,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 66,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     1050,
+     162
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (62,112) 52% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   96.0
+  ],
+  "words": 53,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     285,
+     266
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 0,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0,
+   48.0
+  ],
+  "words": 67,
+  "heavy_regions": [
+   [
+    0.75,
+    [
+     765,
+     506
+    ]
+   ],
+   [
+    0.16,
+    [
+     116,
+     273
+    ]
+   ],
+   [
+    0.08,
+    [
+     508,
+     276
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   20.0,
+   28.0
+  ],
+  "words": 42,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     455,
+     214
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   20.0,
+   28.0
+  ],
+  "words": 65,
+  "heavy_regions": [
+   [
+    0.65,
+    [
+     817,
+     136
+    ]
+   ],
+   [
+    0.35,
+    [
+     320,
+     134
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 72,
+  "heavy_regions": [
+   [
+    0.97,
+    [
+     634,
+     531
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (298,224) 46% empty; box at (766,224) 46% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 0,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 73,
+  "heavy_regions": [
+   [
+    0.87,
+    [
+     993,
+     155
+    ]
+   ],
+   [
+    0.11,
+    [
+     626,
+     155
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": null,
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   20.0,
+   28.0
+  ],
+  "words": 67,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     864,
+     376
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 0,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 64,
+  "heavy_regions": [
+   [
+    0.66,
+    [
+     1052,
+     136
+    ]
+   ],
+   [
+    0.22,
+    [
+     763,
+     134
+    ]
+   ],
+   [
+    0.12,
+    [
+     502,
+     136
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 20,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 58,
+  "heavy_regions": [
+   [
+    0.81,
+    [
+     533,
+     367
+    ]
+   ],
+   [
+    0.12,
+    [
+     532,
+     161
+    ]
+   ],
+   [
+    0.07,
+    [
+     534,
+     602
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (654,160) 71% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   48.0
+  ],
+  "words": 46,
+  "heavy_regions": [
+   [
+    0.73,
+    [
+     238,
+     317
+    ]
+   ],
+   [
+    0.27,
+    [
+     446,
+     315
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (62,232) 72% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 3,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 68,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     1018,
+     578
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight.",
+   "empty: box at (78,128) 47% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 0,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 46,
+  "heavy_regions": []
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 87,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     249,
+     382
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: 4 regions carry similar weight, at (168,378), (485,212), (145,217). Check that one clearly wins."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 44,
+   "box_px": 40
+  },
+  "accent_places": 0,
+  "font_sizes": [
+   14.0,
+   20.0,
+   28.0
+  ],
+  "words": 71,
+  "heavy_regions": [
+   [
+    0.42,
+    [
+     168,
+     378
+    ]
+   ],
+   [
+    0.35,
+    [
+     485,
+     212
+    ]
+   ],
+   [
+    0.13,
+    [
+     145,
+     217
+    ]
+   ],
+   [
+    0.1,
+    [
+     121,
+     541
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (62,420) 45% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 17,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 66,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     149,
+     193
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 82,
+  "heavy_regions": []
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 55,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     443,
+     550
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 41,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     439,
+     377
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 44,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 42,
+  "heavy_regions": [
+   [
+    0.95,
+    [
+     809,
+     203
+    ]
+   ],
+   [
+    0.04,
+    [
+     775,
+     354
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (882,112) 79% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   28.0
+  ],
+  "words": 28,
+  "heavy_regions": [
+   [
+    0.83,
+    [
+     724,
+     193
+    ]
+   ],
+   [
+    0.17,
+    [
+     596,
+     317
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 67,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     1056,
+     367
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
   "accent_places": 0,
   "font_sizes": [
    20.0,
    28.0
   ],
-  "words": 72,
+  "words": 59,
   "heavy_regions": []
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (62,112) 66% empty; box at (470,112) 58% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 60,
+  "heavy_regions": [
+   [
+    0.87,
+    [
+     598,
+     211
+    ]
+   ],
+   [
+    0.13,
+    [
+     130,
+     147
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (914,160) 56% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 89,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     1060,
+     319
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 22,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 78,
+  "heavy_regions": [
+   [
+    0.85,
+    [
+     138,
+     385
+    ]
+   ],
+   [
+    0.15,
+    [
+     541,
+     387
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 39,
+  "heavy_regions": []
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (62,480) 55% empty; box at (354,368) 63% empty; box at (646,256) 81% empty; box at (942,144) 85% empty. Size boxes to their content, or balance the content between them.",
+   "gap: 71 px between the title and the content, 38 px on most slides. Start the content under the title."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 71,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 48,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     779,
+     450
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (226,112) 51% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 40,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   28.0
+  ],
+  "words": 43,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     305,
+     569
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 0,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   48.0
+  ],
+  "words": 48,
+  "heavy_regions": []
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: 6 regions carry similar weight, at (1095,477), (910,487), (725,497). Check that one clearly wins."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 43,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   28.0
+  ],
+  "words": 20,
+  "heavy_regions": [
+   [
+    0.2,
+    [
+     1095,
+     477
+    ]
+   ],
+   [
+    0.19,
+    [
+     910,
+     487
+    ]
+   ],
+   [
+    0.17,
+    [
+     725,
+     497
+    ]
+   ],
+   [
+    0.16,
+    [
+     541,
+     505
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   96.0
+  ],
+  "words": 35,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     625,
+     487
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 45,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   28.0
+  ],
+  "words": 53,
+  "heavy_regions": [
+   [
+    0.65,
+    [
+     609,
+     531
+    ]
+   ],
+   [
+    0.12,
+    [
+     962,
+     356
+    ]
+   ],
+   [
+    0.09,
+    [
+     899,
+     181
+    ]
+   ],
+   [
+    0.07,
+    [
+     868,
+     269
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 46,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   28.0
+  ],
+  "words": 41,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     642,
+     322
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 49,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     356,
+     351
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (882,112) 63% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 62,
+  "heavy_regions": [
+   [
+    0.91,
+    [
+     562,
+     240
+    ]
+   ],
+   [
+    0.05,
+    [
+     760,
+     415
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 60,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     138,
+     186
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (942,336) 54% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 51,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     487,
+     383
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 51,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     319,
+     272
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 58,
+  "heavy_regions": []
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 69,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     634,
+     153
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 41,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     516,
+     436
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: 2 regions carry similar weight, at (183,308), (592,356). Check that one clearly wins."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 61,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   28.0,
+   48.0
+  ],
+  "words": 39,
+  "heavy_regions": [
+   [
+    0.62,
+    [
+     183,
+     308
+    ]
+   ],
+   [
+    0.38,
+    [
+     592,
+     356
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (158,160) 74% empty; box at (514,160) 74% empty; box at (158,452) 74% empty; box at (870,452) 74% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   28.0
+  ],
+  "words": 52,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     927,
+     215
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 70,
+  "heavy_regions": [
+   [
+    0.87,
+    [
+     931,
+     611
+    ]
+   ],
+   [
+    0.13,
+    [
+     930,
+     222
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 47,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   20.0,
+   28.0,
+   96.0
+  ],
+  "words": 46,
+  "heavy_regions": [
+   [
+    0.52,
+    [
+     881,
+     323
+    ]
+   ],
+   [
+    0.23,
+    [
+     328,
+     326
+    ]
+   ],
+   [
+    0.11,
+    [
+     122,
+     320
+    ]
+   ],
+   [
+    0.08,
+    [
+     748,
+     533
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   20.0,
+   28.0,
+   96.0
+  ],
+  "words": 45,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     269,
+     272
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 0,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   48.0
+  ],
+  "words": 68,
+  "heavy_regions": [
+   [
+    0.83,
+    [
+     992,
+     154
+    ]
+   ],
+   [
+    0.11,
+    [
+     628,
+     154
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 62,
+  "heavy_regions": [
+   [
+    0.98,
+    [
+     462,
+     594
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 43,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     635,
+     253
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: 3 regions carry similar weight, at (283,304), (474,304), (618,307). Check that one clearly wins."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 44,
+  "heavy_regions": [
+   [
+    0.55,
+    [
+     283,
+     304
+    ]
+   ],
+   [
+    0.35,
+    [
+     474,
+     304
+    ]
+   ],
+   [
+    0.06,
+    [
+     618,
+     307
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [
+   "accent: used in 23 places, limit 3. Keep it for what the title names; make the rest neutral.",
+   "type: 2 display sizes (36, 48). One big-figure size a slide."
+  ],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 23,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0,
+   36.0,
+   48.0
+  ],
+  "words": 55,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     444,
+     384
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [
+   "accent: used in 6 places, limit 3. Keep it for what the title names; make the rest neutral."
+  ],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 44,
+   "box_px": 40
+  },
+  "accent_places": 6,
+  "font_sizes": [
+   14.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 48,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     252,
+     184
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: 2 regions carry similar weight, at (690,588), (690,463). Check that one clearly wins."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 39,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 47,
+  "heavy_regions": [
+   [
+    0.5,
+    [
+     690,
+     588
+    ]
+   ],
+   [
+    0.5,
+    [
+     690,
+     463
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 56,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     244,
+     516
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": null,
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   48.0
+  ],
+  "words": 50,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     633,
+     191
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "focus: 2 regions carry similar weight, at (1013,278), (643,364). Check that one clearly wins."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 3,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 65,
+  "heavy_regions": [
+   [
+    0.59,
+    [
+     1013,
+     278
+    ]
+   ],
+   [
+    0.41,
+    [
+     643,
+     364
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 107,
+  "heavy_regions": [
+   [
+    0.56,
+    [
+     938,
+     224
+    ]
+   ],
+   [
+    0.16,
+    [
+     939,
+     335
+    ]
+   ],
+   [
+    0.15,
+    [
+     1106,
+     136
+    ]
+   ],
+   [
+    0.13,
+    [
+     245,
+     231
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 111,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     642,
+     600
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [
+   "empty: box at (62,184) 72% empty; box at (330,184) 59% empty. Size boxes to their content, or balance the content between them."
+  ],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 45,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 59,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     430,
+     329
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 50,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 112,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     298,
+     450
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 105,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     410,
+     209
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 46,
+   "box_px": 40
+  },
+  "accent_places": 1,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 78,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     923,
+     436
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 38,
+   "box_px": 40
+  },
+  "accent_places": 3,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0,
+   48.0
+  ],
+  "words": 112,
+  "heavy_regions": [
+   [
+    0.74,
+    [
+     1045,
+     292
+    ]
+   ],
+   [
+    0.19,
+    [
+     822,
+     605
+    ]
+   ],
+   [
+    0.05,
+    [
+     195,
+     415
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 70,
+  "heavy_regions": [
+   [
+    1.0,
+    [
+     946,
+     419
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 3,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 70,
+  "heavy_regions": [
+   [
+    0.41,
+    [
+     390,
+     249
+    ]
+   ],
+   [
+    0.24,
+    [
+     315,
+     599
+    ]
+   ],
+   [
+    0.22,
+    [
+     385,
+     484
+    ]
+   ],
+   [
+    0.13,
+    [
+     360,
+     364
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 47,
+   "box_px": 40
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   18.0,
+   20.0,
+   28.0
+  ],
+  "words": 62,
+  "heavy_regions": [
+   [
+    0.45,
+    [
+     550,
+     186
+    ]
+   ],
+   [
+    0.25,
+    [
+     480,
+     377
+    ]
+   ],
+   [
+    0.18,
+    [
+     510,
+     282
+    ]
+   ],
+   [
+    0.13,
+    [
+     475,
+     472
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 14,
+   "box_px": 72
+  },
+  "accent_places": 2,
+  "font_sizes": [
+   14.0,
+   18.0,
+   28.0
+  ],
+  "words": 95,
+  "heavy_regions": [
+   [
+    0.93,
+    [
+     344,
+     309
+    ]
+   ],
+   [
+    0.07,
+    [
+     884,
+     277
+    ]
+   ]
+  ]
+ },
+ {
+  "rules": [],
+  "look_at": [],
+  "title_anchor": [
+   62,
+   28,
+   "starts"
+  ],
+  "title_gap": {
+   "lines": 1,
+   "px": 16,
+   "box_px": 72
+  },
+  "accent_places": 3,
+  "font_sizes": [
+   14.0,
+   18.0,
+   20.0,
+   28.0,
+   36.0
+  ],
+  "words": 82,
+  "heavy_regions": [
+   [
+    0.88,
+    [
+     1034,
+     364
+    ]
+   ],
+   [
+    0.12,
+    [
+     436,
+     515
+    ]
+   ]
+  ]
  }
 ]

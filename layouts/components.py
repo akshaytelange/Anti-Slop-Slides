@@ -107,12 +107,53 @@ def funnel(d: Deck, s, p, x, y, w, h):
             d.text(s, tx, yy + sh_ / 2 + 2, x + w - tx, sh_ / 2 - 6, sub, size=T_BODY, color="muted", anchor="t")
 
 
+def _lines(d: Deck, txt, width: float, size: float, bold: bool = False) -> int:
+    """Lines a text takes at the size it is drawn at in this version of the deck."""
+    txt = str(txt or "")
+    if not txt:
+        return 0
+    # Counted with the font's stored widths and real breaks at spaces, as PowerPoint sets it. Regular type runs about
+    # 6% narrower than bold. A rough count by characters refused text that printed cleanly.
+    return kit.bold_lines(txt, width if bold else width * 1.06, d.shown(size))
+
+
+def _cut_word(d: Deck, texts, width: float, size: float, bold: bool = True) -> str:
+    """The first word that is wider than a line of this width, and so would be split in two; "" when none is."""
+    for txt in texts:
+        for word in str(txt or "").split():
+            if kit.bold_width(word, d.shown(size)) * (1.0 if bold else 0.94) > width:
+                return word
+    return ""
+
+
+def _chars(d: Deck, width: float, size: float, bold: bool = False) -> int:
+    """About how many characters one line of this width holds at this size."""
+    return max(1, int(width * 0.75 / (d.shown(size) * (0.54 if bold else 0.5))))
+
+
 def bars(d: Deck, s, p, x, y, w, h):
     big = _big(d)
     bs = p["bars"]
     n = len(bs)
     subs = any(_get(b, "sub") for b in bs)
-    lab_h = (64 if big else 44) + ((0 if big else 40) if subs else 0)
+    # Under each bar: its name, then its note, each with the lines the longest one needs in a slot this wide.
+    # Fixed heights held one line each, so in a narrow place a name of three lines printed over its note.
+    slot0 = w / n - 4
+    # A name with a word wider than its slot is set one size smaller before it is refused: "Monday" under four
+    # bars in the side place fits at the body size and would be split at the heading size.
+    lab = next((z for z in (T_HEAD, T_BODY) if not _cut_word(d, [b["label"] for b in bs], slot0, z)), kit.T_CAPTION)
+    cut = _cut_word(d, [b["label"] for b in bs], slot0, lab)
+    if cut:
+        raise ValueError(f"composed: the label \"{cut}\" is wider than its bar's slot ({int(slot0)} px with {n} bars in this place), so it "
+                         f"would be split in two. Use a shorter word, fewer bars, or give the bars the main place.")
+    name_h = max(_lines(d, b["label"], slot0, lab, True) for b in bs) * d.shown(lab) * 1.6
+    sub_h = max((_lines(d, _get(b, "sub"), slot0, T_BODY) for b in bs), default=0) * d.shown(T_BODY) * 1.6
+    lab_h = max((64 if big else 44) + ((0 if big else 40) if subs else 0), 10 + name_h + (4 + sub_h if subs else 0) + 6)
+    if lab_h > h * 0.42:
+        per = int(slot0 / (d.shown(T_HEAD) * 0.75))
+        raise ValueError(f"composed: the names and notes under the {n} bars need {int(lab_h)} px of the {int(h)} px this place has, which leaves no "
+                         f"room for the bars. A bar this narrow holds about {per} characters a line: shorten the labels to {per * 2} characters and "
+                         "the notes to one line, use fewer bars, or give the bars the main place.")
     top = y + 64 + (28 if _get(p, "unit") else 0)
     base = y + h - lab_h
     if _get(p, "unit"):
@@ -130,9 +171,9 @@ def bars(d: Deck, s, p, x, y, w, h):
         fig = _get(b, "figure", f"{b['value']:g}")
         d.text(s, x + i * slot + 4, base - bh - 56, slot - 8, 50, [[(fig, B)]], size=d.one_line_size(fig, slot - 8, (36, 24), True),
                color="accent" if on else "ink", align="c", anchor="b", fit=False)
-        d.text(s, x + i * slot + 6, base + 10, slot - 12, (56 if big else 36), [[(b["label"], B)]], size=T_HEAD, align="c")
+        d.text(s, x + i * slot + 2, base + 10, slot - 4, max(56 if big else 36, name_h), [[(b["label"], B)]], size=lab, align="c", fit=False)
         if _get(b, "sub"):
-            d.text(s, x + i * slot + 6, base + 10 + 36, slot - 12, lab_h - 46, b["sub"], size=T_BODY, color="muted", align="c")
+            d.text(s, x + i * slot + 2, base + 10 + max(36, name_h + 4), slot - 4, max(sub_h, 20), b["sub"], size=T_BODY, color="muted", align="c", fit=False)
 
 
 def stage_rows(d: Deck, s, p, x, y, w, h):
@@ -175,6 +216,19 @@ def process_arrows(d: Deck, s, p, x, y, w, h):
     cw = w / n
     hot = int(p.get("highlight") or 0)
     for i, t in enumerate(steps):
+        # A step's name stays inside its arrow and its note above the foot of the place. In a narrow place or in
+        # larger type they would run out of both, so the slide is refused with what a step this wide holds.
+        name_lines = _lines(d, t["label"], cw - 48, T_HEAD, True)
+        note_lines = _lines(d, _get(t, "text"), cw - 40, T_BODY)
+        if name_lines * d.shown(T_HEAD) * 1.6 > ch - 4:
+            raise ValueError(f"composed: the name of step {i + 1} (\"{str(t['label'])[:28]}\") needs {name_lines} lines and its arrow holds "
+                             f"{max(1, int((ch - 4) / (d.shown(T_HEAD) * 1.6)))}. With {n} steps in this place a name holds about "
+                             f"{_chars(d, cw - 48, T_HEAD, True)} characters a line: shorten it, use fewer steps, or give the steps the full width.")
+        if note_lines * d.shown(T_BODY) * 1.6 > h - ch - 8:
+            raise ValueError(f"composed: the note under step {i + 1} (\"{str(_get(t, 'text'))[:28]}\") needs {note_lines} lines and "
+                             f"{max(0, int((h - ch - 8) / (d.shown(T_BODY) * 1.6)))} fit under the arrows. With {n} steps a line holds about "
+                             f"{_chars(d, cw - 40, T_BODY)} characters: shorten the note or use fewer steps.")
+    for i, t in enumerate(steps):
         on = hot == i + 1
         cx = x + i * cw
         d.chevron(s, cx, y, cw, ch, t["label"], fill="accent" if on else "grey", color="FFFFFF" if on else "ink", first=i == 0, size=T_HEAD)
@@ -208,6 +262,11 @@ def callout(d: Deck, s, p, x, y, w, h):
             d.text(s, x + pad, top + lead_h + 2 * g, iw, y + h - 10 - (top + lead_h + 2 * g), work, size=T_BODY, color="FFFFFF")
         return
     mid_y = y + h * (0.46 if work else 0.56)
+    lead_lines = _lines(d, _get(p, "lead"), iw, T_BODY)      # the lead shrinks to the body size before it is refused
+    if lead_lines * d.shown(T_BODY) * 1.6 > mid_y - 36 - yy + 6:
+        raise ValueError(f"composed: the lead of the callout needs {lead_lines} lines and {max(1, int((mid_y - 36 - yy) / (d.shown(T_HEAD) * 1.6)))} "
+                         f"fit between its heading and its figure. A line holds about {_chars(d, iw, T_HEAD)} characters: shorten the lead, "
+                         "or drop the heading.")
     d.text(s, x + pad, yy, iw, mid_y - 36 - yy, _get(p, "lead"), size=T_HEAD, color="FFFFFF", anchor="b")
     d.text(s, x + pad, mid_y - 32, iw, 72, [[(fig, B)]], size=d.one_line_size(fig, iw, (36, 24), True), color="FFFFFF", anchor="m", fit=False)
     if work:
@@ -244,6 +303,13 @@ def pipeline_row(d: Deck, s, p, x, y, w, h):
         col = "FFFFFF" if on else "ink"
         lines = 3 if any(_get(q, "sub") for q in p["steps"]) else 2
         part = (bh - 16) / lines
+        # Each step holds its name, its figure and its note on a line of their own. A name or note that needs two
+        # lines in a step this narrow prints over the figure, so the slide is refused with what would fit.
+        for what, txt, bold in (("label", t["label"], True), ("note", _get(t, "sub"), False)):
+            if _lines(d, txt, bw - 16, T_BODY, bold) * d.shown(T_BODY) * 1.5 > part + 4:
+                per = int((bw - 16) / (d.shown(T_BODY) * (0.72 if bold else 0.67)))
+                raise ValueError(f"composed: the {what} of step {i + 1} in the row (\"{str(txt)[:28]}\") needs more than the one line its step holds. "
+                                 f"With {len(steps + dots)} steps this one holds about {per} characters: shorten the {what}, or use fewer steps.")
         d.text(s, bx + 8, by + 8, bw - 16, part, [[(t["label"], B)]], size=T_BODY, color=col, align="c", anchor="m")
         d.text(s, bx + 8, by + 8 + part, bw - 16, part, [[(_get(t, "figure"), B)]], size=T_HEAD, color=col, align="c", anchor="m", fit=False)
         if _get(t, "sub"):
@@ -264,9 +330,15 @@ def meeting_band(d: Deck, s, p, x, y, w, h):
         ax = x + name_w + i * cw
         d.line(s, ax, y + 16, ax, y + h - 16, color="muted")
         text = _get(a, "text")
-        d.text(s, ax + 16, y + 10, cw - 28, (h - 20) / 2 if text else h - 20, [[(a["head"], B)]], size=T_BODY, anchor="b" if text else "m")
-        if text:
-            d.text(s, ax + 16, y + h / 2 + 2, cw - 28, h / 2 - 12, text, size=T_BODY, color="muted", anchor="t")
+        # The point and its note are one block in the middle of the band. Two halves of the band held two lines
+        # each, so a note of three lines ran to the band's lower edge.
+        lines = _lines(d, a["head"], cw - 28, T_BODY, True) + _lines(d, text, cw - 28, T_BODY)
+        if lines * d.shown(T_BODY) * 1.6 > h - 12:
+            raise ValueError(f"composed: point {i + 1} of the meeting band (\"{str(a['head'])[:28]}\") needs {lines} lines with its note and the "
+                             f"band holds {int((h - 12) / (d.shown(T_BODY) * 1.6))}. With {len(items)} points a line holds about "
+                             f"{_chars(d, cw - 28, T_BODY)} characters: shorten the note or use fewer points.")
+        paras = [[(a["head"], B)]] + ([[(text, {"color": "muted"})]] if text else [])
+        d.text(s, ax + 16, y + 6, cw - 28, h - 12, paras, size=T_BODY, anchor="m", fit=False)
 
 
 DRAW = {"funnel": funnel, "bars": bars, "stage_rows": stage_rows, "process_arrows": process_arrows, "callout": callout,
@@ -429,7 +501,13 @@ def to_screen(comps: list, shorten) -> list:
                 if isinstance(p.get(k), list):
                     p[k] = [shorten(str(x), v[3]) for x in p[k]]
             for k, (_, _, hi_p, fields) in spec["lists"].items():
-                items = (p.get(k) or [])[:hi_p]
+                items = list(p.get(k) or [])
+                hl = p.get("highlight")
+                if len(items) > hi_p and isinstance(hl, int) and not isinstance(hl, bool) and hi_p < hl <= len(items):
+                    # the bar the title names stays on screen: it takes the last place that is shown
+                    items = items[:hi_p - 1] + [items[hl - 1]]
+                    p["highlight"] = hi_p
+                items = items[:hi_p]
                 for item in items:
                     for f, pair in fields.items():
                         if pair[1] == 0:
@@ -458,5 +536,7 @@ def listing() -> str:
         for k, (lo, hi, hi_p, fields) in spec["lists"].items():
             inner = ", ".join(f"{f} {a}/{b}" for f, (a, b) in fields.items())
             lines.append(f"  {'':<15} {k}: {lo} to {hi} ({hi_p} on screen), each: {inner}")
+            if kind in ("pipeline_row", "bars", "funnel"):
+                lines.append(f"  {'':<15} every one of them also needs \"value\", a number: the drawing is to scale")
     lines += ["", "Every component carries \"component\" and \"proves\": the part of the title it proves. The first is the main one."]
     return "\n".join(lines)

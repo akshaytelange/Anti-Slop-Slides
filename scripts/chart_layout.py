@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
+import re
 import math
 import unicodedata
 
@@ -65,6 +66,11 @@ def measure(text, family, size, bold=False):
     font = _font(family, size, bold)
     if font:
         return font.getlength(text) / 2
+    try:            # the stored character widths of the deck's fonts, when the font file is not on this machine
+        import kit
+        return kit.bold_width(str(text), size, family) * .75 * (1 if bold else .93)
+    except Exception:
+        pass
     return size * sum(
         1 if unicodedata.east_asian_width(c) in "WF" or c in "MW@" else
         .29 if c in " il.,:!'" else .65 if c.isupper() else .55
@@ -74,12 +80,15 @@ def measure(text, family, size, bold=False):
 
 def wrap(text, family, width, size, bold=False):
     lines = []
+    # Without the font file the widths are an estimate, so lines break a little earlier: a line broken here and
+    # broken again by PowerPoint leaves one word alone on a line and pushes the text out of its box.
+    room = .965 if _font(family, size, bold) else .90
     for paragraph in str(text).splitlines():
         line = ""
         for word in paragraph.split():
             trial = (line + " " + word).strip()
-            if measure(trial, family, size, bold) > width * .965:
-                if not line or measure(word, family, size, bold) > width * .965:
+            if measure(trial, family, size, bold) > width * room:
+                if not line or measure(word, family, size, bold) > width * room:
                     raise ValueError("Shorten an unbreakable word in the chart layout")
                 lines.append(line)
                 line = word
@@ -187,18 +196,16 @@ def render(api, slide, theme, s, page, source):
             if s["id"] in ids:
                 siblings = [slide_spec for slide_spec in deck["slides"] if slide_spec.get("id") in ids]
                 break
-    text(api, slide, theme, MARGIN, y, CONTENT, s["title"], 32, "ink", True,
-         accent_phrases=api.focus_phrases(s, s["title"]))
-    y += max(wrap(item["title"], theme["font"], CONTENT, 32, True)[1] for item in siblings) + 25
+    # The title, the source line and the page number are the deck's own, so this slide starts where every other
+    # slide starts and its title is the same size. (It used to set a larger title of its own, which wrapped to three
+    # lines on screen and ran into the chart heading.)
+    footer = s.get("source", source)
+    slide.name = "chart_layout"      # its body text is set at 18 and 20 pt and wrapped here, so the screen pass leaves it alone
+    api.add_chrome(slide, theme, s["title"], footer or "", page)
+    y = api.BODY_TOP / 12700 + (14 if api._PAGE.get("furniture") else 0)
     if s.get("lead"):
         y += text(api, slide, theme, MARGIN, y, CONTENT, s["lead"], 18, "muted") + 12
     bottom = 500
-    footer = s.get("source", source)
-    if footer:
-        _, h = wrap(footer, theme["font"], CONTENT-60, 12.5)
-        bottom = min(bottom, HEIGHT-22-h)
-        text(api, slide, theme, MARGIN, bottom+6, CONTENT-60, footer, 12.5, "muted")
-    text(api, slide, theme, WIDTH-MARGIN-45, 509, 45, str(page), 12.5, "muted", align=PP_ALIGN.RIGHT)
     for field, size in (("footnote", 12.5), ("note", 18)):
         h = max(wrap(item.get(field) or "", theme["font"], CONTENT, size)[1] for item in siblings)
         if h:

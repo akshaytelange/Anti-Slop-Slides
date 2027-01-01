@@ -21,7 +21,7 @@ from pptx.util import Pt
 
 from kit import gx, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_HEAD, T_SMALL, X0, X1, Deck, fit_h
 from library import B, S, layout
-from library_more import GAP, MUTED, _cell, _fmt, _shade
+from library_more import GAP, MUTED, _cell, _fmt, _shade, _spaced
 
 C_NS = "http://schemas.openxmlformats.org/drawingml/2006/chart"
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
@@ -45,7 +45,7 @@ def _alpha(shape, percent: int):
 
 def _number_format(values, unit="") -> str:
     whole = all(float(v).is_integer() for v in values)
-    return ("#,##0" if whole else "0.0") + (f'"{unit}"' if unit else "")
+    return ("#,##0" if whole else "#,##0.0") + (f'"{_spaced(unit)}"' if unit else "")
 
 
 def _same_length(c, a, b):

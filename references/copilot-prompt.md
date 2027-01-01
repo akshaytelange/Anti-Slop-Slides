@@ -9,7 +9,7 @@ Brief (fill in what applies):
 - Audience:
 - Decision / Ask:
 - Data & sources (use ONLY these):
-- Palette / template: Neutral corporate slate (#FFFFFF bg, #1E293B text, #64748B gray, #0F4C81 single accent).
+- Palette / template: Neutral corporate slate (#FFFFFF bg, #1E293B text, #58667A gray, #0F4C81 single accent).
 - Output format:
 
 Core rules (always):

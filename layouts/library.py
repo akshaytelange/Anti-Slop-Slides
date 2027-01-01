@@ -8,10 +8,13 @@ To add a layout, copy `custom/_template.py`; see references/layout-library.md.
 """
 from __future__ import annotations
 
+import math
+
 from pathlib import Path
 
 from pptx.enum.shapes import MSO_SHAPE
 
+import kit
 from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, T_TITLE, W, X0, X1, Deck, est_lines, figure_size, figure_width)
 
 REGISTRY: dict[str, dict] = {}
@@ -52,14 +55,26 @@ QUIET_WORDS = set("the and for with from into that this each every one two three
                   "then when over under more most less first last step steps phase stage".split())
 
 
+_ENDINGS = ("ations", "ation", "ments", "ment", "ings", "ing", "iers", "ier", "ies", "ers", "er", "ed", "es", "ly", "al", "s", "e", "y")
+
+
+def _stem(w: str) -> str:
+    """A word without its ending, when at least four letters are left: "grade" and "grading" both give "grad", and
+    "million" stays "million", so it no longer meets "Mill Lane" the way a cut to four letters did."""
+    for end in _ENDINGS:
+        if w.endswith(end) and len(w) - len(end) >= 4:
+            return w[:-len(end)]
+    return w
+
+
 def _stems(text) -> set[str]:
-    """Words of a label or a title, cut to their first four letters, so "Grade" meets "grading"."""
+    """Words of a label or a title without their endings, so "Grade" meets "grading"."""
     out = set()
     for w in __import__("re").findall(r"[a-z]+|\d[\d.,]*", str(text).lower()):
         if w[0].isdigit():
             out.add(w.rstrip(".,"))
         elif len(w) >= 4 and w not in QUIET_WORDS:
-            out.add(w[:4])
+            out.add(_stem(w))
     return out
 
 
@@ -147,9 +162,14 @@ def cover_hero(d: Deck, s, c):
         d.text(s, 64, 624, tw, 24, c["meta"], size=T_BODY, color="FFFFFF", snap_grid=False)
     if not side:
         return
-    x, y, w, h = 704, 64, 512, 592
-    d.box(s, x, y, w, h, fill="card", radius=12)
     steps = c.get("steps") or []
+    # The card is as tall as what it holds and stands level with the title block, so a figure alone
+    # does not sit at the top of a card that is two-thirds empty.
+    need = 48 + (248 if c.get("number") else 0) + (len(steps) * 72 + 24 if steps else 0)
+    h = min(592, max(296, need // 8 * 8))
+    x, w = 704, 512
+    y = 64 + (592 - h) // 2 // 8 * 8
+    d.box(s, x, y, w, h, fill="card", radius=12)
     ty = y + 48
     if c.get("number"):
         d.text(s, x + 48, ty, w - 96, 136, c["number"], size=figure_size(c["number"], w - 96), bold=True, color="accent", anchor="b", fit=False,
@@ -176,6 +196,7 @@ def cover_hero(d: Deck, s, c):
          "sections": [{"name": "The case in one page"}, {"name": "Where the time goes"},
                       {"name": "What we would change"}, {"name": "What we need from you"}]}, common=False)
 def section_divider(d: Deck, s, c):
+    s.name = "section"          # the audit reads this: a signpost carries no claim of its own
     cur = int(c["current"])
     d.box(s, 0, 0, 432, H, fill="accent", radius=0)
     d.text(s, 64, 248, 320, 160, f"{cur:02d}", size=96, color="FFFFFF", bold=True, anchor="m", fit=False)
@@ -187,6 +208,29 @@ def section_divider(d: Deck, s, c):
         on = i + 1 == cur
         d.circle(s, 520, y + 24, 17, i + 1, fill="accent" if on else "chip", color="FFFFFF" if on else "muted")
         d.text(s, 556, y + 4, 640, 32, sec["name"], size=17, bold=on, color="ink" if on else "muted", anchor="m")
+
+
+@layout("thank_you", "Closing thank-you slide", "Structure",
+        "Is the talk over, and what happens next?",
+        "The person asks for a thank-you slide at the end. It comes after the ask or the next steps, never in their place, and may "
+        "carry one line on what happens next and whom to contact.",
+        "Nobody asked for one: a deck ends on its ask or its next steps, and a thank-you slide adds a page with no message. Never "
+        "put the decision, a summary or new figures on it.",
+        {"title": S(required=True, max_chars=30, note="\"Thank you\", or the same in the deck's language"),
+         "next": S(max_chars=110, note="One line on what happens next, such as when the decision is due"),
+         "contact": S(max_chars=80, note="Who to write to")},
+        {"title": "Thank you", "next": "We come back on 14 May with the supplier's price.",
+         "contact": "Questions to the project office"}, common=False)
+def thank_you(d: Deck, s, c):
+    s.name = "thanks"
+    d.box(s, 0, 0, 432, H, fill="accent", radius=0)
+    d.text(s, 500, 232, 700, 120, c["title"], size=48, bold=True, anchor="b", fit=False)
+    y = 376
+    if mid(c, "next"):
+        d.text(s, 500, y, 700, 72, c["next"], size=T_HEAD, color="ink", anchor="t")
+        y += 88
+    if mid(c, "contact"):
+        d.text(s, 500, y, 700, 32, c["contact"], size=T_BODY, color="muted", anchor="t")
 
 
 # ------------------------------------------------------------------ summary
@@ -464,19 +508,31 @@ def kpi_dashboard(d: Deck, s, c):
     tiles = c["tiles"]
     gap = 24
     w = (BODY_W - gap * (len(tiles) - 1)) / len(tiles)
-    th = 168
+    pw = (BODY_W - gap) / 2
+    # The panels are as tall as their points need; the figures take the height that frees, so
+    # neither half of the slide is left half empty when the points are few or short.
+    size = d.shown(T_BODY)
+
+    def rows_h(points):   # by printed width, so a line that fits is not counted as two
+        return len(points) * (max(kit.bold_lines(str(q), pw - 64, size) for q in points) * size * 1.65 + 22) if points else 0
+    need = 56 + max([rows_h(p.get("points") or []) for p in c["panels"]] or [0]) + 24
+    full = BODY_Y1 - BODY_Y0 - gap
+    th = int(max(168, min(328, full - math.ceil(need / 8) * 8)) // 8 * 8)
     for i, t in enumerate(tiles):
         x = X0 + i * (w + gap)
         d.box(s, x, BODY_Y0, w, th, fill="card", line="line")
         d.text(s, x + 24, BODY_Y0 + 16, w - 40, 24, t["label"], size=T_BODY, color="muted")
-        d.text(s, x + 24, BODY_Y0 + 48, w - 40, 72, t["value"], size=48, bold=True, color="ink", anchor="m", fit=False)
+        d.text(s, x + 24, BODY_Y0 + 48, w - 40, th - 96, t["value"], size=48, bold=True, color="ink", anchor="m", fit=False)
         good = t.get("good")
         col = "alert" if good is False else "muted"  # only the miss is coloured, so it is what the eye finds
-        d.box(s, x + 24, BODY_Y0 + 128, 8, 8, fill=col, shape=MSO_SHAPE.OVAL)
-        d.text(s, x + 40, BODY_Y0 + 128, w - 56, 24, mid(t, "delta"), size=T_SMALL, color=col, bold=good is not None)
+        # A dot is a mark of good or bad. A plain note under the figure is one line and takes none.
+        dot = good is not None and bool(mid(t, "delta"))
+        if dot:
+            d.box(s, x + 24, BODY_Y0 + th - 40 + 8, 8, 8, fill=col, shape=MSO_SHAPE.OVAL)   # level with the middle of the line beside it
+        d.text(s, x + (40 if dot else 24), BODY_Y0 + th - 40, w - (56 if dot else 40), 24, mid(t, "delta"), size=T_SMALL, color=col,
+               bold=good is not None, anchor="m")
     py = BODY_Y0 + th + 24
     ph = BODY_Y1 - py
-    pw = (BODY_W - gap) / 2
     for i, p in enumerate(c["panels"]):
         x = X0 + i * (pw + gap)
         cy = d.card(s, x, py, pw, ph, p["heading"], fill="panel" if i == 0 else "tint", line=None)
@@ -507,7 +563,7 @@ def chart_callout(d: Deck, s, c):
     # The accent says "this is the bar the title is about". With no such bar, every bar stays grey.
     hot = c.get("highlight") if isinstance(c.get("highlight"), int) else named_in(c["title"], c["categories"])
     d.bar_chart(s, X0 + 12, BODY_Y0 + 48, cw - 24, BODY_H - 48, c["categories"], c["values"],
-                highlight=-1 if hot is None else hot, fmt=c.get("number_format", "0"))
+                highlight=-1 if hot is None else hot, fmt=c.get("number_format", "#,##0"))      # thousands are separated unless the slide names its own format
     x = X0 + cw + 24
     w = X1 - x
     ins = c["insights"]
@@ -598,7 +654,11 @@ def option_cards(d: Deck, s, c):
     # larger screen type), it takes a row of its own above the names, in every card, so the names stay level.
     own_row = any(o.get("chosen") and figure_width(o["name"], d.shown(T_HEAD)) + pw + 8 > w - 48 for o in ops)
     up = 32 if own_row else 0
-    head = (136 if any(o.get("summary") for o in ops) else 80) + up
+    # The summary takes the lines its longest text needs (two as a rule), so a third or fourth line does not run
+    # into the rule under it.
+    sum_lines = max((est_lines(mid(o, "summary"), w - 48, d.shown(T_BODY)) for o in ops if o.get("summary")), default=0)
+    sum_h = max(56, sum_lines * d.shown(T_BODY) * 1.6 + 16) if sum_lines else 0
+    head = 80 + sum_h + up
     lab_h = 36 if big else 28
 
     def groups(o):
@@ -623,7 +683,7 @@ def option_cards(d: Deck, s, c):
         if on:
             d.pill(s, x + w - 24 - pw, BODY_Y0 + (20 if own_row else 24), tag, w=pw)
         if any(k.get("summary") for k in ops):
-            d.text(s, x + 24, BODY_Y0 + 56 + up, w - 48, 56, mid(o, "summary"), size=T_BODY, color="muted")
+            d.text(s, x + 24, BODY_Y0 + 56 + up, w - 48, sum_h, mid(o, "summary"), size=T_BODY, color="muted")
         d.line(s, x + 24, BODY_Y0 + head - 16, x + w - 24, BODY_Y0 + head - 16)
         y, room = BODY_Y0 + head, h - head - foot
         gs = groups(o)
@@ -643,6 +703,16 @@ def option_cards(d: Deck, s, c):
 
 
 # ------------------------------------------------------------ process, time
+def centred_top(height: float, least: float = 72) -> float:
+    """Where a picture of this height starts so that the space above it (from the title) and below
+    it (to the source line) is the same. A picture that nearly fills the body starts at the top."""
+    import kit as _k
+    if _k.BODY_Y1 - _k.BODY_Y0 - height < 2 * least:
+        return _k.BODY_Y0
+    title_end, foot = _k.BODY_Y0 - 40, 668      # where the review measures from: the foot of the title box, and the source line
+    return max(_k.BODY_Y0, (title_end + foot - height) / 2 // 8 * 8)
+
+
 @layout("chevron_flow", "Arrow steps with details below", "Process",
         "How does it work, step by step?",
         "A process of three to six steps in one direction; each step has a name, optional key number and up to three details. An optional branch row shows exceptions.",
@@ -681,6 +751,15 @@ def chevron_flow(d: Deck, s, c):
     # A short list is set one size larger and opened up, so the cards reach down the slide
     # instead of stopping at the top third.
     size = T_HEAD if not on_screen(d) and rows * natural(T_HEAD) <= avail else T_BODY
+    if rows * natural(T_BODY) > avail * 1.12:
+        # More words than the cards can hold at the smallest text size: drawn anyway, the details print over each
+        # other and over the key number. The slide is refused with what would make it fit.
+        per_line = int((cw - 48) * 0.75 / (T_BODY * 0.5))
+        fit_lines = max(1, int((avail / rows - 24) / (T_BODY * 1.65)))
+        raise ValueError(f"chevron_flow: the details need {int(rows * natural(T_BODY))} px and {int(avail)} are left in the cards. With {n} steps a "
+                         f"line holds about {per_line} characters and each of the {rows} details has room for {fit_lines} line"
+                         f"{'s' if fit_lines > 1 else ''} (about {per_line * fit_lines} characters): shorten the details, give fewer of them"
+                         + (", leave out the key numbers" if has_num else "") + (", leave out the branch" if br else "") + ", or use fewer steps.")
     if rows * natural(size) * spread < avail * 0.7:
         # Still short: taller arrows and wider spacing, so the steps use the slide they have.
         ch, spread = 96, 2.0
@@ -691,6 +770,28 @@ def chevron_flow(d: Deck, s, c):
         # height instead of leaving the lower half of the slide empty.
         row_h = avail * 0.85 / rows
         spread = max(spread, row_h / natural(size))
+    if not has_num and not br and rows <= 2 and rows * natural(T_HEAD) <= avail * 0.45:
+        # A line or two under each step: the arrows are the picture. They are drawn large
+        # with the words under them and no boxes, which would stand four fifths empty.
+        big = on_screen(d)
+        tsize = T_HEAD
+        tw = w - overlap - 40                       # the words sit under the flat part of their own arrow
+        line_h = tsize * (2.2 if big else 1.9)
+        text_h = max(sum(est_lines(str(v), tw, d.shown(tsize)) for v in (st.get("details") or [])) for st in steps) * line_h
+        ch = 128 if big else 112
+        # A picture this small is centred between the title and the source line (the review accepts
+        # equal space above and below; it rejects a picture that merely starts low).
+        top = centred_top(ch + 24 + text_h)
+        name_size = 24 if max(len(str(st["name"])) for st in steps) * 15 <= w - 88 else T_HEAD
+        for i, st in enumerate(steps):
+            last = i == hot
+            ax = X0 + i * (w - overlap)
+            d.chevron(s, ax, top, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
+                      color="FFFFFF" if last else "ink", size=name_size)
+            paras = [[(str(v), {"bold": last and k == 0})] for k, v in enumerate(st.get("details") or [])]
+            if paras:
+                d.text(s, ax + (8 if i == 0 else 32), top + ch + 24, tw, text_h + 8, paras, size=tsize, color="ink", gap=6, spacing=1.15)
+        return
     for i, st in enumerate(steps):
         x = X0 + i * (w - overlap)
         last = i == hot
@@ -774,19 +875,38 @@ def cause_chain(d: Deck, s, c):
     d.header(s, c)
     chain = c["chain"]
     lw = 384
-    d.text(s, X0, BODY_Y0, lw, 24, mid(c, "left_heading", "What happened"), size=T_SMALL, color="muted", bold=True)
-    d.text(s, X0 + lw + 72, BODY_Y0, 400, 24, mid(c, "right_heading", "What it led to"), size=T_SMALL, color="muted", bold=True)
-    top = BODY_Y0 + 32
     gap = 24
-    rh = (BODY_Y1 - top - gap * (len(chain) - 1)) / len(chain)
+    big = on_screen(d)
+    # A row is as tall as its longest text, and no taller: a short chain is drawn in the middle of the
+    # slide as lines of cause, arrow and effect. Only what the title names gets a filled box.
+    def need(text, w, size):
+        return est_lines(str(text), w - 40, d.shown(size)) * d.shown(size) * 1.75
+
+    rows_need = []
+    for ch in chain:
+        effs = ch.get("effects") or []
+        ew = (X1 - (X0 + lw + 72) - 40 * (len(effs) - 1)) / max(1, len(effs))
+        rows_need.append(max([need(ch["cause"], lw, 15) + (need(ch["fact"], lw, T_BODY) if ch.get("fact") else 0)] + [need(e, ew, 18) for e in effs]))
+    full = (BODY_Y1 - BODY_Y0 - 40 - gap * (len(chain) - 1)) / len(chain)
+    rh = min(full, max(80 if big else 72, max(rows_need) + 32) // 8 * 8)
+    y_head = centred_top(40 + len(chain) * rh + gap * (len(chain) - 1))
+    d.text(s, X0, y_head, lw, 24, mid(c, "left_heading", "What happened"), size=T_SMALL, color="muted", bold=True)
+    d.text(s, X0 + lw + 72, y_head, 400, 24, mid(c, "right_heading", "What it led to"), size=T_SMALL, color="muted", bold=True)
+    top = y_head + 40                       # a filled first row stands clear of the rule above it
+    d.line(s, X0, top - 12, X1, top - 12, color="ink")
     for i, ch in enumerate(chain):
         y = top + i * (rh + gap)
         main = ch["cause"] == c.get("key_cause")
-        paras = [[(ch["cause"], {"size": 15, "bold": main})]] + ([[(ch["fact"], {"bold": True, "color": "FFFFFF" if main else "ink"})]] if ch.get("fact") else [])
-        d.tbox(s, X0, y, lw, rh, paras, fill="accent" if main else "panel", line=None, size=T_BODY + 1, pad=20, gap=6,
-               color="FFFFFF" if main else "ink")
-        if i < len(chain) - 1 and c.get("linked"):
-            d.arrow(s, X0 + lw / 2, y + rh + 3, X0 + lw / 2, y + rh + gap - 3)
+        paras = [[(ch["cause"], {"size": 15, "bold": True})]] + ([[(ch["fact"], {"color": "FFFFFF" if main else "muted"})]] if ch.get("fact") else [])
+        if main:
+            d.tbox(s, X0, y, lw, rh, paras, fill="accent", line=None, size=T_BODY + 1, pad=20, gap=6, color="FFFFFF")
+        else:
+            d.text(s, X0, y, lw - 8, rh, paras, size=T_BODY + 1, gap=6, color="ink", anchor="m")
+        if i < len(chain) - 1:
+            if c.get("linked"):
+                d.arrow(s, X0 + lw / 2, y + rh + 3, X0 + lw / 2, y + rh + gap - 3)
+            else:
+                d.line(s, X0, y + rh + gap / 2, X1, y + rh + gap / 2)
         effs = ch.get("effects") or []
         ex = X0 + lw + 72
         ew = (X1 - ex - 40 * (len(effs) - 1)) / max(1, len(effs))
@@ -796,9 +916,13 @@ def cause_chain(d: Deck, s, c):
             d.arrow(s, px + 8, y + rh / 2, x - 8, y + rh / 2, color="muted", w=1.5)
             # The one effect the title is about carries the weight; the rest stay plain.
             key = e == c.get("key_effect")
-            d.tbox(s, x, y, ew, rh, [[(e, {"bold": key, "size": 18 if key else 15})]], size=15, pad=20,
-                   fill="accent" if key else "card", line=None if key else "line", color="FFFFFF" if key else "ink")
+            if key:
+                d.tbox(s, x, y, ew, rh, [[(e, {"bold": True, "size": 18})]], size=15, pad=20, fill="accent", line=None, color="FFFFFF")
+            else:
+                d.text(s, x + 8, y, ew - 16, rh, e, size=15, color="ink", anchor="m")
             px = x + ew
+    end = top + len(chain) * rh + gap * (len(chain) - 1)
+    d.line(s, X0, end + 4, X1, end + 4, color="ink")
 
 
 @layout("roadmap", "Phased roadmap with milestones", "Process",
@@ -1075,6 +1199,16 @@ def next_steps(d: Deck, s, c):
     osize = {id(a): d.one_line_size(mid(a, "owner"), ow, (15 if d.mode == "present" else T_BODY + 1, T_BODY, T_CAPTION)) if open_item(mid(a, "owner"))
              else (15 if d.mode == "present" else T_BODY + 1) for a in acts}
     dsize = {id(a): d.one_line_size(mid(a, "due"), dw, (15, T_BODY, T_CAPTION), bold=True) for a in acts}
+    # Every open item on the slide is set at one size, the smallest any of them needs, in a column it
+    # does not run out of: two sizes of "[DATA NEEDED]" side by side read as two kinds of thing.
+    opens = [osize[id(a)] for a in acts if open_item(mid(a, "owner"))] + [dsize[id(a)] for a in acts if open_item(mid(a, "due"))]
+    if opens:
+        one = min(min(opens), T_BODY)
+        for a in acts:
+            if open_item(mid(a, "owner")):
+                osize[id(a)] = one
+            if open_item(mid(a, "due")):
+                dsize[id(a)] = one
     d.text(s, x + 64, BODY_Y0, 304, 24, "Action", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - ow - dw - 16, BODY_Y0, ow, 24, "Owner", size=T_SMALL, color="muted", bold=True)
     d.text(s, X1 - dw - 16, BODY_Y0, dw, 24, "By", size=T_SMALL, color="muted", bold=True, align="r")
@@ -1089,7 +1223,7 @@ def next_steps(d: Deck, s, c):
         gap_o, gap_d = open_item(mid(a, "owner")), open_item(mid(a, "due"))
         d.text(s, X1 - ow - dw - 16, y + 6, ow, rh - 12, mid(a, "owner"), size=osize[id(a)], floor=T_CAPTION if gap_o else T_BODY, anchor="m",
                color="muted" if gap_o else "ink", wrap=not gap_o)
-        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=dsize[id(a)], bold=True, color="muted" if gap_d else "ink", align="r",
+        d.text(s, X1 - dw - 16, y + 6, dw, rh - 12, mid(a, "due"), size=dsize[id(a)], bold=not gap_d, color="muted" if gap_d else "ink", align="r",
                anchor="m", wrap=False, floor=T_CAPTION)
 
 
@@ -1110,11 +1244,13 @@ def risk_pairs(d: Deck, s, c):
     rs = c["risks"]
     lw = 500
     rx = X0 + lw + 72
-    d.text(s, X0, BODY_Y0, lw, 24, mid(c, "left_heading", "Risk"), size=T_SMALL, color="muted", bold=True)
-    d.text(s, rx, BODY_Y0, 400, 24, mid(c, "right_heading", "What we do about it"), size=T_SMALL, color="muted", bold=True)
-    top = BODY_Y0 + 32
     gap = 16
-    rh = min(150, (BODY_Y1 - top - gap * (len(rs) - 1)) / len(rs))
+    rh = min(150, (BODY_Y1 - BODY_Y0 - 32 - gap * (len(rs) - 1)) / len(rs))
+    # Two or three risks do not fill the slide: the pairs keep their height and stand in the middle of the space.
+    y0 = centred_top(32 + len(rs) * rh + gap * (len(rs) - 1))
+    d.text(s, X0, y0, lw, 24, mid(c, "left_heading", "Risk"), size=T_SMALL, color="muted", bold=True)
+    d.text(s, rx, y0, 400, 24, mid(c, "right_heading", "What we do about it"), size=T_SMALL, color="muted", bold=True)
+    top = y0 + 32
     lvl = {"high": "alert", "medium": "amber", "low": "muted"}
     for i, r in enumerate(rs):
         y = top + i * (rh + gap)
@@ -1153,6 +1289,14 @@ def four_box(d: Deck, s, c):
         d.bullets(s, x + 24, y + 56, w - 48, h - 72, b.get("points") or [], size="auto")
 
 
+def table_cells(row: dict, n: int) -> list:
+    """A table row's cells. A row written with its first cell under "name" (as compare_rows has it)
+    is read the same way, so the other cells do not move one column to the left."""
+    cells = list(row.get("cells") or [])
+    name = row.get("name") or row.get("label")
+    return [name] + cells if name and len(cells) == n - 1 else cells
+
+
 @layout("plain_table", "Plain table: rows and columns of words", "Comparison",
         "Who does what, who pays what, or what applies where, read row by row?",
         "Facts that are a grid by nature: two to five columns and up to seven rows of short text, such as who pays for what and how. "
@@ -1161,7 +1305,8 @@ def four_box(d: Deck, s, c):
         {"columns": S("strings", required=True, min_items=2, max_items=5, item_chars=28),
          "rows": S("list", required=True, min_items=1, max_items=7, fields={}, sub={"cells": (5, 70)}),
          "emphasis": S("int", note="1-based number of the column the title is about; it is set bold on a tinted band"),
-         "highlight": S("int", note="1-based number of the row the title is about")},
+         "highlight": S("int", note="1-based number of the row the title is about"),
+         "highlight_reason": S(max_chars=40, note="Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")")},
         {"title": "The team that asks for a change pays to build it, and all teams share the running cost",
          "columns": ["Cost", "Who pays", "How it is charged"], "emphasis": 2,
          "rows": [{"cells": ["Shared platform", "Central budget", "One yearly amount, set in the plan"]},
@@ -1173,7 +1318,7 @@ def plain_table(d: Deck, s, c):
     d.header(s, c)
     cols, rows = c["columns"], c["rows"]
     n = len(cols)
-    cells = [list(r.get("cells") or []) + [""] * n for r in rows]
+    cells = [table_cells(r, n) + [""] * n for r in rows]
     # The first column names the row and is narrower; the others share the rest by how much they hold.
     weight = [max([len(str(cols[j]))] + [len(str(r[j])) for r in cells]) for j in range(n)]
     weight = [min(max(wt, 14), 46) for wt in weight]
@@ -1202,7 +1347,10 @@ def plain_table(d: Deck, s, c):
             d.line(s, X0, y, X1, y)
         for j in range(n):
             strong = j == 0 or j == em or i == hi
-            d.text(s, xs[j] + (8 if j else 0), y + 8, widths[j] - 16, rh - 16, str(r[j]), size=T_HEAD, bold=strong, anchor="m")
+            tag = 18 if i == hi and mid(c, "highlight_reason") else 0
+            d.text(s, xs[j] + (8 if j else 0), y + 8 + tag, widths[j] - 16, rh - 16 - tag, str(r[j]), size=T_HEAD, bold=strong, anchor="m")
+    if hi is not None:
+        d.row_tag(s, X1, top + hi * rh + 4, mid(c, "highlight_reason"))
     d.line(s, X0, foot, X1, foot)
     if cols[1:2] != ["Assumed figure"]:   # the builder's own list of assumed figures is as long as it is
         _empty_below(d, foot, "Add the rows that are missing, or use option_cards or before_after if the content is not a grid.")

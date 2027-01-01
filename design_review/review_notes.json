@@ -1,0 +1,753 @@
+{
+ "deck": "gal.pptx",
+ "how": "For every slide: look at the blurred copy, write what the eye lands on in eye_goes_to, then list findings as {what, fix} or set nothing_found to true. Fix, rebuild, run again: a slide whose picture changed gets a new blank entry. A finding that stays needs left_because.",
+ "slides": [
+  {
+   "slide": 1,
+   "title": "Where the time goes Four hand-offs hold most of the delay",
+   "picture": "708d4bf39564e85e",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 2,
+   "title": "Supplier onboarding in ten days",
+   "picture": "b51b37aca4e3233e",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 3,
+   "title": "Four hand-offs hold most of the delay",
+   "picture": "e26c4dd28dfb6417",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (0,0) 47% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 4,
+   "title": "",
+   "picture": "6c5187a3978f7d9a",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 5,
+   "title": "One intake form cut supplier onboarding from six weeks to ten days",
+   "picture": "51ebde235a0a8032",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 6,
+   "title": "Onboarding takes six weeks because five teams ask in turn, so we should ask once",
+   "picture": "7e97d4404062946c",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 7,
+   "title": "Three changes together take onboarding from six weeks to ten days",
+   "picture": "9bfbe04b968e720d",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+   ]
+  },
+  {
+   "slide": 8,
+   "title": "Queue time, not work time, explains the six-week onboarding",
+   "picture": "e77258a9a9048f53",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 9,
+   "title": "The pilot saves about 1,280 staff hours a year across two categories",
+   "picture": "0889e4d81e6f6f21",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (62,112) 52% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 10,
+   "title": "Onboarding time is on target; repeat requests still run above it",
+   "picture": "2c984f837b04539b",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 11,
+   "title": "Legal review holds a case longer than any other step, at 12 days",
+   "picture": "c11a0cd8daf54315",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 12,
+   "title": "The new process asks the supplier once and checks in parallel",
+   "picture": "48a31eaf28d97679",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 13,
+   "title": "One intake form beats a shared inbox and a full portal on speed to start",
+   "picture": "38c28cb69439fd80",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 14,
+   "title": "A supplier now moves from form to first order in five steps",
+   "picture": "648b168632305d21",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (298,224) 46% empty; box at (766,224) 46% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 15,
+   "title": "Asking in sequence pushed first orders past the season start",
+   "picture": "e0ad7864038640e2",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 16,
+   "title": "All eight categories can run on the new process by the end of September",
+   "picture": "12da0ccf0644862f",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 17,
+   "title": "Most supplier applications stall at the document stage, not at approval",
+   "picture": "70e79c083647cc97",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 18,
+   "title": "Suppliers describe onboarding as being asked the same question by five people",
+   "picture": "88711b23c4358a48",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (654,160) 71% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 19,
+   "title": "The packaging category reached ten days within the first month of the pilot",
+   "picture": "64a4a8e1e15cc167",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (62,232) 72% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 20,
+   "title": "The weekly review page shows every open case and who holds it",
+   "picture": "32d80a7fb5f3a45f",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight.",
+    "empty: box at (78,128) 47% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 21,
+   "title": "We ask for approval to extend the pilot to three more categories in May",
+   "picture": "027e9278732ee492",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 22,
+   "title": "Three risks could slow the roll-out, and each has an owner and a response",
+   "picture": "b76010a3fe5485ea",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: 4 regions carry similar weight, at (168,378), (485,212), (145,217). Check that one clearly wins."
+   ]
+  },
+  {
+   "slide": 23,
+   "title": "The pilot's strengths are structural; its weaknesses are fixable before roll-out",
+   "picture": "a03127dc335fb5c1",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (62,420) 45% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 24,
+   "title": "The team that asks for a change pays to build it, and all teams share the running cost",
+   "picture": "61d230e4e6dba697",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+   ]
+  },
+  {
+   "slide": 25,
+   "title": "We hold a third of the two largest regions but under a tenth of the fastest-growing",
+   "picture": "a240a89c61e7c3e1",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 26,
+   "title": "Small suppliers spend twice the share of onboarding time waiting for legal review",
+   "picture": "8523fb51af91c894",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 27,
+   "title": "Supplier volume moves the saving more than any other assumption",
+   "picture": "018824bfa87b47d5",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 28,
+   "title": "Packaging is the only large category that is also slow to onboard",
+   "picture": "f3d451915e13afdb",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (882,112) 79% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 29,
+   "title": "Waiting is concentrated in legal review, and it is worst for packaging and equipment",
+   "picture": "c0a860565e226a5f",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 30,
+   "title": "Onboarding is slow because of how the work is ordered, not how much work there is",
+   "picture": "90ff65892590fae3",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+   ]
+  },
+  {
+   "slide": 31,
+   "title": "One intake form cut supplier onboarding from six weeks to ten days",
+   "picture": "f14e1dc8e7a1b12a",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (62,112) 66% empty; box at (470,112) 58% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 32,
+   "title": "The case for rolling out now is stronger than the case for waiting for the portal",
+   "picture": "cb48f5b881195dd2",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (914,160) 56% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 33,
+   "title": "Of three possible causes of slow onboarding, only the order of work holds up",
+   "picture": "e6ee9993adcefc82",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 34,
+   "title": "A weekly loop keeps every open case moving without anyone chasing by email",
+   "picture": "842e8e4e93a8d14f",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+   ]
+  },
+  {
+   "slide": 35,
+   "title": "Onboarding is at level two of four; level three is within reach this year",
+   "picture": "feb7669c1405438f",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (62,480) 55% empty; box at (354,368) 63% empty; box at (646,256) 81% empty; box at (942,144) 85% empty. Size boxes to their content, or balance the content between them.",
+    "gap: 71 px between the title and the content, 38 px on most slides. Start the content under the title."
+   ]
+  },
+  {
+   "slide": 36,
+   "title": "Faster onboarding rests on one named owner per case",
+   "picture": "ede9856b2475be09",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (226,112) 51% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 37,
+   "title": "Suppliers of every size describe the same problem in their own words",
+   "picture": "fd75bdf5bb15f29d",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+   ]
+  },
+  {
+   "slide": 38,
+   "title": "Margin fell four points while revenue kept growing",
+   "picture": "46f23f16b0642237",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: 6 regions carry similar weight, at (1095,477), (910,487), (725,497). Check that one clearly wins."
+   ]
+  },
+  {
+   "slide": 39,
+   "title": "One case in four takes more than 40 days to onboard",
+   "picture": "38783ce0968da4d7",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 40,
+   "title": "The offer sits inside every valuation range except the asset-based one",
+   "picture": "08e132884784b27c",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 41,
+   "title": "Two thirds of late cases end with the legal team",
+   "picture": "170414cde77bea35",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 42,
+   "title": "Only suppliers that are fast, certified and local can cover a rush order",
+   "picture": "8818dec973c50c82",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 43,
+   "title": "Onboarding is slowest in the two eastern regions",
+   "picture": "2688755735d743ff",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (882,112) 63% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 44,
+   "title": "The pilot team joins procurement, legal and systems under one lead",
+   "picture": "6efe0188739cd559",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 45,
+   "title": "Onboarding has no single owner, because four teams report to four different heads",
+   "picture": "9d0f45b4ac219ca1",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (942,336) 54% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 46,
+   "title": "Four things shape onboarding time, and the intake form touches all of them",
+   "picture": "58cb413bb5501f33",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 47,
+   "title": "Suppliers start out content and lose patience at the document check",
+   "picture": "d2b1913286a1cecd",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: nothing in the body stands out when blurred. Decide what proves the title and give it the weight."
+   ]
+  },
+  {
+   "slide": 48,
+   "title": "The ten-day target rests on three changes and one shared record",
+   "picture": "3d567b462e6cad0a",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 49,
+   "title": "Most of the delay sits in inbound checks, before production is involved",
+   "picture": "1c2977bd2de48b2d",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 50,
+   "title": "One supplier in four gives up before onboarding is finished",
+   "picture": "1a6f0a2a0461f9e2",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: 2 regions carry similar weight, at (183,308), (592,356). Check that one clearly wins."
+   ]
+  },
+  {
+   "slide": 51,
+   "title": "Three suppliers are both critical and hard to replace, and none has a backup",
+   "picture": "7882cc9292ab419f",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (158,160) 74% empty; box at (514,160) 74% empty; box at (158,452) 74% empty; box at (870,452) 74% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 52,
+   "title": "Each site can plan its own stock, or one planning team can guide them all",
+   "picture": "50469732423d725e",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 53,
+   "title": "One intake form cut supplier onboarding from six weeks to ten days",
+   "picture": "ddb635f547656677",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 54,
+   "title": "The pilot saves about 1,280 staff hours a year across two categories",
+   "picture": "0be322b61db04347",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 55,
+   "title": "A supplier now moves from form to first order in five steps",
+   "picture": "c1bd7380f80932da",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 56,
+   "title": "Queue time, not work time, explains the six-week onboarding",
+   "picture": "93255358c221527d",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 57,
+   "title": "We ask for approval to extend the pilot to three more categories in May",
+   "picture": "e0515d901f4b16ff",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 58,
+   "title": "Suppliers describe onboarding as being asked the same question by five people",
+   "picture": "6ff42b0a7ca4299b",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: 3 regions carry similar weight, at (283,304), (474,304), (618,307). Check that one clearly wins."
+   ]
+  },
+  {
+   "slide": 59,
+   "title": "Supplier numbers are growing faster than the audits that keep them safe",
+   "picture": "df60f0a499b09ad9",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "accent: used in 23 places, limit 3. Keep it for what the title names; make the rest neutral.",
+    "type: 2 display sizes (36, 48). One big-figure size a slide."
+   ]
+  },
+  {
+   "slide": 60,
+   "title": "Only 4 of the 40 suppliers we invited have placed a first order",
+   "picture": "7f047ebec87ba781",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "accent: used in 6 places, limit 3. Keep it for what the title names; make the rest neutral."
+   ]
+  },
+  {
+   "slide": 61,
+   "title": "The category that orders from a supplier pays to onboard it",
+   "picture": "077cf8a24b9e2add",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: 2 regions carry similar weight, at (690,588), (690,463). Check that one clearly wins."
+   ]
+  },
+  {
+   "slide": 62,
+   "title": "A desk of nine reviews every open case each week",
+   "picture": "984a9d753e0ce41a",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 63,
+   "title": "Every supplier file passes three checks at once",
+   "picture": "ad2064f380e48c53",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 64,
+   "title": "The pilot covers 6 depots and the plan needs 50, so we ask for a second fitting crew",
+   "picture": "e559be5c969e8f09",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "focus: 2 regions carry similar weight, at (1013,278), (643,364). Check that one clearly wins."
+   ]
+  },
+  {
+   "slide": 65,
+   "title": "Two carriers keep half the regions moving if one of them fails",
+   "picture": "e4c089cd3370f7eb",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 66,
+   "title": "Each role acts at every stage, and a weekly review keeps the depots moving",
+   "picture": "8491d9f8e12fb7da",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 67,
+   "title": "Of 64 depots surveyed, 28 passed both checks and 8 are already fitted",
+   "picture": "e27239f963c82907",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": [
+    "empty: box at (62,184) 72% empty; box at (330,184) 59% empty. Size boxes to their content, or balance the content between them."
+   ]
+  },
+  {
+   "slide": 68,
+   "title": "Two of five depots already sort by machine, and ours has finished its pilot",
+   "picture": "960293583098ef47",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 69,
+   "title": "Leasing the vans costs 60,000 less over five years and keeps 230,000 in the bank",
+   "picture": "bc48f805be795d6d",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 70,
+   "title": "Of 32 lakh of saving in scope, 12 lakh is live and 20 lakh is on its way",
+   "picture": "74fd4f63b9fc3710",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 71,
+   "title": "At this year's 40% pass rate, 70 lakh next year needs about 175 lakh found",
+   "picture": "23b3bc6ea42486ad",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 72,
+   "title": "The booking system goes live in week 20; staff training is the only task that cannot slip",
+   "picture": "f2ce91513f697faa",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 73,
+   "title": "We have met 21 of 34 clinic managers; the south region is the gap, with 2 of 9",
+   "picture": "dc159e897e6eb2eb",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 74,
+   "title": "Four of five workstreams are past halfway; record transfer is at 20%",
+   "picture": "d220dcb05699c70a",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 75,
+   "title": "Missed visits run from 2% to 19% of bookings; Harbour and Mill Lane are twice the average",
+   "picture": "17dac7246393f0d1",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  },
+  {
+   "slide": 76,
+   "title": "Reminder texts cut missed visits from 310 to 140 a month; a second text should reach 90",
+   "picture": "c3033d85b0d7bca4",
+   "eye_goes_to": "",
+   "findings": [],
+   "nothing_found": false,
+   "measured": []
+  }
+ ]
+}

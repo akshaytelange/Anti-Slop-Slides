@@ -203,7 +203,7 @@ def test_team_without_photos_shows_initials_and_no_missing_image_mark(tmp_path):
 def test_flow_bands_refuses_more_than_five_destinations(tmp_path):
     flows = [{"from": "A", "to": f"T{i}", "value": 1} for i in range(6)]
     with pytest.raises(ValueError, match="at most five"):
-        _one("flow_bands", tmp_path, flows=flows)
+        _one("flow_bands", tmp_path, flows=flows, highlight="T0")
 
 
 FRAMES = ["org_chart", "hub_spoke", "journey_map", "waffle", "nine_box", "strategy_house", "value_chain"]

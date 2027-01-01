@@ -33,7 +33,7 @@ want wants wanted need needs needed think thinks know knows mean means say says 
 see look going gonna get gets got let lets put make makes made show shows shown showing give gives given include includes take takes
 slide slides deck presentation page pages
 crore crores lakh lakhs lac lacs million millions billion billions thousand thousands percent percentage rupee rupees inr usd dollars""".split())
-SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points", "proves", "arrangement", "component")
+SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points", "proves", "arrangement", "component", "unconfirmed")
 
 
 def _num(tok: str) -> str:
@@ -402,21 +402,21 @@ TEXT_BOXES = {"scr_summary", "three_pillars", "numbered_takeaways", "text_points
               "four_box", "plain_table", "pros_cons", "before_after", "strategy_house", "case_study", "quote_wall", "risk_pairs",
               "team", "stage_points", "exec_summary", "comparison_table"}
 # Slides that are not content to be pictured: covers, dividers, the agenda and the closing ask.
-NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "agenda", "next_steps", "decision_ask", "stage_statement"}
+NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "thank_you", "agenda", "next_steps", "decision_ask", "stage_statement"}
 
 # What a message can show, and the layouts that draw it. `shapes` prints this; a slide is matched
 # to a row before any layout is chosen, and a text box is what is left when no row applies.
 SHAPES = [
     ("amounts, or a gap between amounts", "lengths and areas to scale",
-     ["big_number", "chart_callout", "rising_bars_ask", "range_bars", "bullet", "dumbbell", "waterfall", "tornado", "kpi_dashboard"]),
+     ["big_number", "chart_callout", "rising_bars_ask", "range_bars", "bullet", "dumbbell", "waterfall", "tornado", "kpi_dashboard", "ranked_bars_long", "progress_to_total"]),
     ("a share of a whole", "one whole cut into its parts",
-     ["whole_and_part", "waffle", "share_bars", "marimekko", "stacked_column", "venn"]),
+     ["whole_and_part", "waffle", "share_bars", "marimekko", "stacked_column", "venn", "coverage_marks", "progress_to_total"]),
     ("a change between two states or over time", "the two states joined, or a line through time",
      ["from_to", "line_chart", "line_panels", "column_line", "maturity_stairs", "dumbbell"]),
     ("a flow that loses or splits amounts", "a band whose width is the amount",
      ["stream_flow", "funnel", "funnel_and_forecast", "flow_bands", "waterfall"]),
     ("steps in an order, or dates", "marks along a line, in order",
-     ["chevron_flow", "roadmap", "timeline", "journey_map", "flow_focus", "cycle_loop", "stage_steps"]),
+     ["chevron_flow", "roadmap", "gantt", "timeline", "journey_map", "flow_focus", "cycle_loop", "stage_steps"]),
     ("who does what, and when", "roles as rows across the stages",
      ["roles_along_flow", "swimlane", "raci", "hub_cadence"]),
     ("who serves, owns or reports to whom", "nodes and the links between them",
@@ -427,6 +427,8 @@ SHAPES = [
      ["matrix_2x2", "nine_box", "scatter_bubble", "heat_table", "harvey_matrix", "rag_matrix", "speed_control", "tile_map"]),
     ("the same measures for several items of one kind", "one row an item (company, project, vendor, department, risk), one column a measure, circles for the stage where there is one",
      ["compare_rows", "heat_table", "harvey_matrix", "range_bars", "dumbbell", "rag_matrix"]),
+    ("a choice between two options", "one column an option, one row a measure, the better value of each pair in bold and the recommended option on a band",
+     ["two_options", "dumbbell"]),
     ("evidence in someone's words or a picture", "the quote or the image itself, with the finding beside it",
      ["quote_evidence", "image_callouts", "stage_quote"]),
 ]
@@ -498,7 +500,7 @@ def boxes_notes(slides: list[dict], version: str) -> list[str]:
 
 
 # ---- variety: a deck of one layout reads as one slide shown many times -----------------------
-ROWS_AND_TABLES = {"compare_rows", "plain_table", "comparison_table", "heat_table", "harvey_matrix", "rag_matrix", "raci", "table"}
+ROWS_AND_TABLES = {"compare_rows", "two_options", "plain_table", "comparison_table", "heat_table", "harvey_matrix", "rag_matrix", "raci", "table"}
 IN_A_ROW = 3          # this many slides of one look in a row is a run
 SHARE_OF_DECK = 1 / 3  # one look on more than this share of a deck of six or more content slides
 
@@ -510,6 +512,74 @@ def _look(c: dict) -> str | None:
     if c.get("layout") == "plain_table" and (c.get("columns") or [])[1:2] == ["Assumed figure"]:
         return None
     return "rows and tables" if lid in ROWS_AND_TABLES else lid
+
+
+SECTIONS_FROM = 12     # slides: from here a deck with an agenda of three or more parts marks where each part starts
+
+
+def _kind(c: dict) -> str:
+    return str(c.get("layout") or c.get("type") or "")
+
+
+def _part_names(c: dict) -> list[str]:
+    """The names a slide gives its own parts: column heads, or the heading of each item in a list."""
+    out = [str(x) for x in c.get("columns") or [] if isinstance(x, str)]
+    for v in c.values():
+        if isinstance(v, list) and len(v) >= 3 and all(isinstance(x, list) and x and isinstance(x[0], str) for x in v):
+            out += [x[0] for x in v]                      # table rows written as lists: the first cell names the row
+        if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+            for x in v:
+                name = next((x[k] for k in ("heading", "head", "name", "label", "title") if isinstance(x.get(k), str)), None)
+                cells = x.get("cells")
+                if not name and isinstance(cells, list) and cells and isinstance(cells[0], str):
+                    name = cells[0]
+                if name:
+                    out.append(name)
+    return out
+
+
+def section_notes(spec: dict) -> list[str]:
+    """A long deck tells its reader when one part ends and the next begins, and keeps the order it promised.
+    The agenda is the promise: each later part opens on the agenda again with that part marked, and a slide
+    that lists the same parts lists them in the agenda's order."""
+    slides = [c for c in spec.get("slides") or [] if isinstance(c, dict)]
+    first = next(((i, c) for i, c in enumerate(slides, 1) if _kind(c) == "agenda" and c.get("current") is None), None)
+    if not first:
+        return []
+    at, agenda = first
+    items = agenda.get("items") or [{"heading": x} for x in spec.get("sections") or []]
+    names = [str(it.get("heading") or it.get("name") or "").strip() for it in items if isinstance(it, dict)]
+    n, out = len(names), []
+    marks = [(i, c.get("current")) for i, c in enumerate(slides, 1)
+             if i > at and ((_kind(c) == "agenda" and c.get("current") is not None) or _kind(c) == "section_divider")]
+    got = [cur for _, cur in marks]
+    if n >= 3 and len(slides) >= SECTIONS_FROM and not spec.get("no_section_slides"):
+        missing = [k for k in range(2, n + 1) if k not in got]
+        if missing:
+            which = ", ".join(f"{k} (\"{names[k - 1]}\")" for k in missing)
+            out.append(f"the agenda on slide {at} names {n} parts and the deck has {len(slides)} slides, but no slide marks where part {which} "
+                       "begins. Before each part, repeat the agenda with \"current\" set to that part's number, so the reader knows the "
+                       "subject has changed. (\"no_section_slides\" with a reason waives this, for a deck read as one run.)")
+    if any(not (isinstance(g, int) and 1 <= g <= max(n, 1)) for g in got if n):
+        out.append(f"a section slide names a part that the agenda on slide {at} does not have: \"current\" runs from 1 to {n}.")
+    elif got != sorted(got):
+        out.append(f"the section slides come in the order {got}, and the agenda on slide {at} promises 1 to {n}. Move the parts into the "
+                   "agenda's order, or reorder the agenda.")
+    key = lambda s: "".join(ch for ch in str(s).casefold() if ch.isalnum())   # noqa: E731
+    keys = [key(x) for x in names]
+    for i, c in enumerate(slides, 1):
+        if i <= at or _kind(c) in ("agenda", "section_divider"):
+            continue
+        seen = []
+        for part in _part_names(c):
+            k = key(part)
+            hit = next((j for j, a in enumerate(keys) if len(a) >= 4 and len(k) >= 4 and (a == k or a in k or k in a)), None)
+            if hit is not None and hit not in seen:
+                seen.append(hit)
+        if len(seen) >= 3 and seen != sorted(seen):
+            out.append(f"slide {i} ({_kind(c)}) lists the deck's parts as " + ", ".join(f"\"{names[j]}\"" for j in seen)
+                       + f", and the agenda on slide {at} has them in another order. Keep one order through the deck: the agenda's.")
+    return out
 
 
 def variety_notes(spec: dict) -> list[str]:
