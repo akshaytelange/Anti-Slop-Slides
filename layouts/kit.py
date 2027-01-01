@@ -144,7 +144,7 @@ def bold_width(txt: str, size_pt: float, font: str = "Calibri") -> float:
     return em * size_pt * 4 / 3 * WIDE_FONTS.get(font, 1.0)
 
 
-def bold_lines(txt: str, w_px: float, size_pt: float, font: str = "Calibri", slack: float = 0.985) -> int:
+def bold_lines(txt: str, w_px: float, size_pt: float, font: str = "Calibri", slack: float = 0.995) -> int:
     """Lines a bold title takes in a box, wrapping at spaces as PowerPoint does. `slack` keeps a
     little of the width back, so a title within a hair of the edge is counted as wrapping."""
     room, lines, cur = w_px * slack, 1, ""
