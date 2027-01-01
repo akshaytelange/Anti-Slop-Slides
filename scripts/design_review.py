@@ -296,7 +296,13 @@ def chart_faults(groups) -> list[str]:
                        "every bar starts at the baseline or where the one before it ends")
         starts = [c[0] for c in _clusters([r[0] if kind == "col" else r[1] for r in rects], 1.0)]
         kinds = _clusters([q - p for p, q in zip(starts, starts[1:])], 1.5)
-        if len(kinds) > 2 or (len(kinds) == 2 and all(len(k) == 1 for k in kinds)) \
+        # A column that is missing (a value of zero has no box) leaves a step that is a sum of the usual steps:
+        # the step inside a group, the step between groups, and whole multiples of them.
+        base = [k[0] for k in kinds[:2]]
+        made = lambda v: any(abs(v - (i * base[0] + j * (base[1] if len(base) > 1 else 0))) <= 2.5   # noqa: E731
+                             for i in range(0, 7) for j in range(0, 7) if i + j)
+        kinds = [k for n, k in enumerate(kinds) if n < 2 or not made(k[0])]
+        if len(kinds) > 2 or (len(kinds) == 2 and all(len(k) == 1 for k in kinds) and kinds[1][0] < 2 * kinds[0][0]) \
                 or any(1.5 < q[0] - p[-1] < 8 for p, q in zip(kinds, kinds[1:])):
             out.append(f"{'columns' if kind == 'col' else 'bars'} are unevenly spaced ({', '.join(str(round(k[0])) for k in kinds[:4])} px apart): "
                        "one step between bars, and at most one wider step between groups")

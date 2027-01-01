@@ -486,7 +486,10 @@ def _keeps_height(sh) -> str | None:
     return "middle" if small and abs(sh.width - sh.height) <= Inches(0.02) else None
 
 
-def lift_body(slide) -> None:
+LIFT_MORE = {"diverging_bar", "dual_ranked"}   # these open with a heading in a text box with its own inset
+
+
+def lift_body(slide, up: int = 0) -> None:
     """Start every layout's content just under the title rule.
 
     Layouts place their first element at their own height (1.4 to 1.9 in). This
@@ -495,8 +498,8 @@ def lift_body(slide) -> None:
     """
     tops = [sh.top for sh in slide.shapes
             if sh.top is not None and TITLE_RULE_Y + Inches(0.04) <= sh.top < CONTENT_BOTTOM]
-    if tops and min(tops) > BODY_TOP:
-        _move_content(slide, min(tops), BODY_TOP, CONTENT_BOTTOM, CONTENT_BOTTOM)
+    if tops and min(tops) > BODY_TOP - up:
+        _move_content(slide, min(tops), BODY_TOP - up, CONTENT_BOTTOM, CONTENT_BOTTOM)
 
 
 FILL_TO = Inches(6.62)  # where the last line of a filled page should end
@@ -2606,10 +2609,13 @@ def render_bullet(slide, theme, spec, page_num, default_source):
     band_stops = spec.get("ranges")  # e.g., [60, 85, 100]
     band_colors = [RGBColor(0xE2, 0xE8, 0xF0), RGBColor(0xEE, 0xF2, 0xF6), RGBColor(0xF8, 0xFA, 0xFC)]
 
+    # Where the author marks a row, only that row carries the accent. With no row marked, every row below its
+    # target does, which is the chart's own reading; more than three of those would be the accent in too many places.
+    marked = any("highlight" in r for r in rows)
     for r in rows:
         av = float(r["actual"])
         tv = float(r["target"])
-        is_hi = bool(r.get("highlight", av < tv))
+        is_hi = bool(r.get("highlight")) if marked else av < tv
         cy = ty + step / 2
 
         add_text(slide, theme, M_LEFT, ty, label_w, step - Inches(0.06), str(r["label"]), size=row_font, color=theme["ink"], bold=is_hi, valign=MSO_ANCHOR.MIDDLE)
@@ -3262,14 +3268,16 @@ def build_from_spec(
                     import build_layouts
                     raise ValueError(build_layouts.draw_fault(slide_spec, idx, exc)) from exc
                 if stype != "cover":
-                    lift_body(slide)
+                    # 8 px higher where the first thing is a heading box: its text starts 9 px under the box top,
+                    # which put the gap under a one-line title exactly on the review's 72 px limit.
+                    lift_body(slide, Inches(1) // 12 if stype in LIFT_MORE else 0)
                     steps = slide_spec.get("steps") or []
                     is_gantt = stype == "timeline" and steps and all("start" in st and "end" in st for st in steps)
                     fill_body(slide, "gantt" if is_gantt else stype)
                 furniture = slide_spec
             apply_page_furniture(slide, theme, {k: v for k, v in furniture.items() if not (mixed and k == "sticker")}, page_deck)
-            if slide_spec.get("type") and stype != "cover":
-                _snap_gaps(slide)
+            if slide_spec.get("type") and stype != "cover" and stype not in DATA_DRAWN:
+                _snap_gaps(slide)      # not on a chart: its bars keep one thickness
         finally:
             _PAGE["furniture"] = False
             _PAGE.pop("deck", None)

@@ -1093,7 +1093,8 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
                                    "slide's \"present\" block to have them projected larger.")
             _clear_tall_title(slide)
             _fit_source(slide)
-            sys.modules["build_deck"]._snap_gaps(slide)
+            if not str(getattr(slide, "name", "") or "").startswith("chart"):
+                sys.modules["build_deck"]._snap_gaps(slide)
     prs.save(str(path))
 
 

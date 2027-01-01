@@ -529,3 +529,42 @@ def test_composed_refuses_bars_and_row_steps_whose_text_cannot_fit():
     row = {"heading": "Where the work stands", "steps": [{"label": "Move to the night team so that", "figure": "12", "sub": "a note", "value": 1} for _ in range(6)]}
     with pytest.raises(ValueError, match="composed: the label of step 1 in the row"):
         components.pipeline_row(d, d.slide(), row, 64, 500, 1150, 136)
+
+
+_DIV = {"type": "diverging_bar", "chart_heading": "Share who would consider each sector (%)",
+        "pos_labels": ["Definitely", "Probably", "Might"], "neg_labels": ["Probably not", "Definitely not"]}
+_DIV_ROWS = [{"label": n, "pos": p, "neg": q} for n, p, q in (
+    ("North", [16, 19, 31], [21, 13]), ("South", [13, 22, 31], [21, 13]), ("East", [5, 14, 31], [32, 18]), ("West", [5, 9, 20], [29, 37]),
+    ("Coast", [4, 7, 19], [28, 42]), ("Hills", [16, 19, 31], [21, 13]), ("Lake", [13, 22, 31], [21, 13]), ("Port", [5, 14, 31], [32, 18]))]
+GOOD_CHARTS = {
+    "a zero value": {"type": "grouped_column", "chart_heading": "Hours per week by task", "before_label": "Before", "after_label": "After",
+                     "categories": [{"label": "North", "before": 9, "after": 4}, {"label": "South", "before": 7, "after": 5},
+                                    {"label": "East", "before": 0, "after": 7}, {"label": "West", "before": 5, "after": 0}]},
+    "several misses, one marked": {"type": "bullet", "chart_heading": "Performance against target", "unit": "%", "max_value": 100, "ranges": [60, 80, 100],
+                                   "rows": [{"label": "North", "actual": 40, "target": 80, "highlight": True}, {"label": "South", "actual": 95, "target": 90},
+                                            {"label": "East", "actual": 62, "target": 70}, {"label": "West", "actual": 5, "target": 60},
+                                            {"label": "Coast", "actual": 88, "target": 85}]},
+    "two rows": dict(_DIV, rows=_DIV_ROWS[:2]),
+    "eight rows": dict(_DIV, rows=[dict(r, highlight=True) if r["label"] == "Coast" else r for r in _DIV_ROWS]),
+}
+
+
+@pytest.mark.parametrize("shape", list(GOOD_CHARTS))
+def test_a_good_chart_of_any_data_shape_passes_the_review(shape, tmp_path):
+    """Charts the author cannot correct further must not break a measured rule: the checking run found four that did."""
+    from PIL import Image
+    from pptx import Presentation
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import design_review
+    slide_spec = dict(GOOD_CHARTS[shape], title="Late orders fall in every region but one", source="Order log (made-up data)")
+    out = tmp_path / "d.pptx"
+    bl._build_mixed({"title": "t", "layout_sample": True, "slides": [slide_spec]}, out, None, tmp_path, False)
+    prs = Presentation(str(out))
+    slide = prs.slides[0]
+    rules = design_review.review_slide(slide, Image.new("RGB", (1280, 720), "white"), design_review.accent_hex(prs))["rules"]
+    assert not [r for r in rules if r.startswith(("chart", "grid", "alignment", "accent"))], rules
+    bars = [sh for _, g in design_review.chart_marks(list(slide.shapes)) for sh in g]
+    assert bars                                                    # the review found the bars it is checking
+    build_deck = sys.modules["build_deck"]
+    tops = [sh.top for sh in slide.shapes if sh.top is not None and build_deck.TITLE_RULE_Y + 36576 <= sh.top < build_deck.CONTENT_BOTTOM]
+    assert min(tops) == build_deck.BODY_TOP - (76200 if slide_spec["type"] in build_deck.LIFT_MORE else 0)   # inside the 72 px limit

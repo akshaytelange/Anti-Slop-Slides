@@ -199,7 +199,7 @@ def who_serves_whom(d: Deck, s, c):
                    shape=node, fit=False)
         yy = dy + ds + 8
         if c.get("parts_label"):
-            d.text(s, x, yy, w, 20, c["parts_label"], size=T_CAPTION, color="muted", align="c")
+            d.text(s, x, yy, w, 20, c["parts_label"], size=T_CAPTION, color="ink", align="c")
             yy += 24
         d.text(s, x, yy, w, cap_h, [[(mid(o, "caption"), B)]], size=T_BODY, align="c", anchor="m", color="accent" if on else "ink")
         if not rows:
@@ -628,7 +628,7 @@ def whole_and_part(d: Deck, s, c):
     y = BODY_Y0
     if BODY_W * float(kept["value"]) / float(tot["value"]) >= BODY_W - 8:
         # One bar only: the total line, the bar and its labels stand together in the middle of the space.
-        y = centred_top(88 + min(264, BODY_Y1 - 72 - (BODY_Y0 + 88)) + 72)
+        y = centred_top(88 + min(328, BODY_Y1 - 72 - (BODY_Y0 + 88)) + 72)
     fw = kit.figure_width(tot["figure"], d.shown(T_HEAD) + 4) + 32
     d.text(s, X0, y, fw, 32, [[(tot["figure"], B)]], size=T_HEAD, anchor="m")
     d.text(s, X0 + fw, y, BODY_W - fw, 32, mid(tot, "sub"), size=T_HEAD, color="muted", anchor="m")
@@ -643,7 +643,7 @@ def whole_and_part(d: Deck, s, c):
     y2 = min(y1 + h1 + 96, BODY_Y1 - foot - 120)
     h2 = min(264, BODY_Y1 - foot - y2)
     if same:
-        h2 = min(264, BODY_Y1 - foot - (y + 88))
+        h2 = min(328, BODY_Y1 - foot - (y + 88))      # the one bar is the picture: it takes the height two bars would share
         y2 = y + 88
     else:
         # The kept part opens out to the full width below: the same amount, drawn larger.
