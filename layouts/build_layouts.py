@@ -786,6 +786,31 @@ def read_spec(spec: dict) -> dict:
     return {**spec, "slides": [{k: v for k, v in c.items() if k != "present"} for c in spec["slides"]]}
 
 
+def _grow_chart_text(slide, qn) -> int:
+    """Chart slides are drawn at reading sizes in boxes sized for them. Their text is set to the projected sizes
+    afterwards, and the boxes do not move: a text that would then take more lines than it was given prints over
+    its neighbour. Such a text keeps its reading size, and the caller says so. Returns how many were kept."""
+    stay = set()            # reading sizes of which one text would wrap: every text of that size stays, so one kind of text has one size
+    for sh in slide.shapes:
+        if not (getattr(sh, "has_text_frame", False) and sh.width and sh.text_frame.word_wrap is not False):
+            continue
+        width = sh.width / 9525 - 8
+        for para in sh.text_frame.paragraphs:
+            txt = "".join(r.text for r in para.runs)
+            sizes = [r.font.size.pt for r in para.runs if r.font.size]
+            if not txt.strip() or not sizes:
+                continue
+            bold = any(r.font.bold for r in para.runs)
+            now, then = max(sizes), modes.up(max(sizes))
+            if then > now and now < 22 and kit.est_lines(txt, width, then, bold) > kit.est_lines(txt, width, now, bold):
+                stay.add(round(now * 100))
+    for sh in slide.shapes:
+        for el in sh._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
+            if el.get("sz") and int(el.get("sz")) not in stay:
+                el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
+    return len(stay)
+
+
 def _clear_tall_title(slide):
     """A chart slide's title grows with the projected type and its body does not move. When the larger title
     takes two lines it ends just above the body, so the body gives it a little room."""
@@ -822,9 +847,11 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
                     if el.get("sz") and int(el.get("sz")) < modes.P_BODY * 100:
                         el.set("sz", str(modes.P_BODY * 100))
         if i in chart_slides:
-            for el in slide._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
-                if el.get("sz"):
-                    el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
+            kept = _grow_chart_text(slide, qn)
+            if kept:
+                LAST_SPOKEN.append(f"slide {i + 1}, presentation version: {kept} of this chart slide's text sizes stay as in the pre-read, "
+                                   "because at the projected size a text would wrap onto the line below it. Shorten the longest texts in the "
+                                   "slide's \"present\" block to have them projected larger.")
             _clear_tall_title(slide)
     prs.save(str(path))
 

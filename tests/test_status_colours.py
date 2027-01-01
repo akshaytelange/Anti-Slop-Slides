@@ -218,3 +218,21 @@ def test_the_audit_takes_agenda_and_thank_you_slides_as_signposts(tmp_path):
     out = tmp_path / "d.pptx"
     bl.build({"layout_sample": True, "slides": [sample("section_divider"), sample("thank_you")]}, out, strict=False)
     assert all(audit_deck.is_signpost(s) for s in Presentation(str(out)).slides)
+
+
+def test_a_chart_slide_text_that_would_wrap_on_screen_keeps_its_reading_size(tmp_path):
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+    from pptx.util import Inches, Pt
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    texts = {"short": ("Fits", 12.5), "long": ("This sentence fills the whole width of its box at the reading size", 12.5), "head": ("Heading", 15)}
+    for i, (txt, size) in enumerate(texts.values()):
+        tb = slide.shapes.add_textbox(Inches(1), Inches(1 + i), Inches(4.4), Inches(0.3))
+        tb.text_frame.word_wrap = True
+        run = tb.text_frame.paragraphs[0].add_run()
+        run.text, run.font.size = txt, Pt(size)
+    assert bl._grow_chart_text(slide, qn) == 1
+    sizes = [sh.text_frame.paragraphs[0].runs[0].font.size.pt for sh in slide.shapes]
+    assert sizes[0] == sizes[1] == 12.5          # one kind of text keeps one size
+    assert sizes[2] > 15                         # the heading still grows
