@@ -9,6 +9,7 @@ All notable changes to this project. Dates are commit dates. All example data is
 - **Due dates get a column** (`progress_to_total` `"columns"` and `"cells"`); a date nobody set is drawn as "No date set".
 - **Colours follow the theme** on process arrows, pipeline rows, plain Gantt bars, chart context bars and the agenda's band.
 - **`"speaker_notes"`** on any slide, and `"no_closing_ask"` for a deck the person wants without an ask.
+- `whole_and_part` no longer draws a small line under the highlighted part; its coloured label marks it.
 - Faults from a second real deck: see the pull request.
 
 ## Unreleased: a first draft that needs fewer corrections (2026-12-31)

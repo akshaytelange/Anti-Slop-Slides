@@ -833,3 +833,14 @@ def test_projects_by_stage_draws_every_item_and_names_one_with_no_amount(tmp_pat
         texts = [sh.text_frame.text for sh in Presentation(str(f)).slides[0].shapes if sh.has_text_frame]
         assert all(it["name"] in texts for g in sl["groups"] for it in g["items"])
         assert "No amount yet" in texts and "Live" in texts
+
+
+def test_no_small_line_is_drawn_under_the_highlighted_part(tmp_path):
+    """A reader asked what the line under the marked part stood for: the coloured label alone marks it."""
+    from pptx import Presentation
+    sl = sample("whole_and_part")
+    assert any(p.get("highlight") for p in sl["parts"])
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [sl]}, tmp_path / "d.pptx")
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        bars = [sh for sh in Presentation(str(f)).slides[0].shapes if sh.shape_type == 1]
+        assert bars and not [sh for sh in bars if sh.height / 9525 <= 8]

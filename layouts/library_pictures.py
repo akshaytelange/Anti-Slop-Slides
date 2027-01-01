@@ -691,8 +691,8 @@ def whole_and_part(d: Deck, s, c):
         w = width(p)
         on = bool(p.get("highlight"))
         open_ = p.get("value") is None
-        # The finished state is the darkest whether or not it is the one the title names; the highlight is a rule
-        # under its part and its label in the accent, never a darker fill on an earlier state.
+        # The finished state is the darkest whether or not it is the one the title names; the highlight is its
+        # label in the accent, never a darker fill on an earlier state and never a line under the part.
         fill, ink = kit.ramp(len(parts) - 1 - i if first else i, len(parts), light=0.8, dark=-0.2, accent=d.t.get("accent"))
         if open_:
             fill, ink = "card", "muted"
@@ -702,8 +702,6 @@ def whole_and_part(d: Deck, s, c):
         if open_ or inside[i]:
             d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=T_BODY if open_ else common, color=ink, align="c", anchor="m")
         lx, lw = spans[i][0] + 4, spans[i][1] - spans[i][0] - 8
-        if on and not open_:
-            d.box(s, x, y2 + h2, w, 4, fill="accent", radius=0)
         label = p["label"] if open_ or inside[i] else f"{p['figure']}  {p['label']}"
         if abs((spans[i][0] + spans[i][1]) / 2 - mids[i]) > max(w / 2, 24):
             d.line(s, mids[i], y2 + h2 + 1, (spans[i][0] + spans[i][1]) / 2, y2 + h2 + 9, color="muted")
