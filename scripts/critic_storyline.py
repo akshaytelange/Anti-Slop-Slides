@@ -273,9 +273,12 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     opener = (slides[2] if n >= 6 and slides[1]["type"] == "agenda" else slides[1]) if n >= 2 else None
     # A story arc, a reference document and training do not open on the answer
     answer_opens = structure not in ("story_arc", "reference", "teaching")
-    # SKILL.md: a deck of eight content slides or fewer that states its structure needs no text summary;
-    # its first content slide carries the answer. A deck that states no structure is still asked for one.
-    if answer_opens and (n >= 10 or (n >= 5 and structure is None)) and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
+    # The first-draft rules refuse a text summary in a layout-library deck of eight content slides or fewer:
+    # there the first content slide carries the answer as a picture, so it is not asked to be a summary.
+    raw = (spec or {}).get("slides") or []
+    k = slides.index(opener) if opener in slides else 1
+    picture_opener = n < 10 and k < len(raw) and isinstance(raw[k], dict) and "layout" in raw[k] and "type" not in raw[k]
+    if answer_opens and n >= 5 and not picture_opener and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
         issues.append({
             "slide": 2,
             "severity": "LOW",
