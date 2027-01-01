@@ -344,7 +344,7 @@ def _poly(d: Deck, s, pts, fill):
         "How much came in, what did each filter take out, and where does the rest stand now?",
         "One count that shrinks through one to three filters and then splits into two to four states. Every width is to "
         "scale, so what was lost and what is left can be compared by eye.",
-        "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use sankey), or there are "
+        "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use flow_bands), or there are "
         "more than three filters.",
         {"stages": S("list", required=True, min_items=2, max_items=4, fields={"value": None, "figure": 8, "note": 44},
                      note="In falling order; \"value\" is the number the stream is drawn to, \"figure\" what is written on it"),

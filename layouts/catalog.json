@@ -9711,7 +9711,7 @@
   "family": "Numbers",
   "answers": "How much came in, what did each filter take out, and where does the rest stand now?",
   "use_when": "One count that shrinks through one to three filters and then splits into two to four states. Every width is to scale, so what was lost and what is left can be compared by eye.",
-  "avoid_when": "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use sankey), or there are more than three filters.",
+  "avoid_when": "Nothing splits at the end (use funnel), the flows cross between several sources and uses (use flow_bands), or there are more than three filters.",
   "slots": {
    "title": {
     "type": "text",

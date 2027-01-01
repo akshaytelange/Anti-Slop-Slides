@@ -568,3 +568,11 @@ def test_a_good_chart_of_any_data_shape_passes_the_review(shape, tmp_path):
     build_deck = sys.modules["build_deck"]
     tops = [sh.top for sh in slide.shapes if sh.top is not None and build_deck.TITLE_RULE_Y + 36576 <= sh.top < build_deck.CONTENT_BOTTOM]
     assert min(tops) == build_deck.BODY_TOP - (76200 if slide_spec["type"] in build_deck.LIFT_MORE else 0)   # inside the 72 px limit
+
+
+def test_a_word_unit_stands_apart_from_its_figure_and_thousands_are_separated():
+    import library_extra
+    import library_more
+    assert library_more._fmt(9, "Nurses") == "9 Nurses" and library_more._fmt(7.5, "Minutes") == "7.5 Minutes"
+    assert library_more._fmt(9, "%") == "9%" and library_more._fmt(9, "k") == "9k" and library_more._fmt(12450000) == "12,450,000"
+    assert library_extra._number_format([1200, 3400], "calls") == '#,##0" calls"'

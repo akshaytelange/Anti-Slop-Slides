@@ -489,5 +489,7 @@ def listing() -> str:
         for k, (lo, hi, hi_p, fields) in spec["lists"].items():
             inner = ", ".join(f"{f} {a}/{b}" for f, (a, b) in fields.items())
             lines.append(f"  {'':<15} {k}: {lo} to {hi} ({hi_p} on screen), each: {inner}")
+            if kind in ("pipeline_row", "bars", "funnel"):
+                lines.append(f"  {'':<15} every one of them also needs \"value\", a number: the drawing is to scale")
     lines += ["", "Every component carries \"component\" and \"proves\": the part of the title it proves. The first is the main one."]
     return "\n".join(lines)

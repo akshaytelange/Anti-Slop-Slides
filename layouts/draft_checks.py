@@ -148,7 +148,7 @@ def derived_problems(spec: dict, brief: str | None) -> list[str]:
                     out.append(f"derived \"{name}\": the working starts from {', '.join(loose_ends)}, which the brief does not give. "
                                "Start from the person's figures, or declare that figure too.")
         if len(str(d.get("assumes") or "").split()) < 4:
-            out.append(f"derived \"{name}\": \"assumes\" must say what has to be true for the working to hold (\"the same share passes "
+            out.append(f"derived \"{name}\": \"assumes\" must say, in four words or more, what has to be true for the working to hold (\"the same share passes "
                        "next year\"), or \"nothing: it is the rest of the total\". The person knows whether it is true; you do not.")
         if RATE.search(f"{name} {d.get('what') or ''}") and not (brief and _quoted_in(str(d.get("asked") or ""), brief)):
             out.append(f"derived \"{name}\": a rate or an average treats every item as the same size, and the person may know they are not. "

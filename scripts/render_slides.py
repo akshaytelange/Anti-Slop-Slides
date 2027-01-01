@@ -78,12 +78,22 @@ def try_libreoffice(pptx_path: Path, out_dir: Path, dpi: int = 150) -> list[Path
     if not soffice:
         return None
     pdf_path = out_dir / f"{pptx_path.stem}.pdf"
-    res = subprocess.run(
-        [soffice, "--headless", "--convert-to", "pdf", "--outdir", str(out_dir), str(pptx_path)],
-        capture_output=True,
-        text=True,
-    )
-    if res.returncode != 0 or not pdf_path.exists():
+    if pdf_path.exists():
+        pdf_path.unlink()          # never read the PDF of an earlier run as this run's result
+    # A profile of its own for each run. Two conversions that share the default profile at the same time make the
+    # second one exit without a PDF, and the caller then drew wireframes without anyone noticing.
+    import tempfile
+    for _ in range(2):
+        with tempfile.TemporaryDirectory(prefix="lo-profile-") as profile:
+            res = subprocess.run(
+                [soffice, f"-env:UserInstallation={Path(profile).as_uri()}", "--headless", "--convert-to", "pdf",
+                 "--outdir", str(out_dir), str(pptx_path)],
+                capture_output=True,
+                text=True,
+            )
+        if res.returncode == 0 and pdf_path.exists():
+            break
+    else:
         return None
 
     # Prefer PyMuPDF if available
@@ -328,6 +338,11 @@ def main() -> int:
             if imgs:
                 backend = "LibreOffice"
 
+    if not imgs and not args.wireframe and find_soffice():
+        # LibreOffice is installed and produced nothing: wireframes here would pass for real pictures in a review.
+        print("ERROR: LibreOffice is installed but did not convert this file (tried twice, each with its own profile). "
+              "No pictures were written. Run again, or pass --wireframe to get outline pictures on purpose.", file=sys.stderr)
+        return 2
     if not imgs:
         imgs = render_wireframe(args.pptx, args.out, width=args.width)
         print(f"Rendered {len(imgs)} wireframe QA preview(s) via Pillow -> {args.out}")

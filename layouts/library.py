@@ -563,7 +563,7 @@ def chart_callout(d: Deck, s, c):
     # The accent says "this is the bar the title is about". With no such bar, every bar stays grey.
     hot = c.get("highlight") if isinstance(c.get("highlight"), int) else named_in(c["title"], c["categories"])
     d.bar_chart(s, X0 + 12, BODY_Y0 + 48, cw - 24, BODY_H - 48, c["categories"], c["values"],
-                highlight=-1 if hot is None else hot, fmt=c.get("number_format", "0"))
+                highlight=-1 if hot is None else hot, fmt=c.get("number_format", "#,##0"))      # thousands are separated unless the slide names its own format
     x = X0 + cw + 24
     w = X1 - x
     ins = c["insights"]

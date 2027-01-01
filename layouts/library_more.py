@@ -26,7 +26,13 @@ GREYS = [("card", -0.08), ("card", -0.16), ("card", -0.26), ("card", -0.36), ("c
 
 def _fmt(v, unit=""):
     txt = f"{v:,.0f}" if abs(v) >= 100 or float(v).is_integer() else f"{v:,.1f}"
-    return f"{txt}{unit}"
+    return f"{txt}{_spaced(unit)}"
+
+
+def _spaced(unit: str) -> str:
+    """A unit that is a word stands apart from its figure ("9 nurses"); a sign or a short form does not ("9%", "9k")."""
+    unit = str(unit or "")
+    return f" {unit}" if len(unit) > 2 and unit[:1].isalpha() else unit
 
 
 def _shade(d: Deck, shape, level: int):
