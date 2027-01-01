@@ -496,7 +496,7 @@
    }
   },
   "example": {
-   "title": "Onboarding takes six weeks because five teams ask in sequence, so we should ask once",
+   "title": "Onboarding takes six weeks because five teams ask in turn, so we should ask once",
    "columns": [
     {
      "label": "Situation",
@@ -2856,21 +2856,24 @@
      "heading": "Weaknesses",
      "points": [
       "Two legal templates still in use",
-      "Upload to the ERP is manual"
+      "Upload to the ERP is manual",
+      "Case owners give 30% of their time"
      ]
     },
     {
      "heading": "Opportunities",
      "points": [
       "Six more categories can adopt it",
-      "Same form can serve contract renewals"
+      "Same form can serve contract renewals",
+      "Finance wants the same data"
      ]
     },
     {
      "heading": "Threats",
      "points": [
       "Owners pulled back to other work",
-      "Suppliers revert to email"
+      "Suppliers revert to email",
+      "The portal arrives late"
      ]
     }
    ],
@@ -3151,7 +3154,7 @@
    }
   },
   "example": {
-   "title": "We hold a third of the two largest regions but under a tenth of the fastest-growing one",
+   "title": "We hold a third of the two largest regions but under a tenth of the fastest-growing",
    "segments": [
     "Us",
     "Rival A",
@@ -3319,7 +3322,7 @@
    }
   },
   "example": {
-   "title": "Small suppliers spend twice the share of their onboarding time waiting for legal review",
+   "title": "Small suppliers spend twice the share of onboarding time waiting for legal review",
    "segments": [
     "Legal review",
     "Quality audit",

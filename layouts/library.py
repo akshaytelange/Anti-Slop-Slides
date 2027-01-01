@@ -281,7 +281,7 @@ def one_page_case(d: Deck, s, c):
         "More than four points per column; split the deck instead.",
         {"columns": S("list", required=True, min_items=3, max_items=3, fields={"label": 18, "headline": 70},
                       sub={"points": (4, 90)})},
-        {"title": "Onboarding takes six weeks because five teams ask in sequence, so we should ask once",
+        {"title": "Onboarding takes six weeks because five teams ask in turn, so we should ask once",
          "columns": [{"label": "Situation", "headline": "New suppliers wait 42 days before the first order",
                       "points": ["Target is 10 days", "Three suppliers walked away last year", "Each one costs about a week of sourcing"]},
                      {"label": "Findings", "headline": "Waiting between teams causes most of the delay",
@@ -1137,9 +1137,9 @@ def risk_pairs(d: Deck, s, c):
         {"boxes": S("list", required=True, min_items=4, max_items=4, fields={"heading": 30, "emphasis": None}, sub={"points": (4, 76)})},
         {"title": "The pilot's strengths are structural; its weaknesses are fixable before roll-out",
          "boxes": [{"heading": "Strengths", "points": ["One form removes repeat requests", "A named owner for every case", "Works with today's system"], "emphasis": True},
-                   {"heading": "Weaknesses", "points": ["Two legal templates still in use", "Upload to the ERP is manual"]},
-                   {"heading": "Opportunities", "points": ["Six more categories can adopt it", "Same form can serve contract renewals"]},
-                   {"heading": "Threats", "points": ["Owners pulled back to other work", "Suppliers revert to email"]}],
+                   {"heading": "Weaknesses", "points": ["Two legal templates still in use", "Upload to the ERP is manual", "Case owners give 30% of their time"]},
+                   {"heading": "Opportunities", "points": ["Six more categories can adopt it", "Same form can serve contract renewals", "Finance wants the same data"]},
+                   {"heading": "Threats", "points": ["Owners pulled back to other work", "Suppliers revert to email", "The portal arrives late"]}],
          "source": "Pilot review workshop (placeholder)"})
 def four_box(d: Deck, s, c):
     d.header(s, c)

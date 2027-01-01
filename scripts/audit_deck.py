@@ -438,6 +438,17 @@ NOVELTY_FONTS = {
 }
 
 
+def _bold_title_lines(text: str, box_w_in: float, font_pt: float) -> int:
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "layouts"))
+        import kit
+        return kit.bold_lines(text, box_w_in * 96, font_pt)
+    except Exception:
+        return 99
+    finally:
+        sys.path.pop(0)
+
+
 def estimate_wrapped_lines(text: str, box_w_in: float, font_pt: float) -> int:
     if not text or box_w_in <= 0 or font_pt <= 0:
         return 1
@@ -995,6 +1006,11 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
                                 continue
                             p_pt = max([r.font.size.pt for r in p.runs if r.font.size] or [max_run_pt])
                             n_lines = estimate_wrapped_lines(p.text, w, p_pt)
+                            if p_pt >= 20 and p.runs and all(r.font.bold for r in p.runs if r.text.strip()):
+                                # A bold title is measured by its printed width, as the builder does
+                                # when it decides where the body starts; a character count calls a
+                                # long one-line title two lines.
+                                n_lines = min(n_lines, _bold_title_lines(p.text, w, p_pt))
                             est_lines += n_lines
                             needed_h += n_lines * (p_pt / 72.0) * 1.15
                         if needed_h > h + 0.18:

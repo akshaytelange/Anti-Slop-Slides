@@ -40,6 +40,7 @@ BODY_W, BODY_H = X1 - X0, BODY_Y1 - BODY_Y0
 T_TITLE, T_HEAD, T_BODY, T_CAPTION = 24, 15, 12.5, 10
 T_SMALL = FLOOR = T_BODY
 T_DISPLAY = (36, 48, 72, 96)
+LEAD_TOP_ONE_LINE, LEAD_TOP_TWO_LINES = 84, 112   # where the line under the title starts
 TITLE_TOP = 28        # px from the top edge to the top of every slide title
 TITLE_LEADING = 1.04  # line spacing of a title; two lines end at about y = 95
 GRID = 4  # every edge sits on a 4 px lattice; gaps between boxes are multiples of 8
@@ -128,6 +129,32 @@ def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
     """Rough line count for a paragraph in Calibri-like type."""
     per_line = max(1, (w_px * 0.75) / (size * (0.54 if bold else 0.50)))
     return max(1, math.ceil(len(txt) / per_line))
+
+
+# Advance widths of Calibri Bold for the printable ASCII characters, in thousandths of an em
+# (space first). A title's printed width is read from these, so a long title that still prints
+# on one line is not taken for two.
+_BOLD_W = "226326438498507729705233312312498498258306267430507507507507507507507507507507276276498498498463898606561529630488459637631267331547423874659676532686563473495653591906551520478325430325498498300494537418537503316474537246255480246813537538537537355399347537473745459474397344475344498"
+WIDE_FONTS = {"Arial": 1.12, "Verdana": 1.25, "Tahoma": 1.1, "Segoe UI": 1.08, "Helvetica": 1.12}   # against Calibri
+
+
+def bold_width(txt: str, size_pt: float, font: str = "Calibri") -> float:
+    """Printed width in px of bold text at a size in points (1 pt = 4/3 px on the 1280 px page)."""
+    em = sum(int(_BOLD_W[(ord(ch) - 32) * 3:(ord(ch) - 32) * 3 + 3]) if 32 <= ord(ch) < 127 else 560 for ch in txt) / 1000
+    return em * size_pt * 4 / 3 * WIDE_FONTS.get(font, 1.0)
+
+
+def bold_lines(txt: str, w_px: float, size_pt: float, font: str = "Calibri", slack: float = 0.995) -> int:
+    """Lines a bold title takes in a box, wrapping at spaces as PowerPoint does. `slack` keeps a
+    little of the width back, so a title within a hair of the edge is counted as wrapping."""
+    room, lines, cur = w_px * slack, 1, ""
+    for word in txt.split():
+        trial = (cur + " " + word).strip()
+        if cur and bold_width(trial, size_pt, font) > room:
+            lines, cur = lines + 1, word
+        else:
+            cur = trial
+    return lines
 
 
 ASSUMED_MARK = "Illustrative figures: assumed, not measured."
@@ -464,7 +491,9 @@ class Deck:
 
     def title_lines(self, c) -> int:
         title = str(c.get("title", "")) + (f" ({c['part']})" if c.get("part") else "")
-        return est_lines(title, BODY_W, self.title_pt, True)
+        # By the title's printed width, not its character count: at 24 pt a line holds about 85
+        # characters of ordinary words, and a count of 66 started the body a line too low.
+        return bold_lines(title, BODY_W, self.title_pt, self.t.get("font", "Calibri") if isinstance(getattr(self, "t", None), dict) else "Calibri")
 
     def header(self, s, c):
         """Every slide starts with its action title; an optional lead sits
@@ -477,7 +506,9 @@ class Deck:
         self.text(s, X0, TITLE_TOP, BODY_W, 40 if self.title_lines(c) == 1 else 72, title, size=T_TITLE, bold=True, floor=T_TITLE, anchor="t", snap_grid=False,
                   fit=False, spacing=TITLE_LEADING)
         if c.get("lead"):
-            self.text(s, X0, 104, BODY_W, 40, c["lead"], size=T_BODY, color="muted")
+            # The line under the title belongs to the title: close under a one-line title, and a
+            # line lower under a two-line one so the two never touch.
+            self.text(s, X0, LEAD_TOP_ONE_LINE if self.title_lines(c) == 1 else LEAD_TOP_TWO_LINES, BODY_W, 24, c["lead"], size=T_BODY, color="muted")   # one line: a lead holds 120 characters
         self.footer(s, c)
 
     FOOT_CHARS = 200   # what the footer line holds in the pre-read (one line at the caption size)
