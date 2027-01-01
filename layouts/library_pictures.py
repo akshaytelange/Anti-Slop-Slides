@@ -454,7 +454,9 @@ def compare_rows(d: Deck, s, c):
     x_cells = x_stage + (stage_w + 16 if stages else 0)
     cw = (X1 - x_cells) / len(cols)
     head_h = 40
-    y = BODY_Y0
+    # Two or three rows do not fill the slide: they keep their height and the table stands in the middle of the space.
+    foot0 = ((64 if mid(c, "stage_basis") else 36) if stages else 0)
+    y = centred_top(head_h + min(120, (BODY_Y1 - foot0 - BODY_Y0 - head_h) / len(rows)) * len(rows) + foot0)
     HEAD = {"bold": True}
     d.text(s, X0 + 12, y, name_w - 12, head_h, [[(mid(c, "item_label"), HEAD)]], size=T_HEAD, color="muted", anchor="m")
     if stages:

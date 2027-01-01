@@ -1244,11 +1244,13 @@ def risk_pairs(d: Deck, s, c):
     rs = c["risks"]
     lw = 500
     rx = X0 + lw + 72
-    d.text(s, X0, BODY_Y0, lw, 24, mid(c, "left_heading", "Risk"), size=T_SMALL, color="muted", bold=True)
-    d.text(s, rx, BODY_Y0, 400, 24, mid(c, "right_heading", "What we do about it"), size=T_SMALL, color="muted", bold=True)
-    top = BODY_Y0 + 32
     gap = 16
-    rh = min(150, (BODY_Y1 - top - gap * (len(rs) - 1)) / len(rs))
+    rh = min(150, (BODY_Y1 - BODY_Y0 - 32 - gap * (len(rs) - 1)) / len(rs))
+    # Two or three risks do not fill the slide: the pairs keep their height and stand in the middle of the space.
+    y0 = centred_top(32 + len(rs) * rh + gap * (len(rs) - 1))
+    d.text(s, X0, y0, lw, 24, mid(c, "left_heading", "Risk"), size=T_SMALL, color="muted", bold=True)
+    d.text(s, rx, y0, 400, 24, mid(c, "right_heading", "What we do about it"), size=T_SMALL, color="muted", bold=True)
+    top = y0 + 32
     lvl = {"high": "alert", "medium": "amber", "low": "muted"}
     for i, r in enumerate(rs):
         y = top + i * (rh + gap)
