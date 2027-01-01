@@ -93,13 +93,17 @@ def test_arrows_only_where_there_is_an_order(tmp_path):
     assert a[2] == 0 and a[3] == len(flow["branch"]["items"]) - 1
 
 
-def test_short_process_fills_the_slide_or_is_reported(tmp_path):
-    steps = [{"name": f"Step {i}", "details": ["One line", "Two lines"]} for i in range(1, 6)]
-    prs, notes = build([ex("chevron_flow", steps=steps, branch=None)], tmp_path)
-    foot = max(sh.top + sh.height for sh in prs.slides[0].shapes if sh.shape_type == 1) / PX
-    assert foot > 160 + 504 * 0.7 or any("empty" in n for n in notes)
-    one, notes = build([ex("chevron_flow", steps=[{"name": f"S{i}", "details": ["x"]} for i in range(3)], branch=None)], tmp_path)
-    assert any("lower" in n and "empty" in n and "branch" in n for n in notes)
+def test_short_process_is_drawn_without_boxes_in_the_middle_of_the_slide(tmp_path):
+    """A line or two under each step: large arrows with the words beneath, no card under each arrow, and
+    the same space above the picture as below it (never a row of tall, mostly empty boxes)."""
+    steps = [{"name": f"Step {i}", "details": ["One line"]} for i in range(1, 6)]
+    for mode in ("read", "present"):
+        prs, notes = build([ex("chevron_flow", steps=steps, branch=None, title="Five steps in one order")], tmp_path, mode)
+        drawn = [sh for sh in prs.slides[0].shapes if 100 < sh.top / PX < 660]
+        cards = [sh for sh in drawn if sh.height / PX > 200]
+        assert not cards and not [n for n in notes if "empty" in n]
+        top, foot = min(sh.top for sh in drawn) / PX, max(sh.top + sh.height for sh in drawn) / PX
+        assert abs((top - 72) - (668 - foot)) <= 40 and top - 72 >= 64
 
 
 def test_org_chart_pre_read_reaches_down_the_slide(tmp_path):
@@ -233,7 +237,7 @@ def test_deck_that_leans_on_one_look_is_reported():
 
 
 def test_check_command_builds_and_reports(tmp_path):
-    spec = {"slides": [ex("chevron_flow", steps=[{"name": f"S{i}", "details": ["x"]} for i in range(3)], branch=None)]}
+    spec = {"slides": [ex("scr_summary", columns=[{"label": f"L{i}", "headline": "A headline", "points": ["x"]} for i in range(3)])]}
     f = tmp_path / "s.json"
     f.write_text(json.dumps(spec))
     r = subprocess.run([sys.executable, str(ROOT / "layouts" / "build_layouts.py"), "check", str(f)], capture_output=True, text=True)
@@ -418,7 +422,7 @@ def test_every_point_of_the_brief_must_land_on_a_slide(tmp_path):
 def test_content_starts_higher_when_the_title_has_no_subheader(tmp_path):
     """The title stays put on every slide; without a lead the content moves up and uses the height,
     and a lead under a one-line title sits close to it with the content 24 px higher than before."""
-    plain = ex("cause_chain", title="Asking in sequence made onboarding slow")
+    plain = ex("chevron_flow", title="Asking in sequence made onboarding slow")   # a full picture, which starts at the top of the body
     plain.pop("lead", None)
     with_lead = {**plain, "lead": "Three causes, each with what it led to."}
     long = {**plain, "title": "Asking five teams in sequence made supplier onboarding slow and frustrated the suppliers who sent files again"}

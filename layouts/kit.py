@@ -135,7 +135,7 @@ def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
 # (space first). A title's printed width is read from these, so a long title that still prints
 # on one line is not taken for two.
 _BOLD_W = "226326438498507729705233312312498498258306267430507507507507507507507507507507276276498498498463898606561529630488459637631267331547423874659676532686563473495653591906551520478325430325498498300494537418537503316474537246255480246813537538537537355399347537473745459474397344475344498"
-WIDE_FONTS = {"Arial": 1.12, "Verdana": 1.25, "Tahoma": 1.1, "Segoe UI": 1.08, "Helvetica": 1.12}   # against Calibri
+WIDE_FONTS = {"Arial": 1.19, "Verdana": 1.25, "Tahoma": 1.1, "Segoe UI": 1.08, "Helvetica": 1.19}   # against Calibri
 
 
 def bold_width(txt: str, size_pt: float, font: str = "Calibri") -> float:

@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 
 from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, T_TITLE, X0, X1, Deck, est_lines, figure_size, figure_width
-from library import B, S, _hot, _ramp, layout
+from library import B, S, _hot, _ramp, centred_top, layout
 
 FAMILY = "Presentation"
 MUTED = {"color": "muted"}
@@ -36,20 +36,26 @@ def from_to(d: Deck, s, c):
     size = _display(c["from_value"], c["to_value"], width=(BODY_W - 96) / 2)
     states = bool(c.get("before") or c.get("now"))
     band = 232 if states else BODY_H
-    if c.get("label"):
-        d.text(s, X0, BODY_Y0, BODY_W, 32, c["label"], size=T_HEAD, color="muted")
     half = (BODY_W - 96) / 2
-    y = BODY_Y0 + 40
+    # The two notes are as tall as their text; what is left over is shared above and below the picture.
+    lines = max(est_lines(str(c.get(k) or ""), half - 64, d.shown(T_HEAD)) for k in ("before", "now"))
+    ph = max(120, 80 + lines * d.shown(T_HEAD) * 1.75 + 24) // 8 * 8 if states else 0
+    y0 = centred_top(band + 16 + ph) if states else BODY_Y0
+    if y0 == BODY_Y0 and states:
+        ph = BODY_Y1 - (BODY_Y0 + band + 16)
+    if c.get("label"):
+        d.text(s, X0, y0, BODY_W, 32, c["label"], size=T_HEAD, color="muted")
+    y = y0 + 40
     d.text(s, X0, y, half, band - 40, c["from_value"], size=size, bold=True, color="muted", anchor="m", fit=False)
     d.arrow(s, X0 + half, y + (band - 40) / 2, X0 + half + 72, y + (band - 40) / 2, color="muted", w=3)
     d.text(s, X0 + half + 96, y, half, band - 40, c["to_value"], size=size, bold=True, color="accent", anchor="m", fit=False)
     if states:
-        py = BODY_Y0 + band + 16
+        py = y0 + band + 16
         for i, (lab, key, fill, pill) in enumerate((("Before", "before", "panel", "muted"), ("Now", "now", "tint", "accent"))):
             x = X0 + i * (half + 96)
-            d.box(s, x, py, half, BODY_Y1 - py, fill=fill)
-            d.pill(s, x + 32, py + 32, lab, fill=pill)
-            d.text(s, x + 32, py + 80, half - 64, BODY_Y1 - py - 104, c.get(key) or "", size=T_HEAD)
+            d.box(s, x, py, half, ph, fill=fill)
+            d.pill(s, x + 32, py + 24, lab, fill=pill)
+            d.text(s, x + 32, py + 64, half - 64, ph - 80, c.get(key) or "", size=T_HEAD)
 
 
 @layout("stage_number", "One figure, full width", FAMILY,

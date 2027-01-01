@@ -654,6 +654,16 @@ def option_cards(d: Deck, s, c):
 
 
 # ------------------------------------------------------------ process, time
+def centred_top(height: float, least: float = 72) -> float:
+    """Where a picture of this height starts so that the space above it (from the title) and below
+    it (to the source line) is the same. A picture that nearly fills the body starts at the top."""
+    import kit as _k
+    if _k.BODY_Y1 - _k.BODY_Y0 - height < 2 * least:
+        return _k.BODY_Y0
+    title_end, foot = _k.BODY_Y0 - 40, 668      # where the review measures from: the foot of the title box, and the source line
+    return max(_k.BODY_Y0, (title_end + foot - height) / 2 // 8 * 8)
+
+
 @layout("chevron_flow", "Arrow steps with details below", "Process",
         "How does it work, step by step?",
         "A process of three to six steps in one direction; each step has a name, optional key number and up to three details. An optional branch row shows exceptions.",
@@ -702,6 +712,28 @@ def chevron_flow(d: Deck, s, c):
         # height instead of leaving the lower half of the slide empty.
         row_h = avail * 0.85 / rows
         spread = max(spread, row_h / natural(size))
+    if not has_num and not br and rows <= 2 and rows * natural(T_HEAD) <= avail * 0.45:
+        # A line or two under each step: the arrows are the picture. They are drawn large
+        # with the words under them and no boxes, which would stand four fifths empty.
+        big = on_screen(d)
+        tsize = T_HEAD
+        tw = w - overlap - 40                       # the words sit under the flat part of their own arrow
+        line_h = tsize * (2.2 if big else 1.9)
+        text_h = max(sum(est_lines(str(v), tw, d.shown(tsize)) for v in (st.get("details") or [])) for st in steps) * line_h
+        ch = 128 if big else 112
+        # A picture this small is centred between the title and the source line (the review accepts
+        # equal space above and below; it rejects a picture that merely starts low).
+        top = centred_top(ch + 24 + text_h)
+        name_size = 24 if max(len(str(st["name"])) for st in steps) * 15 <= w - 88 else T_HEAD
+        for i, st in enumerate(steps):
+            last = i == hot
+            ax = X0 + i * (w - overlap)
+            d.chevron(s, ax, top, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
+                      color="FFFFFF" if last else "ink", size=name_size)
+            paras = [[(str(v), {"bold": last and k == 0})] for k, v in enumerate(st.get("details") or [])]
+            if paras:
+                d.text(s, ax + (8 if i == 0 else 32), top + ch + 24, tw, text_h + 8, paras, size=tsize, color="ink", gap=6, spacing=1.15)
+        return
     for i, st in enumerate(steps):
         x = X0 + i * (w - overlap)
         last = i == hot
@@ -785,19 +817,38 @@ def cause_chain(d: Deck, s, c):
     d.header(s, c)
     chain = c["chain"]
     lw = 384
-    d.text(s, X0, BODY_Y0, lw, 24, mid(c, "left_heading", "What happened"), size=T_SMALL, color="muted", bold=True)
-    d.text(s, X0 + lw + 72, BODY_Y0, 400, 24, mid(c, "right_heading", "What it led to"), size=T_SMALL, color="muted", bold=True)
-    top = BODY_Y0 + 32
     gap = 24
-    rh = (BODY_Y1 - top - gap * (len(chain) - 1)) / len(chain)
+    big = on_screen(d)
+    # A row is as tall as its longest text, and no taller: a short chain is drawn in the middle of the
+    # slide as lines of cause, arrow and effect. Only what the title names gets a filled box.
+    def need(text, w, size):
+        return est_lines(str(text), w - 40, d.shown(size)) * d.shown(size) * 1.75
+
+    rows_need = []
+    for ch in chain:
+        effs = ch.get("effects") or []
+        ew = (X1 - (X0 + lw + 72) - 40 * (len(effs) - 1)) / max(1, len(effs))
+        rows_need.append(max([need(ch["cause"], lw, 15) + (need(ch["fact"], lw, T_BODY) if ch.get("fact") else 0)] + [need(e, ew, 18) for e in effs]))
+    full = (BODY_Y1 - BODY_Y0 - 32 - gap * (len(chain) - 1)) / len(chain)
+    rh = min(full, max(80 if big else 72, max(rows_need) + 32) // 8 * 8)
+    y_head = centred_top(32 + len(chain) * rh + gap * (len(chain) - 1))
+    d.text(s, X0, y_head, lw, 24, mid(c, "left_heading", "What happened"), size=T_SMALL, color="muted", bold=True)
+    d.text(s, X0 + lw + 72, y_head, 400, 24, mid(c, "right_heading", "What it led to"), size=T_SMALL, color="muted", bold=True)
+    top = y_head + 32
+    d.line(s, X0, top - 4, X1, top - 4, color="ink")
     for i, ch in enumerate(chain):
         y = top + i * (rh + gap)
         main = ch["cause"] == c.get("key_cause")
-        paras = [[(ch["cause"], {"size": 15, "bold": main})]] + ([[(ch["fact"], {"bold": True, "color": "FFFFFF" if main else "ink"})]] if ch.get("fact") else [])
-        d.tbox(s, X0, y, lw, rh, paras, fill="accent" if main else "panel", line=None, size=T_BODY + 1, pad=20, gap=6,
-               color="FFFFFF" if main else "ink")
-        if i < len(chain) - 1 and c.get("linked"):
-            d.arrow(s, X0 + lw / 2, y + rh + 3, X0 + lw / 2, y + rh + gap - 3)
+        paras = [[(ch["cause"], {"size": 15, "bold": True})]] + ([[(ch["fact"], {"color": "FFFFFF" if main else "muted"})]] if ch.get("fact") else [])
+        if main:
+            d.tbox(s, X0, y, lw, rh, paras, fill="accent", line=None, size=T_BODY + 1, pad=20, gap=6, color="FFFFFF")
+        else:
+            d.text(s, X0, y, lw - 8, rh, paras, size=T_BODY + 1, gap=6, color="ink", anchor="m")
+        if i < len(chain) - 1:
+            if c.get("linked"):
+                d.arrow(s, X0 + lw / 2, y + rh + 3, X0 + lw / 2, y + rh + gap - 3)
+            else:
+                d.line(s, X0, y + rh + gap / 2, X1, y + rh + gap / 2)
         effs = ch.get("effects") or []
         ex = X0 + lw + 72
         ew = (X1 - ex - 40 * (len(effs) - 1)) / max(1, len(effs))
@@ -807,9 +858,13 @@ def cause_chain(d: Deck, s, c):
             d.arrow(s, px + 8, y + rh / 2, x - 8, y + rh / 2, color="muted", w=1.5)
             # The one effect the title is about carries the weight; the rest stay plain.
             key = e == c.get("key_effect")
-            d.tbox(s, x, y, ew, rh, [[(e, {"bold": key, "size": 18 if key else 15})]], size=15, pad=20,
-                   fill="accent" if key else "card", line=None if key else "line", color="FFFFFF" if key else "ink")
+            if key:
+                d.tbox(s, x, y, ew, rh, [[(e, {"bold": True, "size": 18})]], size=15, pad=20, fill="accent", line=None, color="FFFFFF")
+            else:
+                d.text(s, x + 8, y, ew - 16, rh, e, size=15, color="ink", anchor="m")
             px = x + ew
+    end = top + len(chain) * rh + gap * (len(chain) - 1)
+    d.line(s, X0, end + 4, X1, end + 4, color="ink")
 
 
 @layout("roadmap", "Phased roadmap with milestones", "Process",

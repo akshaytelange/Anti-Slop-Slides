@@ -276,13 +276,16 @@ def ink_rows(img: Image.Image, top_px: float, bottom_px: float):
     if a.size == 0:
         return None
     bg = np.array(img.convert("RGB").getpixel((3, 3)))   # the page colour, from the corner: a large panel must not pass for the page
-    rows = np.nonzero((np.abs(a - bg).sum(axis=2) > 60).sum(axis=1) > 2)[0]
+    # the same threshold as title_gap: a pale panel is something drawn, not an empty band
+    rows = np.nonzero((np.abs(a - bg).sum(axis=2) > 24).sum(axis=1) > 2)[0]
     if len(rows) == 0:
         return None
     return top_px + rows[0] / k, top_px + (rows[-1] + 1) / k
 
 
 GAP_OVER = 24        # px: a title-to-content gap this much above the deck's usual one is a band
+CENTRED_MIN = 64     # px: a picture with at least this much space above it, and the same below, is centred on purpose
+CENTRED_TOL = 40     # px: how far the two spaces may differ
 GAP_MAX = 72         # px: under a one-line title, this much or more is a band whatever the rest of the deck does (the usual gap is 44 to 50)
 
 
@@ -550,14 +553,23 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
             if p.alignment is not None and int(p.alignment) == 2 and n / max(1, per_line) > 2.2:
                 rules.append(f"lines: centred paragraph of three or more lines (\"{p.runs[0].text[:24]}\"). Left-align running text.")
     # empty bands: space left over under the title or above the source line
+    centred = False
     if title:
-        rows = ink_rows(img, body_top + 2, FOOT_Y)
+        # From where the title's own ink ends: a large title's descenders reach below its box.
+        tg = title_gap(img, title[1])
+        start = max(body_top, tg[1] + 2) if tg else body_top
+        rows = ink_rows(img, start + 2, FOOT_Y)
         if rows:
             gap_top, gap_bottom = rows[0] - body_top, FOOT_Y - rows[1]
-            if gap_top >= BAND_TOP:
+            # A small picture placed in the middle of the body is a choice, not a band: the space above
+            # and below it is the same. It is neither a band nor a title gap.
+            centred = gap_top >= CENTRED_MIN and abs(gap_top - gap_bottom) <= CENTRED_TOL
+            if centred:
+                pass
+            elif gap_top >= BAND_TOP:
                 look.append(f"band: {round(gap_top)} px are empty between the title and the first thing under it. Start the content under the title, "
                             "or let it fill the page.")
-            if gap_bottom >= BAND_BOTTOM:
+            if not centred and gap_bottom >= BAND_BOTTOM:
                 look.append(f"band: the lowest {round(gap_bottom)} px above the source line are empty. Let the content use the height, or centre it.")
         # one figure said three times
         t_text = title[0].text_frame.text
@@ -579,7 +591,7 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         rules.append(f"bottom edge: content runs to y={round(worst)}, past the body area (ends at {FOOT_Y - 4}). A layout sizes itself to the "
                      "space left under the title and lead; shorten the content or fix the layout's fixed height.")
 
-    return {"rules": rules, "look_at": look, "title_anchor": title_box, "title_gap": gap, "accent_places": acc_n, "font_sizes": sizes, "words": words,
+    return {"rules": rules, "look_at": look, "title_anchor": title_box, "title_gap": None if centred else gap, "accent_places": acc_n, "font_sizes": sizes, "words": words,
             "heavy_regions": [[round(s, 2), [int(c[0]), int(c[1])]] for s, c in regions[:4]]}
 
 
