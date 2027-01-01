@@ -377,7 +377,7 @@ def _title_lines(title: str, family: str, width_in: float, size_pt: float = 24.0
 # Slide types whose marks are placed by the data or by the number of items: bars to a scale, points on two axes, boxes
 # spread over the width. Tables and text layouts are not in this list.
 DATA_DRAWN = {"chart_table", "dual_ranked", "waterfall", "line_chart", "line_panels", "grouped_column", "stacked_column", "dumbbell",
-              "bullet", "diverging_bar", "matrix_2x2", "timeline", "swimlane", "driver_tree"}
+              "bullet", "diverging_bar"}
 
 
 def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
@@ -444,6 +444,33 @@ def _move_content(slide, old_top: int, new_top: int, old_bottom: int, new_bottom
         # Drawn data and rules: both ends move, so a bar still reaches the value it is drawn for
         sh.top = m(top)
         sh.height = max(1, m(min(bottom, old_bottom)) + max(0, bottom - old_bottom) - sh.top)
+
+
+def _snap_gaps(slide) -> None:
+    """After the content was stretched or squeezed: the space between stacked boxes back onto the 8 px grid.
+
+    A layout draws its boxes with gaps that are whole steps of 8 px. Moving the content to make room for a lead,
+    a footnote or a short page scales those gaps too, and 16 px becomes 18. Boxes of one column (same left edge,
+    same width) each give or take at most 4 px of height, so the gap under each is a whole step again. Boxes in
+    neighbouring columns with the same top and height get the same change, so rows stay level."""
+    step = Inches(1) // 12                                  # 8 px
+    cols: dict[tuple[int, int], list] = {}
+    for sh in slide.shapes:
+        if (sh.shape_type == 1 and sh.top is not None and sh.height > Inches(0.25)
+                and sh.width > Inches(0.42) and TITLE_RULE_Y < sh.top < CONTENT_BOTTOM):
+            cols.setdefault((round(sh.left / 9525), round(sh.width / 9525)), []).append(sh)
+    for col in cols.values():
+        col.sort(key=lambda s: s.top)
+        last = None                                         # (height before, change) of the box above
+        for a, b in zip(col, col[1:]):
+            gap = b.top - (a.top + a.height)
+            last = None
+            if Inches(0.02) < gap <= Inches(0.67):
+                want = max(1, round(gap / step)) * step
+                last = (a.height, want - gap)
+                a.height = int(a.height - (want - gap))
+        if last and abs(col[-1].height - last[0]) < 9525 * 2:
+            col[-1].height = int(col[-1].height - last[1])      # the last box of a regular column changes with the rest
 
 
 def _keeps_height(sh) -> str | None:
@@ -1161,19 +1188,20 @@ def _hero_metric_bar(slide, theme, cfg: dict[str, Any], x, y, w) -> None:
 
 def render_hero_metric(slide, theme, spec, page_num, default_source):
     add_chrome(slide, theme, spec["title"], spec.get("source", default_source), page_num)
-    # Without a composition bar the left block (number, label, note) is centred in the exhibit area
-    dy = 0 if spec.get("metric_bar") else Inches(0.55)
+    # The number and the first heading start where the content of every other slide starts. Centring them in the
+    # exhibit area left an empty band under the title that no other slide has.
+    dy = -Inches(0.47)
     metric = str(spec["metric"])
     size = min(SZ_HERO.pt, int(4.6 * 72 / (0.62 * max(1, len(metric)))))
     if size < 24:
         raise ValueError("Shorten the hero metric or express it in larger units.")
-    number = add_text(slide, theme, M_LEFT, Inches(2.22) + dy, Inches(4.6), Inches(1.5),
+    number = add_text(slide, theme, M_LEFT, Inches(2.32) + dy, Inches(4.6), Inches(1.5),
                       metric, size=Pt(size), color=theme["accent"], bold=True, valign=MSO_ANCHOR.MIDDLE)
     number.text_frame.word_wrap = False
     add_text(slide, theme, M_LEFT, Inches(3.85) + dy, Inches(4.5), Inches(0.8), spec["metric_label"], size=SZ_HEADER, bold=True)
     if spec.get("metric_note"):
         add_text(slide, theme, M_LEFT, Inches(4.68) + dy, Inches(4.5), Inches(0.5), spec["metric_note"], color=theme["muted"])
-    add_rect(slide, Inches(5.65), Inches(1.85), Pt(0.75), Inches(4.45), theme["rule"])
+    add_rect(slide, Inches(5.65), Inches(1.75), Pt(0.75), Inches(4.55), theme["rule"])
     if spec.get("metric_bar"):
         _hero_metric_bar(slide, theme, spec["metric_bar"], M_LEFT, Inches(5.30), Inches(4.6))
 
@@ -1181,8 +1209,7 @@ def render_hero_metric(slide, theme, spec, page_num, default_source):
     cw = SLIDE_W - M_RIGHT - cx
     blocks = spec["blocks"]
     step = Inches(min(1.9, 4.3 / max(len(blocks), 1)))
-    # Centre the block stack in the exhibit area when it does not fill it
-    by = Inches(2.22) + max(0, (Inches(4.3) - step * len(blocks)) // 2)
+    by = Inches(1.75)
     for i, b in enumerate(blocks):
         add_text(slide, theme, cx, by, cw, Inches(0.32), b["heading"], size=SZ_HEADER, bold=True)
         body_h = min(Inches(1.0), max(Inches(0.3), step - Inches(0.74)))
@@ -2014,7 +2041,7 @@ def render_matrix_2x2(slide, theme, spec, page_num, default_source):
 
     # Axis labels
     add_text(slide, theme, mx, my + mh + Inches(0.16), mw, Inches(0.28), spec.get("x_label", ""), size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER)
-    add_text(slide, theme, Inches(0.55), my + Inches(1.85), Inches(0.85), Inches(0.85), spec.get("y_label", ""), size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    add_text(slide, theme, Inches(0.55), my + Inches(1.85), Inches(0.85), Inches(0.85), spec.get("y_label", ""), size=SZ_BODY, color=theme["muted"], bold=True, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE)   # flush to the axis: a label that wraps to three lines is not centred
 
     # Plot flat dots + smart non-overlapping labels (x, y in 0..100)
     dot_r = Inches(0.20)
@@ -2149,7 +2176,7 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
 
     available_h = 3.85 if spec.get("note") else 4.45
     step = Inches(min(0.90, available_h / max(len(rows), 1)))
-    cell_gap = Inches(0.06)
+    cell_gap = Inches(0.06)      # a tinted cell starts 3 px under its row and the next starts 16 px under it, on the 8 px grid
 
     for r in rows:
         cx = M_LEFT
@@ -2164,8 +2191,8 @@ def render_rag_matrix(slide, theme, spec, page_num, default_source):
             pw = max(Inches(0.3), cw - (col_pad if 0 < idx < len(cols) - 1 else col_pad / 2))
             if tone is not None:
                 bg_col, fg_col = _RAG_PALETTE[tone]
-                add_rect(slide, px, ty + cell_gap / 2, pw, step - cell_gap - Inches(0.08), bg_col)
-                add_text(slide, theme, px, ty + cell_gap / 2, pw, step - cell_gap - Inches(0.08), s_val, size=SZ_FOOTER if len(rows) >= 7 else SZ_BODY, color=fg_col, bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+                add_rect(slide, px, ty + cell_gap / 2, pw, step - Inches(1) / 6, bg_col)
+                add_text(slide, theme, px, ty + cell_gap / 2, pw, step - Inches(1) / 6, s_val, size=SZ_FOOTER if len(rows) >= 7 else SZ_BODY, color=fg_col, bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
             else:
                 add_text(slide, theme, px, ty, pw, step - Inches(0.10), s_val, size=SZ_FOOTER if len(rows) >= 7 else SZ_BODY, color=theme["ink"], bold=(idx == 0), align=align, valign=MSO_ANCHOR.MIDDLE)
             cx += cw
@@ -2874,8 +2901,8 @@ def render_swimlane(slide, theme, spec, page_num, default_source):
         for si, st in enumerate(step_boxes):
             col_idx = int(st["col"])
             is_hi = bool(st.get("highlight", False))
-            bx = body_x + col_idx * col_w + Inches(0.14)
-            bw = col_w - Inches(0.28)
+            bx = body_x + col_idx * col_w + Inches(0.125)     # 12 px each side: 24 px between two steps, on the 8 px grid
+            bw = col_w - Inches(0.25)
             rect = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, int(round(bx)), int(round(box_y)), int(round(bw)), int(round(box_h)))
             rect.fill.solid()
             rect.fill.fore_color.rgb = theme["accent"] if is_hi else theme["bg"]
@@ -2886,7 +2913,7 @@ def render_swimlane(slide, theme, spec, page_num, default_source):
             # Clean horizontal connector to next step in the same lane
             if si + 1 < len(step_boxes):
                 next_col = int(step_boxes[si + 1]["col"])
-                nx = body_x + next_col * col_w + Inches(0.14)
+                nx = body_x + next_col * col_w + Inches(0.125)
                 add_line(slide, bx + bw, box_y + box_h / 2, nx, box_y + box_h / 2, theme["muted"], width_pt=1.0)
 
         add_rule(slide, M_LEFT, int(round(ly + lane_h)), CONTENT_W, theme["rule"], height_pt=0.5)
@@ -2912,7 +2939,10 @@ def render_driver_tree(slide, theme, spec, page_num, default_source):
     flat_counts = [max(len(b.get("leaves", [])), 1) for b in branches]
     total_slots = max(sum(flat_counts), 1)
     slot_h = area_h / total_slots
-    box_h = min(Inches(0.68), slot_h - Inches(0.14))
+    # The space between two leaves is a whole number of 8 px steps, so the column sits on the grid however many leaves it has.
+    step = Inches(1) / 12
+    gap = max(2, -(-(slot_h - Inches(0.68)) // step)) * step
+    box_h = slot_h - gap
 
     root_y = top_y + area_h / 2 - Inches(0.45)
     # Root box
@@ -3058,14 +3088,18 @@ def render_raci(slide, theme, spec, page_num, default_source):
     act_w = Inches(4.2)
     role_w = (CONTENT_W - act_w) / len(roles)
     hdr_y = Inches(1.68)
-    add_text(slide, theme, M_LEFT, hdr_y, act_w, Inches(0.42), str(spec.get("activity_label", "Activity")), size=SZ_FOOTER,
+    # Role names that all fit on one line need one line of header: the table then starts where every other table does,
+    # instead of leaving a second, empty header line under the title.
+    one_line = all(_text_width_in(r, SZ_FOOTER.pt) * 1.1 <= role_w / 914400.0 - 0.1 for r in roles)
+    hdr_h = Inches(0.22) if one_line else Inches(0.42)
+    add_text(slide, theme, M_LEFT, hdr_y, act_w, hdr_h, str(spec.get("activity_label", "Activity")), size=SZ_FOOTER,
              color=theme["muted"], bold=True, valign=MSO_ANCHOR.BOTTOM)
     for k, role in enumerate(roles):
-        add_text(slide, theme, int(M_LEFT + act_w + k * role_w), hdr_y, int(role_w), Inches(0.42), role, size=SZ_FOOTER,
+        add_text(slide, theme, int(M_LEFT + act_w + k * role_w), hdr_y, int(role_w), hdr_h, role, size=SZ_FOOTER,
                  color=theme["muted"], bold=True, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.BOTTOM, line_spacing=1.0)
-    add_rule(slide, M_LEFT, hdr_y + Inches(0.48), CONTENT_W, theme["ink"], height_pt=1.0)
+    add_rule(slide, M_LEFT, hdr_y + hdr_h + Inches(0.06), CONTENT_W, theme["ink"], height_pt=1.0)
     legend_y = CONTENT_BOTTOM - Inches(0.40)
-    ty = hdr_y + Inches(0.58)
+    ty = hdr_y + hdr_h + Inches(0.16)
     note_h = Inches(0.42) if spec.get("note") else 0
     step = Inches(min(0.78, (legend_y - note_h - Inches(0.15) - ty) / 914400.0 / len(rows)))
     hi_row = spec.get("highlight_row")
@@ -3086,7 +3120,7 @@ def render_raci(slide, theme, spec, page_num, default_source):
         add_text(slide, theme, M_LEFT, ty + Inches(0.10), CONTENT_W, Inches(0.36), spec["note"], color=theme["muted"])
     add_text(slide, theme, M_LEFT, legend_y, CONTENT_W, Inches(0.28),
              "R  does the work     A  accountable, signs off (one per row)     C  consulted before     I  informed after",
-             size=SZ_FOOTER, color=theme["muted"])
+             color=theme["muted"])      # a full line of words, so it takes the body size and not the caption size
 
 
 RENDERERS = {
@@ -3227,13 +3261,15 @@ def build_from_spec(
                         sys.path.insert(0, layouts_dir)
                     import build_layouts
                     raise ValueError(build_layouts.draw_fault(slide_spec, idx, exc)) from exc
-                if stype not in ("cover", "hero_metric"):  # a hero number is centred on purpose
+                if stype != "cover":
                     lift_body(slide)
                     steps = slide_spec.get("steps") or []
                     is_gantt = stype == "timeline" and steps and all("start" in st and "end" in st for st in steps)
                     fill_body(slide, "gantt" if is_gantt else stype)
                 furniture = slide_spec
             apply_page_furniture(slide, theme, {k: v for k, v in furniture.items() if not (mixed and k == "sticker")}, page_deck)
+            if slide_spec.get("type") and stype != "cover":
+                _snap_gaps(slide)
         finally:
             _PAGE["furniture"] = False
             _PAGE.pop("deck", None)

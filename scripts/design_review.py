@@ -197,6 +197,16 @@ TOUCH = 8            # px: accent shapes closer than this are one mark (a line a
 GRID, GAP = 4, 8     # edges sit on a 4 px lattice; gaps between boxes are multiples of 8
 
 
+def _neutral_fill(sh, accent: str | None) -> bool:
+    """A shape filled with a colour that is neither the accent nor the page."""
+    sp = sh._element.find("{*}spPr")
+    fill = sp.find(f"{A}solidFill") if sp is not None else None
+    if fill is None or not len(fill) or uses_accent(sh._element, accent):
+        return False
+    val = (fill[0].get("val") or "").upper()
+    return val not in ("FFFFFF", "BG1", "LT1", (accent or "").upper())
+
+
 def accent_places(boxes) -> int:
     """Count accent marks, taking shapes that touch or overlap as one place."""
     rects = [(px(b.left) - TOUCH / 2, px(b.top) - TOUCH / 2, px(b.left) + px(b.width) + TOUCH / 2, px(b.top) + px(b.height) + TOUCH / 2) for b in boxes]
@@ -228,16 +238,93 @@ def is_bar_pair(a, b) -> bool:
     return rows or cols
 
 
-def grid_gaps(boxes) -> list[str]:
+MARK_MAX = 96        # px: on a chart drawn from shapes, a bar or column is at most this thick
+
+
+def _rect(sh):
+    return (px(sh.left), px(sh.top), px(sh.left) + px(sh.width), px(sh.top) + px(sh.height))
+
+
+def chart_marks(shapes) -> list[tuple[str, list]]:
+    """The bars and columns of a chart drawn from shapes, as ("col" | "row", shapes) groups.
+
+    Marks of one kind share a thickness: columns one width, bars one height. Only what the data sets is left to
+    the data: how long a mark is, and so where its far edge falls, and how far apart the marks stand. Where a mark
+    starts and whether the marks are evenly spaced is still checked (chart_faults)."""
+    boxes = [sh for sh in shapes if sh.shape_type == 1 and not (sh.has_text_frame and sh.text_frame.text.strip())
+             and px(sh.width) >= 4 and px(sh.height) >= 4 and px(sh.top) > 100]
+    cand: dict[tuple[str, int], list] = {}
+    for sh in boxes:
+        if px(sh.width) <= MARK_MAX:
+            cand.setdefault(("col", round(px(sh.width))), []).append(sh)
+        if px(sh.height) <= MARK_MAX:
+            cand.setdefault(("row", round(px(sh.height))), []).append(sh)
+    # A group of squares only (the swatches of a key, the dots of a dot plot) is not a set of bars.
+    long_ = lambda k, g: any((px(s.height) if k[0] == "col" else px(s.width)) >= 2 * k[1] for s in g)   # noqa: E731
+    cand = {k: g for k, g in cand.items() if len(g) >= 2 and long_(k, g)}
+    taken, groups = set(), []
+    for k, g in sorted(cand.items(), key=lambda kv: -len(kv[1])):     # a shape that fits two groups joins the larger
+        g = [s for s in g if id(s) not in taken]
+        if len(g) >= 2:
+            taken.update(id(s) for s in g)
+            groups.append((k[0], g))
+    return groups
+
+
+def _clusters(values: list[float], tol: float) -> list[list[float]]:
+    out: list[list[float]] = []
+    for v in sorted(values):
+        if out and v - out[-1][-1] <= tol:
+            out[-1].append(v)
+        else:
+            out.append([v])
+    return out
+
+
+def chart_faults(groups) -> list[str]:
+    """What is still wrong with the marks of a drawn chart: one that starts from no shared edge, and uneven spacing."""
+    out = []
+    for kind, g in groups:
+        rects = [_rect(s) for s in g]
+        a, b = (1, 3) if kind == "col" else (0, 2)          # the edges along the value: top and bottom, or left and right
+        chained = [any(abs(r[e] - o[f]) <= 1 for o in rects if o is not r for e in (a, b) for f in (a, b)) for r in rects]
+        # Bars start from one baseline, or from where the bar before them ended (stacked, waterfall, diverging).
+        # Where no mark does (the links of a dumbbell), there is no baseline to hold them to.
+        if sum(chained) * 2 >= len(rects) and not all(chained):
+            r = rects[chained.index(False)]
+            out.append(f"{'a column' if kind == 'col' else 'a bar'} at {round(r[0])}, {round(r[1])} starts from no shared edge: "
+                       "every bar starts at the baseline or where the one before it ends")
+        starts = [c[0] for c in _clusters([r[0] if kind == "col" else r[1] for r in rects], 1.0)]
+        kinds = _clusters([q - p for p, q in zip(starts, starts[1:])], 1.5)
+        if len(kinds) > 2 or (len(kinds) == 2 and all(len(k) == 1 for k in kinds)) \
+                or any(1.5 < q[0] - p[-1] < 8 for p, q in zip(kinds, kinds[1:])):
+            out.append(f"{'columns' if kind == 'col' else 'bars'} are unevenly spaced ({', '.join(str(round(k[0])) for k in kinds[:4])} px apart): "
+                       "one step between bars, and at most one wider step between groups")
+    return out
+
+
+def grid_gaps(boxes, groups=()) -> list[str]:
     """Gaps between neighbouring boxes that are not a multiple of 8 px."""
     out = set()
-    rects = [(px(b.left), px(b.top), px(b.left) + px(b.width), px(b.top) + px(b.height)) for b in boxes]
+    rects = [_rect(b) for b in boxes]
+    member = {id(s): n for n, (_, g) in enumerate(groups) for s in g}
+    kind = {id(s): k for k, g in groups for s in g}
+    marks = [_rect(s) for _, g in groups for s in g]
+    holds = lambda r: any(r[0] <= m[0] and r[1] <= m[1] and r[2] >= m[2] and r[3] >= m[3] and r != m for m in marks)   # noqa: E731
     for i, a in enumerate(rects):
-        for b in rects[i + 1:]:
+        for j, b in enumerate(rects[i + 1:], i + 1):
             if is_bar_pair(a, b):
                 continue
-            for lo, hi, ov in ((a[2], b[0], min(a[3], b[3]) - max(a[1], b[1])), (b[2], a[0], min(a[3], b[3]) - max(a[1], b[1])),
-                               (a[3], b[1], min(a[2], b[2]) - max(a[0], b[0])), (b[3], a[1], min(a[2], b[2]) - max(a[0], b[0]))):
+            ma, mb = member.get(id(boxes[i])), member.get(id(boxes[j]))
+            if ma is not None and ma == mb:
+                continue  # the step between two marks of one chart follows the data; chart_faults checks it is even
+            if (ma is not None and holds(b)) or (mb is not None and holds(a)):
+                continue  # a band drawn behind one row of a chart follows that row
+            ka, kb = kind.get(id(boxes[i])), kind.get(id(boxes[j]))
+            for n, (lo, hi, ov) in enumerate(((a[2], b[0], min(a[3], b[3]) - max(a[1], b[1])), (b[2], a[0], min(a[3], b[3]) - max(a[1], b[1])),
+                                              (a[3], b[1], min(a[2], b[2]) - max(a[0], b[0])), (b[3], a[1], min(a[2], b[2]) - max(a[0], b[0])))):
+                if "row" in (ka, kb) and n < 2 or "col" in (ka, kb) and n >= 2:
+                    continue  # the far end of a bar is where its value puts it
                 gap = hi - lo
                 if ov > 20 and 1.5 < gap <= 64 and abs(gap - round(gap / GAP) * GAP) > 0.75:
                     out.add(round(gap))
@@ -492,6 +579,17 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     series = []
     if data_drawn or str(getattr(slide, "name", "") or "").startswith("marks"):
         series = [sh for sh in loose if not (sh.has_text_frame and sh.text_frame.text.strip())]
+        # A highlight is a few marks among neutral ones. Where every mark of that shape carries the accent, nothing
+        # is highlighted, and each one counts as a place of its own.
+        kinds = {sh.auto_shape_type for sh in series if sh.shape_type == 1}
+        # The marks are the bars and columns of the chart; for other shapes (dots, balls), those of the same kind and size.
+        bars = {id(s) for _, g in chart_marks(shapes) for s in g}
+        sizes = {(round(px(sh.width)), round(px(sh.height))) for sh in series}
+        plain = [sh for sh in shapes if sh.shape_type == 1 and sh not in series and sh.auto_shape_type in kinds
+                 and not (sh.has_text_frame and sh.text_frame.text.strip()) and px(sh.top) > 100 and _neutral_fill(sh, accent)
+                 and (id(sh) in bars or (round(px(sh.width)), round(px(sh.height))) in sizes)]
+        if kinds and not plain:
+            series = []
         near = lambda a, b: (px(a.left) - 16 < px(b.left) + px(b.width) and px(b.left) - 16 < px(a.left) + px(a.width)   # noqa: E731
                              and px(a.top) - 16 < px(b.top) + px(b.height) and px(b.top) - 16 < px(a.top) + px(a.height))
         loose = [sh for sh in loose if sh not in series and not any(near(sh, m) for m in series)]
@@ -527,16 +625,22 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
 
     # alignment
     big = [sh for sh in shapes if sh.shape_type == 1 and px(sh.width) > 40 and px(sh.height) > 24]  # boxes, not text frames
-    lefts = near_misses([px(sh.left) for sh in big])
-    tops = near_misses([px(sh.top) for sh in big])
-    bottoms = near_misses([px(sh.top) + px(sh.height) for sh in big if px(sh.height) > 60])
-    rights = near_misses([px(sh.left) + px(sh.width) for sh in big if px(sh.width) > 60])
-    # Bars drawn to a scale and boxes spread by their number end where the data puts them: the lattice is for layout
-    # boxes, so a chart drawn from shapes is not measured against it.
+    # On a chart drawn from shapes, a bar is as long as its value and the bars stand as far apart as their number
+    # allows. Only those two things are left to the data: the marks are checked for a shared start and an even step
+    # instead, and every other box on the slide is held to the lattice as usual.
+    groups = chart_marks(shapes) if data_drawn else []
+    mark_ids = {id(s) for _, g in groups for s in g}
+    laid = [sh for sh in big if id(sh) not in mark_ids]
+    lefts = near_misses([px(sh.left) for sh in laid])
+    tops = near_misses([px(sh.top) for sh in laid])
+    bottoms = near_misses([px(sh.top) + px(sh.height) for sh in laid if px(sh.height) > 60])
+    rights = near_misses([px(sh.left) + px(sh.width) for sh in laid if px(sh.width) > 60])
     for name, pairs in (("left", lefts), ("top", tops), ("bottom", bottoms), ("right", rights)):
-        if pairs and not data_drawn:
+        if pairs:
             rules.append(f"alignment: {name} edges miss by 1 to 3 px at {', '.join(f'{a}/{b}' for a, b in pairs[:4])}. Make them share one edge.")
-    bad_gaps = [] if data_drawn else grid_gaps(big)
+    for fault in chart_faults(groups):
+        rules.append(f"chart: {fault}.")
+    bad_gaps = grid_gaps(big, groups)
     if bad_gaps:
         rules.append(f"grid: gaps between boxes of {', '.join(bad_gaps[:6])}. Every gap is a multiple of {GAP} px.")
 

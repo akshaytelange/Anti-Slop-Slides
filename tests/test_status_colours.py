@@ -432,3 +432,65 @@ def test_the_review_counts_a_highlighted_series_as_one_place_on_a_chart_slide(tm
     slide = Presentation(str(out)).slides[0]
     assert slide.name == "chart:waterfall"
     assert "waterfall" in sys.modules["build_deck"].DATA_DRAWN and "comparison_table" not in sys.modules["build_deck"].DATA_DRAWN
+
+
+def _bar_slide(move=None, all_accent=False, name="chart:chart_table"):
+    """A drawn bar chart of five bars from one baseline, 24 px thick and 40 px apart; bar 2 carries the accent."""
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.util import Emu
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import design_review
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Emu(1280 * 9525), Emu(720 * 9525)
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    slide.name = name
+    for i, w in enumerate((500, 410, 333, 251, 187)):
+        x, y = 300, 200 + i * 40
+        if move and i == 2:
+            x, y = x + move[0], y + move[1]
+        bar = slide.shapes.add_shape(1, Emu(x * 9525), Emu(y * 9525), Emu(w * 9525), Emu(24 * 9525))
+        bar.fill.solid()
+        bar.fill.fore_color.rgb = RGBColor.from_string("0F5A5E" if all_accent or i == 1 else "A9B2B2")
+        bar.line.fill.background()
+    return design_review.review_slide(slide, Image.new("RGB", (1280, 720), "white"), "0F5A5E")["rules"]
+
+
+def test_review_leaves_only_bar_length_and_step_to_the_data():
+    # Bars end where their value puts them and stand 16 px apart: neither is a fault on a chart slide.
+    assert not [r for r in _bar_slide() if r.startswith(("chart", "grid", "alignment", "accent"))]
+
+
+@pytest.mark.parametrize("move", [(3, 0), (9, 0), (0, 3), (0, 9)])
+def test_review_reports_a_bar_moved_off_its_baseline_or_step(move):
+    rules = _bar_slide(move=move)
+    assert any(r.startswith("chart:") for r in rules), rules
+
+
+def test_review_reports_a_chart_where_every_bar_is_highlighted():
+    assert any(r.startswith("accent:") for r in _bar_slide(all_accent=True))
+
+
+def test_review_holds_diagram_slides_to_the_grid():
+    # Only true charts are named for the review; boxes placed by a layout (swimlane, driver tree) are not.
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_deck
+    assert not {"swimlane", "driver_tree", "timeline", "matrix_2x2"} & build_deck.DATA_DRAWN
+
+
+def test_gaps_between_stacked_boxes_return_to_the_grid_after_a_squeeze():
+    from pptx import Presentation
+    from pptx.util import Emu
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_deck
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Emu(1280 * 9525), Emu(720 * 9525)
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    for i in range(4):                                       # 80 px boxes 18 px apart, as a squeeze leaves them
+        slide.shapes.add_shape(1, Emu(300 * 9525), Emu((200 + i * 98) * 9525), Emu(200 * 9525), Emu(80 * 9525))
+    build_deck._snap_gaps(slide)
+    boxes = sorted(slide.shapes, key=lambda s: s.top)
+    gaps = {round((b.top - a.top - a.height) / 9525) for a, b in zip(boxes, boxes[1:])}
+    assert gaps == {16}
+    assert len({b.height for b in boxes}) == 1               # the last box changes with the rest

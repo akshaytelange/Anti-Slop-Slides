@@ -1313,7 +1313,7 @@ class TestAntiSlopSlides(unittest.TestCase):
 
     def test_batch4_d1_finish_waterfall_headroom_criteria_and_hero_balance(self) -> None:
         """Waterfall headroom fits the labels, decision 'criteria' fill a no-data closing page,
-        and a hero without a bar is centred in the exhibit area."""
+        and a hero number starts under the title like every other slide."""
         wf = {"type": "waterfall", "title": "Three levers take cost from $48M to $41.5M", "chart_heading": "Cost bridge",
               "prefix": "$", "suffix": "M", "decimals": 1,
               "steps": [{"label": "Now", "value": 48, "kind": "start"}, {"label": "Freight", "value": -3},
@@ -1338,7 +1338,7 @@ class TestAntiSlopSlides(unittest.TestCase):
             self.assertIn("What the decision rests on", heads3)  # facts win over criteria
             self.assertNotIn("Analyst hours", heads3)
             metric = self._find(prs.slides[2], "$1.1M")
-            self.assertEqual(metric.top, Inches(2.22) + Inches(0.55))
+            self.assertLess(metric.top, Inches(2.0))      # starts under the title like every other slide, not centred
             rep = audit_deck.audit_pptx(self._last_out)
             self.assertEqual(score_apart_from_empty_area(rep), 100, rep["top_issues"])
 
