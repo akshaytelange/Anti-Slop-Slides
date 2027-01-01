@@ -105,7 +105,7 @@ WITHOUT_ICONS = {
     "The quote, photo or screenshot is the picture": [
         "case_study", "image_callouts", "quote_evidence", "quote_wall", "stage_quote"],
     "Covers and dividers: an icon there is decoration": [
-        "cover_hero", "cover_split", "section_divider"],
+        "cover_hero", "cover_split", "section_divider", "thank_you"],
 }
 _DECIDED: dict[str, str] = {}
 

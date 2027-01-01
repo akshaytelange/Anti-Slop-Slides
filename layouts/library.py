@@ -192,6 +192,28 @@ def section_divider(d: Deck, s, c):
         d.text(s, 556, y + 4, 640, 32, sec["name"], size=17, bold=on, color="ink" if on else "muted", anchor="m")
 
 
+@layout("thank_you", "Closing thank-you slide", "Structure",
+        "Is the talk over, and what happens next?",
+        "The person asks for a thank-you slide at the end. It comes after the ask or the next steps, never in their place, and may "
+        "carry one line on what happens next and whom to contact.",
+        "Nobody asked for one: a deck ends on its ask or its next steps, and a thank-you slide adds a page with no message. Never "
+        "put the decision, a summary or new figures on it.",
+        {"title": S(required=True, max_chars=30, note="\"Thank you\", or the same in the deck's language"),
+         "next": S(max_chars=110, note="One line on what happens next, such as when the decision is due"),
+         "contact": S(max_chars=80, note="Who to write to")},
+        {"title": "Thank you", "next": "We come back on 14 May with the supplier's price.",
+         "contact": "Questions to the project office"}, common=False)
+def thank_you(d: Deck, s, c):
+    d.box(s, 0, 0, 432, H, fill="accent", radius=0)
+    d.text(s, 500, 232, 700, 120, c["title"], size=48, bold=True, anchor="b", fit=False)
+    y = 376
+    if mid(c, "next"):
+        d.text(s, 500, y, 700, 72, c["next"], size=T_HEAD, color="ink", anchor="t")
+        y += 88
+    if mid(c, "contact"):
+        d.text(s, 500, y, 700, 32, c["contact"], size=T_BODY, color="muted", anchor="t")
+
+
 # ------------------------------------------------------------------ summary
 @layout("one_page_case", "The whole case on one page", "Summary",
         "What changed, how, and what did it deliver?",

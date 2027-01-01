@@ -65,6 +65,7 @@ LABEL_TITLES = {
 GAP_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED", re.IGNORECASE)
 PLACEHOLDER_RE = re.compile(r"\[(?:DATA|SOURCE) NEEDED[^\]]*\]", re.IGNORECASE)
 # Layout-library slides ("layout") that play the same storyline role as a build_deck type.
+THANKS_RE = re.compile(r"^(thank you|thanks|many thanks|thank you for your time)[.!]?$", re.I)
 LAYOUT_ROLES = {"cover_split": "cover", "cover_hero": "cover", "one_page_case": "exec_summary", "scr_summary": "exec_summary", "numbered_takeaways": "exec_summary", "section_divider": "agenda", "next_steps": "decision_ask", "roadmap": "timeline"}
 # The shape of the argument, chosen from the brief before titles are written
 # (references/brief-and-structure.md). Absent means answer first.
@@ -216,6 +217,9 @@ def summary_checks(spec_slides: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def critique_storyline(path: Path) -> dict[str, Any]:
     spec = json.loads(path.read_text(encoding="utf-8")) if path.suffix.lower() == ".json" else None
     slides = _load_slides(path, spec)
+    # A thank-you slide the person asked for is not part of the argument: the deck still closes on the slide before it.
+    while len(slides) > 1 and THANKS_RE.match(str(slides[-1].get("title") or "").strip()):
+        slides.pop()
     issues: list[dict[str, Any]] = []
     n = len(slides)
     hypothesis_deck = _is_hypothesis_deck(spec, slides)

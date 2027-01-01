@@ -402,7 +402,7 @@ TEXT_BOXES = {"scr_summary", "three_pillars", "numbered_takeaways", "text_points
               "four_box", "plain_table", "pros_cons", "before_after", "strategy_house", "case_study", "quote_wall", "risk_pairs",
               "team", "stage_points", "exec_summary", "comparison_table"}
 # Slides that are not content to be pictured: covers, dividers, the agenda and the closing ask.
-NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "agenda", "next_steps", "decision_ask", "stage_statement"}
+NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "thank_you", "agenda", "next_steps", "decision_ask", "stage_statement"}
 
 # What a message can show, and the layouts that draw it. `shapes` prints this; a slide is matched
 # to a row before any layout is chosen, and a text box is what is left when no row applies.
@@ -510,6 +510,69 @@ def _look(c: dict) -> str | None:
     if c.get("layout") == "plain_table" and (c.get("columns") or [])[1:2] == ["Assumed figure"]:
         return None
     return "rows and tables" if lid in ROWS_AND_TABLES else lid
+
+
+SECTIONS_FROM = 12     # slides: from here a deck with an agenda of three or more parts marks where each part starts
+
+
+def _kind(c: dict) -> str:
+    return str(c.get("layout") or c.get("type") or "")
+
+
+def _part_names(c: dict) -> list[str]:
+    """The names a slide gives its own parts: column heads, or the heading of each item in a list."""
+    out = [str(x) for x in c.get("columns") or [] if isinstance(x, str)]
+    for v in c.values():
+        if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+            for x in v:
+                name = next((x[k] for k in ("heading", "head", "name", "label", "title") if isinstance(x.get(k), str)), None)
+                if name:
+                    out.append(name)
+    return out
+
+
+def section_notes(spec: dict) -> list[str]:
+    """A long deck tells its reader when one part ends and the next begins, and keeps the order it promised.
+    The agenda is the promise: each later part opens on the agenda again with that part marked, and a slide
+    that lists the same parts lists them in the agenda's order."""
+    slides = [c for c in spec.get("slides") or [] if isinstance(c, dict)]
+    first = next(((i, c) for i, c in enumerate(slides, 1) if _kind(c) == "agenda" and c.get("current") is None), None)
+    if not first:
+        return []
+    at, agenda = first
+    items = agenda.get("items") or [{"heading": x} for x in spec.get("sections") or []]
+    names = [str(it.get("heading") or it.get("name") or "").strip() for it in items if isinstance(it, dict)]
+    n, out = len(names), []
+    marks = [(i, c.get("current")) for i, c in enumerate(slides, 1)
+             if i > at and ((_kind(c) == "agenda" and c.get("current") is not None) or _kind(c) == "section_divider")]
+    got = [cur for _, cur in marks]
+    if n >= 3 and len(slides) >= SECTIONS_FROM and not spec.get("no_section_slides"):
+        missing = [k for k in range(2, n + 1) if k not in got]
+        if missing:
+            which = ", ".join(f"{k} (\"{names[k - 1]}\")" for k in missing)
+            out.append(f"the agenda on slide {at} names {n} parts and the deck has {len(slides)} slides, but no slide marks where part {which} "
+                       "begins. Before each part, repeat the agenda with \"current\" set to that part's number, so the reader knows the "
+                       "subject has changed. (\"no_section_slides\" with a reason waives this, for a deck read as one run.)")
+    if any(not (isinstance(g, int) and 1 <= g <= max(n, 1)) for g in got if n):
+        out.append(f"a section slide names a part that the agenda on slide {at} does not have: \"current\" runs from 1 to {n}.")
+    elif got != sorted(got):
+        out.append(f"the section slides come in the order {got}, and the agenda on slide {at} promises 1 to {n}. Move the parts into the "
+                   "agenda's order, or reorder the agenda.")
+    key = lambda s: "".join(ch for ch in str(s).casefold() if ch.isalnum())   # noqa: E731
+    keys = [key(x) for x in names]
+    for i, c in enumerate(slides, 1):
+        if i <= at or _kind(c) in ("agenda", "section_divider"):
+            continue
+        seen = []
+        for part in _part_names(c):
+            k = key(part)
+            hit = next((j for j, a in enumerate(keys) if len(a) >= 4 and len(k) >= 4 and (a == k or a in k or k in a)), None)
+            if hit is not None and hit not in seen:
+                seen.append(hit)
+        if len(seen) >= 3 and seen != sorted(seen):
+            out.append(f"slide {i} ({_kind(c)}) lists the deck's parts as " + ", ".join(f"\"{names[j]}\"" for j in seen)
+                       + f", and the agenda on slide {at} has them in another order. Keep one order through the deck: the agenda's.")
+    return out
 
 
 def variety_notes(spec: dict) -> list[str]:

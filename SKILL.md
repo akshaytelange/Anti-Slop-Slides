@@ -166,9 +166,23 @@ A first draft is judged by how much the person has to correct. Each rule below c
 
 Only a gallery or a sample of layouts, with no brief and no reader, sets `"layout_sample": true`.
 
+### Colour, order and sections in a status deck
+
+These come from a reader's corrections to a status deck. `check` fails on the ones it can test.
+
+1. **A state has one colour scale, and it follows the theme.** Finished work is the darkest shade of the theme colour, work under way is lighter, planned work is an outline, late work is red. Never grey for finished and dark for under way. In `gantt` give every row a `"state"` (`done`, `in_progress`, `planned`, `late`) and `"done_until"` for the finished part of a bar; `progress_to_total` and `whole_and_part` use the same shades. The layout draws the key. Do not set `"highlight"` on a slide coloured by state.
+2. **A highlight has a reason the reader can see.** If the title does not say why one row is marked, the row says it: `"highlight_reason"` ("Decision needed today", "Furthest behind") is required with a highlight in `compare_rows`, `plain_table` and `coverage_marks`. With no reason, take the highlight off.
+3. **Unknown is not zero.** A count nobody has reported is `"done": null` in `progress_to_total`, drawn as "Not reported". An empty bar means zero and nothing else.
+4. **Every mark is explained on the slide.** Circles, diamonds, dashed bars and shades each have a key or a label. `compare_rows` writes what its stage circles stand for; write `"stage_basis"` for how a row earns a stage.
+5. **Stages run in the order of the work.** Left to right, or top to bottom, from the first stage to the finished one (requirement, design, build, test, live). Never put the finished state first because it is the good news. This holds in `whole_and_part`, `chevron_flow`, `compare_rows` stages and `gantt` rows.
+6. **One order through the deck.** The agenda sets the order of the parts. Every later slide that lists the same parts (a summary, a status table, column heads) lists them in that order.
+7. **A section slide before each part.** In a deck of 12 slides or more with an agenda of three or more parts, repeat the agenda before each part from the second on, with `"current"` set to that part's number: `{"type": "agenda", "title": "...", "items": [...], "current": 2}`. The part that starts stands on a band. `"no_section_slides"` with a reason waives it.
+8. **A budget is one whole.** Allocated, spent and left are parts of one amount: draw them as one bar (`hero_metric` with `"metric_bar"`, or `whole_and_part`), or `progress_to_total` for several budgets. Three separate figures make the reader do the subtraction.
+9. **A thank-you slide only when the person asks.** Use `thank_you` as the last slide, after the ask or the next steps. The ask stays the closing slide for every check.
+
 ### Pick each slide's layout from the library
 
-After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (98 layouts: 74 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`, which also draws the plain `cover`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (99 layouts: 75 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`, which also draws the plain `cover`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
 
 **The order is fixed, and a text box comes last.** Card layouts accept any text, so they always "fit"; that is why they must never be the first thing tried. For every content slide go through these steps in order and stop at the first that works:
 

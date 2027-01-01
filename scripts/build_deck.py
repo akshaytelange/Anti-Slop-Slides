@@ -3002,6 +3002,10 @@ def render_agenda(slide, theme, spec, page_num, default_source):
         # The accent marks the section about to start. On the opening agenda no row is singled out, so none takes it.
         num_col = theme["muted"] if dim else (theme["accent"] if current is not None else theme["ink"])
         ink = theme["muted"] if dim else theme["ink"]
+        if current is not None and i == current:
+            # The part about to start stands on a pale band, so the slide reads at once as "a new part begins here".
+            band_h = min(step - Inches(0.24), Inches(0.96) if it.get("text") else Inches(0.60))
+            add_rect(slide, M_LEFT - Inches(0.16), y - Inches(0.12), CONTENT_W + Inches(0.32), band_h, theme["track"])
         add_text(slide, theme, M_LEFT, y, num_w, Inches(0.36), str(i), size=SZ_HEADER, bold=True, color=num_col)
         add_text(slide, theme, text_x, y, text_w, Inches(0.36), str(it["heading"]), size=SZ_HEADER, bold=True, color=ink)
         if it.get("text") and step >= Inches(0.62):
@@ -3009,7 +3013,7 @@ def render_agenda(slide, theme, spec, page_num, default_source):
         if it.get("pages"):
             add_text(slide, theme, SLIDE_W - M_RIGHT - pages_w, y, pages_w, Inches(0.36), str(it["pages"]),
                      color=theme["muted"], align=PP_ALIGN.RIGHT)
-        if i < len(items):
+        if i < len(items) and current not in (i, i + 1):    # no hairline against the band of the part that starts
             add_rule(slide, text_x, y + step - Inches(0.16), CONTENT_W - num_w, theme["rule"], height_pt=0.5)
     if spec.get("note"):
         add_text(slide, theme, M_LEFT, CONTENT_BOTTOM - Inches(0.40), CONTENT_W, Inches(0.32), spec["note"], color=theme["muted"])

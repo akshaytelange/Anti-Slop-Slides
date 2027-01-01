@@ -488,7 +488,7 @@ def with_assumed(spec: dict, mode: str = "read") -> dict:
 
 
 # ------------------------------------------------------- deck-level looks
-QUIET = {"cover_split", "cover_hero", "section_divider"}
+QUIET = {"cover_split", "cover_hero", "section_divider", "thank_you"}
 
 
 def one_look(slides: list[dict], version: str) -> list[str]:
@@ -753,6 +753,7 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     if not spec.get("words_in_boxes_ok"):
         probs += checks.boxes_notes(spec["slides"], "pre-read")
     probs += checks.variety_notes(spec)
+    probs += checks.section_notes(spec)
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
         import contextlib
         import io

@@ -120,3 +120,57 @@ def test_arial_titles_are_measured_with_arial_widths():
     title = "Two of five depots already sort by machine, and ours has finished its pilot"
     assert kit.bold_lines(title, kit.BODY_W, 24, "Arial") == 1
     assert kit.bold_width(title, 24, "Arial") > kit.bold_width(title, 24) * 1.1
+
+
+# ---- sections, agenda order and the thank-you slide ------------------------------------------
+import checks  # noqa: E402
+
+AGENDA = {"type": "agenda", "title": "Three parts lead from the plan to the ask",
+          "items": [{"heading": "The plan"}, {"heading": "The people"}, {"heading": "The ask"}]}
+
+
+def long_deck(marks=(2, 3)):
+    body = [sample("gantt"), sample("progress_to_total"), sample("whole_and_part"), sample("coverage_marks"),
+            sample("compare_rows"), sample("roles_along_flow"), sample("rising_bars_ask"), sample("funnel"), sample("next_steps")]
+    slides = [sample("cover_hero"), copy.deepcopy(AGENDA)] + body[:3]
+    for k in (2, 3):
+        if k in marks:
+            slides.append(dict(copy.deepcopy(AGENDA), current=k))
+        slides += body[3:6] if k == 2 else body[6:]
+    return {"layout_sample": True, "slides": slides}
+
+
+def test_a_long_deck_with_an_agenda_marks_where_each_part_begins():
+    assert not checks.section_notes(long_deck())
+    said = checks.section_notes(long_deck(marks=(2,)))
+    assert len(said) == 1 and "part 3 (\"The ask\")" in said[0] and "\"current\"" in said[0]
+    waived = dict(long_deck(marks=()), no_section_slides="Read as one run in ten minutes")
+    assert not checks.section_notes(waived)
+    short = long_deck(marks=())
+    short["slides"] = short["slides"][:8]
+    assert not checks.section_notes(short)            # a short deck needs none
+
+
+def test_section_slides_and_lists_of_parts_follow_the_agenda_order():
+    deck = long_deck()
+    a, b = [i for i, c in enumerate(deck["slides"]) if c.get("current")]
+    deck["slides"][a]["current"], deck["slides"][b]["current"] = 3, 2
+    assert any("order [3, 2]" in p for p in checks.section_notes(deck))
+    deck = long_deck()
+    deck["slides"].insert(2, {"layout": "scr_summary", "title": "The ask is a second crew from April",
+                              "columns": [{"heading": "The ask"}, {"heading": "The plan"}, {"heading": "The people"}]})
+    assert any("another order" in p for p in checks.section_notes(deck))
+
+
+def test_a_thank_you_slide_does_not_take_the_place_of_the_closing_slide(tmp_path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import critic_storyline
+    deck = long_deck()
+    plain = tmp_path / "plain.json"
+    plain.write_text(__import__("json").dumps(deck))
+    deck["slides"].append(sample("thank_you"))
+    thanks = tmp_path / "thanks.json"
+    thanks.write_text(__import__("json").dumps(deck))
+    issues = lambda p: sorted((i.get("slide"), i.get("rule") or i.get("check") or i.get("title")) for i in critic_storyline.critique_storyline(p)["issues"])   # noqa: E731
+    assert issues(plain) == issues(thanks)
+    assert "thank_you" in bl.QUIET and "thank_you" in checks.NOT_CONTENT

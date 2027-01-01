@@ -651,6 +651,9 @@ EMPTY_SHARE = 0.5   # share of the body area left empty under the content before
 ASSUMED_LIST_TITLE = re.compile(r"figures? in this deck (?:is|are) assumed", re.IGNORECASE)
 
 
+THANKS_RE = re.compile(r"^(thank you|thanks|many thanks|thank you for your time)[.!]?$", re.I)
+
+
 def is_assumed_list(title: str) -> bool:
     """The appendix the layout builder adds after the last slide of a pre-read: the list of
     figures that are assumed. It follows the closing slide and is a list by design, so it is
@@ -759,8 +762,8 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
     closing_idx = total_slides
     while closing_idx > 1:
         entry, _ = detect_title_and_eyebrow(prs.slides[closing_idx - 1], slide_h, is_cover=False, slide_w=slide_w)
-        if not (entry and is_assumed_list(entry[1])):
-            break
+        if not (entry and (is_assumed_list(entry[1]) or THANKS_RE.match(entry[1].strip()))):
+            break      # a thank-you slide the person asked for comes after the closing slide, not in its place
         closing_idx -= 1
     allowed = set(allow)
     if allowed - ALLOWANCES:

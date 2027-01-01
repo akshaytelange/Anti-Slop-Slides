@@ -59,7 +59,9 @@ def check_sections(spec, index):
 
 
 def long_checks(spec):
-    slides = spec.get("slides", [])
+    slides = list(spec.get("slides", []))
+    while len(slides) > 1 and slides[-1].get("layout") == "thank_you":
+        slides.pop()      # a thank-you slide comes after the closing slide, not in its place
     if len(slides) < 12:
         return
     index = next((i for i, s in enumerate(slides) if s.get("type") == "exec_summary"), None)

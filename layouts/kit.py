@@ -308,6 +308,11 @@ class Deck:
             color_format._color._xClr.insert(0, sat)
         elif brightness:
             color_format.brightness = brightness
+            if isinstance(name, tuple) and brightness > 0:
+                # A lighter shade of a strong colour turns neon unless it is also calmer.
+                sat = etree.Element(qn("a:satMod"))
+                sat.set("val", "60000")
+                color_format._color._xClr.insert(0, sat)
 
     def link_fixed_colours(self):
         """Slides drawn by build_deck.py use fixed colour codes. Point the ones

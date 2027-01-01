@@ -277,6 +277,62 @@
   }
  },
  {
+  "id": "thank_you",
+  "name": "Closing thank-you slide",
+  "family": "Structure",
+  "answers": "Is the talk over, and what happens next?",
+  "use_when": "The person asks for a thank-you slide at the end. It comes after the ask or the next steps, never in their place, and may carry one line on what happens next and whom to contact.",
+  "avoid_when": "Nobody asked for one: a deck ends on its ask or its next steps, and a thank-you slide adds a page with no message. Never put the decision, a summary or new figures on it.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 30,
+    "note": "\"Thank you\", or the same in the deck's language"
+   },
+   "next": {
+    "type": "text",
+    "required": false,
+    "max_chars": 110,
+    "note": "One line on what happens next, such as when the decision is due"
+   },
+   "contact": {
+    "type": "text",
+    "required": false,
+    "max_chars": 80,
+    "note": "Who to write to"
+   }
+  },
+  "example": {
+   "title": "Thank you",
+   "next": "We come back on 14 May with the supplier's price.",
+   "contact": "Questions to the project office"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "text only",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "\"Thank you\", or the same in the deck's language"
+   },
+   "next": {
+    "type": "text",
+    "required": false,
+    "max_chars": 61,
+    "note": "One line on what happens next, such as when the decision is due"
+   },
+   "contact": {
+    "type": "text",
+    "required": false,
+    "max_chars": 44,
+    "note": "Who to write to"
+   }
+  }
+ },
+ {
   "id": "one_page_case",
   "name": "The whole case on one page",
   "family": "Summary",

@@ -30,7 +30,7 @@ def test_accent_marks_the_proof_only(lid, tmp_path):
 def test_title_starts_at_the_same_place_on_every_layout(tmp_path):
     """Titles are anchored to the top of one fixed box, so one-line and two-line titles start level."""
     slides = [{"layout": lid, **REGISTRY[lid]["example"]} for lid in sorted(REGISTRY) if "title" in REGISTRY[lid]["example"]
-              and lid not in ("cover_split", "cover_hero", "section_divider")]
+              and lid not in ("cover_split", "cover_hero", "section_divider", "thank_you")]
     out, _ = bl.build({"slides": slides}, tmp_path / "all.pptx")
     from pptx.enum.text import MSO_ANCHOR
     prs = Presentation(str(out))
