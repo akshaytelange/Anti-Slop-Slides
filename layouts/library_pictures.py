@@ -157,7 +157,16 @@ def who_serves_whom(d: Deck, s, c):
     under = ds + (8 + 24 if c.get("parts_label") else 8) + cap_h + 16 + ((16 + rows + 12) if rows else 0)
     # The lines from each provider to its parts take the height the words leave free, so the
     # picture is the largest thing in the card and the card reaches down the slide.
-    drop = max(56, min(176, BODY_Y1 - 24 - (ny + nh) - under))
+    space = BODY_Y1 - 24 - (ny + nh) - under
+    drop = max(40, min(176, space))
+    if space < 40 - 12:
+        # The words under the picture need more height than the slide has left. Drawing them anyway printed the last
+        # lines over the source line and off the slide, so the slide is refused with what to change.
+        longest = max((str(t) for o in opts for t in (o.get("pros") or []) + (o.get("cons") or [])), key=len, default="")
+        one_line = int((w - 28) * 0.75 / (d.shown(T_BODY) * 0.5))
+        raise ValueError(f"who_serves_whom: the pros and cons need {int(rows)} px and {int(rows + space - 40)} are left under the picture "
+                         f"with this title{' and lead' if c.get('lead') else ''}. Keep every line to one line (about {one_line} characters; the longest has "
+                         f"{len(longest)}), give fewer lines, shorten the title to one line or take out the lead.")
     dy = ny + nh + drop
     line_y = dy + ds + (8 + 24 if c.get("parts_label") else 8) + cap_h + 16
     foot = min(BODY_Y1, line_y + 16 + rows + 12) if rows else line_y
@@ -260,6 +269,22 @@ def roles_along_flow(d: Deck, s, c):
     foot = BODY_Y1 - band_h - (16 if band_h else 0) - out_h
     top = y + 56
     lane_h = min(128, (foot - top) / len(lanes))
+    # What one lane must hold: its name and role on the left, and its longest entry under a stage. More than the lane
+    # has prints over the next lane, so the slide is refused with what to change.
+    px = lambda lines, size: lines * d.shown(size) * 1.2 / 0.75   # noqa: E731
+    for j, ln in enumerate(lanes):
+        name_h = px(est_lines(ln["name"], name_w - ix - 12, d.shown(T_HEAD), True), T_HEAD)
+        role_h = px(est_lines(mid(ln, "role"), name_w - ix - 12, d.shown(T_BODY)), T_BODY) if mid(ln, "role") else 0
+        # With a role line the name has the upper half of the lane and the role the lower half.
+        left = 2 * max(name_h + 8, role_h + 10) if role_h else name_h + 16
+        cells = max((px(est_lines(a["text"], sw - 8, d.shown(T_BODY)), T_BODY) + 12 for a in acts if int(a.get("lane", 0)) == j + 1), default=0)
+        if max(left, cells) > lane_h + 8:
+            what = "its name and role" if left >= cells else "its longest entry under a stage"
+            per_line = int((name_w - ix - 12 if left >= cells else sw - 8) * 0.75 / (d.shown(T_BODY) * 0.5))
+            raise ValueError(f"roles_along_flow: lane {j + 1} (\"{ln['name']}\") needs {int(max(left, cells))} px for {what} and each of the "
+                             f"{len(lanes)} lanes has {int(lane_h)}. A line there holds about {per_line} characters: shorten it"
+                             + (", leave out the meeting band" if band_h else "") + (", leave out the outputs row" if out_h else "")
+                             + ", or use fewer lanes.")
     for j, ln in enumerate(lanes):
         ly = top + j * lane_h
         on = bool(ln.get("highlight"))
@@ -754,6 +779,13 @@ def funnel_and_forecast(d: Deck, s, c):
             b.line.dash_style = MSO_LINE.DASH
         col = "FFFFFF" if on else "ink"
         third = (bh - 16) / 3
+        for key in ("label", "sub"):                 # each of the three lines of a cell is one line high
+            wide = kit.bold_width(mid(p, key), d.shown(T_BODY), d.t.get("font") or "Calibri") * (1 if key == "label" else 0.93) if mid(p, key) else 0
+            if wide > w - 12:                        # measured with the stored character widths, not guessed
+                per_line = int(len(mid(p, key)) * (w - 12) / wide)
+                raise ValueError(f"funnel_and_forecast: in the row under the funnel, the {key} \"{mid(p, key)}\" needs two lines and a cell "
+                                 f"holds one line for each of its three texts. This cell is to scale and holds about {per_line} characters: "
+                                 f"shorten the {key}" + (" or leave it out" if key == "sub" else "") + ".")
         d.text(s, x + 8, by + 8, w - 16, third, [[(p["label"], B)]], size=T_BODY, color=col, align="c", anchor="m")
         d.text(s, x + 8, by + 8 + third, w - 16, third, [[(mid(p, "figure"), B)]], size=T_HEAD, color=col, align="c", anchor="m", fit=False)
         if mid(p, "sub"):

@@ -747,6 +747,15 @@ def chevron_flow(d: Deck, s, c):
     # A short list is set one size larger and opened up, so the cards reach down the slide
     # instead of stopping at the top third.
     size = T_HEAD if not on_screen(d) and rows * natural(T_HEAD) <= avail else T_BODY
+    if rows * natural(T_BODY) > avail * 1.12:
+        # More words than the cards can hold at the smallest text size: drawn anyway, the details print over each
+        # other and over the key number. The slide is refused with what would make it fit.
+        per_line = int((cw - 48) * 0.75 / (T_BODY * 0.5))
+        fit_lines = max(1, int((avail / rows - 24) / (T_BODY * 1.65)))
+        raise ValueError(f"chevron_flow: the details need {int(rows * natural(T_BODY))} px and {int(avail)} are left in the cards. With {n} steps a "
+                         f"line holds about {per_line} characters and each of the {rows} details has room for {fit_lines} line"
+                         f"{'s' if fit_lines > 1 else ''} (about {per_line * fit_lines} characters): shorten the details, give fewer of them"
+                         + (", leave out the key numbers" if has_num else "") + (", leave out the branch" if br else "") + ", or use fewer steps.")
     if rows * natural(size) * spread < avail * 0.7:
         # Still short: taller arrows and wider spacing, so the steps use the slide they have.
         ch, spread = 96, 2.0

@@ -291,6 +291,19 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             k = items.index(None)
             out.append(f"slide {n} ({lid}) {key}[{k}]: empty, so that bar or point would be drawn as a blank. Give the number, or take "
                        "the item out and say on the slide that it is not known.")
+    if lid == "who_serves_whom" and mode == "read" and isinstance(c.get("options"), list) and c["options"]:
+        # What a line of pros and cons holds depends on how many options share the width, and how many lines fit
+        # depends on how many wrap. The limits of one field cannot say that, so the sum is checked here.
+        n_opt = len(c["options"])
+        per_line = int(((1156 - 16 * (n_opt - 1)) / n_opt - 76) * 0.75 / 6.25)
+        for i, o in enumerate(c["options"]):
+            if isinstance(o, dict):
+                lines_ = [str(x) for x in (o.get("pros") or []) + (o.get("cons") or [])]
+                tall = sum(-(-len(x) // per_line) * 20 + 8 for x in lines_)
+                if tall > 188:
+                    out.append(f"slide {n} ({lid}) options[{i}]: its {len(lines_)} pros and cons take {sum(-(-len(x) // per_line) for x in lines_)} lines "
+                               f"and the card holds about 6. With {n_opt} options a line holds about {per_line} characters: keep each "
+                               "point to one line, or give fewer points.")
     if lid == "two_options":
         if c.get("recommended") not in (None, 0, 1, 2):
             out.append(f"slide {n} ({lid}) recommended: 1 or 2, the option the title recommends.")
@@ -1227,6 +1240,9 @@ def draw_fault(c: dict, n: int, exc: Exception) -> str:
                     if len(set(kinds.values()) - {int, float}) + bool(set(kinds.values()) & {int, float}) > 1:
                         odd = [i for i, ty in kinds.items() if list(kinds.values()).count(ty) == 1]
                         found += [f"{path}[{i}].{k}: is a {kinds[i].__name__}, unlike the other items" for i in odd]
+        if not found and isinstance(exc, ValueError) and str(exc).startswith(f"{lid}:"):
+            found.append("does not fit. " + str(exc).split(":", 1)[1].strip())      # the layout's own words for what to change, in full
+            return "; ".join(f"{head} {f}" for f in found[:4])
         if not found:
             what = str(exc).strip() or type(exc).__name__
             found.append(f"could not be drawn ({type(exc).__name__}: {what[:120]}). Compare its fields with `limits {lid}` and the example in layouts/CATALOG.md")

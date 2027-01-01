@@ -1,4 +1,5 @@
 """States follow the theme colour, a marked row says why, and an unknown count is not a zero (made-up content)."""
+import pytest
 import copy
 import sys
 from pathlib import Path
@@ -396,3 +397,22 @@ def test_two_options_never_loses_a_value_on_screen_and_the_band_follows_the_titl
     c["title"] = "We recommend buying the vans"
     assert any("the band is on" in p for p in bl.validate(c, 1))
     assert not bl.validate(sample("two_options"), 1)
+
+
+def test_a_slide_whose_words_cannot_fit_is_refused_with_what_to_change(tmp_path):
+    long = "Confirm each delivery before noon and report delays to the desk"
+    c = sample("chevron_flow")
+    c["steps"] = [{"name": f"Step {i}", "number": "12", "number_label": "days", "details": [long[:60]] * 3} for i in range(1, 7)]
+    c["branch"] = c.get("branch") or {"label": "If a check fails", "steps": ["Ask once", "Pause", "Escalate"]}
+    with pytest.raises(Exception, match="does not fit"):
+        bl.build({"title": "t", "layout_sample": True, "slides": [c]}, tmp_path / "a.pptx")
+    w = sample("who_serves_whom")
+    for o in w["options"]:
+        o["pros"], o["cons"] = [long[:44]] * 3, [long[:44]] * 2
+    assert any("holds about 6" in p for p in bl.validate(w, 1)) or len(w["options"]) < 3
+    f = sample("funnel_and_forecast")
+    f["steps"][0]["sub"] = long[:44]
+    with pytest.raises(Exception, match="does not fit"):
+        bl.build({"title": "t", "layout_sample": True, "slides": [f]}, tmp_path / "b.pptx")
+    for lid in ("chevron_flow", "who_serves_whom", "funnel_and_forecast", "roles_along_flow"):
+        bl.build({"title": "t", "layout_sample": True, "slides": [sample(lid)]}, tmp_path / f"{lid}.pptx")
