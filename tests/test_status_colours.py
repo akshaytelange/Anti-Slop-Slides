@@ -296,3 +296,14 @@ def test_wrong_data_is_reported_and_not_drawn_in_silence():
 def test_limits_answers_for_chart_and_table_layouts():
     said = bl.chart_limits("chart_table")
     assert '"type": "chart_table"' in said and "holds:" in said
+
+
+def test_suggest_reads_plain_questions():
+    first = lambda q: bl.suggest(q)[0][1]["id"]
+    assert first("how have van loans grown") == "line_chart"
+    assert first("what are the next steps and who owns them") == "next_steps"
+    assert first("what is the plan for the next six months") == "gantt"
+    assert first("what could go wrong") == "risk_pairs"
+    for q in ("how do we split the budget", "how have van loans grown", "what is the plan for the next six months"):
+        assert not {e["id"] for _, e in bl.suggest(q)} & bl.FURNITURE, q
+    assert bl.suggest("which cover for the opening slide")[0][1]["id"] in bl.FURNITURE

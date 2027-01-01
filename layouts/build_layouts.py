@@ -1266,7 +1266,21 @@ def holds(e: dict) -> str:
     return ", ".join(bits) or "text only"
 
 
-STOP = set("a an the is are was of to in on for and or what how who which do does did we it this that with by at be as from our us you i".split())
+STOP = set("a an the is are was of to in on for and or what how who which do does did we it this that with by at be as from our us you i "
+           "have has had many much two three four five six could would should can will go goes going get gets there their them they "
+           "these those than then so if not no about into over per".split())
+# What a plain question means in the words the catalog uses. "How have loans grown" has no word of any description in it,
+# so the nouns decided and a Venn came first; the verb says it is a trend.
+MEANS = [(r"\b(?:grow\w*|grew|increas\w*|decreas\w*|declin\w*|fall\w*|fell|ris(?:e|en|ing)|rose|trend\w*|since|over the (?:year|month|quarter)s?)\b", "changed time"),
+         (r"\b(?:split|divid\w*|allocat\w*|break ?down|made up|composition|spent|spend)\b", "share mix whole part"),
+         (r"\b(?:next steps?|actions?|owns?|owners?|by when)\b", "need who does when"),
+         (r"\b(?:plan|schedule|timeline|calendar|months?|weeks?|quarters?)\b.{0,30}\b(?:next|coming|ahead)\b|\b(?:next|coming)\b.{0,30}\b(?:months?|weeks?|quarters?)\b|\bschedule|timeline\b", "task runs when happens"),
+         (r"\b(?:most|biggest|largest|highest|lowest|smallest|top|worst|best)\b", "rank highest lowest"),
+         (r"\brisks?\b|\bgo wrong\b", "wrong risk"),
+         (r"\bhow many\b|\bhow much\b", "figure number")]
+# Covers, dividers and the thank-you slide answer a question about the deck, never one about its content.
+FURNITURE = {"cover_hero", "cover_split", "cover", "section_divider", "thank_you", "agenda"}
+FURNITURE_ASK = re.compile(r"\b(?:cover|opening|title slide|first slide|divider|section|agenda|thank|closing slide|last slide)\b", re.I)
 
 
 SUMMARY_ASK = re.compile(r"\b(summary|summarise|summarize|one slide|single slide|one page|whole story|overview)\b", re.IGNORECASE)
@@ -1287,6 +1301,9 @@ ONE_AMOUNT_ASK = re.compile(r"\b(?:how much|how many|share of|grown|growth|trend
 
 def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[float, dict]]:
     q = words(query)
+    for pattern, meaning in MEANS:
+        if re.search(pattern, query.lower()):
+            q |= words(meaning)
     parts = len(re.findall(r"\b(?:what|why|how|who|when|which)\b", query.lower()))
     scored = []
     for e in all_entries():
@@ -1306,6 +1323,8 @@ def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[fl
         # A question with two parts of different shapes ("where does each stand, and what meeting moves them") is a composition.
         if e["id"] == "composed":
             score += 2 if parts == 2 or (parts < 2 and re.search(r",? and (?:what|how|who|which|where)\b|; ", query.lower())) else -2
+        if e["id"] in FURNITURE and not FURNITURE_ASK.search(query):
+            score = 0
         if items and e["engine"] == "layouts":
             caps = [(s.get("min_items") or 1, s["max_items"]) for s in e["slots"].values() if s.get("required") and s.get("max_items")]
             if caps and not any(lo <= items <= hi for lo, hi in caps):
