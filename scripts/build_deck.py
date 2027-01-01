@@ -2997,7 +2997,8 @@ def render_agenda(slide, theme, spec, page_num, default_source):
     for i, it in enumerate(items, start=1):
         y = top + step * (i - 1)
         dim = current is not None and i != current
-        num_col = theme["muted"] if dim else theme["accent"]
+        # The accent marks the section about to start. On the opening agenda no row is singled out, so none takes it.
+        num_col = theme["muted"] if dim else (theme["accent"] if current is not None else theme["ink"])
         ink = theme["muted"] if dim else theme["ink"]
         add_text(slide, theme, M_LEFT, y, num_w, Inches(0.36), str(i), size=SZ_HEADER, bold=True, color=num_col)
         add_text(slide, theme, text_x, y, text_w, Inches(0.36), str(it["heading"]), size=SZ_HEADER, bold=True, color=ink)

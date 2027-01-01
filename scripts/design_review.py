@@ -338,6 +338,7 @@ def picture_id(img: Image.Image) -> str:
     return hashlib.sha256(small.tobytes()).hexdigest()[:16]
 
 
+SAME_LOOK = 0.01     # share of the picture that differs: below this it is the same slide (a page number moved)
 BIG_CHANGE = 0.15    # share of the picture that differs: above this the review has redrawn the slide, not tidied it
 
 
@@ -393,25 +394,43 @@ def entry_problem(e: dict) -> str | None:
     return None
 
 
-def merge_notes(path: Path, slides: list[tuple[str, str]]) -> tuple[list[dict], list[str]]:
+def merge_notes(path: Path, slides: list[tuple[str, str]], same_look=None) -> tuple[list[dict], list[str]]:
     """Carry over the entries whose picture has not changed; start a blank one for every other slide,
-    keeping what was written before under "earlier". Returns the entries and what changed."""
+    keeping what was written before under "earlier". Returns the entries and what changed.
+
+    A slide that only moved (another slide was added or removed before it) has a new page number in
+    its corner and so a new picture id. `same_look(old_id, new_id)` says whether two pictures are the
+    same slide but for such a detail; its entry is then carried over, and a slide is never compared
+    with whatever slide had its number before."""
     old = []
     if path.exists():
         try:
             old = json.loads(path.read_text()).get("slides", [])
         except (ValueError, AttributeError):
             old = []
-    by_pic = {e.get("picture"): e for e in old if isinstance(e, dict)}
-    by_no = {e.get("slide"): e for e in old if isinstance(e, dict)}
+    old = [e for e in old if isinstance(e, dict)]
+    by_pic = {e.get("picture"): e for e in old}
+    by_no = {e.get("slide"): e for e in old}
+    new_pics = {pid for pid, _ in slides}
+    new_titles = {title for _, title in slides}
     out, changed = [], []
     for n, (pid, title) in enumerate(slides, 1):
         if pid in by_pic:
             e = dict(by_pic[pid]); e["slide"], e["title"] = n, title
             out.append(e)
             continue
+        named = [e for e in old if e.get("title") == title and e.get("picture") not in new_pics]
+        moved = next((e for e in named if same_look and same_look(e.get("picture"), pid)), None)
+        if moved:
+            e = dict(moved); e["slide"], e["picture"] = n, pid
+            out.append(e)
+            continue
         e = blank_entry(n, pid, title)
-        prev = by_no.get(n)
+        at_n = by_no.get(n) or {}
+        # The slide that had this number is "earlier" only when it has gone from the deck: if its picture or its
+        # title is still there, it moved, and this one is new.
+        free = at_n.get("picture") not in new_pics and at_n.get("title") not in new_titles
+        prev = named[0] if len(named) == 1 else (at_n if not named and free else None)
         if prev and (prev.get("eye_goes_to") or prev.get("findings") or prev.get("nothing_found")):
             e["earlier"] = (prev.get("earlier") or []) + [{k: prev.get(k) for k in ("picture", "eye_goes_to", "findings", "nothing_found")}]
             changed.append(f"Slide {n}: the picture changed since it was reviewed. Look at the new picture and fill the entry again.")
@@ -661,10 +680,16 @@ def main() -> int:
         ts = [sh for sh in walk(slide.shapes) if sh.has_text_frame and sh.text_frame.text.strip() and px(sh.top) < 130]
         return ts[0].text_frame.text.strip().replace("\n", " ")[:90] if ts else ""
     notes_path = a.out / "review_notes.json"
-    entries, changed = merge_notes(notes_path, [(picture_id(Image.open(p)), slide_title(s)) for s, p in zip(prs.slides, imgs)])
     # Keep every picture by its id, so a slide the review changes can be shown beside what it was.
     kept = a.out / "pictures"
     kept.mkdir(exist_ok=True)
+    ids = [picture_id(Image.open(p)) for p in imgs]
+    new_at = dict(zip(ids, imgs))
+
+    def same_look(old_id, new_id):   # the same slide but for its page number or a pixel of rendering
+        was = kept / f"{old_id}.png"
+        return was.exists() and picture_change(Image.open(was), Image.open(new_at[new_id])) < SAME_LOOK
+    entries, changed = merge_notes(notes_path, [(i, slide_title(s)) for i, s in zip(ids, prs.slides)], same_look)
     for e, r, p in zip(entries, results, imgs):
         e["measured"] = r["rules"] + r["look_at"]
         now = kept / f"{e['picture']}.png"

@@ -40,6 +40,7 @@ import library_frames  # noqa: E402,F401  (registers the seven structure layouts
 import library_present  # noqa: E402,F401  (registers the presentation layouts)
 import library_screen  # noqa: E402,F401  (registers the five layouts drawn for a room)
 import library_pictures  # noqa: E402,F401  (registers the three layouts that draw the message instead of listing it)
+import library_plans  # noqa: E402,F401  (registers the plan, coverage, progress and long ranking layouts)
 import library_compose  # noqa: E402,F401  (registers the layout that combines components)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)
@@ -143,6 +144,39 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             for key, top in (("lane", len(c.get("lanes") or [])), ("stage", len(c.get("stages") or []))):
                 if not isinstance(a.get(key), int) or not 1 <= a[key] <= top:
                     out.append(f"slide {n} ({lid}) acts[{i}].{key}: a number from 1 to {top}.")
+    num_ = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)   # noqa: E731
+    if lid == "gantt_weeks":
+        weeks = [p.get("weeks") for p in c.get("periods") or []]
+        if not all(isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= 53 for w in weeks):
+            out.append(f"slide {n} ({lid}) periods: every period needs \"weeks\", a whole number from 1 to 53.")
+        else:
+            total = sum(weeks)
+            if total > 53:
+                out.append(f"slide {n} ({lid}) periods: {total} weeks in all, and the scale holds 53. Show a year at most, or use roadmap for a longer plan.")
+            for i, r in enumerate(c.get("rows") or []):
+                a_, b_ = r.get("start"), r.get("end")
+                if not (isinstance(a_, int) and isinstance(b_, int) and 1 <= a_ <= b_ <= total):
+                    out.append(f"slide {n} ({lid}) rows[{i}]: \"start\" and \"end\" are week numbers from 1 to {total}, start first.")
+                if r.get("milestone") is not None and not (isinstance(r["milestone"], int) and 1 <= r["milestone"] <= total):
+                    out.append(f"slide {n} ({lid}) rows[{i}].milestone: a week number from 1 to {total}.")
+            if c.get("today") is not None and not (isinstance(c["today"], int) and 1 <= c["today"] <= total):
+                out.append(f"slide {n} ({lid}) today: a week number from 1 to {total}.")
+    if lid == "coverage_marks":
+        for i, g in enumerate(c.get("groups") or []):
+            tot, cov = g.get("total"), g.get("covered")
+            if not (isinstance(tot, int) and isinstance(cov, int) and not isinstance(tot, bool) and 1 <= tot <= 20 and 0 <= cov <= tot):
+                out.append(f"slide {n} ({lid}) groups[{i}]: \"total\" is a whole number from 1 to 20 and \"covered\" from 0 to the total. "
+                           "For larger groups use progress_to_total.")
+    if lid == "progress_to_total":
+        for i, it in enumerate(c.get("items") or []):
+            if not (num_(it.get("done")) and num_(it.get("total")) and it["total"] > 0 and 0 <= it["done"] <= it["total"]):
+                out.append(f"slide {n} ({lid}) items[{i}]: needs numeric \"done\" and \"total\", with the total above zero and done no larger than it.")
+    if lid == "ranked_bars_long":
+        its = c.get("items") or []
+        if not all(num_(it.get("value")) and it["value"] >= 0 for it in its):
+            out.append(f"slide {n} ({lid}) items: every item needs a numeric \"value\" of zero or more to be drawn to scale.")
+        if sum(1 for it in its if it.get("highlight")) > 3:
+            out.append(f"slide {n} ({lid}) items: more than three are highlighted. The accent is for the few the title names.")
     if lid == "composed":
         import components
         out += components.problems(c, n, mode)
@@ -201,7 +235,7 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found", "unconfirmed"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -316,6 +350,21 @@ def brief_text(spec: dict, spec_dir: Path | None, path: str | None = None) -> st
     if not f.exists():
         raise SystemExit(f"The brief file {f} does not exist. Save the brief word for word as a text file and name it in \"brief_file\".")
     return f.read_text(encoding="utf-8")
+
+
+def data_text(spec: dict, spec_dir: Path | None) -> str:
+    """Tables and extracts the figures come from ("data_files" in the spec). Figures on the slides are
+    traced to them as they are to the brief, but they are not points the deck has to cover: a
+    sentence in a 300-line extract is not something the person asked to see on a slide."""
+    names = spec.get("data_files") or []
+    names = [names] if isinstance(names, str) else names
+    out = []
+    for name in names:
+        f = Path(name) if Path(name).is_absolute() else (spec_dir or Path.cwd()) / name
+        if not f.exists():
+            raise SystemExit(f"The data file {f} named in \"data_files\" does not exist.")
+        out.append(f.read_text(encoding="utf-8", errors="replace"))
+    return "\n".join(out)
 
 
 def pre_read_only(spec: dict) -> bool:
@@ -622,9 +671,11 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     only_read = pre_read_only(spec)
     brief = brief_text(spec, spec_dir)
     probs = draft_checks.handover_problems(spec, bool(brief)) + assumed_problems(spec) + brief_problems(spec) + content_notes(spec)
-    probs += draft_checks.derived_problems(spec, brief) + draft_checks.term_notes(spec, brief)
+    data = data_text(spec, spec_dir)
+    given = (brief or "") + ("\n" + data if data else "")     # where a figure may come from: the brief and the data files
+    probs += draft_checks.derived_problems(spec, given or brief) + draft_checks.term_notes(spec, brief)
     if brief:
-        probs += checks.brief_text_problems(spec, brief)[0] + draft_checks.figure_problems(spec, brief) + draft_checks.few_more_notes(spec, brief)
+        probs += checks.brief_text_problems(spec, brief)[0] + draft_checks.figure_problems(spec, given) + draft_checks.few_more_notes(spec, brief)
     spec = with_assumed(spec)
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "type" not in sl for p in validate(sl, i)]
     probs += [p for i, sl in enumerate(spec["slides"], 1) if "layout" in sl for p in accent_notes(sl, i)]
@@ -844,8 +895,16 @@ def all_entries() -> list[dict]:
     return [public(e) for e in REGISTRY.values()] + builder_layouts()
 
 
+def is_custom(layout_id: str) -> bool:
+    """A layout saved in layouts/custom/ for one deck, not part of the shared library."""
+    fn = REGISTRY.get(layout_id, {}).get("fn")
+    return bool(fn) and str(getattr(fn, "__module__", "")).startswith("custom_")
+
+
 def write_catalog():
-    entries = all_entries()
+    # The tracked catalog lists the shared library only. A deck's own layouts in layouts/custom/ are
+    # found by `suggest` and `limits` as usual, and never change the files under version control.
+    entries = [e for e in all_entries() if not is_custom(e["id"])]
     (HERE / "catalog.json").write_text(json.dumps(entries, indent=1, ensure_ascii=False) + "\n")
     lines = ["# Layout catalog", "",
              "Generated by `python3 layouts/build_layouts.py catalog`. Do not edit by hand.", "",

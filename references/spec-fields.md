@@ -185,6 +185,9 @@ See [first-draft-rules.md](first-draft-rules.md). `check` fails without them; `b
 | Field | Where | What it holds |
 |---|---|---|
 | `brief_file` | deck | The brief and every later answer of the person, word for word, as a text file beside the spec. Figures on slides are checked against it. |
+| `data_files` | deck | A list of text or CSV files the figures come from (an export, a tracker extract). Figures on the slides are traced to them as to the brief, but their lines are not points the deck has to cover. Keep the brief for what the person asked; put tables here. |
+| `unconfirmed` | slide | `[{"fact": "<the slide's own words>", "confirm_with": "<who>"}]`, two at most. A fact the person expects and has not had confirmed: the slide then writes "to be confirmed" beside it (rejected on any slide without this record), and `storyline` lists it for the person. |
+| `similar_slides_ok` | deck | A sentence saying why the deck is a run of like-for-like slides; waives the variety check. |
 | `reader` | deck | `{"who": "...", "asks": [{"q": "...", "slide": n}, {"q": "...", "open": "why not answered"}], "knows": ["short forms"]}`. At least three questions. |
 | `derived` | deck | Figures you worked out: `{"figure": "about 165", "working": "50 / (15 / 50)", "assumes": "...", "asked": "the person's words, for a rate or an average"}`. |
 | `governing_thought` | deck | The answer and the ask in one sentence; printed by `storyline`. |

@@ -9,6 +9,8 @@ A deck can fit every box, pass the audit and still come back with a list of corr
 | Where the figure comes from | How the spec says so |
 |---|---|
 | The person said it, in the brief or in a later answer | It is in the file named by `"brief_file"`. Add each answer to that file word for word. |
+| It is in a table or an extract the person gave | The file is named in `"data_files"` (a list). It is read for figures only; its lines are not points to cover. |
+| The person expects it and it is not yet confirmed | The slide says "to be confirmed" beside it and records `"unconfirmed": [{"fact": ..., "confirm_with": ...}]`. |
 | A named outside source | `"researched": true` on the slide, and the source in its `"source"` line |
 | The person asked for an assumed figure | `"assumed"` on the slide (see *Assumed figures* in `SKILL.md`) |
 | You worked it out | An entry in the deck-level `"derived"` list |

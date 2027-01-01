@@ -8,10 +8,13 @@ To add a layout, copy `custom/_template.py`; see references/layout-library.md.
 """
 from __future__ import annotations
 
+import math
+
 from pathlib import Path
 
 from pptx.enum.shapes import MSO_SHAPE
 
+import kit
 from kit import (fit_h, gy, BODY_H, BODY_W, BODY_Y0, BODY_Y1, H, T_BODY, T_CAPTION, T_HEAD, T_SMALL, T_TITLE, W, X0, X1, Deck, est_lines, figure_size, figure_width)
 
 REGISTRY: dict[str, dict] = {}
@@ -464,19 +467,27 @@ def kpi_dashboard(d: Deck, s, c):
     tiles = c["tiles"]
     gap = 24
     w = (BODY_W - gap * (len(tiles) - 1)) / len(tiles)
-    th = 168
+    pw = (BODY_W - gap) / 2
+    # The panels are as tall as their points need; the figures take the height that frees, so
+    # neither half of the slide is left half empty when the points are few or short.
+    size = d.shown(T_BODY)
+
+    def rows_h(points):   # by printed width, so a line that fits is not counted as two
+        return len(points) * (max(kit.bold_lines(str(q), pw - 64, size) for q in points) * size * 1.65 + 22) if points else 0
+    need = 56 + max([rows_h(p.get("points") or []) for p in c["panels"]] or [0]) + 24
+    full = BODY_Y1 - BODY_Y0 - gap
+    th = int(max(168, min(328, full - math.ceil(need / 8) * 8)) // 8 * 8)
     for i, t in enumerate(tiles):
         x = X0 + i * (w + gap)
         d.box(s, x, BODY_Y0, w, th, fill="card", line="line")
         d.text(s, x + 24, BODY_Y0 + 16, w - 40, 24, t["label"], size=T_BODY, color="muted")
-        d.text(s, x + 24, BODY_Y0 + 48, w - 40, 72, t["value"], size=48, bold=True, color="ink", anchor="m", fit=False)
+        d.text(s, x + 24, BODY_Y0 + 48, w - 40, th - 96, t["value"], size=48, bold=True, color="ink", anchor="m", fit=False)
         good = t.get("good")
         col = "alert" if good is False else "muted"  # only the miss is coloured, so it is what the eye finds
-        d.box(s, x + 24, BODY_Y0 + 128, 8, 8, fill=col, shape=MSO_SHAPE.OVAL)
-        d.text(s, x + 40, BODY_Y0 + 128, w - 56, 24, mid(t, "delta"), size=T_SMALL, color=col, bold=good is not None)
+        d.box(s, x + 24, BODY_Y0 + th - 40, 8, 8, fill=col, shape=MSO_SHAPE.OVAL)
+        d.text(s, x + 40, BODY_Y0 + th - 40, w - 56, 24, mid(t, "delta"), size=T_SMALL, color=col, bold=good is not None)
     py = BODY_Y0 + th + 24
     ph = BODY_Y1 - py
-    pw = (BODY_W - gap) / 2
     for i, p in enumerate(c["panels"]):
         x = X0 + i * (pw + gap)
         cy = d.card(s, x, py, pw, ph, p["heading"], fill="panel" if i == 0 else "tint", line=None)

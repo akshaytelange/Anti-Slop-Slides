@@ -25,7 +25,7 @@ from checks import DATE, NUM, stems, strings
 # Keys that hold structure (which row, which step), not a figure the reader sees as a claim.
 STRUCT = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis",
           "source", "brief_points", "lane", "stage", "fails", "parts", "part", "current", "sequence", "compares_periods", "researched",
-          "one_measure_ok", "reader_asks", "rows_found", "stage_basis", "proves", "arrangement", "component", "x", "y", "size", "level", "score", "scores")
+          "one_measure_ok", "reader_asks", "rows_found", "stage_basis", "unconfirmed", "proves", "arrangement", "component", "x", "y", "size", "level", "score", "scores")
 UNIT = r"%|percent|cr\b|crores?\b|lakhs?\b|lacs?\b|mn\b|bn\b|m\b|k\b|million\b|billion\b|thousand\b"
 FIGURE = re.compile(rf"(?<![A-Za-z\d.,])(?P<cur>[£$€₹]\s?)?(?P<num>{NUM})(?P<unit>\s?(?:{UNIT}))?", re.I)
 RATE = re.compile(r"(?<!\bin )(?<!\bwithin )(?<!\bfor )(?<!\bover )(?<!\bafter )(?<!\bin under )\b(?:per|a|an|each|every)\s+(?:month|week|day|year|quarter|hour|case|idea|item|person|head|unit|team|site|order|customer)\b"
@@ -198,7 +198,7 @@ PERIODS = (("last", r"\blast (?:year|quarter|month)\b|\bprevious (?:year|quarter
 FISCAL = re.compile(r"\bFY\s?'?(\d{2,4})(?:[-/]\d{2,4})?\b", re.I)
 # Layouts whose shape is a run through time or a before and an after: there the periods are the axis.
 TIME_LAYOUTS = {"from_to", "line_chart", "line_panels", "column_line", "maturity_stairs", "dumbbell", "chevron_flow", "roadmap", "timeline",
-                "journey_map", "flow_focus", "cycle_loop", "stage_steps", "grouped_column", "stacked_column", "time_matrix", "before_after",
+                "journey_map", "flow_focus", "cycle_loop", "stage_steps", "gantt_weeks", "grouped_column", "stacked_column", "time_matrix", "before_after",
                 "before_now", "waterfall", "histogram", "bullet", "hub_cadence"}
 SUMMARIES = {"scr_summary", "exec_summary", "one_page_case", "numbered_takeaways", "text_points"}
 
@@ -393,6 +393,8 @@ def storyline(spec: dict, brief: str | None, names: dict[str, str]) -> str:
             lines.append("   Assumed: " + ", ".join(str(x.get("figure") if isinstance(x, dict) else x) for x in a))
         if c.get("compares_periods"):
             lines.append(f"   Two periods on one picture because: {c['compares_periods']}")
+        for u in unconfirmed(c):
+            lines.append(f"   Shown as not yet confirmed: {u.get('fact')} (to confirm with {u.get('confirm_with')})")
         if c.get("reader_asks"):
             lines.append(f"   Each row answers: {c['reader_asks']} Compared on: {', '.join(map(str, c.get('columns') or []))}")
         if isinstance(c.get("no_picture"), dict):
@@ -566,20 +568,57 @@ AUTHOR_NOTE = re.compile(r"\b(?:in|from|by|per) the brief\b|\bthe brief (?:says|
                          r"|\b(?:is|are) (?:our|my) draft\b|\bproject lead'?s? (?:estimate|reply)\b|\bis a sketch\b", re.I)
 
 
+UNCONFIRMED_WORDS = re.compile(r"\bto be confirmed\b", re.I)
+
+
+def unconfirmed(c: dict) -> list[dict]:
+    return [u for u in (c.get("unconfirmed") or []) if isinstance(u, dict)]
+
+
+def unconfirmed_notes(c: dict, n: int) -> list[str]:
+    """A fact the person expects but has not had confirmed may be shown, said once and plainly: the
+    slide writes "to be confirmed" beside it, and the spec records which fact and who confirms it.
+    The record is what tells it apart from a note the author left for the person."""
+    recs = unconfirmed(c)
+    if not recs:
+        return []
+    out = []
+    text = " ".join(strings(c, skip=("layout", "type", "present", "assumed", "claim_basis", "no_picture", "brief_points", "unconfirmed",
+                                    "compares_periods", "one_measure_ok", "reader_asks", "proves")))
+    for i, u in enumerate(recs):
+        fact, who = str(u.get("fact") or ""), str(u.get("confirm_with") or "")
+        if len(fact.split()) < 2 or len(who.split()) < 1:
+            out.append(f"slide {n} unconfirmed[{i}]: needs \"fact\" (the words on the slide that are not yet confirmed) and \"confirm_with\" "
+                       "(the person or team who can confirm it).")
+        elif fact.lower() not in text.lower():
+            out.append(f"slide {n} unconfirmed[{i}]: \"{fact}\" is not written on the slide. Quote the slide's own words.")
+    if len(recs) > 2:
+        out.append(f"slide {n}: {len(recs)} unconfirmed facts on one slide. A slide that rests on more than two is not ready to show; "
+                   "confirm them first or take them off.")
+    if not UNCONFIRMED_WORDS.search(text):
+        out.append(f"slide {n}: it records an unconfirmed fact and does not say so. Write \"to be confirmed\" beside the fact, or in the "
+                   "note line with who confirms it (\"Go-live date to be confirmed by the supplier\").")
+    return out
+
+
 def author_note_notes(c: dict, n: int) -> list[str]:
     """The reader never saw the brief or the spec. A line that says where the author got something
     ("as given in the brief", "our draft, to be confirmed") is a note to the person who asked for
-    the deck; it goes in the covering message, and the slide carries only sources and definitions."""
+    the deck; it goes in the covering message, and the slide carries only sources and definitions.
+    "To be confirmed" is accepted on a slide that records the fact under "unconfirmed"."""
     if (c.get("layout") or c.get("type")) in ("cover", "cover_split", "cover_hero"):
         return []
-    hits = [m.group(0) for t in strings(c, skip=("layout", "type", "present", "assumed", "claim_basis", "no_picture", "brief_points",
+    recorded = bool(unconfirmed(c))
+    hits = [m.group(0) for t in strings(c, skip=("layout", "type", "present", "assumed", "claim_basis", "no_picture", "brief_points", "unconfirmed",
                                                   "compares_periods", "one_measure_ok", "reader_asks"))
-            for m in AUTHOR_NOTE.finditer(PLACEHOLDER.sub(" ", t))]
+            for m in AUTHOR_NOTE.finditer(PLACEHOLDER.sub(" ", t)) if not (recorded and UNCONFIRMED_WORDS.fullmatch(m.group(0)))]
     if not hits:
         return []
+    more = (" If it is a fact the person expects and has not had confirmed, record it on the slide: \"unconfirmed\": [{\"fact\": \"<the "
+            "words on the slide>\", \"confirm_with\": \"<who>\"}]; then \"to be confirmed\" may stay." if UNCONFIRMED_WORDS.search(hits[0]) else "")
     return [f"slide {n}: \"{hits[0]}\" is a note to the person who asked for the deck, and the reader has never seen the brief or the spec. "
-            "Take it off the slide and put it in your message to the person. A footer carries the source and definitions only."]
+            "Take it off the slide and put it in your message to the person. A footer carries the source and definitions only." + more]
 
 
 def content_notes(c: dict, n: int) -> list[str]:
-    return author_note_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)
+    return author_note_notes(c, n) + unconfirmed_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)

@@ -33,7 +33,7 @@ want wants wanted need needs needed think thinks know knows mean means say says 
 see look going gonna get gets got let lets put make makes made show shows shown showing give gives given include includes take takes
 slide slides deck presentation page pages
 crore crores lakh lakhs lac lacs million millions billion billions thousand thousands percent percentage rupee rupees inr usd dollars""".split())
-SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points", "proves", "arrangement", "component")
+SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points", "proves", "arrangement", "component", "unconfirmed")
 
 
 def _num(tok: str) -> str:
@@ -408,15 +408,15 @@ NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "agenda"
 # to a row before any layout is chosen, and a text box is what is left when no row applies.
 SHAPES = [
     ("amounts, or a gap between amounts", "lengths and areas to scale",
-     ["big_number", "chart_callout", "rising_bars_ask", "range_bars", "bullet", "dumbbell", "waterfall", "tornado", "kpi_dashboard"]),
+     ["big_number", "chart_callout", "rising_bars_ask", "range_bars", "bullet", "dumbbell", "waterfall", "tornado", "kpi_dashboard", "ranked_bars_long", "progress_to_total"]),
     ("a share of a whole", "one whole cut into its parts",
-     ["whole_and_part", "waffle", "share_bars", "marimekko", "stacked_column", "venn"]),
+     ["whole_and_part", "waffle", "share_bars", "marimekko", "stacked_column", "venn", "coverage_marks", "progress_to_total"]),
     ("a change between two states or over time", "the two states joined, or a line through time",
      ["from_to", "line_chart", "line_panels", "column_line", "maturity_stairs", "dumbbell"]),
     ("a flow that loses or splits amounts", "a band whose width is the amount",
      ["stream_flow", "funnel", "funnel_and_forecast", "flow_bands", "waterfall"]),
     ("steps in an order, or dates", "marks along a line, in order",
-     ["chevron_flow", "roadmap", "timeline", "journey_map", "flow_focus", "cycle_loop", "stage_steps"]),
+     ["chevron_flow", "roadmap", "gantt_weeks", "timeline", "journey_map", "flow_focus", "cycle_loop", "stage_steps"]),
     ("who does what, and when", "roles as rows across the stages",
      ["roles_along_flow", "swimlane", "raci", "hub_cadence"]),
     ("who serves, owns or reports to whom", "nodes and the links between them",

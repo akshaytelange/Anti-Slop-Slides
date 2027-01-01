@@ -52,6 +52,10 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 | What changes, aspect by aspect? | `before_after` | `grouped_column` (numbers), `dumbbell` |
 | Which option wins and why? | What the options differ on, drawn: `who_serves_whom` (who does the work and what stops when one fails), `range_bars`, `chart_callout`, `harvey_matrix` | `option_cards` (with `pros` and `cons` when both sides matter), `comparison_table`, `matrix_2x2` |
 | How much came in, what did each filter take out, where does the rest stand? | `stream_flow` (widths to scale, a branch falls away at each filter, the rest splits) | `funnel` (no split at the end), `sankey` |
+| Which task runs in which weeks, and where are we today? | `gantt_weeks` (bars on a week scale under their quarters, a today line, one milestone a row) | `roadmap`, `timeline` |
+| In each area, how many are there and how many have we covered? | `coverage_marks` (one circle an item, filled when covered) | `progress_to_total`, `waffle` |
+| How far is each one towards its own total? | `progress_to_total` (one track an item, filled to the share done, amounts beside it) | `coverage_marks`, `chart_callout` |
+| Where does each of twenty or more items stand? | `ranked_bars_long` (two columns on one scale, highest first, a line for the average) | `chart_callout`, `tile_map` |
 | What passed the filters, what does that rate imply next, and where does the kept part stand? | `funnel_and_forecast` (funnel with reasons, forecast box, joined pipeline row with a dotted piece to come) | `funnel`, `stream_flow`, `whole_and_part` |
 | Who does what at each stage? | `roles_along_flow` (process arrows, roles as rows with what each does at each stage in plain words, a band for the regular meeting, optional icons) | `swimlane`, `strategy_house` (roles with no order) |
 | How does it work, step by step? | `chevron_flow` | `swimlane` (several teams), `diagram` (branches, loops) |
