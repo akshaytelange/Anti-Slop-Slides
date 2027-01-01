@@ -438,7 +438,7 @@ def issue_tree(d: Deck, s, c):
         leaves = b.get("leaves") or []
         if not leaves:
             continue
-        lh = min(48, (bh - 8 * (len(leaves) - 1)) / len(leaves))
+        lh = min(48 if getattr(d, "big_type", False) else 64, (bh - 8 * (len(leaves) - 1)) / len(leaves))   # taller in the pre-read, so the tree starts under the title
         ly0 = mids[i] - (lh * len(leaves) + 8 * (len(leaves) - 1)) / 2
         d.line(s, bx + bw, mids[i], bx + bw + 24, mids[i], color="muted")
         d.line(s, bx + bw + 24, ly0 + lh / 2, bx + bw + 24, ly0 + (len(leaves) - 1) * (lh + 8) + lh / 2, color="muted")

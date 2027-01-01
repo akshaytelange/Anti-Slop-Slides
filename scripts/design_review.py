@@ -283,6 +283,7 @@ def ink_rows(img: Image.Image, top_px: float, bottom_px: float):
 
 
 GAP_OVER = 24        # px: a title-to-content gap this much above the deck's usual one is a band
+GAP_MAX = 72         # px: under a one-line title, this much or more is a band whatever the rest of the deck does (the usual gap is 44 to 50)
 
 
 def title_gap(img: Image.Image, title_pt: float = 24):
@@ -628,6 +629,14 @@ def main() -> int:
                                   "but the content was placed for two. Rebuild with the current builder, or shorten the title by a word.")
             else:
                 r["look_at"].append(f"gap: {g['px']} px between the title and the content, {usual} px on most slides. Start the content under the title.")
+    # ...and against a fixed limit, so a deck where every slide has the band does not pass on its own median
+    for r in results[1:]:
+        g = r.get("title_gap")
+        if g and g["lines"] == 1 and g["px"] >= GAP_MAX and not any(x.startswith("gap:") for x in r["rules"]):
+            r["rules"].append(f"gap: {g['px']} px between the one-line title and the content; the limit is {GAP_MAX} px and the usual gap is about 45. "
+                              "The content was placed for a two-line title or a lead that is not there. Rebuild with the current builder; in a "
+                              "custom layout, start the content at BODY_Y0.")
+            r["look_at"] = [x for x in r["look_at"] if not x.startswith("gap:")]
     deck_sizes = sorted({s for r in results for s in r["font_sizes"] if s < DISPLAY_FROM})
     deck_rules = []
     if len(deck_sizes) > TEXT_SIZES:

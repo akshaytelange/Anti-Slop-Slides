@@ -94,6 +94,10 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 - **Covers.** `cover_hero` is the stronger opening when the deck has one headline figure; `cover_split` suits a deck whose three parts are worth previewing, and each step should carry a line of text.
 - **Status tables** (`rag_matrix`, a chart-builder layout) colour a status cell by its word. The known words are listed in `layouts/catalog.json` under `rag_matrix`; add your own with `"status_words": {"bad": ["Escalated"]}`. A status with no known word is drawn plain and the build prints a `check:` line.
 
+## 1b. When the title has two or three parts: compose
+
+A single layout is right when one drawing proves the whole title. When the title has two or three parts and each needs its own drawing (amounts and what they imply; where each item stands and the meeting that moves them; what passed the filters and the steps that follow), use `"layout": "composed"`: an arrangement (`side`, `stack`, `side_over_row`) and two or three components (`funnel`, `bars`, `stage_rows`, `process_arrows`, `callout`, `pipeline_row`, `meeting_band`). Every component says in `"proves"` which part of the title it proves, the first one dominates, and `check` fails a component that proves nothing in the title. Fields and limits: `python3 layouts/build_layouts.py components`. Rules: [components.md](components.md). Write a new layout (section 2) only when a part has no drawing in any layout or component.
+
 ## 2. When no layout fits
 
 Signs that nothing fits: `suggest` returns nothing useful (it matches words, so it nearly always lists something; the list is not a verdict), every candidate's "not when" applies, or the content would have to be bent (padding with filler, dropping facts) to fit.

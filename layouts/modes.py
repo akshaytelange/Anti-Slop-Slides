@@ -226,6 +226,7 @@ PRESENT: dict[str, dict] = {
     "funnel_and_forecast": {"stages": {"max_items": 4, "fields": {"figure": 14, "label": 26, "sub": 0}},
                             "next": {"fields": {"heading": 16, "lead": 44, "figure": 10, "working": 90}}, "strip_heading": {"max_chars": 66},
                             "steps": {"max_items": 5, "fields": {"label": 14, "figure": 10, "sub": 0}}},
+    "composed": {"arrangement": {"max_chars": 14}},
     "compare_rows": {"reader_asks": {"max_chars": 90}, "stage_basis": {"max_chars": 110}, "columns": {"max_items": 3, "item_chars": 20}, "stages": {"item_chars": 14},
                      "rows": {"max_items": 5, "fields": {"name": 22, "sub": 0}, "sub": {"cells": (3, 34)}}},
     "value_chain": {"support": {"fields": {"text": 0}}, "primary": {"max_items": 5, "fields": {"figure": 10, "text": 0}}},
@@ -637,6 +638,9 @@ def _auto(c: dict, entry: dict, explicit=frozenset()) -> dict:
             val = [first_sentence(v, slot.get("item_chars")) for v in val[: slot.get("max_items") or len(val)]]
         elif kind == "numbers":
             pass
+        elif kind == "components":
+            import components
+            val = components.to_screen(val, first_sentence)
         elif kind in ("card", "branch"):
             items = (val.get("items") or [])[: slot.get("max_items") or None]
             val["items"] = [first_sentence(v, slot.get("item_chars")) for v in items]

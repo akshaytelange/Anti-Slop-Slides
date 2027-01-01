@@ -10470,6 +10470,135 @@
   }
  },
  {
+  "id": "composed",
+  "name": "Two or three components on one slide",
+  "family": "Composed",
+  "answers": "The title has two or three parts, each needs its own drawing, and no single layout draws them together",
+  "use_when": "A message with parts of different shapes: amounts and what they imply, where each item stands and the meeting that moves them, what passed the filters and the steps that follow. Name the arrangement (side, stack, side_over_row) and two or three components (funnel, bars, stage_rows, process_arrows, callout, pipeline_row, meeting_band). The first is the main one and takes about two thirds of the slide. Every component says in \"proves\" which part of the title it proves. Run `build_layouts.py components` for the fields.",
+  "avoid_when": "One drawing proves the whole title (use that layout: it has more room and its own checks), a component would only repeat the title or fill space, the slide would need a fourth component (make two slides), or the parts are points of text (that is a text layout and needs its \"no_picture\" record).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "arrangement": {
+    "type": "text",
+    "required": true,
+    "max_chars": 14,
+    "note": "side, stack or side_over_row"
+   },
+   "components": {
+    "type": "components",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "note": "Each: {\"component\": <name>, \"proves\": <the part of the title it proves>, and the component's own fields}"
+   }
+  },
+  "example": {
+   "title": "Reminder texts cut missed visits from 310 to 140 a month; a second text should reach 90",
+   "arrangement": "side",
+   "components": [
+    {
+     "component": "bars",
+     "proves": "Missed visits fell from 310 to 140 a month, and the target is 90",
+     "unit": "Missed visits a month, all clinics",
+     "highlight": 2,
+     "bars": [
+      {
+       "value": 310,
+       "figure": "310",
+       "label": "Before texts",
+       "sub": "January to March"
+      },
+      {
+       "value": 140,
+       "figure": "140",
+       "label": "One reminder text",
+       "sub": "April to June"
+      },
+      {
+       "value": 90,
+       "figure": "90",
+       "label": "Target",
+       "sub": "By December"
+      }
+     ]
+    },
+    {
+     "component": "callout",
+     "proves": "A second text should take 140 down to the target of 90",
+     "heading": "What closes the gap",
+     "lead": "A second text on the morning of the visit should remove about",
+     "figure": "50 a month",
+     "working": "In the three clinics that tried it, a morning text removed 36% of the missed visits that were left. 36% of 140 is 50."
+    }
+   ],
+   "source": "Clinic booking system (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "text only",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "arrangement": {
+    "type": "text",
+    "required": true,
+    "max_chars": 14,
+    "note": "side, stack or side_over_row"
+   },
+   "components": {
+    "type": "components",
+    "required": true,
+    "min_items": 2,
+    "max_items": 3,
+    "note": "Each: {\"component\": <name>, \"proves\": <the part of the title it proves>, and the component's own fields}"
+   }
+  }
+ },
+ {
   "id": "exec_summary",
   "name": "Argument ledger",
   "family": "Summary",

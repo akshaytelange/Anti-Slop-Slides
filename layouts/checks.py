@@ -33,7 +33,7 @@ want wants wanted need needs needed think thinks know knows mean means say says 
 see look going gonna get gets got let lets put make makes made show shows shown showing give gives given include includes take takes
 slide slides deck presentation page pages
 crore crores lakh lakhs lac lacs million millions billion billions thousand thousands percent percentage rupee rupees inr usd dollars""".split())
-SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points")
+SKIP_KEYS = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis", "source", "brief_points", "proves", "arrangement", "component")
 
 
 def _num(tok: str) -> str:
@@ -495,3 +495,44 @@ def boxes_notes(slides: list[dict], version: str) -> list[str]:
             "(chevron_flow, roadmap, funnel), a structure (org_chart, hub_spoke, issue_tree) or positions on a scale (nine_box, "
             "heat_table, matrix_2x2), and draw that. Keep a card layout only where the content is a list of points and nothing else. "
             "If that is true of this deck, set \"words_in_boxes_ok\": \"<why>\" at the top of the spec."]
+
+
+# ---- variety: a deck of one layout reads as one slide shown many times -----------------------
+ROWS_AND_TABLES = {"compare_rows", "plain_table", "comparison_table", "heat_table", "harvey_matrix", "rag_matrix", "raci", "table"}
+IN_A_ROW = 3          # this many slides of one look in a row is a run
+SHARE_OF_DECK = 1 / 3  # one look on more than this share of a deck of six or more content slides
+
+
+def _look(c: dict) -> str | None:
+    lid = c.get("layout") or c.get("type")
+    if not lid or lid in NOT_CONTENT or not str(c.get("part") or "1 of").startswith("1 of"):
+        return None
+    if c.get("layout") == "plain_table" and (c.get("columns") or [])[1:2] == ["Assumed figure"]:
+        return None
+    return "rows and tables" if lid in ROWS_AND_TABLES else lid
+
+
+def variety_notes(spec: dict) -> list[str]:
+    """The same look three times in a row, or on more than a third of the deck. Each slide may be
+    right on its own; together the reader stops seeing them. Waived with "similar_slides_ok"."""
+    if spec.get("similar_slides_ok") or spec.get("layout_sample"):
+        return []
+    looks = [(n, _look(c)) for n, c in enumerate(spec.get("slides") or [], 1)]
+    looks = [(n, k) for n, k in looks if k]
+    out, run = [], []
+    how = ("Ask of each what its message shows (`build_layouts.py shapes`): one of them is usually a ranking, a share, a change or a "
+           "sequence and has a drawing of its own; two that answer one question may be one slide, or one composed slide "
+           "(`build_layouts.py components`). If the deck really is a set of like-for-like tables, say why in \"similar_slides_ok\" at the top of the spec.")
+    for n, k in looks + [(0, None)]:
+        if run and k == run[-1][1]:
+            run.append((n, k))
+            continue
+        if len(run) >= IN_A_ROW:
+            out.append(f"deck: slides {', '.join(str(a) for a, _ in run)} are {len(run)} in a row drawn as {run[0][1].replace('_', ' ')}. {how}")
+        run = [(n, k)]
+    if len(looks) >= 6 and not out:
+        for k in dict.fromkeys(k for _, k in looks):
+            mine = [n for n, kk in looks if kk == k]
+            if len(mine) > 3 and len(mine) > len(looks) * SHARE_OF_DECK:
+                out.append(f"deck: {len(mine)} of {len(looks)} content slides are drawn as {k.replace('_', ' ')} (slides {', '.join(map(str, mine))}). {how}")
+    return out
