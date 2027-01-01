@@ -371,6 +371,47 @@ def stage_order_notes(c: dict, n: int) -> list[str]:
 ROW_MARKS = ("compare_rows", "plain_table", "coverage_marks")
 
 
+
+# ---- dates stand in their own column; a process card leads with its date or number ----
+_DATE = re.compile(r"\b(\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+\d{1,2}\b|"
+                   r"\d{1,2}[/.]\d{1,2}[/.]\d{2,4}|\d{4}-\d{2}-\d{2})", re.I)
+_DATE_HEAD = re.compile(r"\b(due|date|dates|by|deadline|when|go[- ]live)\b", re.I)
+DATED_ROWS = {"progress_to_total": "items", "compare_rows": "rows", "plain_table": "rows", "rag_matrix": "rows", "coverage_marks": "groups"}
+
+
+def date_column_notes(c: dict, n: int) -> list[str]:
+    """Rows with due dates written inside their notes. A reader of a status slide asks "by when?" of every row, and
+    looks for the answer in one place: a column of its own, with "No date set" where there is none."""
+    lid = c.get("layout") or c.get("type")
+    key = DATED_ROWS.get(lid)
+    rows = [r for r in (c.get(key) or []) if isinstance(r, dict)] if key else []
+    if len(rows) < 3 or c.get("dates_in_notes_ok"):
+        return []
+    heads = [str(h.get("head") or h.get("name") or "") if isinstance(h, dict) else str(h) for h in (c.get("columns") or c.get("measures") or [])]
+    if any(_DATE_HEAD.search(h) for h in heads):
+        return []
+    hit = [r for r in rows if any(isinstance(v, str) and _DATE.search(v) for k, v in r.items() if k not in ("name", "label"))]
+    if len(hit) < 2:
+        return []
+    how = ("add \"columns\": [\"Due\"] and give each item \"cells\": [\"<date>\"]; an item with no date is drawn as \"No date set\"" if lid == "progress_to_total"
+           else "add a column headed \"Due\" and write \"No date set\" where there is none")
+    return [f"slide {n} ({lid}): {len(hit)} of {len(rows)} rows carry a date inside a note or a cell of words. Give the dates a column of their own: {how}. "
+            "The reader asks \"by when?\" of every row and should find the answer in one place. If the dates are not due dates, set \"dates_in_notes_ok\": \"<why>\" on the slide."]
+
+
+def step_number_notes(c: dict, n: int) -> list[str]:
+    """Some steps of a process with a date or key number and some without: the cards of those without stand empty at the top."""
+    if c.get("layout") != "chevron_flow":
+        return []
+    steps = [s for s in (c.get("steps") or []) if isinstance(s, dict)]
+    have = [s for s in steps if str(s.get("number") or "").strip()]
+    if not have or len(have) == len(steps):
+        return []
+    missing = ", ".join(f"\"{s.get('name')}\"" for s in steps if s not in have)
+    return [f"slide {n} (chevron_flow): {len(have)} of {len(steps)} steps have a date or key number; {missing} {'has' if len(steps) - len(have) == 1 else 'have'} none. "
+            "Each card leads with that figure, so a card without one starts with an empty band. Give every step its date or number, or leave them all out."]
+
+
 def mark_notes(c: dict, n: int) -> list[str]:
     """A band of colour across one row makes the reader ask why that row. The title alone does not always answer:
     the reason is written on the row, or the row is not marked."""
@@ -665,4 +706,4 @@ def author_note_notes(c: dict, n: int) -> list[str]:
 
 
 def content_notes(c: dict, n: int) -> list[str]:
-    return author_note_notes(c, n) + unconfirmed_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + mark_notes(c, n) + stage_order_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)
+    return author_note_notes(c, n) + unconfirmed_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + mark_notes(c, n) + date_column_notes(c, n) + step_number_notes(c, n) + stage_order_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)

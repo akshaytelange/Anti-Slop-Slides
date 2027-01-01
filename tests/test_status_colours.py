@@ -648,3 +648,61 @@ def test_both_versions_built_together_match_each_built_alone(lid, tmp_path):
         alone = tmp_path / f"alone-{mode}.pptx"
         bl.build_mode(copy.deepcopy(before), alone, mode, False, tmp_path)
         assert _accents(done[mode][0]) == _accents(alone), mode
+
+
+# ---- process cards lead with the date or number; dates stand in their own column ----
+def test_a_process_card_leads_with_its_number_and_has_no_bullets(tmp_path):
+    from pptx import Presentation
+    sl = sample("chevron_flow")
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    shapes = list(Presentation(str(out)).slides[0].shapes)
+    tops = {sh.text_frame.text: sh.top for sh in shapes if sh.has_text_frame and sh.text_frame.text}
+    first = sl["steps"][0]
+    assert tops[first["number"]] < tops[first["details"][0]], "the key number stands above the details"
+    assert not any(sh.has_text_frame and sh.text_frame.text.strip() in ("•", "·") for sh in shapes), "no bullet marks"
+
+
+def test_steps_with_a_state_take_the_shade_of_that_state(tmp_path):
+    from pptx import Presentation
+    sl = sample("chevron_flow")
+    sl.pop("branch", None)
+    for st, state in zip(sl["steps"], ["done", "done", "in_progress", "planned", "planned"]):
+        st["state"] = state
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    texts = [sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    assert "Done" in texts and "In progress" in texts and "Planned" in texts, "a key names the states"
+
+
+def test_some_steps_with_a_number_and_some_without_is_reported():
+    sl = sample("chevron_flow")
+    assert draft_checks.step_number_notes(sl, 1) == []
+    sl["steps"][1].pop("number")
+    assert "Route" in draft_checks.step_number_notes(sl, 1)[0]
+    for st in sl["steps"]:
+        st.pop("number", None)
+    assert draft_checks.step_number_notes(sl, 1) == []
+
+
+def test_due_dates_get_a_column_and_a_missing_one_is_written_out(tmp_path):
+    from pptx import Presentation
+    sl = sample("progress_to_total")
+    sl["columns"] = ["Due", "Owner"]
+    for k, it in enumerate(sl["items"]):
+        it["cells"] = [f"{k + 3} May" if k else "", "Pilot lead"]
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    texts = [sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    assert "Due" in texts and "Owner" in texts and "No date set" in texts and "4 May" in texts
+
+
+def test_dates_hidden_in_notes_are_reported_until_they_have_a_column():
+    sl = sample("progress_to_total")
+    for k, it in enumerate(sl["items"]):
+        it["note"] = f"Due {k + 3} May"
+    assert "column of their own" in draft_checks.date_column_notes(sl, 1)[0]
+    sl["columns"] = ["Due"]
+    assert draft_checks.date_column_notes(sl, 1) == []
+    plain = sample("progress_to_total")
+    assert draft_checks.date_column_notes(plain, 1) == []

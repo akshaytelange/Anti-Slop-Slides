@@ -41,7 +41,8 @@ def build(slides, tmp_path, mode="read", **deck):
 
 def bar_fills(slide):
     ch = next(sh.chart for sh in slide.shapes if getattr(sh, "has_chart", False))
-    return [pt.find(".//{*}schemeClr").get("val") for pt in ch._chartSpace.iter("{*}dPt")]
+    # The full accent is the theme colour as it is; a context bar is a lighter shade of it (it carries a lumMod).
+    return [(lambda c: c.get("val") if len(c) == 0 else "shade")(pt.find(".//{*}schemeClr")) for pt in ch._chartSpace.iter("{*}dPt")]
 
 
 def test_chart_accents_the_bar_the_title_names_and_none_otherwise(tmp_path):

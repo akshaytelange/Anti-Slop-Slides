@@ -281,6 +281,14 @@ def coverage_marks(d: Deck, s, c):
 
 
 # ------------------------------------------------------------------ how much of each total is done
+NO_DATE = "No date set"
+
+
+def is_date_head(head) -> bool:
+    """True for a column that holds due dates, by its heading."""
+    return bool(__import__("re").search(r"\b(due|date|by|deadline|when|go[- ]live)\b", str(head).lower()))
+
+
 @layout("progress_to_total", "For each item, how much of its total is done", "Numbers",
         "How far is each one towards its own total?",
         "Three to eight items (workstreams, sites, budgets, targets), each with an amount done and a total, where the reader "
@@ -292,6 +300,8 @@ def coverage_marks(d: Deck, s, c):
         {"items": S("list", required=True, min_items=3, max_items=8, fields={"name": 30, "figure": 24, "note": 50},
                     note="Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about (its name and share take the accent); \"late\": true draws the bar in red; \"done\": null for a count nobody has reported, drawn as a dashed track with the words in \"unknown\" (\"Not reported\"), never as zero"),
          "item_label": S(max_chars=20), "done_label": S(max_chars=24),
+         "columns": S("strings", max_items=2, item_chars=16, note="Up to two more columns, such as \"Due\" and \"Owner\"; each item then gives "
+                      "\"cells\" in that order (18 characters each). When the items have due dates, a date column is expected: a date left out is drawn as \"No date set\""),
          "state_labels": S("row", fields={"done": 16, "in_progress": 16, "late": 16}, note="Other words for the key: complete, under way, late")},
         {"title": "Four of five workstreams are past halfway; record transfer is at 20%",
          "item_label": "Workstream", "done_label": "Done so far",
@@ -305,17 +315,24 @@ def progress_to_total(d: Deck, s, c):
     d.header(s, c)
     big = on_screen(d)
     items = c["items"]
-    name_w = 280 if big else 256
-    pct_w = 88
-    fig_w = 300 if big else 264
+    # Optional columns after the amounts: a due date, an owner. On screen only the first is kept. A due date that
+    # nobody has set is written out ("No date set"), never left blank.
+    cols = [str(v) for v in (c.get("columns") or [])][:1 if big else 2]
+    col_w = (190 if big else 160) if cols else 0
+    name_w = (250 if big else 216) if cols else (280 if big else 256)
+    pct_w = (92 if big else 72) if cols else 88
+    fig_w = ((236 if big else 200) if cols else (300 if big else 264))
     x_t = X0 + name_w
-    tw = X1 - x_t - pct_w - fig_w - 16
+    tw = X1 - x_t - pct_w - fig_w - 16 - col_w * len(cols)
     head = 32
     # A few items do not fill the slide: the rows keep their height and the picture stands in the middle of the
     # space, with as much room above it as below, instead of leaving the lower half empty.
     y = centred_top(head + min(96.0, (BODY_Y1 - BODY_Y0 - head) / len(items)) * len(items) + 32)
     d.text(s, X0 + 12, y, name_w - 12, head, [[(mid(c, "item_label"), B)]], size=T_BODY, color="muted", anchor="m")
     d.text(s, x_t, y, tw, head, [[(mid(c, "done_label"), B)]], size=T_BODY, color="muted", anchor="m")
+    x_c = X1 - col_w * len(cols)
+    for j, col in enumerate(cols):
+        d.text(s, x_c + j * col_w, y, col_w - 12, head, [[(col, B)]], size=T_BODY, color="muted", anchor="m")
     y += head
     d.line(s, X0, y, X1, y, color="ink")
     rh = min(96.0, (BODY_Y1 - y) / len(items))
@@ -347,6 +364,15 @@ def progress_to_total(d: Deck, s, c):
                anchor="b" if sub else "m")
         if sub:
             d.text(s, fx, ry + rh / 2 + 2, fig_w, rh / 2 - 8, sub, size=T_CAPTION, color="muted", anchor="t")
+        cells = list(it.get("cells") or [])
+        for j, col in enumerate(cols):
+            cell = str(cells[j]).strip() if j < len(cells) and cells[j] is not None else ""
+            dated = is_date_head(col)
+            if not cell:
+                cell = NO_DATE if dated else "Not named"
+            missing = cell in (NO_DATE, "Not named")
+            d.text(s, x_c + j * col_w, ry + 6, col_w - 12, rh - 12, [[(cell, B if dated else {})]], size=T_BODY, anchor="m",
+                   color="alert" if dated and (missing or it.get("late")) else ("muted" if missing else "ink"))
     end = y + rh * len(items)
     d.line(s, X0, end, X1, end, color="ink")
     used = {"late" if it.get("late") else ("done" if float(it["done"]) >= float(it["total"]) else "in_progress")

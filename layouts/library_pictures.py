@@ -262,7 +262,7 @@ def roles_along_flow(d: Deck, s, c):
     sw = (X1 - lx) / n
     y = BODY_Y0
     for i, st in enumerate(stages):
-        d.chevron(s, lx + i * sw, y, sw, 48, st, fill="grey", color="ink", first=i == 0, size=T_BODY if big else T_HEAD)
+        d.chevron(s, lx + i * sw, y, sw, 48, st, fill=kit.ramp(i, n, light=0.82, dark=0.58, accent=d.t.get("accent"))[0], color="ink", first=i == 0, size=T_BODY if big else T_HEAD)
     detail = any(mid(t, "text") for t in agenda)     # on screen the agenda is its three heads only
     band_h = (128 if detail or not big else 112) if meet.get("name") else 0
     out_h = (56 if big else 44) if outs else 0
@@ -787,8 +787,8 @@ def funnel_and_forecast(d: Deck, s, c):
     x = X0
     for i, p in enumerate(steps + dots):
         dot, on, w = bool(p.get("dotted")), bool(p.get("highlight")), wid[i]
-        fill = "accent" if on else ("card" if dot else ("chip" if i % 2 == 0 else "grey"))
-        b = d.box(s, x, by, w, bh, fill=fill, line="muted" if dot else ("line" if fill == "chip" else None), radius=0)
+        fill = "accent" if on else ("card" if dot else kit.ramp(i, len(steps), light=0.82, dark=0.58, accent=d.t.get("accent"))[0])
+        b = d.box(s, x, by, w, bh, fill=fill, line="muted" if dot else None, radius=0)
         if dot:
             b.line.dash_style = MSO_LINE.DASH
         col = "FFFFFF" if on else "ink"

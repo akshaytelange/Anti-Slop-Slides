@@ -709,7 +709,9 @@ class Deck:
         return x
 
     def bar_chart(self, s, x, y, w, h, cats, vals, highlight=0, fmt="0", horizontal=True):
-        """A native, editable bar chart: one accent bar, the rest grey."""
+        """A native, editable bar chart: one accent bar, the rest in a light, calm shade of the deck's own colour,
+        so the bars that give the context follow a change of theme as well."""
+        quiet = ramp(0, 1, light=0.6, accent=self.t.get("accent"))[0]
         cd = CategoryChartData()
         cd.categories = cats
         cd.add_series("Value", vals)
@@ -742,7 +744,7 @@ class Deck:
         for i in range(len(vals)):
             pt = ser.points[i]
             pt.format.fill.solid()
-            self.paint(pt.format.fill.fore_color, "accent" if i == highlight else "grey")
+            self.paint(pt.format.fill.fore_color, "accent" if i == highlight else quiet)
         return ch
 
     def picture(self, s, x, y, w, h, path=None, need="image", fill=False):

@@ -1471,7 +1471,7 @@
   "name": "Arrow steps with details below",
   "family": "Process",
   "answers": "How does it work, step by step?",
-  "use_when": "A process of three to six steps in one direction; each step has a name, optional key number and up to three details. An optional branch row shows exceptions.",
+  "use_when": "A process of three to six steps in one direction; each step has a name, an optional date or key number (drawn large at the top of its card) and up to three short details, written without bullets. A step may carry a \"state\" (done, in_progress, planned, late): its arrow then takes the shade of that state. An optional branch row shows exceptions.",
   "avoid_when": "The flow has loops or many decision points (use the diagram layout), or several teams (use swimlane in build_deck.py).",
   "slots": {
    "title": {
@@ -1550,6 +1550,8 @@
     },
     {
      "name": "Route",
+     "number": "1",
+     "number_label": "owner for the case",
      "details": [
       "Owner checks the form is complete",
       "Sends it to three teams at once"
@@ -1567,6 +1569,8 @@
     },
     {
      "name": "Approve",
+     "number": "1 day",
+     "number_label": "to sign off",
      "details": [
       "Category head approves",
       "Owner tells the supplier"
@@ -11264,6 +11268,13 @@
     "required": false,
     "max_chars": 24
    },
+   "columns": {
+    "type": "strings",
+    "required": false,
+    "max_items": 2,
+    "item_chars": 16,
+    "note": "Up to two more columns, such as \"Due\" and \"Owner\"; each item then gives \"cells\" in that order (18 characters each). When the items have due dates, a date column is expected: a date left out is drawn as \"No date set\""
+   },
    "state_labels": {
     "type": "row",
     "required": false,
@@ -11316,7 +11327,7 @@
   },
   "engine": "layouts",
   "screen": "Same slide, larger type",
-  "simple": "items 3-6",
+  "simple": "items 3-6, columns up to 2",
   "simple_slots": {
    "title": {
     "type": "text",
@@ -11358,6 +11369,13 @@
     "type": "text",
     "required": false,
     "max_chars": 24
+   },
+   "columns": {
+    "type": "strings",
+    "required": false,
+    "max_items": 2,
+    "item_chars": 9,
+    "note": "Up to two more columns, such as \"Due\" and \"Owner\"; each item then gives \"cells\" in that order (18 characters each). When the items have due dates, a date column is expected: a date left out is drawn as \"No date set\""
    },
    "state_labels": {
     "type": "row",

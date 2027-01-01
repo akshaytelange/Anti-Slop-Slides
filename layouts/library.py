@@ -715,7 +715,7 @@ def centred_top(height: float, least: float = 72) -> float:
 
 @layout("chevron_flow", "Arrow steps with details below", "Process",
         "How does it work, step by step?",
-        "A process of three to six steps in one direction; each step has a name, optional key number and up to three details. An optional branch row shows exceptions.",
+        "A process of three to six steps in one direction; each step has a name, an optional date or key number (drawn large at the top of its card) and up to three short details, written without bullets. A step may carry a \"state\" (done, in_progress, planned, late): its arrow then takes the shade of that state. An optional branch row shows exceptions.",
         "The flow has loops or many decision points (use the diagram layout), or several teams (use swimlane in build_deck.py).",
         {"steps": S("list", required=True, min_items=3, max_items=6, fields={"name": 18, "number": 6, "number_label": 22}, sub={"details": (3, 60)}),
          "branch": S("branch", fields={"label": 60}, max_items=3, item_chars=70,
@@ -724,9 +724,9 @@ def centred_top(height: float, least: float = 72) -> float:
         {"title": "A supplier now moves from form to first order in five steps",
          "lead": "One owner follows the case from start to finish.",
          "steps": [{"name": "Submit form", "number": "1", "number_label": "form for everything", "details": ["Supplier fills one online form", "Uploads all documents once"]},
-                   {"name": "Route", "details": ["Owner checks the form is complete", "Sends it to three teams at once"]},
+                   {"name": "Route", "number": "1", "number_label": "owner for the case", "details": ["Owner checks the form is complete", "Sends it to three teams at once"]},
                    {"name": "Check", "number": "3", "number_label": "checks in parallel", "details": ["Finance confirms bank details", "Quality reviews certificates", "Legal reviews the contract"]},
-                   {"name": "Approve", "details": ["Category head approves", "Owner tells the supplier"]},
+                   {"name": "Approve", "number": "1 day", "number_label": "to sign off", "details": ["Category head approves", "Owner tells the supplier"]},
                    {"name": "First order", "number": "10", "number_label": "days median", "details": ["Supplier is live in the system", "Buyer raises the first order"]}],
          "branch": {"label": "If a check fails", "sequence": True, "items": ["Owner asks the supplier for the missing item once", "Case pauses; the other checks continue", "After 15 days open, the case goes to the weekly review"]},
          "source": "Pilot process map (placeholder data)"})
@@ -746,7 +746,8 @@ def chevron_flow(d: Deck, s, c):
     gap = 16
     cw = (BODY_W - gap * (n - 1)) / n  # cards share the arrows' outer edges
     rows = max(len(st.get("details") or []) for st in steps) or 1
-    avail = bottom - (BODY_Y0 + ch + 16) - 24 - (84 if has_num else 0)
+    states = [kit.state_of(st.get("state")) for st in steps]
+    avail = bottom - (BODY_Y0 + ch + 16) - 24 - (96 if has_num else 0) - (32 if any(states) else 0)
     natural = lambda sz: max(est_lines(str(t), cw - 48, sz) for st in steps for t in (st.get("details") or [""])) * sz * 1.65 + 24  # noqa: E731
     # A short list is set one size larger and opened up, so the cards reach down the slide
     # instead of stopping at the top third.
@@ -770,7 +771,7 @@ def chevron_flow(d: Deck, s, c):
         # height instead of leaving the lower half of the slide empty.
         row_h = avail * 0.85 / rows
         spread = max(spread, row_h / natural(size))
-    if not has_num and not br and rows <= 2 and rows * natural(T_HEAD) <= avail * 0.45:
+    if not has_num and not br and not any(states) and rows <= 2 and rows * natural(T_HEAD) <= avail * 0.45:
         # A line or two under each step: the arrows are the picture. They are drawn large
         # with the words under them and no boxes, which would stand four fifths empty.
         big = on_screen(d)
@@ -792,27 +793,41 @@ def chevron_flow(d: Deck, s, c):
             if paras:
                 d.text(s, ax + (8 if i == 0 else 32), top + ch + 24, tw, text_h + 8, paras, size=tsize, color="ink", gap=6, spacing=1.15)
         return
+    # The card under each arrow leads with the step's date or key number, large, then its details as short
+    # lines without bullets. A step with a "state" has its arrow in the shade of that state, with a key.
+    lab_h = max([est_lines(str(mid(st, "number_label")), cw - 32, d.shown(T_SMALL)) for st in steps] or [1]) * d.shown(T_SMALL) * 1.6 + 4
+    head = (52 + lab_h + 12) if has_num else 0
+    num_size = min([figure_size(str(st["number"]), cw - 32, sizes=(36, 24)) for st in steps if st.get("number")] or [36])
+    key_h = 32 if any(states) else 0
+    card_h = min(bottom - (BODY_Y0 + key_h + ch + 16), 16 + head + rows * row_h + 6)  # as tall as the content, no taller
+    # A short picture stands in the middle of the space, not at the top with the lower half empty.
+    top = BODY_Y0 if br else centred_top(key_h + ch + 16 + card_h) + key_h
+    if br:
+        top += key_h
+    if any(states):
+        d.state_key(s, X0, top - 36, {v for v in states if v})
+    y = top + ch + 16
+    bottom_c = y + card_h
     for i, st in enumerate(steps):
         x = X0 + i * (w - overlap)
         last = i == hot
-        d.chevron(s, x, BODY_Y0, w, ch, st["name"], fill=shades[i], first=i == 0, overlap=overlap,
-                  color="FFFFFF" if last else "ink")
+        look = d.state_style(states[i]) if states[i] else None
+        arrow = d.chevron(s, x, top, w, ch, st["name"], fill=look["fill"] if look else shades[i], first=i == 0, overlap=overlap,
+                          color=look["text"] if look else ("FFFFFF" if last else "ink"))
+        if look and look["line"]:              # planned work is an outline, as in the key
+            from pptx.util import Pt
+            d.paint(arrow.line.color, look["line"])
+            arrow.line.width = Pt(1.25)
         cx = X0 + i * (cw + gap)
-        y = BODY_Y0 + ch + 16
-        bottom_c = min(bottom, y + 16 + rows * row_h + (84 if has_num else 0) + 6)  # as tall as the content, no taller
         d.box(s, cx, y, cw, bottom_c - y, fill="card", line="line")
-        # Details start at the same height in every card. A key number, where
-        # a step has one, sits at the foot; only the last step's is in the accent.
-        foot = 88 if has_num else 0
-        # One row height for all cards, so the details line up across steps.
-        d.bullets(s, cx + 16, y + 16, cw - 32, rows * row_h, (st.get("details") or []) + [""] * (rows - len(st.get("details") or [])),
-                  size=size, spread=spread)
+        ty = y + 16
         if st.get("number"):
-            fy = bottom_c - foot - 4
-            d.line(s, cx + 16, fy, cx + cw - 16, fy)
-            d.text(s, cx + 16, fy + 8, cw - 32, 40, st["number"], size=32, bold=True, color="accent" if last else "ink",
-                   anchor="m", fit=False)
-            d.text(s, cx + 16, fy + 48, cw - 32, 24, mid(st, "number_label"), size=T_SMALL, color="muted")
+            d.text(s, cx + 16, ty, cw - 32, 44, [[(str(st["number"]), B)]], size=num_size, color="accent" if last else "ink", anchor="m", fit=False)
+            d.text(s, cx + 16, ty + 48, cw - 32, lab_h, mid(st, "number_label"), size=T_SMALL, color="muted", fit=False)
+        if has_num and any(x_.get("details") for x_ in steps):
+            d.line(s, cx + 16, ty + head - 8, cx + cw - 16, ty + head - 8)
+        for k, line in enumerate(st.get("details") or []):
+            d.text(s, cx + 16, ty + head + k * row_h + 4, cw - 32, row_h - 6, str(line), size=size, anchor="t", spacing=1.1)
     if br:
         y = bottom_c + 16
         d.box(s, X0, y, BODY_W, BODY_Y1 - y, fill="panel")
@@ -836,10 +851,11 @@ def _empty_below(d: Deck, used_to: float, fix: str):
 
 
 def _ramp(d: Deck, n: int, hot: int | None = None):
-    """Light grey steps that deepen a little from first to last. At most one step carries the
-    accent: the step the title is about (`hot`, 0-based). With hot = -1 no step does."""
+    """Light shades of the deck's own colour that deepen a little from first to last, so a change of
+    palette carries the steps. At most one step carries the full accent: the step the title is about
+    (`hot`, 0-based). With hot = -1 no step does."""
     hot = -1 if hot is None else hot
-    return ["accent" if i == hot else ("grey", -0.08 - 0.14 * i / max(1, n - 1)) for i in range(n)]
+    return ["accent" if i == hot else kit.ramp(i, n, light=0.82, dark=0.58, accent=d.t.get("accent") if d is not None else None)[0] for i in range(n)]
 
 
 def _hot(c: dict, n: int) -> int:

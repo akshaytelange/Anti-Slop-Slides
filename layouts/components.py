@@ -231,7 +231,8 @@ def process_arrows(d: Deck, s, p, x, y, w, h):
     for i, t in enumerate(steps):
         on = hot == i + 1
         cx = x + i * cw
-        d.chevron(s, cx, y, cw, ch, t["label"], fill="accent" if on else "grey", color="FFFFFF" if on else "ink", first=i == 0, size=T_HEAD)
+        d.chevron(s, cx, y, cw, ch, t["label"], fill="accent" if on else kit.ramp(i, n, light=0.82, dark=0.58, accent=d.t.get("accent"))[0],
+                  color="FFFFFF" if on else "ink", first=i == 0, size=T_HEAD)
         if _get(t, "text"):
             d.text(s, cx + 12, y + ch + 12, cw - 40, h - ch - 12, t["text"], size=T_BODY, color="ink")
 
@@ -296,8 +297,9 @@ def pipeline_row(d: Deck, s, p, x, y, w, h):
     bx = x
     for i, t in enumerate(steps + dots):
         dot, on, bw = bool(t.get("dotted")), bool(t.get("highlight")), wid[i]
-        fill = "accent" if on else ("card" if dot else ("chip" if i % 2 == 0 else "grey"))
-        b = d.box(s, bx, by, bw, bh, fill=fill, line="muted" if dot else ("line" if fill == "chip" else None), radius=0)
+        # Shades of the deck's own colour, a little deeper at each stage, so a change of palette carries the row.
+        fill = "accent" if on else ("card" if dot else kit.ramp(i, len(steps), light=0.82, dark=0.58, accent=d.t.get("accent"))[0])
+        b = d.box(s, bx, by, bw, bh, fill=fill, line="muted" if dot else None, radius=0)
         if dot:
             b.line.dash_style = MSO_LINE.DASH
         col = "FFFFFF" if on else "ink"
