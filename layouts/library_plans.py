@@ -11,7 +11,7 @@ version. Example content is made up.
 from __future__ import annotations
 
 from kit import BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, X1, Deck
-from library import S, layout, mid, on_screen
+from library import S, centred_top, layout, mid, on_screen
 
 import kit
 
@@ -77,8 +77,12 @@ def gantt(d: Deck, s, c):
     nw = 300 if big else 272
     gx0 = X0 + gw + nw + 8                       # where the time scale starts
     ww = (X1 - gx0) / total
-    y = BODY_Y0
     ph, wh = (32 if periods else 0), 24
+    # A short plan keeps its row height and stands in the middle of the space instead of leaving the lower half empty.
+    foot0 = 28 if any(r.get("milestone") or r.get("provisional") or r.get("state") for r in rows) else 0
+    room0 = (BODY_Y1 - foot0 - (BODY_Y0 + ph + wh + 8)) / len(rows)
+    rh0 = next((v for v in (72.0, 64.0, 56.0, 48.0, 40.0) if v <= room0), room0)
+    y = centred_top(ph + wh + 8 + rh0 * len(rows) + foot0)
     x = gx0
     starts = []
     for i, p in enumerate(periods):
@@ -306,8 +310,10 @@ def progress_to_total(d: Deck, s, c):
     fig_w = 300 if big else 264
     x_t = X0 + name_w
     tw = X1 - x_t - pct_w - fig_w - 16
-    y = BODY_Y0
     head = 32
+    # A few items do not fill the slide: the rows keep their height and the picture stands in the middle of the
+    # space, with as much room above it as below, instead of leaving the lower half empty.
+    y = centred_top(head + min(96.0, (BODY_Y1 - BODY_Y0 - head) / len(items)) * len(items) + 32)
     d.text(s, X0 + 12, y, name_w - 12, head, [[(mid(c, "item_label"), B)]], size=T_BODY, color="muted", anchor="m")
     d.text(s, x_t, y, tw, head, [[(mid(c, "done_label"), B)]], size=T_BODY, color="muted", anchor="m")
     y += head
