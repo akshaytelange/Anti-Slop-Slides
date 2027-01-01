@@ -137,7 +137,7 @@ def test_dashboard_panels_are_sized_to_their_points(tmp_path):
 
 
 # ---- four layouts a status deck needs ---------------------------------------------------------
-PLANS = ("gantt_weeks", "coverage_marks", "progress_to_total", "ranked_bars_long")
+PLANS = ("gantt", "coverage_marks", "progress_to_total", "ranked_bars_long")
 
 
 def test_plan_layouts_pass_check_and_build_in_both_versions(tmp_path):
@@ -170,9 +170,12 @@ def test_plan_layouts_are_drawn_to_scale(tmp_path):
 
 
 def test_plan_layouts_refuse_what_cannot_be_drawn():
-    g = copy.deepcopy(bl.gallery_slide("gantt_weeks"))
+    g = copy.deepcopy(bl.gallery_slide("gantt"))
     g["rows"][0]["end"] = 40
-    assert any("week numbers from 1 to 26" in p for p in bl.validate(g, 1))
+    assert any("step numbers from 1 to 26" in p for p in bl.validate(g, 1))
+    g = copy.deepcopy(bl.gallery_slide("gantt"))
+    g.pop("periods")
+    assert any("give the time scale" in p for p in bl.validate(g, 1))
     c = copy.deepcopy(bl.gallery_slide("coverage_marks"))
     c["groups"][0]["covered"] = 9
     assert any("covered" in p for p in bl.validate(c, 1))
@@ -185,3 +188,34 @@ def test_plan_layouts_refuse_what_cannot_be_drawn():
     assert any("more than three are highlighted" in q for q in bl.validate(r, 1))
     r["items"] = r["items"][:8]
     assert any("needs at least 12" in q for q in bl.validate(r, 1))
+
+
+def test_gantt_takes_any_time_scale(tmp_path):
+    base = copy.deepcopy(bl.gallery_slide("gantt"))
+    months = dict(base, periods=[{"name": "2031", "units": 9}, {"name": "2032", "units": 3}],
+                  unit_labels=["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"], today=4, milestone_label="Go-live")
+    plain = dict(base, units=8, today=3, milestone_label="Go-live")
+    plain.pop("periods")
+    for sl in (months, plain):
+        top = 12 if sl is months else 8
+        for i, r in enumerate(sl["rows"]):
+            r.update(start=min(i + 1, top), end=min(i + 2, top))
+            r.pop("group", None) if sl is plain else None
+            if "milestone" in r:
+                r["milestone"] = r["start"]
+        sl["title"] = "Staff training is the only task that cannot slip"
+    spec = {"layout_sample": True, "slides": [months, plain]}
+    assert not [p for p in bl.check(copy.deepcopy(spec)) if "advice" not in p]
+    for mode in ("read", "present"):
+        _, notes = bl.build_mode(copy.deepcopy(spec), tmp_path / f"{mode}.pptx", mode=mode)
+        assert not [n for n in notes if "overflow" in n]
+
+
+def test_gantt_explains_a_provisional_bar_in_both_versions(tmp_path):
+    from pptx import Presentation
+    sl = copy.deepcopy(bl.gallery_slide("gantt"))
+    assert any(r.get("provisional") for r in sl["rows"])
+    for mode in ("read", "present"):
+        out, _ = bl.build_mode({"layout_sample": True, "slides": [copy.deepcopy(sl)]}, tmp_path / f"{mode}.pptx", mode=mode)
+        words = " ".join(sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame)
+        assert "Dates not yet agreed" in words and "Go-live, week 20" in words

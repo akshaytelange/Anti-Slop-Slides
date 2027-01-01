@@ -52,7 +52,7 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 | What changes, aspect by aspect? | `before_after` | `grouped_column` (numbers), `dumbbell` |
 | Which option wins and why? | What the options differ on, drawn: `who_serves_whom` (who does the work and what stops when one fails), `range_bars`, `chart_callout`, `harvey_matrix` | `option_cards` (with `pros` and `cons` when both sides matter), `comparison_table`, `matrix_2x2` |
 | How much came in, what did each filter take out, where does the rest stand? | `stream_flow` (widths to scale, a branch falls away at each filter, the rest splits) | `funnel` (no split at the end), `sankey` |
-| Which task runs in which weeks, and where are we today? | `gantt_weeks` (bars on a week scale under their quarters, a today line, one milestone a row) | `roadmap`, `timeline` |
+| Which task runs when, and where are we today? | `gantt` (bars on a time scale you choose: days, weeks, months or quarters; optional periods above, groups of rows, a today line, one milestone a row) | `roadmap`, `timeline` |
 | In each area, how many are there and how many have we covered? | `coverage_marks` (one circle an item, filled when covered) | `progress_to_total`, `waffle` |
 | How far is each one towards its own total? | `progress_to_total` (one track an item, filled to the share done, amounts beside it) | `coverage_marks`, `chart_callout` |
 | Where does each of twenty or more items stand? | `ranked_bars_long` (two columns on one scale, highest first, a line for the average) | `chart_callout`, `tile_map` |

@@ -10470,11 +10470,11 @@
   }
  },
  {
-  "id": "gantt_weeks",
-  "name": "Tasks by the week, under their quarters",
+  "id": "gantt",
+  "name": "Gantt chart: tasks as bars on a time scale",
   "family": "Process",
-  "answers": "Which task runs in which weeks, what overlaps, and where are we today?",
-  "use_when": "Four to ten tasks or workstreams with a start week and an end week, over one to four periods (quarters or months) whose weeks are counted in one run. Optional: a group name that repeats down the rows, one dated milestone a row, and a line for today. The title names the task or the date that matters, and that row takes the accent.",
+  "answers": "Which task runs when, what overlaps, and where are we today?",
+  "use_when": "Four to ten tasks or workstreams with a start and an end on one time scale. You choose the scale for the slide: \"units\" is how many steps it has (days, weeks, months, quarters, sprints) and \"unit_labels\" names them when numbers are not enough (\"Jan\", \"Feb\"). Optional: a band of periods above the scale (quarters over weeks, years over quarters, phases over sprints), a group name that repeats down the rows (workstream, owner, site), one milestone a row, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. Colour has one meaning: the accent is the row the title names, and status is written in words. The title names the task or the date that matters, and that row takes the accent.",
   "avoid_when": "Three to five phases with what each delivers (use roadmap), dates without durations (use timeline), or more than ten rows (group them into workstreams first, or split the plan by workstream).",
   "slots": {
    "title": {
@@ -10505,15 +10505,28 @@
     "type": "assumed",
     "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
+   "units": {
+    "type": "int",
+    "required": false,
+    "note": "How many steps the scale has (2 to 53). Leave out when \"unit_labels\" or \"periods\" give it"
+   },
+   "unit_labels": {
+    "type": "strings",
+    "required": false,
+    "min_items": 2,
+    "max_items": 24,
+    "item_chars": 6,
+    "note": "One short label a step, in place of numbers"
+   },
    "periods": {
     "type": "list",
-    "required": true,
+    "required": false,
     "min_items": 1,
-    "max_items": 4,
+    "max_items": 6,
     "fields": {
      "name": 14
     },
-    "note": "Each with \"weeks\": how many weeks it holds. Weeks are numbered in one run from 1 across the periods"
+    "note": "Optional band above the scale. Each with \"units\": how many steps it spans; together they cover the scale"
    },
    "rows": {
     "type": "list",
@@ -10525,12 +10538,12 @@
      "group": 18,
      "label": 18
     },
-    "note": "Each with \"start\" and \"end\" (week numbers, inclusive); optional \"milestone\" (a week number) and \"highlight\": true"
+    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\""
    },
    "today": {
     "type": "int",
     "required": false,
-    "note": "Week number where the today line is drawn"
+    "note": "Step number where the today line is drawn"
    },
    "today_label": {
     "type": "text",
@@ -10541,6 +10554,12 @@
     "type": "text",
     "required": false,
     "max_chars": 30
+   },
+   "provisional_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30,
+    "note": "Words for the lighter bar in the key; \"Dates not yet agreed\" when left out"
    }
   },
   "example": {
@@ -10548,11 +10567,11 @@
    "periods": [
     {
      "name": "Q1",
-     "weeks": 13
+     "units": 13
     },
     {
      "name": "Q2",
-     "weeks": 13
+     "units": 13
     }
    ],
    "rows": [
@@ -10598,7 +10617,8 @@
      "group": "Go-live",
      "name": "All clinics",
      "start": 23,
-     "end": 26
+     "end": 26,
+     "provisional": true
     }
    ],
    "today": 9,
@@ -10608,7 +10628,7 @@
   },
   "engine": "layouts",
   "screen": "Same slide, larger type",
-  "simple": "periods 1-4, rows 4-8",
+  "simple": "unit_labels 2-24, periods 1-4, rows 4-8",
   "simple_slots": {
    "title": {
     "type": "text",
@@ -10629,15 +10649,28 @@
     "type": "assumed",
     "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
    },
+   "units": {
+    "type": "int",
+    "required": false,
+    "note": "How many steps the scale has (2 to 53). Leave out when \"unit_labels\" or \"periods\" give it"
+   },
+   "unit_labels": {
+    "type": "strings",
+    "required": false,
+    "min_items": 2,
+    "max_items": 24,
+    "item_chars": 6,
+    "note": "One short label a step, in place of numbers"
+   },
    "periods": {
     "type": "list",
-    "required": true,
+    "required": false,
     "min_items": 1,
     "max_items": 4,
     "fields": {
      "name": 14
     },
-    "note": "Each with \"weeks\": how many weeks it holds. Weeks are numbered in one run from 1 across the periods"
+    "note": "Optional band above the scale. Each with \"units\": how many steps it spans; together they cover the scale"
    },
    "rows": {
     "type": "list",
@@ -10649,12 +10682,12 @@
      "group": 12,
      "label": 0
     },
-    "note": "Each with \"start\" and \"end\" (week numbers, inclusive); optional \"milestone\" (a week number) and \"highlight\": true"
+    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\""
    },
    "today": {
     "type": "int",
     "required": false,
-    "note": "Week number where the today line is drawn"
+    "note": "Step number where the today line is drawn"
    },
    "today_label": {
     "type": "text",
@@ -10665,6 +10698,12 @@
     "type": "text",
     "required": false,
     "max_chars": 30
+   },
+   "provisional_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 30,
+    "note": "Words for the lighter bar in the key; \"Dates not yet agreed\" when left out"
    }
   }
  },

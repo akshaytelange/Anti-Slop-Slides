@@ -1,6 +1,6 @@
 """Four layouts a status or review deck needs and the library did not have.
 
-  gantt_weeks        tasks as bars on a week scale, under the quarters or months they fall in
+  gantt              tasks as bars on a time scale you choose (days, weeks, months, quarters), with optional periods above and groups of rows
   coverage_marks     one mark for every item in each group, filled when it is covered
   progress_to_total  for each item, how much of its total is done
   ranked_bars_long   twenty or more items ranked on one scale, in two columns
@@ -22,64 +22,92 @@ def _is_num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-# ------------------------------------------------------------------ a plan by the week
-@layout("gantt_weeks", "Tasks by the week, under their quarters", "Process",
-        "Which task runs in which weeks, what overlaps, and where are we today?",
-        "Four to ten tasks or workstreams with a start week and an end week, over one to four periods (quarters or months) whose "
-        "weeks are counted in one run. Optional: a group name that repeats down the rows, one dated milestone a row, and a line "
-        "for today. The title names the task or the date that matters, and that row takes the accent.",
+# ------------------------------------------------------------------ a Gantt chart on any time scale
+def gantt_total(c) -> int:
+    """How many steps the time scale has: from the labels, else the periods, else "units"."""
+    if c.get("unit_labels"):
+        return len(c["unit_labels"])
+    if c.get("periods"):
+        return sum(p.get("units") for p in c["periods"] if isinstance(p.get("units"), int))
+    return c.get("units") if isinstance(c.get("units"), int) else 0
+
+
+@layout("gantt", "Gantt chart: tasks as bars on a time scale", "Process",
+        "Which task runs when, what overlaps, and where are we today?",
+        "Four to ten tasks or workstreams with a start and an end on one time scale. You choose the scale for the slide: "
+        "\"units\" is how many steps it has (days, weeks, months, quarters, sprints) and \"unit_labels\" names them when numbers are not "
+        "enough (\"Jan\", \"Feb\"). Optional: a band of periods above the scale (quarters over weeks, years over quarters, phases over "
+        "sprints), a group name that repeats down the rows (workstream, owner, site), one milestone a row, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. Colour has one meaning: the accent is the row the title names, and status is written in words. "
+        "The title names the task or the date that matters, and that row takes the accent.",
         "Three to five phases with what each delivers (use roadmap), dates without durations (use timeline), or more than ten rows "
         "(group them into workstreams first, or split the plan by workstream).",
-        {"periods": S("list", required=True, min_items=1, max_items=4, fields={"name": 14},
-                      note="Each with \"weeks\": how many weeks it holds. Weeks are numbered in one run from 1 across the periods"),
+        {"units": S("int", note="How many steps the scale has (2 to 53). Leave out when \"unit_labels\" or \"periods\" give it"),
+         "unit_labels": S("strings", min_items=2, max_items=24, item_chars=6, note="One short label a step, in place of numbers"),
+         "periods": S("list", min_items=1, max_items=6, fields={"name": 14},
+                      note="Optional band above the scale. Each with \"units\": how many steps it spans; together they cover the scale"),
          "rows": S("list", required=True, min_items=4, max_items=10, fields={"name": 34, "group": 18, "label": 18},
-                   note="Each with \"start\" and \"end\" (week numbers, inclusive); optional \"milestone\" (a week number) and \"highlight\": true"),
-         "today": S("int", note="Week number where the today line is drawn"),
-         "today_label": S(max_chars=16), "milestone_label": S(max_chars=30)},
+                   note="Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\""),
+         "today": S("int", note="Step number where the today line is drawn"),
+         "today_label": S(max_chars=16), "milestone_label": S(max_chars=30),
+         "provisional_label": S(max_chars=30, note="Words for the lighter bar in the key; \"Dates not yet agreed\" when left out")},
         {"title": "The booking system goes live in week 20; staff training is the only task that cannot slip",
-         "periods": [{"name": "Q1", "weeks": 13}, {"name": "Q2", "weeks": 13}],
+         "periods": [{"name": "Q1", "units": 13}, {"name": "Q2", "units": 13}],
          "rows": [{"group": "System", "name": "Choose the supplier", "start": 1, "end": 4},
                   {"group": "System", "name": "Configure the booking rules", "start": 5, "end": 12},
                   {"group": "System", "name": "Move patient records", "start": 10, "end": 16},
                   {"group": "People", "name": "Train reception staff", "start": 15, "end": 19, "highlight": True},
                   {"group": "People", "name": "Write to patients", "start": 14, "end": 20},
                   {"group": "Go-live", "name": "Two clinics first", "start": 20, "end": 22, "milestone": 20},
-                  {"group": "Go-live", "name": "All clinics", "start": 23, "end": 26}],
+                  {"group": "Go-live", "name": "All clinics", "start": 23, "end": 26, "provisional": True}],
          "today": 9, "today_label": "Today", "milestone_label": "Go-live, week 20",
          "source": "Project plan (placeholder data)"})
-def gantt_weeks(d: Deck, s, c):
+def gantt(d: Deck, s, c):
     d.header(s, c)
     big = on_screen(d)
-    rows, periods = c["rows"], c["periods"]
-    total = sum(int(p["weeks"]) for p in periods)
+    rows, periods = c["rows"], c.get("periods") or []
+    labels = c.get("unit_labels") or []
+    total = gantt_total(c)
     groups = any(mid(r, "group") for r in rows)
     gw = (132 if big else 112) if groups else 0
     nw = 300 if big else 272
-    gx0 = X0 + gw + nw + 8                       # where the week scale starts
+    gx0 = X0 + gw + nw + 8                       # where the time scale starts
     ww = (X1 - gx0) / total
     y = BODY_Y0
-    ph, wh = 32, 24
+    ph, wh = (32 if periods else 0), 24
     x = gx0
-    week = 1
     starts = []
     for i, p in enumerate(periods):
-        pw = ww * int(p["weeks"])
+        pw = ww * int(p["units"])
         d.tbox(s, x, y, pw, ph, [[(p["name"], B)]], fill="chip", line=None, size=T_BODY, align="c", radius=0, pad=4)
-        every = 1 if ww >= 34 else (2 if ww >= 20 else 4)
-        for k in range(int(p["weeks"])):
-            if (week + k - 1) % every == 0:
-                d.text(s, x + k * ww, y + ph + 2, ww, wh, str(week + k), size=T_CAPTION, color="muted", align="c", anchor="m", fit=False)
         if i:
             starts.append(x)
-        week += int(p["weeks"])
         x += pw
+    need = 34 if not labels else max(34, 9 * max(len(str(v)) for v in labels) + 8)
+    every = next(k for k in (1, 2, 4, 13) if ww * k >= need or k == 13)
+    edges, at = [], 0                                # the labelling restarts in each period, so no label crosses a divider
+    for p in periods or [{"units": total}]:
+        edges.append((at, at + int(p["units"])))
+        at += int(p["units"])
+    for a0, a1 in edges:
+        for k in range(a0, a1, every):
+            room = ww * min(every, a1 - k)
+            txt = str(labels[k]) if labels else str(k + 1)
+            if room >= 9 * len(txt) + 4 and (every == 1 or k + every <= a1 or a1 == total):   # no stray label squeezed in before a divider
+                d.text(s, gx0 + k * ww, y + ph + 2, room, wh, txt, size=T_CAPTION, color="muted",
+                       align="c" if every == 1 else "l", anchor="m", fit=False)
     top = y + ph + wh + 8
-    foot = 28 if (mid(c, "milestone_label") and any(r.get("milestone") for r in rows)) else 0
+    key = []                                         # the two marks that need a word: a milestone and a provisional bar
+    if mid(c, "milestone_label") and any(r.get("milestone") for r in rows):
+        key.append(("milestone", c["milestone_label"]))
+    if any(r.get("provisional") and not r.get("highlight") for r in rows):
+        key.append(("provisional", mid(c, "provisional_label", "Dates not yet agreed")))
+    foot = 28 if key else 0
     room = (BODY_Y1 - foot - top) / len(rows)
-    rh = next((v for v in (72.0, 56.0, 40.0) if v <= room), room)   # row pitches that keep every gap between bars on the 8 px grid
+    rh = next((v for v in (72.0, 64.0, 56.0, 48.0, 40.0) if v <= room), room)   # row pitches that keep every gap between bars on the 8 px grid
     bh = 24.0 if rh >= 40 else max(8.0, rh - 12)
     d.line(s, X0, top, X1, top, color="ink")
     last_group = None
+    left_labels = []
     for i, r in enumerate(rows):
         ry = top + i * rh
         on = bool(r.get("highlight"))
@@ -94,9 +122,12 @@ def gantt_weeks(d: Deck, s, c):
         d.text(s, X0 + gw, ry, nw - 8, rh, [[(r["name"], B if on else {})]], size=T_BODY, color="accent" if on else "ink", anchor="m")
         a, b = int(r["start"]), int(r["end"])
         bx, bw = gx0 + (a - 1) * ww, max(ww * (b - a + 1), 6)
-        d.box(s, bx, ry + (rh - bh) / 2, bw, bh, fill="accent" if on else "grey", radius=0)
+        soft = bool(r.get("provisional")) and not on      # dates not yet agreed: a lighter bar with an outline
+        d.box(s, bx, ry + (rh - bh) / 2, bw, bh, fill="accent" if on else ("tint" if soft else "grey"), line="muted" if soft else None, radius=0)
         if mid(r, "label") and bx + bw + 8 + 120 <= X1:
             d.text(s, bx + bw + 8, ry, X1 - bx - bw - 8, rh, r["label"], size=T_CAPTION, color="muted", anchor="m", fit=False)
+        elif mid(r, "label"):
+            left_labels.append((bx, ry, r["label"]))
         m = r.get("milestone")
         if _is_num(m):
             from pptx.enum.shapes import MSO_SHAPE
@@ -107,14 +138,27 @@ def gantt_weeks(d: Deck, s, c):
     for sx in starts:                               # where one period ends and the next begins
         d.line(s, sx, y, sx, end, color="muted")
     t = c.get("today")
-    if _is_num(t) and 1 <= t <= total:
-        tx = gx0 + (t - 0.5) * ww
+    tx = gx0 + (t - 0.5) * ww if _is_num(t) and 1 <= t <= total else None
+    for bx, ry, txt in left_labels:                 # a bar that runs to the edge is labelled on its left, clear of every vertical line
+        lw = 9 * len(txt) + 8
+        x0 = bx - 8 - lw
+        if x0 >= gx0 and not any(x0 - 4 <= v <= bx for v in starts + ([tx] if tx else [])):
+            d.text(s, x0, ry + (rh - 20) / 2, lw, 20, txt, size=T_CAPTION, color="muted", align="r", anchor="m", fit=False)
+    if tx:
         d.line(s, tx, y + ph + wh, tx, end, color="ink", w=1.25, dash=True)
         d.text(s, tx + 6, top + 2, 120, 20, mid(c, "today_label", "Today"), size=T_CAPTION, color="ink", fit=False)
-    if foot:
+    kx = X0 + gw
+    for kind, txt in key:
         from pptx.enum.shapes import MSO_SHAPE
-        d.box(s, X0 + gw, end + 10, 14, 14, fill="ink", shape=MSO_SHAPE.DIAMOND)
-        d.text(s, X0 + gw + 22, end + 4, 420, 24, c["milestone_label"], size=T_CAPTION, color="muted", anchor="m", fit=False)
+        if kind == "milestone":
+            d.box(s, kx, end + 10, 14, 14, fill="ink", shape=MSO_SHAPE.DIAMOND)
+            kx += 22
+        else:
+            d.box(s, kx, end + 10, 28, 14, fill="tint", line="muted", radius=0)
+            kx += 36
+        tw = (11 if big else 8) * len(txt) + 12
+        d.text(s, kx, end + 4, tw, 24, txt, size=T_CAPTION, color="muted", anchor="m", fit=False)
+        kx += tw + 16
 
 
 # ------------------------------------------------------------------ who is covered, group by group

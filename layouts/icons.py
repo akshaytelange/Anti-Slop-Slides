@@ -93,7 +93,7 @@ WITHOUT_ICONS = {
         "grouped_column", "hero_metric", "line_chart", "line_panels", "stacked_column", "waterfall", "time_matrix"],
     "The shape of the diagram already carries the meaning (arrows, levels, a loop, a tree)": [
         "cause_chain", "chevron_flow", "cycle_loop", "flow_focus", "funnel", "hub_spoke", "issue_tree", "journey_map", "maturity_stairs",
-        "pyramid", "roadmap", "gantt_weeks", "strategy_house", "value_chain", "venn", "stage_steps", "diagram", "timeline", "swimlane"],
+        "pyramid", "roadmap", "gantt", "strategy_house", "value_chain", "venn", "stage_steps", "diagram", "timeline", "swimlane"],
     "Text points and summaries: an icon on each point is a decorated bullet": [
         "before_now", "numbered_takeaways", "one_page_case", "scr_summary", "text_points", "three_pillars", "stage_points",
         "stage_statement", "next_steps", "risk_pairs", "pros_cons", "option_cards", "agenda", "exec_summary", "decision_ask"],

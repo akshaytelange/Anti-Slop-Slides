@@ -145,22 +145,33 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                 if not isinstance(a.get(key), int) or not 1 <= a[key] <= top:
                     out.append(f"slide {n} ({lid}) acts[{i}].{key}: a number from 1 to {top}.")
     num_ = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)   # noqa: E731
-    if lid == "gantt_weeks":
-        weeks = [p.get("weeks") for p in c.get("periods") or []]
-        if not all(isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= 53 for w in weeks):
-            out.append(f"slide {n} ({lid}) periods: every period needs \"weeks\", a whole number from 1 to 53.")
-        else:
-            total = sum(weeks)
-            if total > 53:
-                out.append(f"slide {n} ({lid}) periods: {total} weeks in all, and the scale holds 53. Show a year at most, or use roadmap for a longer plan.")
-            for i, r in enumerate(c.get("rows") or []):
-                a_, b_ = r.get("start"), r.get("end")
-                if not (isinstance(a_, int) and isinstance(b_, int) and 1 <= a_ <= b_ <= total):
-                    out.append(f"slide {n} ({lid}) rows[{i}]: \"start\" and \"end\" are week numbers from 1 to {total}, start first.")
-                if r.get("milestone") is not None and not (isinstance(r["milestone"], int) and 1 <= r["milestone"] <= total):
-                    out.append(f"slide {n} ({lid}) rows[{i}].milestone: a week number from 1 to {total}.")
-            if c.get("today") is not None and not (isinstance(c["today"], int) and 1 <= c["today"] <= total):
-                out.append(f"slide {n} ({lid}) today: a week number from 1 to {total}.")
+    if lid == "gantt":
+        whole = lambda v: isinstance(v, int) and not isinstance(v, bool)   # noqa: E731
+        periods, labels, units = c.get("periods") or [], c.get("unit_labels") or [], c.get("units")
+        bad = False
+        if periods and not all(whole(p.get("units")) and p["units"] >= 1 for p in periods):
+            out.append(f"slide {n} ({lid}) periods: every period needs \"units\", how many steps of the scale it spans (a whole number).")
+            bad = True
+        if not (labels or periods or whole(units)):
+            out.append(f"slide {n} ({lid}): give the time scale: \"units\" (how many days, weeks, months or quarters), \"unit_labels\", or \"periods\" with their \"units\".")
+            bad = True
+        if not bad:
+            total = library_plans.gantt_total(c)
+            if periods and sum(p["units"] for p in periods) != total:
+                out.append(f"slide {n} ({lid}) periods: they span {sum(p['units'] for p in periods)} steps and the scale has {total}. The periods cover the whole scale.")
+            if whole(units) and units != total:
+                out.append(f"slide {n} ({lid}) units: {units}, but the labels or periods give {total}. Leave \"units\" out or make them agree.")
+            if not 2 <= total <= 53:
+                out.append(f"slide {n} ({lid}): the scale has {total} steps and holds 2 to 53. Use a coarser unit (months for weeks, quarters for months), or roadmap for a longer plan.")
+            else:
+                for i, r in enumerate(c.get("rows") or []):
+                    a_, b_ = r.get("start"), r.get("end")
+                    if not (whole(a_) and whole(b_) and 1 <= a_ <= b_ <= total):
+                        out.append(f"slide {n} ({lid}) rows[{i}]: \"start\" and \"end\" are step numbers from 1 to {total}, start first.")
+                    if r.get("milestone") is not None and not (whole(r["milestone"]) and 1 <= r["milestone"] <= total):
+                        out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}.")
+                if c.get("today") is not None and not (whole(c["today"]) and 1 <= c["today"] <= total):
+                    out.append(f"slide {n} ({lid}) today: a step number from 1 to {total}.")
     if lid == "coverage_marks":
         for i, g in enumerate(c.get("groups") or []):
             tot, cov = g.get("total"), g.get("covered")

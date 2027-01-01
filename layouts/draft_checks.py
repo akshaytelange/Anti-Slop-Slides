@@ -198,7 +198,7 @@ PERIODS = (("last", r"\blast (?:year|quarter|month)\b|\bprevious (?:year|quarter
 FISCAL = re.compile(r"\bFY\s?'?(\d{2,4})(?:[-/]\d{2,4})?\b", re.I)
 # Layouts whose shape is a run through time or a before and an after: there the periods are the axis.
 TIME_LAYOUTS = {"from_to", "line_chart", "line_panels", "column_line", "maturity_stairs", "dumbbell", "chevron_flow", "roadmap", "timeline",
-                "journey_map", "flow_focus", "cycle_loop", "stage_steps", "gantt_weeks", "grouped_column", "stacked_column", "time_matrix", "before_after",
+                "journey_map", "flow_focus", "cycle_loop", "stage_steps", "gantt", "grouped_column", "stacked_column", "time_matrix", "before_after",
                 "before_now", "waterfall", "histogram", "bullet", "hub_cadence"}
 SUMMARIES = {"scr_summary", "exec_summary", "one_page_case", "numbered_takeaways", "text_points"}
 
