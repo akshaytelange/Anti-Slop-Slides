@@ -174,3 +174,47 @@ def test_a_thank_you_slide_does_not_take_the_place_of_the_closing_slide(tmp_path
     issues = lambda p: sorted((i.get("slide"), i.get("rule") or i.get("check") or i.get("title")) for i in critic_storyline.critique_storyline(p)["issues"])   # noqa: E731
     assert issues(plain) == issues(thanks)
     assert "thank_you" in bl.QUIET and "thank_you" in checks.NOT_CONTENT
+
+
+def test_stages_written_finished_first_are_sent_back():
+    sl = sample("compare_rows")
+    assert not draft_checks.stage_order_notes(sl, 1)
+    sl["stages"] = list(reversed(sl["stages"]))
+    assert "order of the work" in draft_checks.stage_order_notes(sl, 1)[0]
+    wp = sample("whole_and_part")
+    wp["parts"] = list(reversed(wp["parts"]))
+    assert draft_checks.stage_order_notes(wp, 1)
+    wp["furthest"] = "first"
+    assert not draft_checks.stage_order_notes(wp, 1)
+
+
+def test_table_rows_must_follow_the_agenda_order_too():
+    deck = long_deck()
+    deck["slides"].insert(2, {"type": "rag_matrix", "title": "The plan is on track and the people part is late",
+                              "columns": ["Status"], "rows": [["The ask", "green"], ["The people", "red"], ["The plan", "green"]]})
+    assert any("another order" in p for p in checks.section_notes(deck))
+
+
+def test_in_a_red_brand_the_state_scale_leaves_red_to_late_alone():
+    assert kit.red_like("C8102E") and not kit.red_like("0F4C81") and not kit.red_like("F2B705")
+
+    class Fake(kit.Deck):
+        def __init__(self, accent):
+            self.t = {"accent": accent}
+    assert Fake("C8102E").state_style("done")["fill"] == "ink" and Fake("C8102E").state_style("late")["fill"] == "alert"
+    assert Fake("0F4C81").state_style("done")["fill"] == ("accent", -0.25)
+
+
+def test_text_on_a_pale_brand_colour_is_dark():
+    assert kit.contrast_ratio("F2B705", "FFFFFF") < 3 < kit.contrast_ratio("0F4C81", "FFFFFF")
+    assert kit.ramp(2, 3, light=0.8, dark=-0.2, accent="F2B705")[1] == "ink"
+    assert kit.ramp(2, 3, light=0.8, dark=-0.2, accent="0F4C81")[1] == "FFFFFF"
+
+
+def test_the_audit_takes_agenda_and_thank_you_slides_as_signposts(tmp_path):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import audit_deck
+    from pptx import Presentation
+    out = tmp_path / "d.pptx"
+    bl.build({"layout_sample": True, "slides": [sample("section_divider"), sample("thank_you")]}, out, strict=False)
+    assert all(audit_deck.is_signpost(s) for s in Presentation(str(out)).slides)

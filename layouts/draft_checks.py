@@ -343,6 +343,30 @@ def handover_problems(spec: dict, has_brief: bool) -> list[str]:
     return out
 
 
+# ----------------------------------------------------------- stages in the order of the work
+_FIRST_STAGE = re.compile(r"\b(ideas?|requirements?|planned|plan|backlog|not started|to do|discovery|identified|proposed|scoping|design)\b", re.I)
+_LAST_STAGE = re.compile(r"\b(live|go-live|done|complete|completed|finished|closed|delivered|rolled out|in use|every \w+)\b", re.I)
+
+
+def stage_order_notes(c: dict, n: int) -> list[str]:
+    """Stages are read left to right as the order of the work. A list that opens on the finished state and
+    ends on the first one has been turned round to put the good news first."""
+    lid = c.get("layout")
+    key, field = {"compare_rows": ("stages", None), "whole_and_part": ("parts", "label"), "chevron_flow": ("steps", "name"),
+                  "stage_steps": ("steps", "name")}.get(lid, (None, None))
+    items = c.get(key) if key else None
+    if not isinstance(items, list):
+        return []
+    names = [str(x.get(field) or "") if field and isinstance(x, dict) else str(x) for x in items]
+    if lid == "whole_and_part" and c.get("furthest") == "first":
+        return []
+    if len(names) >= 2 and _LAST_STAGE.search(names[0]) and _FIRST_STAGE.search(names[-1]) and not _FIRST_STAGE.search(names[0]):
+        return [f"slide {n} ({lid}): the stages run from \"{names[0]}\" to \"{names[-1]}\", the finished state first. Write them in the "
+                "order of the work, first stage on the left and the finished one last, so the picture reads as progress."
+                + (" (\"furthest\": \"first\" keeps this order on purpose.)" if lid == "whole_and_part" else "")]
+    return []
+
+
 # ----------------------------------------------------------- a marked row says why it is marked
 ROW_MARKS = ("compare_rows", "plain_table", "coverage_marks")
 
@@ -641,4 +665,4 @@ def author_note_notes(c: dict, n: int) -> list[str]:
 
 
 def content_notes(c: dict, n: int) -> list[str]:
-    return author_note_notes(c, n) + unconfirmed_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + mark_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)
+    return author_note_notes(c, n) + unconfirmed_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + mark_notes(c, n) + stage_order_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)

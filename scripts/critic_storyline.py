@@ -85,7 +85,7 @@ NAME_STOP = {
     "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
     "November", "December", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "We", "Our", "The",
 }
-STATUS_WORD_RE = re.compile(r"\b(red|amber|green|at risk|on track|off track|delayed)\b", re.IGNORECASE)
+STATUS_WORD_RE = re.compile(r"\b(red|amber|green|at risk|on track|off track|delayed|on plan|behind plan|ahead of plan|on schedule|behind schedule|late)\b", re.IGNORECASE)
 STATUS_SUBJECT_RE = re.compile(r"\b(programme|program|project|portfolio|overall|rollout|roll-out|delivery|initiative|migration|launch|workstream|plan)\b", re.IGNORECASE)
 DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|cut|stop|prioritize|prioritise|lock|ship|agree|move|close|choose|pick|adopt|extend|delay|postpone|"
                          r"hire|buy|sign|start|pause|replace|keep|release|appoint|back|commit|ask)\b", re.IGNORECASE)

@@ -213,11 +213,42 @@ def state_of(value):
     return word if word in STATES else None
 
 
-def ramp(i, n, light=0.7, dark=0.0):
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG contrast of two hex colours."""
+    def lum(h):
+        h = str(h).lstrip("#")
+        if len(h) != 6:
+            return 0.0
+        ch = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        ch = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in ch]
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def red_like(hex_colour: str) -> bool:
+    """True for a colour a reader would call red: it cannot also stand for finished work beside late work."""
+    import colorsys
+    h = str(hex_colour).lstrip("#")
+    if len(h) != 6:
+        return False
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    hue, light, sat = colorsys.rgb_to_hls(r, g, b)
+    return (hue <= 0.055 or hue >= 0.93) and sat >= 0.4 and 0.15 <= light <= 0.75
+
+
+def ramp(i, n, light=0.7, dark=0.0, accent=None):
     """Step i of n (from 0) on a scale from a light to a dark shade of the deck's colour: the order of the work,
     with the furthest stage the darkest. Returns (fill, text colour)."""
     b = light if n <= 1 else light + (dark - light) * i / (n - 1)
-    return ("accent", round(b, 2)), ("FFFFFF" if b <= 0.2 else "ink")
+    ink = "FFFFFF" if b <= 0.2 else "ink"
+    if accent and ink == "FFFFFF":          # white only where it can be read on this deck's colour
+        h = str(accent).lstrip("#")
+        rgb = [int(h[k:k + 2], 16) for k in (0, 2, 4)] if len(h) == 6 else [0, 0, 0]
+        shade = [v + (255 - v) * b if b > 0 else v * (1 + b) for v in rgb]
+        if contrast_ratio("".join(f"{int(v):02X}" for v in shade), "FFFFFF") < 3:
+            ink = "ink"
+    return ("accent", round(b, 2)), ink
 
 
 FIXED = {"alert", "amber"}  # meaning-carrying colours that must not change with the palette
@@ -379,6 +410,8 @@ class Deck:
         if fill:
             sh.fill.solid()
             self.paint(sh.fill.fore_color, fill)
+            # Remembered in drawing order, so text can tell whether it stands on the deck's colour or on a card laid over it.
+            self._fills = getattr(self, "_fills", [])[-600:] + [(s, sh, x, y, w, h, fill == "accent")]
         else:
             sh.fill.background()
         if line:
@@ -413,6 +446,7 @@ class Deck:
             if need > h + 6:
                 snippet = "".join(t for t, _ in paras[0])[:40]
                 self.warnings.append(f"slide {self._n}: text may overflow its box: \"{snippet}...\"")
+        on_pale = self._on_pale_accent(s, shape, x + w / 2, y + h / 2)
         sh = shape or s.shapes.add_textbox(self.E(x), self.E(y), self.E(w), self.E(h))
         tf = sh.text_frame
         tf.word_wrap = wrap   # a big figure is set with wrap=False, so its unit never drops to a second line
@@ -434,8 +468,28 @@ class Deck:
                 want = o.get("size", size)
                 f.size = Pt(snap(max(min(want, floor), want * scale)))
                 f.bold = o.get("bold", bold)
-                self.paint(f.color, o.get("color", color))
+                ink = o.get("color", color)
+                if ink == "accent" and not on_pale and self._pale_accent():
+                    ink = ("accent", -0.5)     # a pale brand colour cannot be read as text on white: its dark shade can
+                self.paint(f.color, "ink" if on_pale and ink == "FFFFFF" else ink)
         return sh
+
+    def _pale_accent(self) -> bool:
+        t = getattr(self, "t", None)
+        return isinstance(t, dict) and contrast_ratio(t.get("accent", "000000"), "FFFFFF") < 3
+
+    def _on_pale_accent(self, s, shape, cx, cy) -> bool:
+        """White text is the rule on the deck's colour. On a pale one (a yellow, a light green) white cannot be read,
+        so text that stands on an accent box is drawn dark there."""
+        if not self._pale_accent():
+            return False
+        on = False
+        for slide, sh, x, y, w, h, accent in getattr(self, "_fills", []):
+            if slide is s and sh is shape:
+                return accent
+            if slide is s and shape is None and x <= cx <= x + w and y <= cy <= y + h:
+                on = accent              # the box drawn last at this point is the one the text stands on
+        return on
 
     def tbox(self, s, x, y, w, h, paras, fill="card", line="line", size=T_SMALL, color="ink", align="l",
              pad=16, bold=False, radius=8, anchor="m", gap=0):
@@ -594,8 +648,17 @@ class Deck:
 
     def state_box(self, s, x, y, w, h, state, radius=0):
         """One bar or mark in the colour of its state."""
-        st = STATE_STYLE[state]
+        st = self.state_style(state)
         return self.box(s, x, y, w, h, fill=st["fill"], line=st["line"], radius=radius, lw=1.25 if st["line"] else 0.75)
+
+    def state_style(self, state):
+        """The look of one state in this deck. In a deck whose own colour is a red, finished work in that colour
+        could not be told from late work, so there the scale runs in the text colour and red stays for late alone."""
+        if state != "late" and red_like(self.t.get("accent", "")):
+            return {"done": {"fill": "ink", "line": None, "text": "FFFFFF"},
+                    "in_progress": {"fill": ("ink", 0.55), "line": None, "text": "ink"},
+                    "planned": {"fill": "card", "line": "ink", "text": "ink"}}[state]
+        return STATE_STYLE[state]
 
     def state_key(self, s, x, y, states, words=None, size=None):
         """The key for the states a slide uses, in the order of the work. Returns the x where it ends."""

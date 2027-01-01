@@ -523,9 +523,14 @@ def _part_names(c: dict) -> list[str]:
     """The names a slide gives its own parts: column heads, or the heading of each item in a list."""
     out = [str(x) for x in c.get("columns") or [] if isinstance(x, str)]
     for v in c.values():
+        if isinstance(v, list) and len(v) >= 3 and all(isinstance(x, list) and x and isinstance(x[0], str) for x in v):
+            out += [x[0] for x in v]                      # table rows written as lists: the first cell names the row
         if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
             for x in v:
                 name = next((x[k] for k in ("heading", "head", "name", "label", "title") if isinstance(x.get(k), str)), None)
+                cells = x.get("cells")
+                if not name and isinstance(cells, list) and cells and isinstance(cells[0], str):
+                    name = cells[0]
                 if name:
                     out.append(name)
     return out

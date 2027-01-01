@@ -150,9 +150,14 @@ def cover_hero(d: Deck, s, c):
         d.text(s, 64, 624, tw, 24, c["meta"], size=T_BODY, color="FFFFFF", snap_grid=False)
     if not side:
         return
-    x, y, w, h = 704, 64, 512, 592
-    d.box(s, x, y, w, h, fill="card", radius=12)
     steps = c.get("steps") or []
+    # The card is as tall as what it holds and stands level with the title block, so a figure alone
+    # does not sit at the top of a card that is two-thirds empty.
+    need = 48 + (248 if c.get("number") else 0) + (len(steps) * 72 + 24 if steps else 0)
+    h = min(592, max(296, need // 8 * 8))
+    x, w = 704, 512
+    y = 64 + (592 - h) // 2 // 8 * 8
+    d.box(s, x, y, w, h, fill="card", radius=12)
     ty = y + 48
     if c.get("number"):
         d.text(s, x + 48, ty, w - 96, 136, c["number"], size=figure_size(c["number"], w - 96), bold=True, color="accent", anchor="b", fit=False,
@@ -179,6 +184,7 @@ def cover_hero(d: Deck, s, c):
          "sections": [{"name": "The case in one page"}, {"name": "Where the time goes"},
                       {"name": "What we would change"}, {"name": "What we need from you"}]}, common=False)
 def section_divider(d: Deck, s, c):
+    s.name = "section"          # the audit reads this: a signpost carries no claim of its own
     cur = int(c["current"])
     d.box(s, 0, 0, 432, H, fill="accent", radius=0)
     d.text(s, 64, 248, 320, 160, f"{cur:02d}", size=96, color="FFFFFF", bold=True, anchor="m", fit=False)
@@ -204,6 +210,7 @@ def section_divider(d: Deck, s, c):
         {"title": "Thank you", "next": "We come back on 14 May with the supplier's price.",
          "contact": "Questions to the project office"}, common=False)
 def thank_you(d: Deck, s, c):
+    s.name = "thanks"
     d.box(s, 0, 0, 432, H, fill="accent", radius=0)
     d.text(s, 500, 232, 700, 120, c["title"], size=48, bold=True, anchor="b", fit=False)
     y = 376

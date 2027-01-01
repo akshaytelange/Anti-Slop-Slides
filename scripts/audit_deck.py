@@ -654,6 +654,14 @@ ASSUMED_LIST_TITLE = re.compile(r"figures? in this deck (?:is|are) assumed", re.
 THANKS_RE = re.compile(r"^(thank you|thanks|many thanks|thank you for your time)[.!]?$", re.I)
 
 
+def is_signpost(slide) -> bool:
+    """An agenda, a section slide or a thank-you slide: it guides the reader and carries no claim of its own."""
+    name = str(getattr(slide, "name", "") or "").lower()
+    if name in ("agenda", "section", "thanks"):
+        return True
+    return any(sh.has_text_frame and THANKS_RE.match(sh.text_frame.text.strip()) for sh in slide.shapes)
+
+
 def is_assumed_list(title: str) -> bool:
     """The appendix the layout builder adds after the last slide of a pre-read: the list of
     figures that are assumed. It follows the closing slide and is a list by design, so it is
@@ -683,7 +691,7 @@ def story_checks(prs, slide_h: float, slide_w: float, first_slide_is_cover: bool
             if txt:
                 parts.append(" ".join(txt.casefold().split()))
         body = " | ".join(sorted(parts))
-        if is_cover or not title or is_assumed_list(title):
+        if is_cover or not title or is_assumed_list(title) or is_signpost(slide):
             continue
         if len(body) >= 80:
             for other, text in bodies:
@@ -762,7 +770,8 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
     closing_idx = total_slides
     while closing_idx > 1:
         entry, _ = detect_title_and_eyebrow(prs.slides[closing_idx - 1], slide_h, is_cover=False, slide_w=slide_w)
-        if not (entry and (is_assumed_list(entry[1]) or THANKS_RE.match(entry[1].strip()))):
+        thanks = any(sh.has_text_frame and THANKS_RE.match(sh.text_frame.text.strip()) for sh in prs.slides[closing_idx - 1].shapes)
+        if not (thanks or (entry and is_assumed_list(entry[1]))):
             break      # a thank-you slide the person asked for comes after the closing slide, not in its place
         closing_idx -= 1
     allowed = set(allow)
@@ -1208,7 +1217,7 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
                     "detail": "Closing slide has no clear owner, due date, or decision request.",
                 })
 
-        if not is_cover and not is_closing:
+        if not is_cover and not is_closing and not is_signpost(slide):
             has_numbers = bool(re.search(r"\b\d+(?:,\d{3})*(?:\.\d+)?%?\b", joined))
             footer_joined = "\n".join(footer_text_parts)
             has_source = bool(re.search(r"\b(source|synthetic|data|internal|fiscal|q[1-4]\s+20\d{2})\b", footer_joined, re.IGNORECASE))

@@ -2989,6 +2989,7 @@ def render_agenda(slide, theme, spec, page_num, default_source):
     if len(items) > 7:
         raise ValueError(f"agenda on slide {page_num} has {len(items)} items; keep it to 7 or fewer")
     current = spec.get("current")
+    slide.name = "agenda"       # the audit reads this: a repeated agenda is a signpost, not a pasted body
     has_pages = any(it.get("pages") for it in items)
     num_w = Inches(0.75)
     pages_w = Inches(1.4) if has_pages else 0

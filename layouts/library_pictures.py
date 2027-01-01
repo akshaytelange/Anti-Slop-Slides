@@ -15,7 +15,7 @@ content is made up.
 from __future__ import annotations
 
 from kit import BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, X1, Deck, est_lines
-from library import S, layout, mid, on_screen
+from library import S, centred_top, layout, mid, on_screen
 
 import kit
 
@@ -518,15 +518,21 @@ def whole_and_part(d: Deck, s, c):
     d.text(s, X0 + fw, y, BODY_W - fw, 32, mid(tot, "sub"), size=T_HEAD, color="muted", anchor="m")
     y1, h1 = y + 40, 64
     kw = max(160, BODY_W * float(kept["value"]) / float(tot["value"]))
-    d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill=("accent", 0.6), line=None, size=T_BODY, align="c", anchor="m")
+    same = kw >= BODY_W - 8     # the whole is kept (a budget, a full scope): one bar, not the same amount drawn twice
+    if not same:
+        d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill=("accent", 0.6), line=None, size=T_BODY, align="c", anchor="m")
     if kw < BODY_W - 8:
         d.tbox(s, X0 + kw, y1, BODY_W - kw, h1, mid(c, "out_text"), fill="chip", line="line", size=T_BODY, color="ink", align="c", anchor="m")
     foot = 72                                  # label and second measure under each part
     y2 = min(y1 + h1 + 96, BODY_Y1 - foot - 120)
     h2 = min(264, BODY_Y1 - foot - y2)
-    # The kept part opens out to the full width below: the same amount, drawn larger.
-    d.line(s, X0, y1 + h1, X0, y2, color="muted", dash=True)
-    d.line(s, X0 + kw, y1 + h1, X1, y2, color="muted", dash=True)
+    if same:
+        h2 = min(264, BODY_Y1 - foot - (y + 88))
+        y2 = max(y + 88, centred_top(h2 + foot + 88) + 88)
+    else:
+        # The kept part opens out to the full width below: the same amount, drawn larger.
+        d.line(s, X0, y1 + h1, X0, y2, color="muted", dash=True)
+        d.line(s, X0 + kw, y1 + h1, X1, y2, color="muted", dash=True)
     d.text(s, X0 + 16, y2 - 40, BODY_W / 2, 32, [[(mid(c, "parts_heading"), B)]], size=T_HEAD, anchor="m")
     known = sum(float(p["value"]) for p in parts if p.get("value") is not None)
     unknown = [p for p in parts if p.get("value") is None]
@@ -551,9 +557,9 @@ def whole_and_part(d: Deck, s, c):
         w = width(p)
         on = bool(p.get("highlight"))
         open_ = p.get("value") is None
-        fill, ink = kit.ramp(len(parts) - 1 - i if first else i, len(parts), light=0.8, dark=0.25)
-        if on:
-            fill, ink = "accent", "FFFFFF"
+        # The finished state is the darkest whether or not it is the one the title names; the highlight is a rule
+        # under its part and its label in the accent, never a darker fill on an earlier state.
+        fill, ink = kit.ramp(len(parts) - 1 - i if first else i, len(parts), light=0.8, dark=-0.2, accent=d.t.get("accent"))
         if open_:
             fill, ink = "card", "muted"
         d.box(s, x, y2, w, h2, fill=fill, line="muted" if open_ else None, radius=0)
@@ -562,6 +568,8 @@ def whole_and_part(d: Deck, s, c):
         size = T_BODY if open_ else d.one_line_size(p["figure"], w - 16, (36, 24, 15), bold=True)
         d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=size, color=ink, align="c", anchor="m")
         lx, lw = spans[i][0] + 4, spans[i][1] - spans[i][0] - 8
+        if on and not open_:
+            d.box(s, x, y2 + h2, w, 4, fill="accent", radius=0)
         d.text(s, lx, y2 + h2 + 8, lw, 28, [[(p["label"], B)]], size=T_HEAD, color="accent" if on else "ink", align="c", anchor="m")
         d.text(s, lx, y2 + h2 + 36, lw, 28, mid(p, "sub"), size=T_BODY, color="muted", align="c", anchor="m")
         x += w
