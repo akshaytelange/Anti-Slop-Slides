@@ -433,7 +433,8 @@ def test_content_starts_higher_when_the_title_has_no_subheader(tmp_path):
             shapes = sorted((sh for sh in slide.shapes if sh.top is not None), key=lambda sh: sh.top)
             assert round(shapes[0].top / 9525) == 28                      # the title, at the same place
             tops.append(min(round(sh.top / 9525) for sh in shapes if sh.shape_type == 1))
-        assert [v - tops[0] for v in tops] == [0, 24, 32]    # no lead; a lead under a one-line title; a two-line title
+        # no lead; a lead under a one-line title; a two-line title, which is set larger on screen and so ends lower
+        assert [v - tops[0] for v in tops] == [0, 24, 32 if mode == "read" else 48]
         assert notes == []
 
 
@@ -459,7 +460,8 @@ def test_chart_slides_start_just_under_the_title_rule(tmp_path):
         for slide in list(Presentation(str(tmp_path / name)).slides)[1:]:
             tops = sorted(round(sh.top / 9525) for sh in slide.shapes if sh.top is not None)
             assert tops[0] == 28
-            assert [t for t in tops if t > 100][0] <= 126
+            # a two-line title on screen is larger, and the exhibit gives it 15 px more room
+            assert [t for t in tops if t > 100][0] <= (126 if name == "d-pre-read.pptx" else 142)
 
 
 def test_table_rows_reach_the_foot_of_the_slide_under_a_title_with_no_lead(tmp_path):

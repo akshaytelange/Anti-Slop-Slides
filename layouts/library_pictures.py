@@ -472,7 +472,9 @@ def compare_rows(d: Deck, s, c):
             named = k and row_h >= 56
             cy = ry + row_h / 2 - (15 if named else 0)
             for q in range(len(stages)):
-                colour = "accent" if on else ("accent", -0.25)   # the deck's own colour, so a change of palette carries the circles
+                colour = "accent" if on else d.state_style("done")["fill"]   # the deck's own colour, so a change of palette carries the circles
+                if on and kit.red_like(d.t.get("accent", "")):
+                    colour = "ink"                                      # in a red deck red is kept for what is late
                 d.circle(s, x_stage + rad + q * step, cy, rad, fill=colour if q < k else "card", line=None if q < k else colour)
             if named:
                 d.text(s, x_stage, cy + rad + 1, stage_w, 34, stages[k - 1], size=T_BODY, color="ink" if on else "muted", anchor="t")
@@ -520,7 +522,7 @@ def whole_and_part(d: Deck, s, c):
     kw = max(160, BODY_W * float(kept["value"]) / float(tot["value"]))
     same = kw >= BODY_W - 8     # the whole is kept (a budget, a full scope): one bar, not the same amount drawn twice
     if not same:
-        d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill=("accent", 0.6), line=None, size=T_BODY, align="c", anchor="m")
+        d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill=("ink", 0.7) if kit.red_like(d.t.get("accent", "")) else ("accent", 0.6), line=None, size=T_BODY, align="c", anchor="m")
     if kw < BODY_W - 8:
         d.tbox(s, X0 + kw, y1, BODY_W - kw, h1, mid(c, "out_text"), fill="chip", line="line", size=T_BODY, color="ink", align="c", anchor="m")
     foot = 72                                  # label and second measure under each part

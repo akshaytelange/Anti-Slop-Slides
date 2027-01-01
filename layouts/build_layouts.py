@@ -519,7 +519,10 @@ def body_top(d, c: dict) -> int:
         return kit.BODY_TOP
     if c.get("lead"):   # under a one-line title the lead sits closer and the content starts higher
         return BODY_TOP_LEAD_ONE_LINE if d.title_lines(c) == 1 else kit.BODY_TOP
-    return BODY_TOP_ONE_LINE if d.title_lines(c) == 1 else BODY_TOP_TWO_LINES
+    if d.title_lines(c) == 1:
+        return BODY_TOP_ONE_LINE
+    # On screen the title is set larger, so its second line ends lower and the content starts lower with it.
+    return BODY_TOP_TWO_LINES + (16 if getattr(d, "big_type", False) else 0)
 
 
 @contextlib.contextmanager
@@ -783,6 +786,23 @@ def read_spec(spec: dict) -> dict:
     return {**spec, "slides": [{k: v for k, v in c.items() if k != "present"} for c in spec["slides"]]}
 
 
+def _clear_tall_title(slide):
+    """A chart slide's title grows with the projected type and its body does not move. When the larger title
+    takes two lines it ends just above the body, so the body gives it a little room."""
+    import build_deck
+    from pptx.util import Inches
+    titled = [sh for sh in slide.shapes if sh.has_text_frame and sh.top is not None and sh.top < build_deck.TITLE_RULE_Y - Inches(0.2)
+              and sh.width > build_deck.CONTENT_W * 0.8 and sh.text_frame.text.strip()]
+    if not titled:
+        return
+    title = titled[0]
+    run = next((r for p in title.text_frame.paragraphs for r in p.runs if r.font.size), None)
+    size = run.font.size.pt if run else modes.up(24)
+    font = (run.font.name if run and run.font.name and not run.font.name.startswith("+") else None) or "Calibri"
+    if kit.bold_lines(title.text_frame.text.strip(), title.width / 9525, size, font) >= 2:
+        build_deck._move_content(slide, build_deck.BODY_TOP, build_deck.BODY_TOP + Inches(0.16), build_deck.CONTENT_BOTTOM, build_deck.CONTENT_BOTTOM)
+
+
 def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = frozenset()):
     """Write the speaker notes. Slides drawn by build_deck.py (chart_slides,
     0-based) are set in reading sizes, so their text is moved to the projected
@@ -805,6 +825,7 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
             for el in slide._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
                 if el.get("sz"):
                     el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
+            _clear_tall_title(slide)
     prs.save(str(path))
 
 

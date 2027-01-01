@@ -242,6 +242,10 @@ def ramp(i, n, light=0.7, dark=0.0, accent=None):
     with the furthest stage the darkest. Returns (fill, text colour)."""
     b = light if n <= 1 else light + (dark - light) * i / (n - 1)
     ink = "FFFFFF" if b <= 0.2 else "ink"
+    if accent and red_like(accent):
+        # In a red deck red means late, so a scale of progress runs in the text colour instead (see state_style).
+        b = max(0.0, 0.1 + 0.75 * (1 - (i / (n - 1) if n > 1 else 1)))
+        return ("ink", round(b, 2)), ("FFFFFF" if b <= 0.35 else "ink")
     if accent and ink == "FFFFFF":          # white only where it can be read on this deck's colour
         h = str(accent).lstrip("#")
         rgb = [int(h[k:k + 2], 16) for k in (0, 2, 4)] if len(h) == 6 else [0, 0, 0]
