@@ -72,3 +72,67 @@ def test_commentary_chart_becomes_full_width_on_screen():
                                                "categories": ["Q1", "Q2", "Q3", "Q4"], "series": [{"name": "Visits", "values": [4, 5, 7, 9]}]}]}
     new, _, _ = bl.present_spec(spec)
     assert new["slides"][0]["chart_layout"] == "full_width" and "commentary" not in new["slides"][0]
+
+
+# ---- B6: a CSV data file is read by column --------------------------------------------------------
+def test_csv_figures_are_read_cell_by_cell(tmp_path):
+    import draft_checks
+    (tmp_path / "d.csv").write_text("branch,revenue,profit,staff\nOld Town,3480,290,410\nQuay, 1260, 70, 64\n\"Hill, upper\",\"1,310\",15,9\n")
+    text = bl.data_text({"data_files": ["d.csv"]}, tmp_path)
+    known = draft_checks.known_numbers(text)
+    assert {"290", "410", "3480", "1260", "70", "64"} <= known and "290410" not in known
+    assert draft_checks.known_numbers("1,310") <= known      # a quoted cell with a thousands separator stays one figure
+
+
+# ---- B7: settings of the drawing are not figures ----------------------------------------------------
+def test_column_widths_and_axis_limits_are_not_traced_as_figures():
+    import draft_checks
+    spec = {"slides": [{"type": "dumbbell", "title": "Harbour fell the most", "min_value": -150, "max_value": 450,
+                        "columns": [{"label": "Branch", "width": 1.6}], "rows": [{"label": "Harbour", "before": 160, "after": 95}]}]}
+    out = " ".join(draft_checks.figure_problems(spec, "Harbour went from 160 to 95."))
+    assert "150" not in out and "450" not in out and "1.6" not in out
+
+
+# ---- B10: a slip in the spec gets a message that names the slide and the field, never a traceback --
+def _slips(example):
+    """For the first item of every list of items: one field dropped, one set to null, one number for a text."""
+    for key, val in example.items():
+        if isinstance(val, list) and val and isinstance(val[0], dict):
+            for field, v in val[0].items():
+                for how in ("drop", "null", "number"):
+                    if how == "number" and not isinstance(v, str):
+                        continue
+                    c = copy.deepcopy(example)
+                    if how == "drop":
+                        del c[key][0][field]
+                    else:
+                        c[key][0][field] = None if how == "null" else 5
+                    yield f"{key}[0].{field} {how}", c
+
+
+def test_slips_in_any_layout_are_reported_in_words(tmp_path):
+    crashed = []
+    for lid in REGISTRY:
+        for what, c in _slips(bl.gallery_slide(lid)):
+            try:
+                bl.build({"slides": [c]}, tmp_path / "s.pptx", strict=False)
+            except (bl.SpecError, SystemExit) as e:
+                assert "slide 1" in str(e), (lid, what, str(e))
+            except Exception as e:   # noqa: BLE001
+                crashed.append((lid, what, type(e).__name__, str(e)[:80]))
+    assert crashed == []
+
+
+def test_a_missing_field_is_named(tmp_path):
+    import pytest
+    c = copy.deepcopy(bl.gallery_slide("gantt"))
+    del c["rows"][2]["end"]
+    with pytest.raises(bl.SpecError, match=r"slide 1 \(gantt\) rows\[2\]\.end: missing"):
+        bl.build({"slides": [c]}, tmp_path / "s.pptx", strict=False)
+
+
+def test_a_number_where_a_text_belongs_is_drawn(tmp_path):
+    c = copy.deepcopy(bl.gallery_slide("big_number"))
+    c["number"] = 5
+    out, _ = bl.build({"slides": [c]}, tmp_path / "s.pptx", strict=False)
+    assert out.exists()

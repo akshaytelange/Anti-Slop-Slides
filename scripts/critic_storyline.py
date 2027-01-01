@@ -45,7 +45,7 @@ else:
     import long_storyline
 
 HEDGE_RE = re.compile(r"\b(may|might|could|potentially|explore|consider|possibly|somewhat|various|several)\b", re.IGNORECASE)
-QUANT_RE = re.compile(r"(\$|€|£|₹|\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:pp|bps|M|B|K|x|hrs?|days?|weeks?|months?|sites?|rows?|tickets?)?\b)", re.IGNORECASE)
+QUANT_RE = re.compile(r"(\$|€|£|₹|\d+(?:\.\d+)?%|\b\d+(?:,\d{3})*(?:\.\d+)?\s*(?:pp|bps|M|B|K|x|hrs?|days?|weeks?|months?|sites?|rows?|tickets?)?\b|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|half|third|quarter|double|twice|both)\b)", re.IGNORECASE)
 COMPOUND_RE = re.compile(r"\b(while|whereas|and\s+also)\b", re.IGNORECASE)
 LABEL_TITLES = {
     "overview",
@@ -86,7 +86,8 @@ NAME_STOP = {
 }
 STATUS_WORD_RE = re.compile(r"\b(red|amber|green|at risk|on track|off track|delayed)\b", re.IGNORECASE)
 STATUS_SUBJECT_RE = re.compile(r"\b(programme|program|project|portfolio|overall|rollout|roll-out|delivery|initiative|migration|launch|workstream|plan)\b", re.IGNORECASE)
-DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|cut|stop|prioritize|lock|ship)\b", re.IGNORECASE)
+DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|cut|stop|prioritize|prioritise|lock|ship|agree|move|close|choose|pick|adopt|extend|delay|postpone|"
+                         r"hire|buy|sign|start|pause|replace|keep|release|appoint|back|commit|ask)\b", re.IGNORECASE)
 
 
 def _exhibit_signature(s: dict[str, Any]) -> tuple | None:
@@ -272,7 +273,9 @@ def critique_storyline(path: Path) -> dict[str, Any]:
     opener = (slides[2] if n >= 6 and slides[1]["type"] == "agenda" else slides[1]) if n >= 2 else None
     # A story arc, a reference document and training do not open on the answer
     answer_opens = structure not in ("story_arc", "reference", "teaching")
-    if answer_opens and n >= 5 and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
+    # SKILL.md: a deck of eight content slides or fewer that states its structure needs no text summary;
+    # its first content slide carries the answer. A deck that states no structure is still asked for one.
+    if answer_opens and (n >= 10 or (n >= 5 and structure is None)) and slides[0]["type"] == "cover" and opener["type"] not in ("exec_summary", "slide"):
         issues.append({
             "slide": 2,
             "severity": "LOW",

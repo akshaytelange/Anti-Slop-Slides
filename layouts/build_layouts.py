@@ -374,8 +374,25 @@ def data_text(spec: dict, spec_dir: Path | None) -> str:
         f = Path(name) if Path(name).is_absolute() else (spec_dir or Path.cwd()) / name
         if not f.exists():
             raise SystemExit(f"The data file {f} named in \"data_files\" does not exist.")
-        out.append(f.read_text(encoding="utf-8", errors="replace"))
+        text = f.read_text(encoding="utf-8-sig", errors="replace")
+        if f.suffix.lower() in (".csv", ".tsv", ".tab"):
+            text = table_text(text, "\t" if f.suffix.lower() != ".csv" else None)
+        out.append(text)
     return "\n".join(out)
+
+
+def table_text(text: str, delimiter: str | None = None) -> str:
+    """A CSV or TSV file as text in which every cell stands alone. Read as plain text, "290,410,31"
+    is one number with thousands separators; read by column it is three figures."""
+    import csv
+    import io
+    if delimiter is None:
+        try:
+            delimiter = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|").delimiter
+        except csv.Error:
+            delimiter = ","
+    rows = csv.reader(io.StringIO(text), delimiter=delimiter, skipinitialspace=True)
+    return "\n".join(" ; ".join(cell.strip() for cell in row) for row in rows)
 
 
 def pre_read_only(spec: dict) -> bool:
@@ -673,6 +690,12 @@ def content_notes(spec: dict) -> list[str]:
     library_deck = any("layout" in c and "type" not in c for c in spec.get("slides") or [])
     out = []
     for n, c in enumerate(spec.get("slides") or [], 1):
+        # The storyline critic and the audit of the built deck both reject this, so say it before the build.
+        for where, title in (("", c.get("title")), (", presentation version", (c.get("present") or {}).get("title") if isinstance(c.get("present"), dict) else None)):
+            plain = re.sub(r"\d\s*[–:-]\s*\d", "", str(title or ""))
+            if (c.get("layout") or c.get("type")) not in ("cover", "cover_split", "cover_hero") and re.search(r":|—|–", plain):
+                out.append(f"slide {n}{where}: the title is split by a colon or a dash (\"{str(title)[:60]}\"). Write it as one plain sentence: "
+                           "say the point, not a label and then the point.")
         out += checks.qualifier_notes(c, n) + checks.title_proof_notes(c, n) + checks.ask_notes(c, n, library_deck) + checks.padding_notes(c, n)
         out += draft_checks.content_notes(c, n)
     return out
@@ -719,6 +742,8 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
                         if w not in probs:
                             probs.append(w)
             except SystemExit as e:
+                probs.append(str(e))
+            except SpecError as e:
                 probs.append(str(e))
             except ValueError as e:
                 # The chart builder stops at the first slide that does not fit; list what it said instead of a traceback.
@@ -823,6 +848,97 @@ def build_both(spec: dict, out: Path, strict: bool = True, spec_dir: Path | None
     return {"read": (read_out, read_notes), "present": (present_out, present_notes)}
 
 
+def load_spec(path: Path) -> dict:
+    """The spec file as a dict with a list of slides, or a plain message saying what is wrong with it."""
+    try:
+        spec = json.loads(path.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        raise SystemExit(f"There is no spec file at {path}.")
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"{path.name} is not valid JSON: {e.msg} at line {e.lineno}, column {e.colno}.")
+    if isinstance(spec, list) and all(isinstance(c, dict) for c in spec):
+        spec = {"slides": spec}                    # a bare list of slides is a deck
+    if not isinstance(spec, dict) or not isinstance(spec.get("slides"), list) or not spec["slides"]:
+        raise SystemExit(f"{path.name}: a spec is an object with a \"slides\" list of at least one slide.")
+    bad = [i for i, c in enumerate(spec["slides"], 1) if not isinstance(c, dict) or not (c.get("layout") or c.get("type"))]
+    if bad:
+        raise SystemExit(f"{path.name}: slide {', '.join(map(str, bad))} has no \"layout\" (or \"type\"). Every slide is an object that names one.")
+    return spec
+
+
+def spec_fault(spec: dict, exc: Exception) -> str:
+    """For an error raised outside the drawing: the slides whose values could explain it."""
+    out = []
+    for n, c in enumerate(spec.get("slides") or [], 1):
+        line = draw_fault(c, n, exc)
+        if "could not be drawn" not in line and "needs it." not in line.split(":")[0]:
+            out.append(line)
+    return "\n  ".join(out[:6]) or (f"{type(exc).__name__}: {exc}. A field holds a value of the wrong kind (a number where a text belongs, "
+                                    "or the other way round); compare the slide with its example in layouts/CATALOG.md.")
+
+
+class SpecError(ValueError):
+    """A slide whose content cannot be drawn, said in words the author can act on."""
+
+
+DRAW_ERRORS = (KeyError, TypeError, AttributeError, IndexError, ZeroDivisionError, ValueError)
+
+
+def _walk(v, path=""):
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if k != "present":
+                yield from _walk(x, f"{path}.{k}" if path else k)
+    elif isinstance(v, list):
+        yield path, v
+        for i, x in enumerate(v):
+            yield from _walk(x, f"{path}[{i}]")
+    else:
+        yield path, v
+
+
+def draw_fault(c: dict, n: int, exc: Exception) -> str:
+    """Why a slide could not be drawn, naming the slide and the field instead of a Python traceback."""
+    lid = c.get("layout") or c.get("type")
+    head = f"slide {n} ({lid})"
+    found = []
+    if isinstance(exc, KeyError) and exc.args and isinstance(exc.args[0], str):
+        key = exc.args[0]
+        for path, v in _walk(c):
+            if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                miss = [i for i, x in enumerate(v) if x.get(key) in (None, "")]
+                if miss and (len(miss) < len(v) or key in (REGISTRY.get(lid, {}).get("slots", {}).get(path.split(".")[-1], {}).get("fields") or {})):
+                    found += [f"{path}[{i}].{key}: missing, and the drawing needs it" for i in miss]
+        if not found:
+            found.append(f"\"{key}\": missing, and the drawing needs it")
+    else:
+        for path, v in _walk(c):
+            if v is None:
+                found.append(f"{path}: is null. Give it a value or leave the field out")
+            elif isinstance(v, list) and v and all(isinstance(x, list) for x in v) and len({len(x) for x in v}) > 1:
+                found.append(f"{path}: its rows have {sorted({len(x) for x in v})} items; give every row the same number")
+            elif isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                # a number where the others give a text, or the other way round
+                for k in {k for x in v for k in x}:
+                    kinds = {i: type(x.get(k)) for i, x in enumerate(v) if x.get(k) is not None and not isinstance(x.get(k), bool)}
+                    if len(set(kinds.values()) - {int, float}) + bool(set(kinds.values()) & {int, float}) > 1:
+                        odd = [i for i, ty in kinds.items() if list(kinds.values()).count(ty) == 1]
+                        found += [f"{path}[{i}].{k}: is a {kinds[i].__name__}, unlike the other items" for i in odd]
+        if not found:
+            what = str(exc).strip() or type(exc).__name__
+            found.append(f"could not be drawn ({type(exc).__name__}: {what[:120]}). Compare its fields with `limits {lid}` and the example in layouts/CATALOG.md")
+    return "; ".join(f"{head} {f}" for f in found[:4]) + "."
+
+
+def draw_slide(d, s, c: dict, n: int):
+    try:
+        REGISTRY[c["layout"]]["fn"](d, s, c)
+    except SpecError:
+        raise
+    except DRAW_ERRORS as exc:
+        raise SpecError(draw_fault(c, n, exc)) from exc
+
+
 def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[Path, list[str]]:
     import checks
     import kit
@@ -832,11 +948,11 @@ def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[
         raise SystemExit("Content does not fit:\n  " + "\n  ".join(problems))
     d = deck_class(spec.get("theme"))
     d.assumed_ok = spec.get("assumed_figures") is True
-    for c in spec["slides"]:
+    for n, c in enumerate(spec["slides"], 1):
         s = d.slide()
         y0 = body_top(d, c)
         with body_from(y0):
-            REGISTRY[c["layout"]]["fn"](d, s, c)
+            draw_slide(d, s, c, n)
         if c["layout"] in checks.SPACE_CHECKED and not any(w.startswith(f"slide {d._n}:") and "empty" in w for w in d.warnings):
             for note in checks.space_notes(s, lambda v: v / kit.EMU_PER_PX, y0, kit.BODY_Y1):
                 d.advise(f"({c['layout']}) {note}")
@@ -1054,9 +1170,12 @@ def main():
         print(f"Added theme '{a.name}' to themes.json. Use it with --theme {a.name}.")
         return
     if a.cmd in ("build", "check", "both"):
-        spec = json.loads(Path(a.spec).read_text())
+        spec = load_spec(Path(a.spec))
         if a.cmd == "check":
-            found = check(spec, Path(a.spec).resolve().parent)
+            try:
+                found = check(spec, Path(a.spec).resolve().parent)
+            except DRAW_ERRORS as e:      # last resort: say which slide holds the value a check could not read
+                raise SystemExit("check stopped on a value it could not read.\n  " + spec_fault(spec, e))
             probs = [p for p in found if not p.endswith(INFO)]
             print("\n".join(probs) or ("All content fits in the pre-read." if pre_read_only(spec) else "All content fits, in the pre-read and in the presentation version."))
             for line in [p for p in found if p.endswith(INFO)] + list(LAST_SPOKEN):
@@ -1079,10 +1198,13 @@ def main():
             raise SystemExit("Not built: a deck is built for a named reader, from a saved brief.\n  " + "\n  ".join(unread))
         mode = "both" if a.cmd == "both" else a.mode
         spec_dir = Path(a.spec).resolve().parent
-        if mode == "both":
-            done = build_both(spec, Path(a.out), strict=not a.loose, spec_dir=spec_dir)
-        else:
-            done = {mode: build_mode(spec, Path(a.out), mode, strict=not a.loose, spec_dir=spec_dir)}
+        try:
+            if mode == "both":
+                done = build_both(spec, Path(a.out), strict=not a.loose, spec_dir=spec_dir)
+            else:
+                done = {mode: build_mode(spec, Path(a.out), mode, strict=not a.loose, spec_dir=spec_dir)}
+        except ValueError as e:      # a slide that cannot be drawn: its own words, no traceback
+            raise SystemExit(f"Not built.\n  {e}")
         for m, (out, notes) in done.items():
             print(f"Wrote {out} ({'pre-read' if m == 'read' else 'presentation'})")
             for n in notes:

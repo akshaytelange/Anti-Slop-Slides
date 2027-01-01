@@ -191,6 +191,22 @@ A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 FIXED = {"alert", "amber"}  # meaning-carrying colours that must not change with the palette
 
 
+def clean_paras(paras) -> list:
+    """Paragraphs as lists of (text, options) runs. A number written where a text is expected
+    ("number": 5) is drawn as that number, and a null as nothing, so a small slip in the spec
+    does not stop the build."""
+    def word(v):
+        return "" if v is None else (v if isinstance(v, str) else str(v))
+    paras = paras if isinstance(paras, list) else [paras]
+    out = []
+    for p in paras:
+        if isinstance(p, list):
+            out.append([(word(r[0]), r[1] if len(r) > 1 and isinstance(r[1], dict) else {}) if isinstance(r, (list, tuple)) and r else (word(r), {}) for r in p])
+        else:
+            out.append([(word(p), {})])
+    return out
+
+
 class Deck:
     """Colours are linked to the PowerPoint theme, not fixed codes, so Design >
     Variants > Colors recolours every slide. The deck's own palette and font are
@@ -340,8 +356,7 @@ class Deck:
              shape=None, pad=0, floor=None, gap=0, fit=True, snap_grid=True, wrap=True, spacing=None):
         """paras: a string, or a list of paragraphs. A paragraph is a string or
         a list of (text, {bold, color, size}) runs. Shrinks to fit the box."""
-        paras = paras if isinstance(paras, list) else [paras]
-        paras = [[(p, {})] if isinstance(p, str) else p for p in paras]
+        paras = clean_paras(paras)
         size = snap(size)
         paras = [[(t, {**o, "size": snap(o["size"])} if "size" in o else o) for t, o in p] for p in paras]
         if snap_grid and shape is None and w >= 24 and h >= 16:
@@ -431,6 +446,7 @@ class Deck:
         return max(least, math.ceil((len(str(label)) * size * 0.78 + 32) / 8) * 8)
 
     def pill(self, s, x, y, label, fill="accent", color="FFFFFF", h=24, size=T_CAPTION, w=None, line=None):
+        label = "" if label is None else str(label)
         w = w or max(64, len(label) * size * 0.78 + 32)
         p = self.box(s, x, y, w, h, fill=fill, radius=h / 2, line=line)
         self.text(s, 0, 0, w, h, label, size=size, color=color, bold=True, align="c", anchor="m", shape=p, fit=False)

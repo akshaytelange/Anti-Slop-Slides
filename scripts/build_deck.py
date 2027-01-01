@@ -394,6 +394,8 @@ def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: 
              size=size, bold=True, valign=MSO_ANCHOR.TOP, line_spacing=1.04,
              accent_phrases=focus_phrases(_PAGE.get("spec"), title))
     add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
+    if footer and str(footer).strip() and not re.match(r"\s*sources?\b", str(footer), re.I):
+        footer = "Source: " + str(footer).strip()      # as the layout slides write it, so every slide names its source the same way
     add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.42), CONTENT_W - Inches(0.8), Inches(0.25), footer, size=SZ_FOOTER, color=theme["muted"])
     add_text(slide, theme, SLIDE_W - M_RIGHT - Inches(0.6), SLIDE_H - Inches(0.42), Inches(0.6), Inches(0.25), str(page_num), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
 
@@ -3172,7 +3174,7 @@ def build_from_spec(
             slide = library_deck.draw_on(prs.slides.add_slide(blank), idx)
             # The same body start as a deck of library slides only: higher under a title with no lead.
             with build_layouts.body_from(build_layouts.body_top(library_deck, slide_spec)):
-                build_layouts.REGISTRY[slide_spec["layout"]]["fn"](library_deck, slide, slide_spec)
+                build_layouts.draw_slide(library_deck, slide, slide_spec, idx)
             continue
         stype = slide_spec["type"]
         if stype not in RENDERERS:
@@ -3193,7 +3195,16 @@ def build_from_spec(
                 # Lead and footnote are already included in the adaptive geometry.
                 furniture = dict(slide_spec, lead=None, footnote=None)
             else:
-                RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
+                try:
+                    RENDERERS[stype](slide, theme, slide_spec, idx, default_source)
+                except ValueError as exc:
+                    raise ValueError(str(exc) if str(exc).lower().startswith("slide") else f"Slide {idx} ({stype}): {exc}") from exc
+                except (KeyError, TypeError, AttributeError, IndexError, ZeroDivisionError) as exc:
+                    layouts_dir = str(SCRIPT_DIR.parent / "layouts")
+                    if layouts_dir not in sys.path:
+                        sys.path.insert(0, layouts_dir)
+                    import build_layouts
+                    raise ValueError(build_layouts.draw_fault(slide_spec, idx, exc)) from exc
                 if stype not in ("cover", "hero_metric"):  # a hero number is centred on purpose
                     lift_body(slide)
                     steps = slide_spec.get("steps") or []

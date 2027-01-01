@@ -96,11 +96,16 @@ def claims_on(slide):
     return found
 
 
+def _digits(text) -> set[str]:
+    return {m.replace(",", "") for m in re.findall(r"\d[\d,]*(?:\.\d+)?", str(text))}
+
+
 def review(spec):
     """(claims still to trace, issues). Issues are only raised once the deck uses `claim_basis`."""
     slides = spec.get("slides", [])
     strict = any("claim_basis" in s for s in slides)
     todo, issues = [], []
+    declared = set().union(*[_digits(d.get("figure")) for d in (spec.get("derived") or []) if isinstance(d, dict)] or [set()])
 
     def issue(page, check, message):
         issues.append({"slide": page, "severity": "MEDIUM", "check": check, "message": message})
@@ -129,6 +134,8 @@ def review(spec):
                           f'"{claim}" rests on a judgement, but the slide does not say so. Say it is an estimate, a judgement or not measured')
         open_claims = {}
         for kind, word, text in claims:
+            if kind == "computed figure" and _digits(word) & declared:
+                continue      # its working is declared under "derived" and shown to the person in the storyline
             if not any(c in text.casefold() or c == word.casefold() for c in covered):
                 open_claims.setdefault((kind, word if kind == "rating" else text), None)
         for kind, text in open_claims:

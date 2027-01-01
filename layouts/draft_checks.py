@@ -25,7 +25,9 @@ from checks import DATE, NUM, stems, strings
 # Keys that hold structure (which row, which step), not a figure the reader sees as a claim.
 STRUCT = ("layout", "type", "present", "assumed", "claim_basis", "no_picture", "section", "highlight", "highlight_from", "emphasis",
           "source", "brief_points", "lane", "stage", "fails", "parts", "part", "current", "sequence", "compares_periods", "researched",
-          "one_measure_ok", "reader_asks", "rows_found", "stage_basis", "unconfirmed", "proves", "arrangement", "component", "x", "y", "size", "level", "score", "scores")
+          "one_measure_ok", "reader_asks", "rows_found", "stage_basis", "unconfirmed", "proves", "arrangement", "component", "x", "y", "size", "level", "score", "scores",
+          # settings of the drawing, not figures the slide states
+          "width", "widths", "col_widths", "min_value", "max_value", "decimals", "align", "chart_layout", "gap_width", "sort")
 UNIT = r"%|percent|cr\b|crores?\b|lakhs?\b|lacs?\b|mn\b|bn\b|m\b|k\b|million\b|billion\b|thousand\b"
 FIGURE = re.compile(rf"(?<![A-Za-z\d.,])(?P<cur>[£$€₹]\s?)?(?P<num>{NUM})(?P<unit>\s?(?:{UNIT}))?", re.I)
 RATE = re.compile(r"(?<!\bin )(?<!\bwithin )(?<!\bfor )(?<!\bover )(?<!\bafter )(?<!\bin under )\b(?:per|a|an|each|every)\s+(?:month|week|day|year|quarter|hour|case|idea|item|person|head|unit|team|site|order|customer)\b"

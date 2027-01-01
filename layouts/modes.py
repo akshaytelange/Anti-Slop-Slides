@@ -83,14 +83,12 @@ class PresentDeck(Deck):
         if self._mapped:
             kw["floor"] = max(kw.get("floor") or 0, self._floor(size))
             return super().text(s, x, y, w, h, paras, size=size, **kw)
-        paras = paras if isinstance(paras, list) else [paras]
-        paras = [p if isinstance(p, str) else [(t, {**o, "size": up(o["size"])} if "size" in o else o) for t, o in p]
-                 for p in paras]
+        paras = [[(t, {**o, "size": up(o["size"])} if "size" in o else o) for t, o in p] for p in kit.clean_paras(paras)]
         big = up(size)
         # Text may shrink one step, never under the smallest size of its kind.
         # ...or down to the projected size of the floor the layout itself allows, if that is lower.
         kw["floor"] = min(self._floor(big), up(kw["floor"])) if kw.get("floor") else self._floor(big)
-        text_of = lambda p: p if isinstance(p, str) else "".join(t for t, _ in p)  # noqa: E731
+        text_of = lambda p: "".join(t for t, _ in p)  # noqa: E731
         one_line = len(paras) == 1 and kit.est_lines(text_of(paras[0]), w - 2 * kw.get("pad", 0), big, kw.get("bold", False)) == 1
         before = len(self.warnings)
         out = self._run(super().text, s, x, y, w, h, paras, size=big, **kw)
