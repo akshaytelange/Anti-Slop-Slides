@@ -75,13 +75,81 @@ def _count(where, items, slot, out):
         out.append(f"{where}: {len(items)} items, holds at most {hi}. Split the slide or pick another layout.")
 
 
+# Where each layout keeps the items a highlight can point at, and the form the layout itself reads.
+HL_NUMBER = {"numbered_takeaways": "points", "chevron_flow": "steps", "roadmap": "phases", "plain_table": "rows", "issue_tree": "branches",
+             "pyramid": "levels", "waffle": "groups", "stage_steps": "steps", "stage_points": "points", "hub_cadence": "cadence",
+             "flow_focus": "steps", "compare_rows": "rows"}                       # 1-based number on the slide
+HL_ZERO = {"chart_callout": "categories", "funnel": "stages"}                    # 0-based number on the slide
+HL_NAME = {"range_bars": "rows", "team": "members", "org_chart": "reports", "hub_spoke": "parts", "value_chain": "primary",
+           "nine_box": "items", "tile_map": "tiles"}                             # the item's name on the slide
+HL_FLAG = {"gantt": "rows", "progress_to_total": "items", "coverage_marks": "groups", "ranked_bars_long": "items",
+           "whole_and_part": "parts"}                                            # "highlight": true on the item
+
+
+def _item_name(it) -> str:
+    if isinstance(it, dict):
+        cells = it.get("cells")
+        for k in ("name", "label", "head", "headline", "heading", "when", "title"):
+            if isinstance(it.get(k), str):
+                return it[k]
+        return str(cells[0]) if isinstance(cells, list) and cells else ""
+    return str(it[0]) if isinstance(it, list) and it else str(it)
+
+
+def normalize_highlight(c: dict, n: int = 0) -> list[str]:
+    """A highlight is written in four ways across the layouts: a number from 1, a number from 0, the item's name,
+    or "highlight": true on the item. An author cannot keep them apart, so every layout takes any of them and this
+    turns it into the form the layout reads. One that points at nothing is reported, never ignored."""
+    lid = c.get("layout")
+    key = HL_NUMBER.get(lid) or HL_ZERO.get(lid) or HL_NAME.get(lid) or HL_FLAG.get(lid)
+    items = c.get(key) if key else None
+    if not isinstance(items, list) or not items:
+        return []
+    names = [_item_name(it) for it in items]
+    base = 0 if lid in HL_ZERO else 1
+    where = f"slide {n} ({lid}) highlight"
+    flagged = [i for i, it in enumerate(items) if isinstance(it, dict) and it.get("highlight") is True]
+    h = c.get("highlight")
+    idx, out = None, []
+    if isinstance(h, bool):
+        return [f"{where}: true says a highlight is wanted but not which one. Give the number of the item (from {base}) or its name."] if h else []
+    if isinstance(h, int):
+        idx = h - base
+        if lid in HL_NUMBER and h == 0:
+            return []                                        # 0 is the documented way to ask for no highlight
+        if not 0 <= idx < len(items):
+            return [f"{where}: {h} points at no item; there are {len(items)}, numbered from {base}."]
+    elif isinstance(h, str) and h.strip():
+        low = [x.strip().casefold() for x in names]
+        if h.strip().casefold() in low:
+            idx = low.index(h.strip().casefold())
+        elif lid not in HL_NAME or key == "rows":
+            return [f"{where}: \"{h}\" is the name of no item on the slide. The items are: " + ", ".join(f'"{x}"' for x in names[:8]) + "."]
+    elif flagged and lid not in HL_FLAG:
+        idx = flagged[0]
+        if len(flagged) > 1:
+            out.append(f"{where}: {len(flagged)} items are marked and this layout marks one. Keep the one the title is about.")
+    if idx is None:
+        return out
+    if lid in HL_FLAG:
+        if h is not None:
+            c.pop("highlight", None)
+            items[idx]["highlight"] = True if isinstance(items[idx], dict) else None
+    else:
+        for it in items:
+            if isinstance(it, dict) and it.get("highlight") is True:
+                del it["highlight"]
+        c["highlight"] = names[idx] if lid in HL_NAME else idx + base
+    return out
+
+
 def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     """Check one slide against its layout's capacity. In "present" mode the
     slide is checked against the smaller capacity of the projected version."""
     lid = c.get("layout")
     if lid not in REGISTRY:
         return [f"slide {n}: unknown layout '{lid}'. Run 'suggest', or add a custom layout."]
-    out: list[str] = []
+    out: list[str] = normalize_highlight(c, n)
     slots = REGISTRY[lid]["slots"] if mode == "read" else modes.present_slots(REGISTRY[lid])
     for name, slot in slots.items():
         where, val, kind = f"slide {n} ({lid}) {name}", c.get(name), slot["type"]
@@ -794,7 +862,8 @@ def _grow_chart_text(slide, qn) -> int:
     for sh in slide.shapes:
         if not (getattr(sh, "has_text_frame", False) and sh.width and sh.text_frame.word_wrap is not False):
             continue
-        width = sh.width / 9525 - 8
+        width, room = sh.width / 9525 - 8, (sh.height or 0) / 9525
+        need, wrapped = 0.0, set()
         for para in sh.text_frame.paragraphs:
             txt = "".join(r.text for r in para.runs)
             sizes = [r.font.size.pt for r in para.runs if r.font.size]
@@ -802,8 +871,14 @@ def _grow_chart_text(slide, qn) -> int:
                 continue
             bold = any(r.font.bold for r in para.runs)
             now, then = max(sizes), modes.up(max(sizes))
-            if then > now and now < 22 and kit.est_lines(txt, width, then, bold) > kit.est_lines(txt, width, now, bold):
-                stay.add(round(now * 100))
+            lines = kit.est_lines(txt, width, then, bold)
+            need += lines * then * 1.2 / 0.75
+            if then > now and now < 22 and lines > kit.est_lines(txt, width, now, bold):
+                wrapped.add(round(now * 100))
+        # A text that wraps inside a box with room for it (a table cell in a tall row) harms nothing. Only one
+        # that would leave its box, onto what is drawn below, holds its size back.
+        if wrapped and need > room + 4:
+            stay |= wrapped
     for sh in slide.shapes:
         for el in sh._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
             if el.get("sz") and int(el.get("sz")) not in stay:
@@ -1008,6 +1083,7 @@ def draw_fault(c: dict, n: int, exc: Exception) -> str:
 
 def draw_slide(d, s, c: dict, n: int):
     try:
+        normalize_highlight(c, n)
         REGISTRY[c["layout"]]["fn"](d, s, c)
     except SpecError:
         raise

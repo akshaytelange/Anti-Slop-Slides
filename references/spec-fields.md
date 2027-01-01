@@ -187,6 +187,7 @@ See [first-draft-rules.md](first-draft-rules.md). `check` fails without them; `b
 | `brief_file` | deck | The brief and every later answer of the person, word for word, as a text file beside the spec. Figures on slides are checked against it. |
 | `data_files` | deck | A list of text or CSV files the figures come from (an export, a tracker extract). Figures on the slides are traced to them as to the brief, but their lines are not points the deck has to cover. Keep the brief for what the person asked; put tables here. |
 | `unconfirmed` | slide | `[{"fact": "<the slide's own words>", "confirm_with": "<who>"}]`, two at most. A fact the person expects and has not had confirmed: the slide then writes "to be confirmed" beside it (rejected on any slide without this record), and `storyline` lists it for the person. |
+| `highlight` | every layout that has one | Any form is accepted: the item's number (from 1; `chart_callout` and `funnel` count from 0), the item's name, or `"highlight": true` on the item. One that points at nothing fails `check`. |
 | `no_section_slides` | deck | A sentence saying why a long deck with an agenda has no section slides; waives that check. |
 | `highlight_reason` | `compare_rows`, `plain_table`, `coverage_marks` | Required with a highlight: a few words drawn on the marked row that say why it is marked. |
 | row `state`, `done_until` | `gantt` | `done`, `in_progress`, `planned` or `late` on every row colours the bars by state in shades of the theme colour, with a key. `done_until` is the last finished step of a bar under way. |

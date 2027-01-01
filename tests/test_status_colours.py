@@ -236,3 +236,41 @@ def test_a_chart_slide_text_that_would_wrap_on_screen_keeps_its_reading_size(tmp
     sizes = [sh.text_frame.paragraphs[0].runs[0].font.size.pt for sh in slide.shapes]
     assert sizes[0] == sizes[1] == 12.5          # one kind of text keeps one size
     assert sizes[2] > 15                         # the heading still grows
+    roomy = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = roomy.shapes.add_textbox(Inches(1), Inches(1), Inches(4.4), Inches(1.0))     # a cell in a tall row
+    tb.text_frame.word_wrap = True
+    run = tb.text_frame.paragraphs[0].add_run()
+    run.text, run.font.size = "This sentence fills its box at reading size.", Pt(12.5)
+    assert bl._grow_chart_text(roomy, qn) == 0 and run.font.size.pt > 12.5           # it wraps inside its own box: it grows
+
+
+def test_a_highlight_is_understood_in_every_form():
+    rows = sample("compare_rows")
+    rows.pop("highlight")
+    rows["rows"][3]["highlight"] = True                      # the row flag, where the layout reads a number
+    assert not [p for p in bl.validate(rows, 1) if "highlight" in p.split(":")[0]]
+    assert rows["highlight"] == 4 and "highlight" not in rows["rows"][3]
+    by_name = sample("compare_rows")
+    by_name["highlight"] = "west"
+    bl.validate(by_name, 1)
+    assert by_name["highlight"] == 4
+    plan = sample("progress_to_total")
+    for it in plan["items"]:
+        it.pop("highlight", None)
+    plan["highlight"] = 2                                    # a number, where the layout reads a row flag
+    bl.validate(plan, 1)
+    assert plan["items"][1]["highlight"] is True and "highlight" not in plan
+    bars = sample("range_bars")
+    bars["highlight"] = 2                                    # a number, where the layout reads a name
+    bl.validate(bars, 1)
+    assert bars["highlight"] == bl._item_name(bars["rows"][1])
+
+
+def test_a_highlight_that_points_at_nothing_is_reported():
+    sl = sample("compare_rows")
+    sl["highlight"] = 9
+    assert any("points at no item" in p for p in bl.validate(sl, 1))
+    sl["highlight"] = "Atlantis"
+    assert any("name of no item" in p for p in bl.validate(sl, 1))
+    sl["highlight"] = True
+    assert any("not which one" in p for p in bl.validate(sl, 1))
