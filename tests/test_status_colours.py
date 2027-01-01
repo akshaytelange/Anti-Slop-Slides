@@ -226,7 +226,7 @@ def test_a_chart_slide_text_that_would_wrap_on_screen_keeps_its_reading_size(tmp
     from pptx.util import Inches, Pt
     prs = Presentation()
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    texts = {"short": ("Fits", 12.5), "long": ("This sentence fills the whole width of its box at the reading size", 12.5), "head": ("Heading", 15)}
+    texts = {"short": ("Fits", 12.5), "long": ("This sentence fills its box at reading size.", 12.5), "head": ("Heading", 15)}
     for i, (txt, size) in enumerate(texts.values()):
         tb = slide.shapes.add_textbox(Inches(1), Inches(1 + i), Inches(4.4), Inches(0.3))
         tb.text_frame.word_wrap = True
