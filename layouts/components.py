@@ -107,12 +107,30 @@ def funnel(d: Deck, s, p, x, y, w, h):
             d.text(s, tx, yy + sh_ / 2 + 2, x + w - tx, sh_ / 2 - 6, sub, size=T_BODY, color="muted", anchor="t")
 
 
+def _lines(d: Deck, txt, width: float, size: float, bold: bool = False) -> int:
+    """Lines a text takes at the size it is drawn at in this version of the deck."""
+    txt = str(txt or "")
+    if not txt:
+        return 0
+    return kit.bold_lines(txt, width, d.shown(size)) if bold else kit.est_lines(txt, width, d.shown(size))
+
+
 def bars(d: Deck, s, p, x, y, w, h):
     big = _big(d)
     bs = p["bars"]
     n = len(bs)
     subs = any(_get(b, "sub") for b in bs)
-    lab_h = (64 if big else 44) + ((0 if big else 40) if subs else 0)
+    # Under each bar: its name, then its note, each with the lines the longest one needs in a slot this wide.
+    # Fixed heights held one line each, so in a narrow place a name of three lines printed over its note.
+    slot0 = w / n - 12
+    name_h = max(_lines(d, b["label"], slot0, T_HEAD, True) for b in bs) * d.shown(T_HEAD) * 1.6
+    sub_h = max((_lines(d, _get(b, "sub"), slot0, T_BODY) for b in bs), default=0) * d.shown(T_BODY) * 1.6
+    lab_h = max((64 if big else 44) + ((0 if big else 40) if subs else 0), 10 + name_h + (4 + sub_h if subs else 0) + 6)
+    if lab_h > h * 0.42:
+        per = int(slot0 / (d.shown(T_HEAD) * 0.75))
+        raise ValueError(f"composed: the names and notes under the {n} bars need {int(lab_h)} px of the {int(h)} px this place has, which leaves no "
+                         f"room for the bars. A bar this narrow holds about {per} characters a line: shorten the labels to {per * 2} characters and "
+                         "the notes to one line, use fewer bars, or give the bars the main place.")
     top = y + 64 + (28 if _get(p, "unit") else 0)
     base = y + h - lab_h
     if _get(p, "unit"):
@@ -130,9 +148,9 @@ def bars(d: Deck, s, p, x, y, w, h):
         fig = _get(b, "figure", f"{b['value']:g}")
         d.text(s, x + i * slot + 4, base - bh - 56, slot - 8, 50, [[(fig, B)]], size=d.one_line_size(fig, slot - 8, (36, 24), True),
                color="accent" if on else "ink", align="c", anchor="b", fit=False)
-        d.text(s, x + i * slot + 6, base + 10, slot - 12, (56 if big else 36), [[(b["label"], B)]], size=T_HEAD, align="c")
+        d.text(s, x + i * slot + 6, base + 10, slot - 12, max(56 if big else 36, name_h), [[(b["label"], B)]], size=T_HEAD, align="c", fit=False)
         if _get(b, "sub"):
-            d.text(s, x + i * slot + 6, base + 10 + 36, slot - 12, lab_h - 46, b["sub"], size=T_BODY, color="muted", align="c")
+            d.text(s, x + i * slot + 6, base + 10 + max(36, name_h + 4), slot - 12, max(sub_h, 20), b["sub"], size=T_BODY, color="muted", align="c", fit=False)
 
 
 def stage_rows(d: Deck, s, p, x, y, w, h):
@@ -244,6 +262,13 @@ def pipeline_row(d: Deck, s, p, x, y, w, h):
         col = "FFFFFF" if on else "ink"
         lines = 3 if any(_get(q, "sub") for q in p["steps"]) else 2
         part = (bh - 16) / lines
+        # Each step holds its name, its figure and its note on a line of their own. A name or note that needs two
+        # lines in a step this narrow prints over the figure, so the slide is refused with what would fit.
+        for what, txt, bold in (("label", t["label"], True), ("note", _get(t, "sub"), False)):
+            if _lines(d, txt, bw - 16, T_BODY, bold) * d.shown(T_BODY) * 1.5 > part + 4:
+                per = int((bw - 16) / (d.shown(T_BODY) * (0.72 if bold else 0.67)))
+                raise ValueError(f"composed: the {what} of step {i + 1} in the row (\"{str(txt)[:28]}\") needs more than the one line its step holds. "
+                                 f"With {len(steps + dots)} steps this one holds about {per} characters: shorten the {what}, or use fewer steps.")
         d.text(s, bx + 8, by + 8, bw - 16, part, [[(t["label"], B)]], size=T_BODY, color=col, align="c", anchor="m")
         d.text(s, bx + 8, by + 8 + part, bw - 16, part, [[(_get(t, "figure"), B)]], size=T_HEAD, color=col, align="c", anchor="m", fit=False)
         if _get(t, "sub"):

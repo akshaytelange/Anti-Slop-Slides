@@ -19,7 +19,7 @@
  "scripts/time_series.py": "1e4075d89c7f164d",
  "layouts/build_layouts.py": "d69d44ee0c458ccf",
  "layouts/checks.py": "828c4eb739ecfc25",
- "layouts/components.py": "61e43dec6a64e952",
+ "layouts/components.py": "a0b591f2ffbdd560",
  "layouts/draft_checks.py": "564d9b0581aeb328",
  "layouts/icons.py": "89f98182aa1769ed",
  "layouts/kit.py": "65811e45bdb18eb1",

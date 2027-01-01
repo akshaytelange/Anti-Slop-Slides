@@ -515,3 +515,17 @@ def test_option_cards_summary_of_four_lines_clears_the_rule_under_it():
     box = next(sh for sh in s.shapes if sh.has_text_frame and sh.text_frame.text.startswith("Delays to the planning"))
     lines = kit.est_lines(box.text_frame.text, box.width / 9525, 12.5)
     assert lines >= 4 and box.height / 9525 >= lines * 12.5 * 1.6
+
+
+def test_composed_refuses_bars_and_row_steps_whose_text_cannot_fit():
+    base = copy.deepcopy(REGISTRY["composed"]["example"])
+    d = kit.Deck("white_teal")
+    REGISTRY["composed"]["fn"](d, d.slide(), copy.deepcopy(base))                  # the sample fits
+    import components
+    long = {"bars": [{"label": "Stock counts move to the night", "sub": "Counts move to the night team so", "value": v} for v in (5, 4, 3, 2, 1)]}
+    with pytest.raises(ValueError, match="composed: the names and notes under the 5 bars"):
+        components.bars(d, d.slide(), long, 800, 120, 300, 380)                       # five bars in the narrow side place
+    components.bars(d, d.slide(), long, 64, 120, 1150, 380)                           # the same bars fit across the slide
+    row = {"heading": "Where the work stands", "steps": [{"label": "Move to the night team so that", "figure": "12", "sub": "a note", "value": 1} for _ in range(6)]}
+    with pytest.raises(ValueError, match="composed: the label of step 1 in the row"):
+        components.pipeline_row(d, d.slide(), row, 64, 500, 1150, 136)
