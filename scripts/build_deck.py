@@ -3169,7 +3169,9 @@ def build_from_spec(
             if problems:
                 raise ValueError("Content does not fit:\n  " + "\n  ".join(problems))
             slide = library_deck.draw_on(prs.slides.add_slide(blank), idx)
-            build_layouts.REGISTRY[slide_spec["layout"]]["fn"](library_deck, slide, slide_spec)
+            # The same body start as a deck of library slides only: higher under a title with no lead.
+            with build_layouts.body_from(build_layouts.body_top(library_deck, slide_spec)):
+                build_layouts.REGISTRY[slide_spec["layout"]]["fn"](library_deck, slide, slide_spec)
             continue
         stype = slide_spec["type"]
         if stype not in RENDERERS:
@@ -3215,6 +3217,10 @@ def build_from_spec(
             library_deck = build_layouts.Deck(resolved_theme, prs=prs, own_scheme=True)
         link_lighter_steps(prs, theme)
         library_deck.link_fixed_colours()
+    if library_deck is not None:
+        # What the layouts noticed while drawing (text that may overflow, an area left empty): the caller reports it.
+        import kit
+        kit.LAST_WARNINGS = list(library_deck.warnings)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     set_core_properties(prs, title=spec.get("title") or next((s.get("title", "") for s in spec["slides"] if s.get("type") == "cover"), ""), author=spec.get("author", ""))
     prs.save(str(out_path))

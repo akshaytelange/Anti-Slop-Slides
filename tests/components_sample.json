@@ -1,0 +1,174 @@
+{
+ "layout_sample": true,
+ "slides": [
+  {
+   "layout": "cover_hero",
+   "title": "Samples",
+   "subtitle": "Sample"
+  },
+  {
+   "layout": "composed",
+   "title": "Reminder texts cut missed visits from 310 to 140 a month; a second text should reach 90",
+   "arrangement": "side",
+   "components": [
+    {
+     "component": "bars",
+     "proves": "Missed visits fell from 310 to 140 a month, and the target is 90",
+     "unit": "Missed visits a month, all clinics",
+     "highlight": 2,
+     "bars": [
+      {
+       "value": 310,
+       "figure": "310",
+       "label": "Before texts",
+       "sub": "January to March"
+      },
+      {
+       "value": 140,
+       "figure": "140",
+       "label": "One reminder text",
+       "sub": "April to June"
+      },
+      {
+       "value": 90,
+       "figure": "90",
+       "label": "Target",
+       "sub": "By December"
+      }
+     ]
+    },
+    {
+     "component": "callout",
+     "proves": "A second text should take 140 down to the target of 90",
+     "heading": "What closes the gap",
+     "lead": "A second text on the morning of the visit should remove about",
+     "figure": "50 a month",
+     "working": "In the three clinics that tried it, a morning text removed 36% of the missed visits that were left. 36% of 140 is 50."
+    }
+   ],
+   "source": "Clinic booking system (placeholder data)"
+  },
+  {
+   "layout": "composed",
+   "title": "Three of five clinics send reminder texts; a monthly review moves the other two",
+   "arrangement": "stack",
+   "components": [
+    {
+     "component": "stage_rows",
+     "proves": "Three of five clinics already send reminder texts and two do not",
+     "stages": [
+      "Planned",
+      "On trial",
+      "Every visit"
+     ],
+     "highlight": 4,
+     "rows": [
+      {
+       "name": "Riverside",
+       "stage": 3,
+       "note": "Live since April; missed visits down by half"
+      },
+      {
+       "name": "Market Street",
+       "stage": 3,
+       "note": "Live since May"
+      },
+      {
+       "name": "Hillview",
+       "stage": 3,
+       "note": "Live since June; evening slots only until August"
+      },
+      {
+       "name": "Station Road",
+       "stage": 2,
+       "note": "Trial on Mondays; booking system upgrade due in July"
+      },
+      {
+       "name": "Parkside",
+       "stage": 1,
+       "note": "Waiting for the new booking system"
+      }
+     ]
+    },
+    {
+     "component": "meeting_band",
+     "proves": "A monthly review moves the two clinics that are not live",
+     "name": "Monthly clinic review",
+     "sub": "First Tuesday, 45 minutes, chaired by operations",
+     "agenda": [
+      {
+       "head": "Missed visits by clinic",
+       "text": "Against the month before"
+      },
+      {
+       "head": "Clinics not yet live",
+       "text": "What blocks each one"
+      },
+      {
+       "head": "Next go-live date",
+       "text": "Agreed and written down"
+      }
+     ]
+    }
+   ],
+   "source": "Clinic booking system (placeholder data)"
+  },
+  {
+   "layout": "composed",
+   "title": "Of 1,200 patients texted, 700 confirmed; a rebooking link in three steps recovers more",
+   "arrangement": "side_over_row",
+   "components": [
+    {
+     "component": "funnel",
+     "proves": "Of 1,200 patients texted, 700 confirmed their visit",
+     "stages": [
+      {
+       "value": 1200,
+       "figure": "1,200",
+       "label": "Patients texted",
+       "sub": "All visits booked for June"
+      },
+      {
+       "value": 950,
+       "figure": "950",
+       "label": "Opened the text",
+       "sub": "250 did not open it: old phone numbers"
+      },
+      {
+       "value": 700,
+       "figure": "700",
+       "label": "Confirmed the visit",
+       "sub": "250 opened it and did not answer"
+      }
+     ]
+    },
+    {
+     "component": "callout",
+     "proves": "A rebooking link recovers patients who did not confirm",
+     "heading": "What the trial showed",
+     "lead": "With a rebooking link in the text, 4 in 10 of those who could not come chose a new time themselves.",
+     "working": "Trial at two clinics in May. Without the link, patients had to call, and most did not."
+    },
+    {
+     "component": "process_arrows",
+     "proves": "The rebooking link reaches every clinic in three steps",
+     "steps": [
+      {
+       "label": "Add the link",
+       "text": "To every reminder text, by the supplier"
+      },
+      {
+       "label": "Test at two clinics",
+       "text": "Four weeks, compared with May"
+      },
+      {
+       "label": "All clinics",
+       "text": "When the test holds"
+      }
+     ]
+    }
+   ],
+   "source": "Clinic booking system and May trial (placeholder data)"
+  }
+ ]
+}

@@ -40,6 +40,7 @@ import library_frames  # noqa: E402,F401  (registers the seven structure layouts
 import library_present  # noqa: E402,F401  (registers the presentation layouts)
 import library_screen  # noqa: E402,F401  (registers the five layouts drawn for a room)
 import library_pictures  # noqa: E402,F401  (registers the three layouts that draw the message instead of listing it)
+import library_compose  # noqa: E402,F401  (registers the layout that combines components)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)
 
@@ -52,6 +53,7 @@ def load_custom():
         spec = importlib.util.spec_from_file_location(f"custom_{f.stem}", f)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
+        sys.modules[spec.name] = mod   # so body_from moves its body start like a library layout's
 
 
 def builder_layouts() -> list[dict]:
@@ -141,6 +143,9 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
             for key, top in (("lane", len(c.get("lanes") or [])), ("stage", len(c.get("stages") or []))):
                 if not isinstance(a.get(key), int) or not 1 <= a[key] <= top:
                     out.append(f"slide {n} ({lid}) acts[{i}].{key}: a number from 1 to {top}.")
+    if lid == "composed":
+        import components
+        out += components.problems(c, n, mode)
     if lid == "funnel_and_forecast":
         num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)   # noqa: E731
         vals = [t.get("value") for t in c.get("stages") or []]
@@ -629,6 +634,7 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
     probs += icons.undecided_notes([sl for sl in spec["slides"] if sl.get("layout") in REGISTRY])
     if not spec.get("words_in_boxes_ok"):
         probs += checks.boxes_notes(spec["slides"], "pre-read")
+    probs += checks.variety_notes(spec)
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
         import contextlib
         import io
@@ -691,6 +697,7 @@ def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, prese
     os.close(fd)   # Windows cannot delete a file that still has an open handle
     tmp = Path(name)
     old, old_validate = shared.Deck, shared.validate
+    kit.LAST_WARNINGS = []
     try:
         tmp.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
         shared.Deck = modes.PresentDeck if present else old
@@ -703,6 +710,7 @@ def _build_mixed(spec: dict, out: Path, theme: str | None, spec_dir: Path, prese
     finally:
         shared.Deck, shared.validate = old, old_validate
         tmp.unlink(missing_ok=True)
+    return list(getattr(kit, "LAST_WARNINGS", []))
 
 
 def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, spec_dir: Path | None = None) -> tuple[Path, list[str]]:
@@ -717,8 +725,7 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
     else:
         made, notes, problems = present_spec(spec)
     if mixed:
-        _build_mixed(made, out, spec.get("theme"), spec_dir or Path.cwd(), mode == "present")
-        warnings = []
+        warnings = _build_mixed(made, out, spec.get("theme"), spec_dir or Path.cwd(), mode == "present")
     else:
         out, warnings = build(made, out, strict=strict and mode == "read", deck_class=modes.PresentDeck if mode == "present" else Deck)
     if notes is not None:
@@ -882,6 +889,9 @@ def words(t: str) -> set[str]:
 EACH_ASK = re.compile(r"\b(?:compare[sd]?|side by side|(?:where|how far|what stage|status|progress|standing)\b.{0,40}\b(?:each|every)"
                       r"|(?:each|every)\b.{0,40}\b(?:stand|stands|got|reached|delivered|status)|who owns (?:each|every|which)"
                       r"|owns? each|furthest along)\b", re.I)
+# funnel_and_forecast was drawn for one scenario: a funnel whose pass rate gives next period's figure. Outside it, it is not offered.
+FUNNEL_WORDS = re.compile(r"\b(?:funnel|filter\w*|pass(?:ed|es)?|dropp?\w*|screen\w*)\b", re.I)
+FORECAST_WORDS = re.compile(r"\b(?:next (?:year|quarter|period|month)|forecast|impl(?:y|ies)|needs? to find|pass rate)\b", re.I)
 ONE_AMOUNT_ASK = re.compile(r"\b(?:how much|how many|share of|grown|growth|trend|over (?:time|\w+ years)|steps? to|largest|smallest|biggest)\b", re.I)
 
 
@@ -901,13 +911,21 @@ def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[fl
         # a trend, a share or steps in order is left to the chart or the flow.
         if e["id"] == "compare_rows":
             score += -4 if ONE_AMOUNT_ASK.search(query) else 4 if EACH_ASK.search(query) else 0
+        if e["id"] == "funnel_and_forecast" and not (FUNNEL_WORDS.search(query) and FORECAST_WORDS.search(query)):
+            score -= 8
+        # A question with two parts of different shapes ("where does each stand, and what meeting moves them") is a composition.
+        if e["id"] == "composed":
+            score += 2 if parts == 2 or (parts < 2 and re.search(r",? and (?:what|how|who|which|where)\b|; ", query.lower())) else -2
         if items and e["engine"] == "layouts":
             caps = [(s.get("min_items") or 1, s["max_items"]) for s in e["slots"].values() if s.get("required") and s.get("max_items")]
             if caps and not any(lo <= items <= hi for lo, hi in caps):
                 score -= 3
         if score > 0:
             scored.append((score, e))
-    return sorted(scored, key=lambda x: -x[0])[:top]
+    ranked = sorted(scored, key=lambda x: -x[0])
+    if len(ranked) > 1 and ranked[0][1]["id"] == "composed":   # a single layout that fits is always offered before a composition
+        ranked[0], ranked[1] = ranked[1], ranked[0]
+    return ranked[:top]
 
 
 def add_theme(name: str, accent: str, font: str = "Calibri", background: str = "#FFFFFF") -> dict:
@@ -949,6 +967,7 @@ def main():
     cov = sub.add_parser("coverage"); cov.add_argument("spec")
     cov.add_argument("--brief", help="The brief as the person wrote it, saved as a text file. Its points, steps and figures are compared with the slides.")
     sub.add_parser("shapes")
+    sub.add_parser("components")
     sub.add_parser("icons")
     sg = sub.add_parser("suggest"); sg.add_argument("query"); sg.add_argument("--items", type=int)
     th = sub.add_parser("theme"); th.add_argument("name"); th.add_argument("--accent", required=True)
@@ -1045,6 +1064,9 @@ def main():
     elif a.cmd == "icons":
         import icons
         print(icons.decisions_text([e["id"] for e in all_entries()]))
+    elif a.cmd == "components":
+        import components
+        print(components.listing())
     elif a.cmd == "shapes":
         import checks
         print("What does the slide's message show? Match it to a row, then compare that row's layouts (limits <layout>, CATALOG.md).\n")
@@ -1068,8 +1090,9 @@ def main():
         if hits:
             # The ranking matches words, so it always returns its nearest layouts, fitting or not.
             print("\nThese are the nearest matches by wording, not a verdict. If none of them answers the slide's question, or the "
-                  "content would have to be bent to fit, compose a new layout: copy layouts/custom/_template.py "
-                  "(see references/layout-library.md, section 2).")
+                  "content would have to be bent to fit: when the title has two or three parts, put a component for each on one "
+                  "`composed` slide (`build_layouts.py components`); when one part has no drawing at all, write a new layout: copy "
+                  "layouts/custom/_template.py (see references/layout-library.md, section 2).")
 
 
 if __name__ == "__main__":
