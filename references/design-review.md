@@ -45,7 +45,7 @@ Each researched principle is turned into a number wherever a number is honest. T
 | One thing wins the eye, and it is the proof | Which thing should win depends on what the title says. | `LOOK focus`, the squint sheet |
 | Balance, no hollow boxes | A sparse box can be right when its neighbours carry the weight. | `LOOK empty` |
 | Grouping | Whether things belong together is a matter of meaning. | none; question 3 |
-| No leftover bands | Sparse content can be right for a slide with one big figure. | `LOOK band` (150 px or more empty under the title, 190 px or more above the source line, measured on the picture) |
+| No leftover bands | Sparse content can be right for a slide with one big figure. | `LOOK band` (150 px or more empty under the title, 300 px or more above the source line, measured on the picture). Short rows, tables and steps start under the title and leave the blank space at the bottom; only one big figure may stand in the middle (`RULE gap`) |
 | Say a figure once | A figure in the title should appear once on the picture as its proof. | `LOOK repeat` (a figure with a unit from the title written at least twice more) |
 | Density | A one-page summary rightly holds more words than a big-number slide. | `LOOK words` (above 130) |
 | Nothing that would not be missed | Needs a reader. | none; the last test |

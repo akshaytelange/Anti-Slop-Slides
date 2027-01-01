@@ -11,6 +11,7 @@ All notable changes to this project. Dates are commit dates. All example data is
 - **The agenda's band is saved as a shade of the theme colour**, so PowerPoint's Colors menu recolours it too; it was a fixed colour before.
 - **A custom layout's screen limits are explained and can be set.** The presentation version takes a share of the limits a layout declares; `check` and `limits` now say so, and `screen=` on a field states its own.
 - **`"speaker_notes"`** on any slide, and `"no_closing_ask"` for a deck the person wants without an ask.
+- **Short content starts under the title.** Tables, rows, plans and steps with few items stood in the middle of the slide, which left a gap under the title; the blank space now stays at the bottom, and `design_review.py` fails a centred table as a gap.
 - `whole_and_part` no longer draws a small line under the highlighted part; its coloured label marks it.
 - Faults from a second real deck: see the pull request.
 

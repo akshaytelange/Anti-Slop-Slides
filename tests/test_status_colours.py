@@ -887,3 +887,34 @@ def test_suggest_finds_the_number_journey_and_leaves_bridges_and_trends_alone():
     assert top("How did the quote move after each review?") == "number_journey"
     assert top("How has revenue changed over time?") == "line_chart"
     assert "number_journey" not in [e["id"] for _, e in bl.suggest("How do we get from last year's cost to this year's?")[:3]]
+
+
+def _few(lid, key=None, n=3):
+    sl = sample(lid)
+    if key:
+        sl[key] = sl[key][:n]
+    for k in ("lead", "highlight", "highlight_reason", "branch"):
+        sl.pop(k, None)
+    sl["title"] = "Three items are open"
+    return sl
+
+
+@pytest.mark.parametrize("lid, key, n", [("compare_rows", "rows", 3), ("progress_to_total", "items", 3), ("gantt", "rows", 4),
+                                         ("risk_pairs", "risks", 2), ("cause_chain", "chain", 2), ("chevron_flow", None, 0),
+                                         ("issue_tree", None, 0), ("two_options", None, 0)])
+def test_short_content_starts_under_the_title_in_both_versions(tmp_path, lid, key, n):
+    """A reader of a real deck: with little content, start from the top and leave the bottom blank."""
+    from pptx import Presentation
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [_few(lid, key, n)]}, tmp_path / "d.pptx", strict=False)
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        shapes = list(Presentation(str(f)).slides[0].shapes)
+        tops = sorted(sh.top / 9525 for sh in shapes if sh.top / 9525 > 80)
+        assert tops[0] <= bl.BODY_TOP_ONE_LINE + 16, (f.name, tops[0])
+
+
+def test_the_review_takes_a_centred_table_for_a_gap_and_a_centred_big_figure_for_a_choice():
+    sys.path.insert(0, str(Path(bl.__file__).resolve().parents[1] / "scripts"))
+    import design_review as dr
+    assert not dr.centred_on_purpose([12.5, 15, 24], 110, 110)
+    assert dr.centred_on_purpose([15, 24, 72], 110, 110)
+    assert not dr.centred_on_purpose([15, 24, 72], 110, 20)

@@ -703,11 +703,18 @@ def option_cards(d: Deck, s, c):
 
 
 # ------------------------------------------------------------ process, time
-def centred_top(height: float, least: float = 72) -> float:
-    """Where a picture of this height starts so that the space above it (from the title) and below
-    it (to the source line) is the same. A picture that nearly fills the body starts at the top."""
+def fills_body(height: float, least: float = 72) -> bool:
+    """Whether content of this height nearly fills the body, so that it may take the little that is left."""
     import kit as _k
-    if _k.BODY_Y1 - _k.BODY_Y0 - height < 2 * least:
+    return _k.BODY_Y1 - _k.BODY_Y0 - height < 2 * least
+
+
+def centred_top(height: float, least: float = 72) -> float:
+    """Where one big figure of this height starts so that the space above it (from the title) and below it (to the
+    source line) is the same. Only for a slide that is one big figure: rows, tables, steps and every other picture
+    start at BODY_Y0, under the title, and a short one leaves its blank space at the bottom."""
+    import kit as _k
+    if fills_body(height, least):
         return _k.BODY_Y0
     title_end, foot = _k.BODY_Y0 - 40, 668      # where the review measures from: the foot of the title box, and the source line
     return max(_k.BODY_Y0, (title_end + foot - height) / 2 // 8 * 8)
@@ -780,9 +787,7 @@ def chevron_flow(d: Deck, s, c):
         line_h = tsize * (2.2 if big else 1.9)
         text_h = max(sum(est_lines(str(v), tw, d.shown(tsize)) for v in (st.get("details") or [])) for st in steps) * line_h
         ch = 128 if big else 112
-        # A picture this small is centred between the title and the source line (the review accepts
-        # equal space above and below; it rejects a picture that merely starts low).
-        top = centred_top(ch + 24 + text_h)
+        top = BODY_Y0       # a short picture starts under the title; the blank space stays at the bottom
         name_size = 24 if max(len(str(st["name"])) for st in steps) * 15 <= w - 88 else T_HEAD
         for i, st in enumerate(steps):
             last = i == hot
@@ -800,10 +805,7 @@ def chevron_flow(d: Deck, s, c):
     num_size = min([figure_size(str(st["number"]), cw - 32, sizes=(36, 24)) for st in steps if st.get("number")] or [36])
     key_h = 32 if any(states) else 0
     card_h = min(bottom - (BODY_Y0 + key_h + ch + 16), 16 + head + rows * row_h + 6)  # as tall as the content, no taller
-    # A short picture stands in the middle of the space, not at the top with the lower half empty.
-    top = BODY_Y0 if br else centred_top(key_h + ch + 16 + card_h) + key_h
-    if br:
-        top += key_h
+    top = BODY_Y0 + key_h
     if any(states):
         d.state_key(s, X0, top - 36, {v for v in states if v})
     y = top + ch + 16
@@ -905,7 +907,7 @@ def cause_chain(d: Deck, s, c):
         rows_need.append(max([need(ch["cause"], lw, 15) + (need(ch["fact"], lw, T_BODY) if ch.get("fact") else 0)] + [need(e, ew, 18) for e in effs]))
     full = (BODY_Y1 - BODY_Y0 - 40 - gap * (len(chain) - 1)) / len(chain)
     rh = min(full, max(80 if big else 72, max(rows_need) + 32) // 8 * 8)
-    y_head = centred_top(40 + len(chain) * rh + gap * (len(chain) - 1))
+    y_head = BODY_Y0
     d.text(s, X0, y_head, lw, 24, mid(c, "left_heading", "What happened"), size=T_SMALL, color="muted", bold=True)
     d.text(s, X0 + lw + 72, y_head, 400, 24, mid(c, "right_heading", "What it led to"), size=T_SMALL, color="muted", bold=True)
     top = y_head + 40                       # a filled first row stands clear of the rule above it
@@ -1262,8 +1264,8 @@ def risk_pairs(d: Deck, s, c):
     rx = X0 + lw + 72
     gap = 16
     rh = min(150, (BODY_Y1 - BODY_Y0 - 32 - gap * (len(rs) - 1)) / len(rs))
-    # Two or three risks do not fill the slide: the pairs keep their height and stand in the middle of the space.
-    y0 = centred_top(32 + len(rs) * rh + gap * (len(rs) - 1))
+    # Two or three risks do not fill the slide: the pairs keep their height and start under the title.
+    y0 = BODY_Y0
     d.text(s, X0, y0, lw, 24, mid(c, "left_heading", "Risk"), size=T_SMALL, color="muted", bold=True)
     d.text(s, rx, y0, 400, 24, mid(c, "right_heading", "What we do about it"), size=T_SMALL, color="muted", bold=True)
     top = y0 + 32

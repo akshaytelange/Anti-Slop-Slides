@@ -360,7 +360,7 @@ def title_text_top(sh, size: float) -> float:
 
 
 BAND_TOP = 150       # px: blank space between the title and the first thing drawn under it
-BAND_BOTTOM = 190    # px: blank space between the last thing drawn and the source line
+BAND_BOTTOM = 300    # px: blank space above the source line; less is fine, as short content starts at the top and leaves the rest blank
 FOOT_Y = 668         # px: the source line and page number sit below this
 
 
@@ -380,9 +380,16 @@ def ink_rows(img: Image.Image, top_px: float, bottom_px: float):
 
 
 GAP_OVER = 24        # px: a title-to-content gap this much above the deck's usual one is a band
-CENTRED_MIN = 64     # px: a picture with at least this much space above it, and the same below, is centred on purpose
+CENTRED_MIN = 64     # px: one big figure with at least this much space above it, and the same below, is centred on purpose
+CENTRED_PT = 44      # the smallest size of such a figure; rows, tables and steps start under the title however few they are
 CENTRED_TOL = 40     # px: how far the two spaces may differ
 GAP_MAX = 72         # px: under a one-line title, this much or more is a band whatever the rest of the deck does (the usual gap is 44 to 50)
+
+
+def centred_on_purpose(sizes, gap_top: float, gap_bottom: float) -> bool:
+    """One big figure placed in the middle of the body is a choice, not a band: the space above and below it is the
+    same. Rows, a table or steps in the middle are not: they leave a gap under the title."""
+    return bool(sizes) and max(sizes) >= CENTRED_PT and gap_top >= CENTRED_MIN and abs(gap_top - gap_bottom) <= CENTRED_TOL
 
 
 def title_gap(img: Image.Image, title_pt: float = 24):
@@ -686,16 +693,15 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         rows = ink_rows(img, start + 2, FOOT_Y)
         if rows:
             gap_top, gap_bottom = rows[0] - body_top, FOOT_Y - rows[1]
-            # A small picture placed in the middle of the body is a choice, not a band: the space above
-            # and below it is the same. It is neither a band nor a title gap.
-            centred = gap_top >= CENTRED_MIN and abs(gap_top - gap_bottom) <= CENTRED_TOL
+            centred = centred_on_purpose(sizes, gap_top, gap_bottom)
             if centred:
                 pass
             elif gap_top >= BAND_TOP:
                 look.append(f"band: {round(gap_top)} px are empty between the title and the first thing under it. Start the content under the title, "
                             "or let it fill the page.")
             if not centred and gap_bottom >= BAND_BOTTOM:
-                look.append(f"band: the lowest {round(gap_bottom)} px above the source line are empty. Let the content use the height, or centre it.")
+                look.append(f"band: the lowest {round(gap_bottom)} px above the source line are empty. Give the content more height, or another picture, if it has more to show; "
+                            "if it is simply short, leave the space at the bottom and do not move the content down.")
         # one figure said three times
         t_text = title[0].text_frame.text
         others = [sh.text_frame.text for sh in shapes if sh.has_text_frame and sh is not title[0] and px(sh.top) < 660 and sh.text_frame.text.strip()]
@@ -789,8 +795,8 @@ def main() -> int:
     for r in results[1:]:
         g = r.get("title_gap")
         if g and g["lines"] == 1 and g["px"] >= GAP_MAX and not any(x.startswith("gap:") for x in r["rules"]):
-            r["rules"].append(f"gap: {g['px']} px between the one-line title and the content; the limit is {GAP_MAX} px and the usual gap is about 45. "
-                              "The content was placed for a two-line title or a lead that is not there. Rebuild with the current builder; in a "
+            r["rules"].append(f"gap: {g['px']} px between the one-line title and the content; the limit is {GAP_MAX} px and the usual gap is about 45; short content starts at the top too. "
+                              "The content stands in the middle, or was placed for a two-line title or a lead that is not there. Rebuild with the current builder; in a "
                               "custom layout, start the content at BODY_Y0.")
             r["look_at"] = [x for x in r["look_at"] if not x.startswith("gap:")]
     deck_sizes = sorted({s for r in results for s in r["font_sizes"] if s < DISPLAY_FROM})

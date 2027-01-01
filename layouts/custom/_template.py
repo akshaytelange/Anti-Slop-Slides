@@ -9,6 +9,8 @@ Rules for a new layout (see references/layout-library.md):
   line, card, chip, grey); never write a colour code, or PowerPoint's Colors
   menu will not recolour the slide.
 - Stay inside the body area: x from X0 to X1, y from BODY_Y0 to BODY_Y1.
+- Start at BODY_Y0 however short the content is; the blank space stays at the
+  bottom.
 - Give one element the visual weight; the rest support it.
 - Decide about icons and record it with icons.decide (below). The test: does the
   slide name a few recurring actors or things (roles, teams, meetings, systems)

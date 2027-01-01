@@ -97,7 +97,8 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 - **The accent means "the title is about this".** `chart_callout` accents the bar whose category the title names, or the bar you give in `highlight`. If the title names no bar, every bar stays grey.
 - **A grid of words is `plain_table`** (who pays what, and how). Mark the column or row the title is about with `emphasis` or `highlight`.
 - **A choice between working apart and working through one centre is `separate_or_joined`**: the same parts drawn twice, once unconnected and once joined to a hub.
-- **Short content is opened up, not left at the top.** `chevron_flow`, `roadmap` and `org_chart` set a short list one size larger and space it down the slide. When the lower part is still empty, `check` says so and names what to add.
+- **Short content starts at the top.** Two or three rows, a short table or a few steps start right under the title, and the blank space stays at the bottom, in both versions; nothing is moved to the middle of the slide. Only one big figure (`from_to`) may stand in the middle.
+- **Short lists are set larger.** `chevron_flow`, `roadmap` and `org_chart` set a short list one size larger and space it down the slide. When the lower part is still empty, `check` says so and names what to add.
 - **Covers.** `cover_hero` is the stronger opening when the deck has one headline figure; `cover_split` suits a deck whose three parts are worth previewing, and each step should carry a line of text.
 - **Status tables** (`rag_matrix`, a chart-builder layout) colour a status cell by its word. The known words are listed in `layouts/catalog.json` under `rag_matrix`; add your own with `"status_words": {"bad": ["Escalated"]}`. A status with no known word is drawn plain and the build prints a `check:` line.
 

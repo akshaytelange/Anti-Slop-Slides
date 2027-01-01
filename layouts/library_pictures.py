@@ -16,7 +16,7 @@ content is made up.
 from __future__ import annotations
 
 from kit import BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, X1, Deck, est_lines
-from library import S, centred_top, layout, mid, on_screen
+from library import S, layout, mid, on_screen
 
 import kit
 
@@ -454,9 +454,9 @@ def compare_rows(d: Deck, s, c):
     x_cells = x_stage + (stage_w + 16 if stages else 0)
     cw = (X1 - x_cells) / len(cols)
     head_h = 40
-    # Two or three rows do not fill the slide: they keep their height and the table stands in the middle of the space.
+    # Two or three rows do not fill the slide: they keep their height, and the blank space stays at the bottom.
     foot0 = ((64 if mid(c, "stage_basis") else 36) if stages else 0)
-    y = centred_top(head_h + min(120, (BODY_Y1 - foot0 - BODY_Y0 - head_h) / len(rows)) * len(rows) + foot0)
+    y = BODY_Y0
     HEAD = {"bold": True}
     d.text(s, X0 + 12, y, name_w - 12, head_h, [[(mid(c, "item_label"), HEAD)]], size=T_HEAD, color="muted", anchor="m")
     if stages:
@@ -566,7 +566,7 @@ def two_options(d: Deck, s, c):
     foot = (40 if decides else 0) + (28 if marked else 0)
     room = BODY_Y1 - BODY_Y0 - head_h - foot
     row_h = next((v for v in (80, 72, 64, 56, 48) if v * len(rows) <= room), room / len(rows))
-    y = centred_top(head_h + row_h * len(rows) + foot)
+    y = BODY_Y0
     end = y + head_h + row_h * len(rows)
     if rec in (1, 2):                                # the recommended option stands on a band, and the band says why
         x = xs[rec - 1]
@@ -628,9 +628,6 @@ def whole_and_part(d: Deck, s, c):
     d.header(s, c)
     tot, kept, parts = c["total"], c["kept"], c["parts"]
     y = BODY_Y0
-    if BODY_W * float(kept["value"]) / float(tot["value"]) >= BODY_W - 8:
-        # One bar only: the total line, the bar and its labels stand together in the middle of the space.
-        y = centred_top(88 + min(328, BODY_Y1 - 72 - (BODY_Y0 + 88)) + 72)
     fw = kit.figure_width(tot["figure"], d.shown(T_HEAD) + 4) + 32
     d.text(s, X0, y, fw, 32, [[(tot["figure"], B)]], size=T_HEAD, anchor="m")
     d.text(s, X0 + fw, y, BODY_W - fw, 32, mid(tot, "sub"), size=T_HEAD, color="muted", anchor="m")
