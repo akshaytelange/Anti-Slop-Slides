@@ -855,13 +855,13 @@ def cause_chain(d: Deck, s, c):
         effs = ch.get("effects") or []
         ew = (X1 - (X0 + lw + 72) - 40 * (len(effs) - 1)) / max(1, len(effs))
         rows_need.append(max([need(ch["cause"], lw, 15) + (need(ch["fact"], lw, T_BODY) if ch.get("fact") else 0)] + [need(e, ew, 18) for e in effs]))
-    full = (BODY_Y1 - BODY_Y0 - 32 - gap * (len(chain) - 1)) / len(chain)
+    full = (BODY_Y1 - BODY_Y0 - 40 - gap * (len(chain) - 1)) / len(chain)
     rh = min(full, max(80 if big else 72, max(rows_need) + 32) // 8 * 8)
-    y_head = centred_top(32 + len(chain) * rh + gap * (len(chain) - 1))
+    y_head = centred_top(40 + len(chain) * rh + gap * (len(chain) - 1))
     d.text(s, X0, y_head, lw, 24, mid(c, "left_heading", "What happened"), size=T_SMALL, color="muted", bold=True)
     d.text(s, X0 + lw + 72, y_head, 400, 24, mid(c, "right_heading", "What it led to"), size=T_SMALL, color="muted", bold=True)
-    top = y_head + 32
-    d.line(s, X0, top - 4, X1, top - 4, color="ink")
+    top = y_head + 40                       # a filled first row stands clear of the rule above it
+    d.line(s, X0, top - 12, X1, top - 12, color="ink")
     for i, ch in enumerate(chain):
         y = top + i * (rh + gap)
         main = ch["cause"] == c.get("key_cause")

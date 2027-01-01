@@ -42,7 +42,8 @@ def from_to(d: Deck, s, c):
     ph = max(120, 80 + lines * d.shown(T_HEAD) * 1.75 + 24) // 8 * 8 if states else 0
     y0 = centred_top(band + 16 + ph) if states else BODY_Y0
     if y0 == BODY_Y0 and states:
-        ph = BODY_Y1 - (BODY_Y0 + band + 16)
+        # Too little room to centre: the two figures take the spare height, and the notes stay as tall as their text.
+        band = max(band, BODY_Y1 - BODY_Y0 - 16 - ph)
     if c.get("label"):
         d.text(s, X0, y0, BODY_W, 32, c["label"], size=T_HEAD, color="muted")
     y = y0 + 40

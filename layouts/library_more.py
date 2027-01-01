@@ -424,28 +424,39 @@ def issue_tree(d: Deck, s, c):
     bx = X0 + qw + 48
     lx = bx + bw + 48
     lw = X1 - lx
-    bh = (BODY_H - GAP * (len(br) - 1)) / len(br)
-    d.tbox(s, X0, BODY_Y0 + BODY_H / 2 - 72, qw, 144, c["question"], fill="panel", line=None, size=T_HEAD, bold=True, pad=20)
+    big = getattr(d, "big_type", False)
+    # The answers are words at the end of each line, not boxes: the tree is the picture, and a box round every
+    # answer of a few words turns it into a wall of outlines. Only the question and the branches are drawn as blocks.
+    lp = 40 if big else 32                                              # pitch of one answer line
+    most = max([len(b.get("leaves") or []) for b in br] or [0])
+    need = max(72, most * lp) + 24                                      # one branch with its answers
+    pitch = min(int((BODY_H + GAP) / len(br)) // 8 * 8, max(96, need // 8 * 8 + (8 if need % 8 else 0)))
+    height = pitch * (len(br) - 1) + max(72, most * lp)
+    from library import centred_top
+    top = centred_top(height)
+    mids = [top + max(72, most * lp) / 2 + i * pitch for i in range(len(br))]
+    centre = (mids[0] + mids[-1]) / 2
+    d.tbox(s, X0, centre - 72, qw, 144, c["question"], fill="panel", line=None, size=T_HEAD, bold=True, pad=20)
     spine = X0 + qw + 24
-    mids = [BODY_Y0 + i * (bh + GAP) + bh / 2 for i in range(len(br))]
-    d.line(s, X0 + qw, BODY_Y0 + BODY_H / 2, spine, BODY_Y0 + BODY_H / 2, color="muted")
+    d.line(s, X0 + qw, centre, spine, centre, color="muted")
     d.line(s, spine, mids[0], spine, mids[-1], color="muted")
     for i, b in enumerate(br):
-        y, on = BODY_Y0 + i * (bh + GAP), i == hi
+        on = i == hi
         d.line(s, spine, mids[i], bx, mids[i], color="muted")
         d.tbox(s, bx, mids[i] - 36, bw, 72, b["head"], fill="tint" if on else "card", line="accent" if on else "line",
                size=T_BODY, bold=True, pad=16)
         leaves = b.get("leaves") or []
         if not leaves:
             continue
-        lh = min(48 if getattr(d, "big_type", False) else 64, (bh - 8 * (len(leaves) - 1)) / len(leaves))   # taller in the pre-read, so the tree starts under the title
-        ly0 = mids[i] - (lh * len(leaves) + 8 * (len(leaves) - 1)) / 2
+        lh = min(lp, (pitch - 8) / len(leaves))
+        ly0 = mids[i] - lh * len(leaves) / 2
         d.line(s, bx + bw, mids[i], bx + bw + 24, mids[i], color="muted")
-        d.line(s, bx + bw + 24, ly0 + lh / 2, bx + bw + 24, ly0 + (len(leaves) - 1) * (lh + 8) + lh / 2, color="muted")
+        if len(leaves) > 1:
+            d.line(s, bx + bw + 24, ly0 + lh / 2, bx + bw + 24, ly0 + (len(leaves) - 1) * lh + lh / 2, color="muted")
         for j, leaf in enumerate(leaves):
-            ly = ly0 + j * (lh + 8)
-            d.line(s, bx + bw + 24, ly + lh / 2, lx, ly + lh / 2, color="muted")
-            d.tbox(s, lx, ly, lw, lh, leaf, fill="card", line="line", size=T_SMALL, pad=14)
+            ly = ly0 + j * lh
+            d.line(s, bx + bw + 24, ly + lh / 2, lx - 8, ly + lh / 2, color="muted")
+            d.text(s, lx, ly, lw, lh, leaf, size=T_SMALL, color="ink", anchor="m")
 
 
 @layout("cycle_loop", "Cycle: steps that repeat", "Process",
