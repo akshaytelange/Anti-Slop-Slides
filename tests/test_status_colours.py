@@ -1,0 +1,122 @@
+"""States follow the theme colour, a marked row says why, and an unknown count is not a zero (made-up content)."""
+import copy
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "layouts"))
+
+import build_layouts as bl  # noqa: E402
+import draft_checks  # noqa: E402
+import kit  # noqa: E402
+from library import REGISTRY  # noqa: E402
+
+A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+
+
+def sample(lid):
+    return dict(copy.deepcopy(REGISTRY[lid]["example"]), layout=lid)
+
+
+def build(tmp_path, slide):
+    out = tmp_path / "d.pptx"
+    bl.build({"layout_sample": True, "slides": [slide]}, out, strict=False)
+    from pptx import Presentation
+    return Presentation(str(out)).slides[0]
+
+
+def fills(slide):
+    """(theme colour, darker or lighter) of every filled shape that is linked to the theme."""
+    out = []
+    for sh in slide.shapes:
+        for c in sh._element.iter(f"{A}solidFill"):
+            for sc in c.iter(f"{A}schemeClr"):
+                kinds = {ch.tag.split("}")[1] for ch in sc}
+                out.append((sc.get("val"), "dark" if kinds == {"lumMod"} else ("light" if "lumOff" in kinds else "full")))
+    return out
+
+
+GANTT = {"layout": "gantt", "title": "Booking rules are late; go-live in June still holds", "unit_labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+         "rows": [{"name": "Choose the supplier", "start": 1, "end": 2, "state": "done"},
+                  {"name": "Set up booking rules", "start": 2, "end": 4, "state": "late"},
+                  {"name": "Move patient records", "start": 3, "end": 6, "state": "in_progress", "done_until": 4},
+                  {"name": "Write to patients", "start": 5, "end": 6, "state": "planned"}], "today": 4}
+
+
+def test_states_are_shades_of_the_theme_colour_with_done_the_darkest(tmp_path):
+    assert kit.STATE_STYLE["done"]["fill"] == ("accent", -0.25) and kit.STATE_STYLE["in_progress"]["fill"][1] > 0
+    got = fills(build(tmp_path, GANTT))
+    assert ("accent1", "dark") in got and ("accent1", "light") in got      # both follow a change of palette in PowerPoint
+    assert ("accent1", "full") not in got                                    # the full accent is not spent on a state
+
+
+def test_a_gantt_by_state_draws_a_key_and_the_finished_part_of_a_bar(tmp_path):
+    slide = build(tmp_path, GANTT)
+    words = [sh.text_frame.text for sh in slide.shapes if sh.has_text_frame]
+    for word in ("Done", "In progress", "Planned", "Late"):
+        assert word in words
+    assert not bl.validate(copy.deepcopy(GANTT), 1, "read")
+
+
+def test_a_gantt_by_state_needs_every_row_and_a_known_state():
+    bad = copy.deepcopy(GANTT)
+    bad["rows"][0]["state"] = "finished-ish"
+    del bad["rows"][3]["state"]
+    bad["rows"][2]["done_until"] = 9
+    said = " ".join(bl.validate(bad, 1, "read"))
+    assert "is not a state" in said and "Give every row its state" in said and "done_until" in said
+
+
+def test_everyday_words_for_a_state_are_understood():
+    assert kit.state_of("Completed") == "done" and kit.state_of("in progress") == "in_progress" and kit.state_of("Delayed") == "late"
+    assert kit.state_of("green") is None
+
+
+def test_a_count_nobody_reported_is_not_drawn_as_zero(tmp_path):
+    sl = sample("progress_to_total")
+    sl["items"][1].update(done=None, figure="Count not reported")
+    sl["items"][2].update(done=0, figure="0 of 110 staff trained")
+    assert not [p for p in bl.validate(copy.deepcopy(sl), 1, "read") if "items[" in p]
+    words = [sh.text_frame.text for sh in build(tmp_path, sl).shapes if sh.has_text_frame]
+    assert "Not reported" in words and "0%" in words
+    assert words.count("0%") == 1                     # the unknown one shows no percentage at all
+
+
+def test_whole_and_part_states_run_from_light_to_dark_in_the_order_of_the_work():
+    first, _ = kit.ramp(0, 3, light=0.8, dark=0.25)
+    last, ink = kit.ramp(2, 3, light=0.8, dark=0.25)
+    assert first[1] > last[1] and first[0] == last[0] == "accent"
+    assert kit.ramp(2, 3)[1] == "FFFFFF"              # white text on the darkest step
+    parts = sample("whole_and_part")["parts"]
+    assert parts[-1]["label"] == "Live"               # the sample itself ends on the finished state
+
+
+def test_a_marked_row_must_say_why(tmp_path):
+    sl = sample("compare_rows")
+    assert not draft_checks.mark_notes(sl, 1)
+    reason = sl.pop("highlight_reason")
+    assert "does not say why" in draft_checks.mark_notes(sl, 1)[0]
+    del sl["highlight"]
+    assert not draft_checks.mark_notes(sl, 1)
+    sl.update(highlight=4, highlight_reason=reason)
+    words = [sh.text_frame.text for sh in build(tmp_path, sl).shapes if sh.has_text_frame]
+    assert reason in words
+    assert any(w.startswith("Circles show the stage reached: 1 ") for w in words)   # what the circles stand for
+
+
+def test_a_plain_note_under_a_dashboard_figure_takes_no_dot(tmp_path):
+    def small(slide):
+        return len([sh for sh in slide.shapes if sh.width == sh.height and sh.width < 120000])
+    plain, marked = sample("kpi_dashboard"), sample("kpi_dashboard")
+    for a, b in zip(plain["tiles"], marked["tiles"]):
+        a.pop("good", None)
+        b["good"] = True
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    assert small(build(tmp_path / "b", marked)) - small(build(tmp_path / "a", plain)) == len(plain["tiles"])
+
+
+def test_arial_titles_are_measured_with_arial_widths():
+    title = "Two of five depots already sort by machine, and ours has finished its pilot"
+    assert kit.bold_lines(title, kit.BODY_W, 24, "Arial") == 1
+    assert kit.bold_width(title, 24, "Arial") > kit.bold_width(title, 24) * 1.1

@@ -170,6 +170,21 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                         out.append(f"slide {n} ({lid}) rows[{i}]: \"start\" and \"end\" are step numbers from 1 to {total}, start first.")
                     if r.get("milestone") is not None and not (whole(r["milestone"]) and 1 <= r["milestone"] <= total):
                         out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}.")
+                import kit as _kit
+                rows_ = c.get("rows") or []
+                named = [r for r in rows_ if r.get("state") is not None]
+                for i, r in enumerate(rows_):
+                    if r.get("state") is not None and not _kit.state_of(r["state"]):
+                        out.append(f"slide {n} ({lid}) rows[{i}].state: \"{r['state']}\" is not a state. Use done, in_progress, planned or late.")
+                    elif named and r.get("state") is None and not r.get("provisional"):
+                        out.append(f"slide {n} ({lid}) rows[{i}]: other rows give a \"state\" and this one does not, so its bar would read as planned. "
+                                   "Give every row its state (done, in_progress, planned, late).")
+                    du = r.get("done_until")
+                    if du is not None and not (whole(du) and whole(r.get("start")) and whole(r.get("end")) and r["start"] <= du <= r["end"]):
+                        out.append(f"slide {n} ({lid}) rows[{i}].done_until: the last finished step, a number from the row's start to its end.")
+                if named and any(r.get("highlight") for r in rows_):
+                    out.append(f"slide {n} ({lid}): the bars are coloured by state, so \"highlight\" has no colour left to use. Take it off; "
+                               "the title and the state say which row matters.")
                 if c.get("today") is not None and not (whole(c["today"]) and 1 <= c["today"] <= total):
                     out.append(f"slide {n} ({lid}) today: a step number from 1 to {total}.")
     if lid == "plain_table" and mode == "read":
@@ -188,8 +203,10 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                            "For larger groups use progress_to_total.")
     if lid == "progress_to_total":
         for i, it in enumerate(c.get("items") or []):
-            if not (num_(it.get("done")) and num_(it.get("total")) and it["total"] > 0 and 0 <= it["done"] <= it["total"]):
-                out.append(f"slide {n} ({lid}) items[{i}]: needs numeric \"done\" and \"total\", with the total above zero and done no larger than it.")
+            unknown = "done" in it and it["done"] is None and num_(it.get("total")) and it["total"] > 0
+            if not unknown and not (num_(it.get("done")) and num_(it.get("total")) and it["total"] > 0 and 0 <= it["done"] <= it["total"]):
+                out.append(f"slide {n} ({lid}) items[{i}]: needs numeric \"done\" and \"total\", with the total above zero and done no larger than it. "
+                           "For a count nobody has reported write \"done\": null, which is drawn as not reported and not as zero.")
     if lid == "ranked_bars_long":
         its = c.get("items") or []
         if not all(num_(it.get("value")) and it["value"] >= 0 for it in its):

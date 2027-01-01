@@ -174,9 +174,12 @@ def text_contrast(img: Image.Image, box) -> float | None:
     bg = counts.most_common(1)[0][0]
     # The text colour is the common colour furthest from the background;
     # anti-aliased edge pixels are rarer, so a frequency floor drops them.
-    floor = max(4, len(flat) // 600)
-    best = max((contrast(c, bg) for c, n in counts.items() if n >= floor), default=1.0)
-    return best
+    # The floor is measured against what is not background, not against the box: a few characters in a
+    # large cell would otherwise fall under it and read as text with no contrast at all.
+    ink = len(flat) - counts[bg]
+    floor = max(4, min(len(flat) // 600, ink // 12))
+    found = [contrast(c, bg) for c, n in counts.items() if n >= floor and c != bg]
+    return max(found) if found else None   # nothing to measure is not a failure
 
 
 def near_misses(values: list[float]) -> list[tuple[int, int]]:

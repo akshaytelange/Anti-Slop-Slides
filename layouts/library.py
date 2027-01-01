@@ -484,8 +484,12 @@ def kpi_dashboard(d: Deck, s, c):
         d.text(s, x + 24, BODY_Y0 + 48, w - 40, th - 96, t["value"], size=48, bold=True, color="ink", anchor="m", fit=False)
         good = t.get("good")
         col = "alert" if good is False else "muted"  # only the miss is coloured, so it is what the eye finds
-        d.box(s, x + 24, BODY_Y0 + th - 40, 8, 8, fill=col, shape=MSO_SHAPE.OVAL)
-        d.text(s, x + 40, BODY_Y0 + th - 40, w - 56, 24, mid(t, "delta"), size=T_SMALL, color=col, bold=good is not None)
+        # A dot is a mark of good or bad. A plain note under the figure is one line and takes none.
+        dot = good is not None and bool(mid(t, "delta"))
+        if dot:
+            d.box(s, x + 24, BODY_Y0 + th - 40 + 8, 8, 8, fill=col, shape=MSO_SHAPE.OVAL)   # level with the middle of the line beside it
+        d.text(s, x + (40 if dot else 24), BODY_Y0 + th - 40, w - (56 if dot else 40), 24, mid(t, "delta"), size=T_SMALL, color=col,
+               bold=good is not None, anchor="m")
     py = BODY_Y0 + th + 24
     ph = BODY_Y1 - py
     for i, p in enumerate(c["panels"]):
@@ -1245,7 +1249,8 @@ def table_cells(row: dict, n: int) -> list:
         {"columns": S("strings", required=True, min_items=2, max_items=5, item_chars=28),
          "rows": S("list", required=True, min_items=1, max_items=7, fields={}, sub={"cells": (5, 70)}),
          "emphasis": S("int", note="1-based number of the column the title is about; it is set bold on a tinted band"),
-         "highlight": S("int", note="1-based number of the row the title is about")},
+         "highlight": S("int", note="1-based number of the row the title is about"),
+         "highlight_reason": S(max_chars=40, note="Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")")},
         {"title": "The team that asks for a change pays to build it, and all teams share the running cost",
          "columns": ["Cost", "Who pays", "How it is charged"], "emphasis": 2,
          "rows": [{"cells": ["Shared platform", "Central budget", "One yearly amount, set in the plan"]},
@@ -1286,7 +1291,10 @@ def plain_table(d: Deck, s, c):
             d.line(s, X0, y, X1, y)
         for j in range(n):
             strong = j == 0 or j == em or i == hi
-            d.text(s, xs[j] + (8 if j else 0), y + 8, widths[j] - 16, rh - 16, str(r[j]), size=T_HEAD, bold=strong, anchor="m")
+            tag = 18 if i == hi and mid(c, "highlight_reason") else 0
+            d.text(s, xs[j] + (8 if j else 0), y + 8 + tag, widths[j] - 16, rh - 16 - tag, str(r[j]), size=T_HEAD, bold=strong, anchor="m")
+    if hi is not None:
+        d.row_tag(s, X1, top + hi * rh + 4, mid(c, "highlight_reason"))
     d.line(s, X0, foot, X1, foot)
     if cols[1:2] != ["Assumed figure"]:   # the builder's own list of assumed figures is as long as it is
         _empty_below(d, foot, "Add the rows that are missing, or use option_cards or before_after if the content is not a grid.")

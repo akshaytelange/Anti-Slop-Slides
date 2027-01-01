@@ -406,7 +406,8 @@ def stream_flow(d: Deck, s, c):
          "stage_basis": S(max_chars=150, note="Required with \"stages\": what published evidence puts a row at each stage, drawn under the rows"),
          "stages": S("strings", min_items=3, max_items=5, item_chars=16, note="The stages in order, earliest first; each row's \"stage\" is the number it has reached"),
          "rows": S("list", required=True, min_items=3, max_items=6, fields={"name": 26, "sub": 30, "stage": None}, sub={"cells": (4, 64)}),
-         "highlight": S("int", note="1-based number of the row the title is about")},
+         "highlight": S("int", note="1-based number of the row the title is about"),
+         "highlight_reason": S(max_chars=40, note="Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")")},
         {"title": "Two of five depots already sort by machine, and ours has finished its pilot",
          "reader_asks": "How far has each depot got with machine sorting?",
          "item_label": "Depot", "columns": ["Lines running", "What they sort", "Who built it"],
@@ -417,7 +418,7 @@ def stream_flow(d: Deck, s, c):
                   {"name": "South", "sub": "Opened 2016", "stage": 2, "cells": ["1 line, on trial", "Returns only", "Supplier A"]},
                   {"name": "West", "sub": "Opened 2023", "stage": 2, "cells": ["1 line, on trial", "Parcels only", "Own engineers"]},
                   {"name": "Central", "sub": "Opened 2012", "stage": 1, "cells": ["None yet", "Not decided", "Not published"]}],
-         "highlight": 4, "source": "Depot survey (placeholder data)"})
+         "highlight": 4, "highlight_reason": "Our depot", "source": "Depot survey (placeholder data)"})
 def compare_rows(d: Deck, s, c):
     d.header(s, c)
     rows, cols, stages = c["rows"], c["columns"], c.get("stages") or []
@@ -437,12 +438,16 @@ def compare_rows(d: Deck, s, c):
     y += head_h
     d.line(s, X0, y, X1, y, color="ink")
     basis = mid(c, "stage_basis") if stages else ""
-    foot = 44 if basis else 0
+    # Say what the circles are before saying how a row earns one.
+    circles = "Circles show the stage reached: " + ", ".join(f"{q + 1} {x}" for q, x in enumerate(stages)) if stages else ""
+    foot = (64 if basis else 36) if stages else 0
     row_h = min(120, (BODY_Y1 - foot - y) / len(rows))
     end = y + row_h * len(rows)
     d.line(s, X0, end, X1, end, color="ink")
+    if circles:
+        d.text(s, X0, end + 8, BODY_W, 28, circles, size=T_BODY, color="muted", anchor="m", fit=False)
     if basis:
-        d.text(s, X0, end + 8, BODY_W, foot - 8, basis, size=T_BODY if len(basis) > 110 else T_HEAD, color="muted", anchor="m")
+        d.text(s, X0, end + 36, BODY_W, 28, basis, size=T_BODY, color="muted", anchor="m")
     mark = int(c.get("highlight") or 0)
     for i, r in enumerate(rows):
         ry = y + i * row_h
@@ -453,9 +458,12 @@ def compare_rows(d: Deck, s, c):
             d.line(s, X0, ry, X1, ry)
         has_sub = bool(r.get("sub")) and row_h >= 72
         top, inner = ry + 6, row_h - 12            # inside the marked row's band
+        if on and mid(c, "highlight_reason"):
+            d.row_tag(s, X1, ry, c["highlight_reason"])
+            top, inner = top + 18, inner - 18
         d.text(s, X0 + 12, top, name_w - 20, inner / 2 if has_sub else inner, [[(r["name"], B)]], size=T_HEAD, anchor="b" if has_sub else "m")
         if has_sub:
-            d.text(s, X0 + 12, top + inner / 2 + 2, name_w - 20, inner / 2 - 2, r["sub"], size=T_BODY, color="muted", anchor="t")
+            d.text(s, X0 + 12, top + inner / 2 + 2, name_w - 20, inner / 2 - 2, r["sub"], size=T_BODY, color="ink" if on else "muted", anchor="t")
         if stages:
             # One circle a stage, filled as far as this row has got, with that stage's name under it.
             k = max(0, min(len(stages), int(r.get("stage") or 0)))
@@ -464,10 +472,10 @@ def compare_rows(d: Deck, s, c):
             named = k and row_h >= 56
             cy = ry + row_h / 2 - (15 if named else 0)
             for q in range(len(stages)):
-                colour = "accent" if on else "ink"
+                colour = "accent" if on else ("accent", -0.25)   # the deck's own colour, so a change of palette carries the circles
                 d.circle(s, x_stage + rad + q * step, cy, rad, fill=colour if q < k else "card", line=None if q < k else colour)
             if named:
-                d.text(s, x_stage, cy + rad + 1, stage_w, 34, stages[k - 1], size=T_BODY, color="muted", anchor="t")
+                d.text(s, x_stage, cy + rad + 1, stage_w, 34, stages[k - 1], size=T_BODY, color="ink" if on else "muted", anchor="t")
         for j, cell in enumerate((r.get("cells") or [])[:len(cols)]):
             quiet = str(cell).strip().lower() in ("not published", "none yet", "not decided", "not known")
             long = max(len(str(x)) for x in (r.get("cells") or [""])) > 44 or len(rows) > 5
@@ -489,15 +497,17 @@ def compare_rows(d: Deck, s, c):
          "parts": S("list", required=True, min_items=2, max_items=4, fields={"figure": 22, "label": 20, "sub": 24, "value": None, "highlight": None},
                     note="The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes "
                          "\"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. "
-                         "\"highlight\": true on the one the title is about")},
+                         "\"highlight\": true on the one the title is about. Write the states in the order of the work, earliest stage on "
+                         "the left and the finished state last; they take shades of the deck's colour, the furthest along the darkest"),
+         "furthest": S(max_chars=5, note="\"first\" when the finished state must stand on the left; \"last\" (the usual order of work) when left out")},
         {"title": "Of 32 lakh of saving in scope, 12 lakh is live and 20 lakh is on its way",
          "total": {"value": 80, "figure": "Over 80 lakh found", "sub": "64 depots surveyed"},
          "kept": {"value": 32, "label": "32 lakh in scope, 28 depots"},
          "out_text": "Left out by the volume check and the floor check: over 48 lakh, 36 depots",
          "parts_heading": "Where the saving in scope stands",
-         "parts": [{"value": 12, "figure": "12 lakh", "label": "Live", "sub": "6 depots", "highlight": True},
+         "parts": [{"value": 15, "figure": "15 lakh", "label": "Plan to be signed", "sub": "18 depots"},
                    {"value": 5, "figure": "5 lakh", "label": "Being fitted", "sub": "4 depots"},
-                   {"value": 15, "figure": "15 lakh", "label": "Plan to be signed", "sub": "18 depots"}],
+                   {"value": 12, "figure": "12 lakh", "label": "Live", "sub": "6 depots", "highlight": True}],
          "source": "Returns desk tracker (placeholder data)"})
 def whole_and_part(d: Deck, s, c):
     d.header(s, c)
@@ -508,9 +518,9 @@ def whole_and_part(d: Deck, s, c):
     d.text(s, X0 + fw, y, BODY_W - fw, 32, mid(tot, "sub"), size=T_HEAD, color="muted", anchor="m")
     y1, h1 = y + 40, 64
     kw = max(160, BODY_W * float(kept["value"]) / float(tot["value"]))
-    d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill="grey", line=None, size=T_BODY, align="c", anchor="m")
+    d.tbox(s, X0, y1, kw, h1, [[(kept["label"], B)]], fill=("accent", 0.6), line=None, size=T_BODY, align="c", anchor="m")
     if kw < BODY_W - 8:
-        d.tbox(s, X0 + kw, y1, BODY_W - kw, h1, mid(c, "out_text"), fill="chip", line="line", size=T_BODY, color="muted", align="c", anchor="m")
+        d.tbox(s, X0 + kw, y1, BODY_W - kw, h1, mid(c, "out_text"), fill="chip", line="line", size=T_BODY, color="ink", align="c", anchor="m")
     foot = 72                                  # label and second measure under each part
     y2 = min(y1 + h1 + 96, BODY_Y1 - foot - 120)
     h2 = min(264, BODY_Y1 - foot - y2)
@@ -534,14 +544,23 @@ def whole_and_part(d: Deck, s, c):
         if a[1] > b[0]:
             a[1] = b[0] = (a[1] + b[0]) / 2
     x = X0
+    # The states run in the order of the work. Each takes a shade of the deck's own colour, the furthest along the
+    # darkest, so a change of palette carries the whole picture and no state is an unexplained grey.
+    first = c.get("furthest") == "first"
     for i, p in enumerate(parts):
         w = width(p)
         on = bool(p.get("highlight"))
         open_ = p.get("value") is None
-        fill = "card" if open_ else ("accent" if on else ("grey" if i % 2 else "chip"))
-        d.box(s, x, y2, w, h2, fill=fill, line="muted" if open_ else ("line" if fill == "chip" else None), radius=0)
+        fill, ink = kit.ramp(len(parts) - 1 - i if first else i, len(parts), light=0.8, dark=0.25)
+        if on:
+            fill, ink = "accent", "FFFFFF"
+        if open_:
+            fill, ink = "card", "muted"
+        d.box(s, x, y2, w, h2, fill=fill, line="muted" if open_ else None, radius=0)
+        if i and not open_:
+            d.line(s, x, y2, x, y2 + h2, color="FFFFFF", w=1.5)     # a hairline keeps two neighbouring shades apart
         size = T_BODY if open_ else d.one_line_size(p["figure"], w - 16, (36, 24, 15), bold=True)
-        d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=size, color="muted" if open_ else ("FFFFFF" if on else "ink"), align="c", anchor="m")
+        d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=size, color=ink, align="c", anchor="m")
         lx, lw = spans[i][0] + 4, spans[i][1] - spans[i][0] - 8
         d.text(s, lx, y2 + h2 + 8, lw, 28, [[(p["label"], B)]], size=T_HEAD, color="accent" if on else "ink", align="c", anchor="m")
         d.text(s, lx, y2 + h2 + 36, lw, 28, mid(p, "sub"), size=T_BODY, color="muted", align="c", anchor="m")

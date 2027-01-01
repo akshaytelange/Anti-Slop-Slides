@@ -135,12 +135,17 @@ def est_lines(txt: str, w_px: float, size: float, bold: bool = False) -> int:
 # (space first). A title's printed width is read from these, so a long title that still prints
 # on one line is not taken for two.
 _BOLD_W = "226326438498507729705233312312498498258306267430507507507507507507507507507507276276498498498463898606561529630488459637631267331547423874659676532686563473495653591906551520478325430325498498300494537418537503316474537246255480246813537538537537355399347537473745459474397344475344498"
-WIDE_FONTS = {"Arial": 1.19, "Verdana": 1.25, "Tahoma": 1.1, "Segoe UI": 1.08, "Helvetica": 1.19}   # against Calibri
+# Arial Bold has its own widths (Helvetica shares them): one factor against Calibri is wrong by up to 5% either way,
+# which is a whole word at the end of a title line.
+_ARIAL_BOLD_W = "278333474556556889722238333333389584278333278278556556556556556556556556556556333333584584584611975722722722722667611778722278556722611833722778667778722667611722667944667667611333278333584556333556611556611556333611611278278556278889611611611611389556333611556778556556500389280389584"
+_OWN_W = {"Arial": _ARIAL_BOLD_W, "Helvetica": _ARIAL_BOLD_W, "Liberation Sans": _ARIAL_BOLD_W}
+WIDE_FONTS = {"Verdana": 1.25, "Tahoma": 1.1, "Segoe UI": 1.08}   # other fonts, as a factor against Calibri
 
 
 def bold_width(txt: str, size_pt: float, font: str = "Calibri") -> float:
     """Printed width in px of bold text at a size in points (1 pt = 4/3 px on the 1280 px page)."""
-    em = sum(int(_BOLD_W[(ord(ch) - 32) * 3:(ord(ch) - 32) * 3 + 3]) if 32 <= ord(ch) < 127 else 560 for ch in txt) / 1000
+    table = _OWN_W.get(font, _BOLD_W)
+    em = sum(int(table[(ord(ch) - 32) * 3:(ord(ch) - 32) * 3 + 3]) if 32 <= ord(ch) < 127 else 560 for ch in txt) / 1000
     return em * size_pt * 4 / 3 * WIDE_FONTS.get(font, 1.0)
 
 
@@ -188,6 +193,33 @@ def without_assumed_echo(text: str) -> str:
     return " ".join(keep).strip()
 
 A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+# The states of work, drawn in the deck's own colour so a change of palette carries them. The further along, the
+# darker: finished work is the darkest, work under way is lighter, planned work is an outline, and late work is red.
+# None of them is the full accent, which stays free for the one element the title is about.
+STATES = ("done", "in_progress", "planned", "late")
+STATE_WORDS = {"done": "Done", "in_progress": "In progress", "planned": "Planned", "late": "Late"}
+STATE_STYLE = {"done": {"fill": ("accent", -0.25), "line": None, "text": "FFFFFF"},
+               "in_progress": {"fill": ("accent", 0.45), "line": None, "text": "ink"},
+               "planned": {"fill": "card", "line": ("accent", -0.25), "text": "ink"},
+               "late": {"fill": "alert", "line": None, "text": "FFFFFF"}}
+
+
+def state_of(value):
+    """The state a spec names, or None. Accepts a few everyday spellings."""
+    word = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+    word = {"complete": "done", "completed": "done", "live": "done", "ongoing": "in_progress", "under_way": "in_progress",
+            "wip": "in_progress", "not_started": "planned", "to_do": "planned", "delayed": "late", "overdue": "late",
+            "slipped": "late"}.get(word, word)
+    return word if word in STATES else None
+
+
+def ramp(i, n, light=0.7, dark=0.0):
+    """Step i of n (from 0) on a scale from a light to a dark shade of the deck's colour: the order of the work,
+    with the furthest stage the darkest. Returns (fill, text colour)."""
+    b = light if n <= 1 else light + (dark - light) * i / (n - 1)
+    return ("accent", round(b, 2)), ("FFFFFF" if b <= 0.2 else "ink")
+
+
 FIXED = {"alert", "amber"}  # meaning-carrying colours that must not change with the palette
 
 
@@ -548,6 +580,28 @@ class Deck:
             y, h = (668, 44) if two and self.mode == "present" else ((672, 36) if two else (680, 28))
             self.text(s, X0, y, BODY_W - 80, h, [paras], size=T_CAPTION, color="muted", floor=9, snap_grid=False)
         self.text(s, X1 - 60, 684, 60, 16, str(self._n), size=T_CAPTION, color="muted", align="r", fit=False)
+
+    def row_tag(self, s, x1, y, text, width=360):
+        """Why a row is marked, written at the top right of its band. A mark with no stated reason reads as decoration."""
+        if str(text or "").strip():
+            self.text(s, x1 - width - 12, y + 4, width, 18, [[(str(text).strip(), {"bold": True})]], size=T_CAPTION, color="accent",
+                      align="r", anchor="m", fit=False)
+
+    def state_box(self, s, x, y, w, h, state, radius=0):
+        """One bar or mark in the colour of its state."""
+        st = STATE_STYLE[state]
+        return self.box(s, x, y, w, h, fill=st["fill"], line=st["line"], radius=radius, lw=1.25 if st["line"] else 0.75)
+
+    def state_key(self, s, x, y, states, words=None, size=None):
+        """The key for the states a slide uses, in the order of the work. Returns the x where it ends."""
+        size = size or T_CAPTION
+        for st in [k for k in STATES if k in states]:
+            self.state_box(s, x, y + 5, 28, 14, st)
+            txt = str((words or {}).get(st) or STATE_WORDS[st])
+            tw = bold_width(txt, self.shown(size)) + 12
+            self.text(s, x + 36, y, tw, 24, txt, size=size, color="muted", anchor="m", fit=False)
+            x += 36 + tw + 12
+        return x
 
     def bar_chart(self, s, x, y, w, h, cats, vals, highlight=0, fmt="0", horizontal=True):
         """A native, editable bar chart: one accent bar, the rest grey."""

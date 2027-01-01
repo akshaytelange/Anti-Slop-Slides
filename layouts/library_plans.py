@@ -37,8 +37,11 @@ def gantt_total(c) -> int:
         "Four to ten tasks or workstreams with a start and an end on one time scale. You choose the scale for the slide: "
         "\"units\" is how many steps it has (days, weeks, months, quarters, sprints) and \"unit_labels\" names them when numbers are not "
         "enough (\"Jan\", \"Feb\"). Optional: a band of periods above the scale (quarters over weeks, years over quarters, phases over "
-        "sprints), a group name that repeats down the rows (workstream, owner, site), one milestone a row, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. Colour has one meaning: the accent is the row the title names, and status is written in words. "
-        "The title names the task or the date that matters, and that row takes the accent.",
+        "sprints), a group name that repeats down the rows (workstream, owner, site), one milestone a row, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. "
+        "Colour has one meaning a slide. A plan: the accent is the row the title names. A progress report: give every row a "
+        "\"state\" (done, in_progress, planned, late) and the bars take the theme colour, finished work the darkest, work under "
+        "way lighter, planned work an outline and late work red, with a key under the chart; \"done_until\" draws the finished "
+        "part of a bar that is under way. Rows run in the order of the work, first task at the top.",
         "Three to five phases with what each delivers (use roadmap), dates without durations (use timeline), or more than ten rows "
         "(group them into workstreams first, or split the plan by workstream).",
         {"units": S("int", note="How many steps the scale has (2 to 53). Leave out when \"unit_labels\" or \"periods\" give it"),
@@ -46,7 +49,8 @@ def gantt_total(c) -> int:
          "periods": S("list", min_items=1, max_items=6, fields={"name": 14},
                       note="Optional band above the scale. Each with \"units\": how many steps it spans; together they cover the scale"),
          "rows": S("list", required=True, min_items=4, max_items=10, fields={"name": 34, "group": 18, "label": 18},
-                   note="Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\""),
+                   note="Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"),
+         "state_labels": S("row", fields={"done": 16, "in_progress": 16, "planned": 16, "late": 16}, note="Other words for the key of states"),
          "today": S("int", note="Step number where the today line is drawn"),
          "today_label": S(max_chars=16), "milestone_label": S(max_chars=30),
          "provisional_label": S(max_chars=30, note="Words for the lighter bar in the key; \"Dates not yet agreed\" when left out")},
@@ -101,7 +105,10 @@ def gantt(d: Deck, s, c):
         key.append(("milestone", c["milestone_label"]))
     if any(r.get("provisional") and not r.get("highlight") for r in rows):
         key.append(("provisional", mid(c, "provisional_label", "Dates not yet agreed")))
-    foot = 28 if key else 0
+    # A plan that reports progress colours each bar by its state, in the deck's own colour, and says so in a key.
+    states = [kit.state_of(r.get("state")) for r in rows]
+    by_state = any(states)
+    foot = 28 if key or by_state else 0
     room = (BODY_Y1 - foot - top) / len(rows)
     rh = next((v for v in (72.0, 64.0, 56.0, 48.0, 40.0) if v <= room), room)   # row pitches that keep every gap between bars on the 8 px grid
     bh = 24.0 if rh >= 40 else max(8.0, rh - 12)
@@ -123,7 +130,16 @@ def gantt(d: Deck, s, c):
         a, b = int(r["start"]), int(r["end"])
         bx, bw = gx0 + (a - 1) * ww, max(ww * (b - a + 1), 6)
         soft = bool(r.get("provisional")) and not on      # dates not yet agreed: a lighter bar with an outline
-        d.box(s, bx, ry + (rh - bh) / 2, bw, bh, fill="accent" if on else ("tint" if soft else "grey"), line="muted" if soft else None, radius=0)
+        st = states[i] or "planned"
+        if by_state and not soft:
+            upto = r.get("done_until")
+            split = ww * (min(b, int(upto)) - a + 1) if _is_num(upto) and a <= upto and st != "done" else 0
+            if split > 0:                              # the part already finished, then the rest in the row's own state
+                d.state_box(s, bx, ry + (rh - bh) / 2, split, bh, "done")
+            if bw - split > 0:
+                d.state_box(s, bx + split, ry + (rh - bh) / 2, bw - split, bh, st)
+        else:
+            d.box(s, bx, ry + (rh - bh) / 2, bw, bh, fill="accent" if on else ("tint" if soft else "grey"), line="muted" if soft else None, radius=0)
         if mid(r, "label") and bx + bw + 8 + 120 <= X1:
             d.text(s, bx + bw + 8, ry, X1 - bx - bw - 8, rh, r["label"], size=T_CAPTION, color="muted", anchor="m", fit=False)
         elif mid(r, "label"):
@@ -148,6 +164,10 @@ def gantt(d: Deck, s, c):
         d.line(s, tx, y + ph + wh, tx, end, color="ink", w=1.25, dash=True)
         d.text(s, tx + 6, top + 2, 120, 20, mid(c, "today_label", "Today"), size=T_CAPTION, color="ink", fit=False)
     kx = X0 + gw
+    if by_state:
+        used = {st or "planned" for st, r in zip(states, rows) if not r.get("provisional")}
+        used |= {"done"} if any(_is_num(r.get("done_until")) for r in rows) else set()
+        kx = d.state_key(s, kx, end + 4, used, c.get("state_labels")) + 4
     for kind, txt in key:
         from pptx.enum.shapes import MSO_SHAPE
         if kind == "milestone":
@@ -172,9 +192,11 @@ def gantt(d: Deck, s, c):
         "progress_to_total with amounts), or only one share is the message (use waffle or big_number).",
         {"groups": S("list", required=True, min_items=3, max_items=8, fields={"name": 28, "note": 60},
                      note="Each with \"total\" (1 to 20) and \"covered\" (0 to total); \"highlight\": true on the group the title is about"),
-         "covered_label": S(max_chars=20), "open_label": S(max_chars=20), "group_label": S(max_chars=20)},
+         "covered_label": S(max_chars=20), "open_label": S(max_chars=20), "group_label": S(max_chars=20),
+         "highlight_reason": S(max_chars=40, note="Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")")},
         {"title": "We have met 21 of 34 clinic managers; the south region is the gap, with 2 of 9",
          "group_label": "Region", "covered_label": "Met", "open_label": "Not yet met",
+         "highlight_reason": "Furthest behind",
          "groups": [{"name": "North", "total": 8, "covered": 7, "note": "Last one booked for next week"},
                     {"name": "East", "total": 6, "covered": 5, "note": "One on leave until May"},
                     {"name": "West", "total": 11, "covered": 7, "note": "Four new managers since March"},
@@ -212,6 +234,7 @@ def coverage_marks(d: Deck, s, c):
         on = bool(g.get("highlight"))
         if on:
             d.box(s, X0, ry + 1, X1 - X0, rh - 2, fill="tint", radius=0)
+            d.row_tag(s, X1, ry, mid(c, "highlight_reason"))
         elif i and not gs[i - 1].get("highlight"):
             d.line(s, X0, ry, X1, ry)
         col = "accent" if on else "ink"
@@ -221,7 +244,8 @@ def coverage_marks(d: Deck, s, c):
             d.circle(s, x_m + rad + q * step, ry + rh / 2, rad, fill=col if q < cov else "card", line=None if q < cov else col)
         d.text(s, x_f, ry + 6, fig_w, rh - 12, [[(f"{cov} of {tot}", B)]], size=T_HEAD, color=col, anchor="m", fit=False)
         if notes and mid(g, "note"):
-            d.text(s, x_n, ry + 6, X1 - x_n - 8, rh - 12, g["note"], size=T_BODY, color="muted" if not on else "ink", anchor="m")
+            tag = 18 if on and mid(c, "highlight_reason") else 0     # room for the reason written at the top of the band
+            d.text(s, x_n, ry + 6 + tag, X1 - x_n - 8, rh - 12 - tag, g["note"], size=T_BODY, color="muted" if not on else "ink", anchor="m")
     end = y + rh * len(gs)
     d.line(s, X0, end, X1, end, color="ink")
 
@@ -231,12 +255,14 @@ def coverage_marks(d: Deck, s, c):
         "How far is each one towards its own total?",
         "Three to eight items (workstreams, sites, budgets, targets), each with an amount done and a total, where the reader "
         "compares how far each has got. Every track has the same length and fills to the share done; the amounts are written "
-        "beside it, so a small total and a large one are both readable. The item the title is about takes the accent.",
+        "beside it, so a small total and a large one are both readable. The bars take the theme colour: a complete item the darkest, one under way lighter, a late one red. "
+        "The item the title is about has its name in the accent.",
         "The totals themselves are the message (use chart_callout or rising_bars_ask), there is one total only (use big_number or "
         "waffle), or the items are counted one by one and few (use coverage_marks).",
         {"items": S("list", required=True, min_items=3, max_items=8, fields={"name": 30, "figure": 24, "note": 50},
-                    note="Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about"),
-         "item_label": S(max_chars=20), "done_label": S(max_chars=24)},
+                    note="Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about (its name and share take the accent); \"late\": true draws the bar in red; \"done\": null for a count nobody has reported, drawn as a dashed track with the words in \"unknown\" (\"Not reported\"), never as zero"),
+         "item_label": S(max_chars=20), "done_label": S(max_chars=24),
+         "state_labels": S("row", fields={"done": 16, "in_progress": 16, "late": 16}, note="Other words for the key: complete, under way, late")},
         {"title": "Four of five workstreams are past halfway; record transfer is at 20%",
          "item_label": "Workstream", "done_label": "Done so far",
          "items": [{"name": "Supplier contract", "done": 9, "total": 10, "figure": "9 of 10 clauses agreed"},
@@ -267,22 +293,34 @@ def progress_to_total(d: Deck, s, c):
         on = bool(it.get("highlight"))
         if i:
             d.line(s, X0, ry, X1, ry)
-        share = max(0.0, min(1.0, float(it["done"]) / float(it["total"])))
+        known = it.get("done") is not None
+        share = max(0.0, min(1.0, float(it["done"]) / float(it["total"]))) if known else 0.0
         col = "accent" if on else "ink"
         d.text(s, X0 + 12, ry + 6, name_w - 20, rh - 12, [[(it["name"], B)]], size=T_HEAD, color=col, anchor="m")
         by = ry + (rh - bh) / 2
-        d.box(s, x_t, by, tw, bh, fill="chip", line="line", radius=0)
+        if known:
+            d.box(s, x_t, by, tw, bh, fill="chip", line="line", radius=0)
+        else:                                   # a count nobody has reported is not a zero: a dashed track and words, no bar
+            for xa, ya, xb, yb in ((x_t, by, x_t + tw, by), (x_t, by + bh, x_t + tw, by + bh), (x_t, by, x_t, by + bh), (x_t + tw, by, x_t + tw, by + bh)):
+                d.line(s, xa, ya, xb, yb, color="muted", dash=True)
+            d.text(s, x_t + 12, by, tw - 24, bh, mid(it, "unknown", "Not reported"), size=T_CAPTION, color="muted", anchor="m", fit=False)
         if share > 0:
-            d.box(s, x_t, by, max(4, tw * share), bh, fill="accent" if on else "grey", radius=0)
-        d.text(s, x_t + tw + 12, ry + 6, pct_w - 12, rh - 12, [[(f"{share:.0%}", B)]], size=T_HEAD, color=col, anchor="m", fit=False)
+            # The deck's own colour: complete is the darkest, under way is lighter, late is red.
+            st = "late" if it.get("late") else ("done" if share >= 1 else "in_progress")
+            d.state_box(s, x_t, by, max(4, tw * share), bh, st)
+        d.text(s, x_t + tw + 12, ry + 6, pct_w - 12, rh - 12, [[(f"{share:.0%}" if known else "", B)]], size=T_HEAD, color=col, anchor="m", fit=False)
         sub = mid(it, "note")
         fx = x_t + tw + pct_w + 8
-        d.text(s, fx, ry + 6, fig_w, (rh - 12) / 2 if sub else rh - 12, mid(it, "figure", f"{it['done']:g} of {it['total']:g}"), size=T_BODY,
+        d.text(s, fx, ry + 6, fig_w, (rh - 12) / 2 if sub else rh - 12, mid(it, "figure", f"{it['done']:g} of {it['total']:g}" if known else f"of {it['total']:g}"), size=T_BODY,
                anchor="b" if sub else "m")
         if sub:
             d.text(s, fx, ry + rh / 2 + 2, fig_w, rh / 2 - 8, sub, size=T_CAPTION, color="muted", anchor="t")
     end = y + rh * len(items)
     d.line(s, X0, end, X1, end, color="ink")
+    used = {"late" if it.get("late") else ("done" if float(it["done"]) >= float(it["total"]) else "in_progress")
+            for it in items if it.get("done") is not None and float(it["done"]) > 0}
+    if len(used) > 1 and end + 32 <= BODY_Y1 + 8:     # one state needs no key; two or three do
+        d.state_key(s, x_t, end + 6, used, {"done": "Complete", "in_progress": "Under way", **(c.get("state_labels") or {})})
 
 
 # ------------------------------------------------------------------ many items on one scale

@@ -343,6 +343,24 @@ def handover_problems(spec: dict, has_brief: bool) -> list[str]:
     return out
 
 
+# ----------------------------------------------------------- a marked row says why it is marked
+ROW_MARKS = ("compare_rows", "plain_table", "coverage_marks")
+
+
+def mark_notes(c: dict, n: int) -> list[str]:
+    """A band of colour across one row makes the reader ask why that row. The title alone does not always answer:
+    the reason is written on the row, or the row is not marked."""
+    lid = c.get("layout")
+    if lid not in ROW_MARKS:
+        return []
+    marked = any(isinstance(g, dict) and g.get("highlight") for g in c.get("groups") or []) if lid == "coverage_marks" else bool(c.get("highlight"))
+    if marked and len(str(c.get("highlight_reason") or "").strip()) < 3:
+        return [f"slide {n} ({lid}): a row is highlighted and the slide does not say why. Write the reason in \"highlight_reason\", a few words "
+                "drawn on the marked row (\"Decision needed today\", \"Furthest behind\"), or take the highlight off. Colour with no stated "
+                "reason reads as decoration."]
+    return []
+
+
 # ----------------------------------------------------------- a like-for-like comparison
 def compare_notes(c: dict, n: int) -> list[str]:
     """Rows are compared only on what every row states. A comparison starts from the question the
@@ -623,4 +641,4 @@ def author_note_notes(c: dict, n: int) -> list[str]:
 
 
 def content_notes(c: dict, n: int) -> list[str]:
-    return author_note_notes(c, n) + unconfirmed_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)
+    return author_note_notes(c, n) + unconfirmed_notes(c, n) + approvable_notes(c, n) + amount_drawn_notes(c, n) + period_notes(c, n) + paired_notes(c, n) + mark_notes(c, n) + compare_notes(c, n) + working_notes(c, n) + summary_title_notes(c, n)

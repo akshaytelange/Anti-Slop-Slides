@@ -2985,6 +2985,12 @@
     "type": "int",
     "required": false,
     "note": "1-based number of the row the title is about"
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   },
   "example": {
@@ -3079,6 +3085,12 @@
     "type": "int",
     "required": false,
     "note": "1-based number of the row the title is about"
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 22,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   }
  },
@@ -9912,6 +9924,12 @@
     "type": "int",
     "required": false,
     "note": "1-based number of the row the title is about"
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   },
   "example": {
@@ -9984,6 +10002,7 @@
     }
    ],
    "highlight": 4,
+   "highlight_reason": "Our depot",
    "source": "Depot survey (placeholder data)"
   },
   "engine": "layouts",
@@ -10067,6 +10086,12 @@
     "type": "int",
     "required": false,
     "note": "1-based number of the row the title is about"
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 22,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   }
  },
@@ -10146,7 +10171,13 @@
      "value": null,
      "highlight": null
     },
-    "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about"
+    "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about. Write the states in the order of the work, earliest stage on the left and the finished state last; they take shades of the deck's colour, the furthest along the darkest"
+   },
+   "furthest": {
+    "type": "text",
+    "required": false,
+    "max_chars": 5,
+    "note": "\"first\" when the finished state must stand on the left; \"last\" (the usual order of work) when left out"
    }
   },
   "example": {
@@ -10164,11 +10195,10 @@
    "parts_heading": "Where the saving in scope stands",
    "parts": [
     {
-     "value": 12,
-     "figure": "12 lakh",
-     "label": "Live",
-     "sub": "6 depots",
-     "highlight": true
+     "value": 15,
+     "figure": "15 lakh",
+     "label": "Plan to be signed",
+     "sub": "18 depots"
     },
     {
      "value": 5,
@@ -10177,10 +10207,11 @@
      "sub": "4 depots"
     },
     {
-     "value": 15,
-     "figure": "15 lakh",
-     "label": "Plan to be signed",
-     "sub": "18 depots"
+     "value": 12,
+     "figure": "12 lakh",
+     "label": "Live",
+     "sub": "6 depots",
+     "highlight": true
     }
    ],
    "source": "Returns desk tracker (placeholder data)"
@@ -10248,7 +10279,13 @@
      "value": null,
      "highlight": null
     },
-    "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about"
+    "note": "The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes \"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. \"highlight\": true on the one the title is about. Write the states in the order of the work, earliest stage on the left and the finished state last; they take shades of the deck's colour, the furthest along the darkest"
+   },
+   "furthest": {
+    "type": "text",
+    "required": false,
+    "max_chars": 3,
+    "note": "\"first\" when the finished state must stand on the left; \"last\" (the usual order of work) when left out"
    }
   }
  },
@@ -10474,7 +10511,7 @@
   "name": "Gantt chart: tasks as bars on a time scale",
   "family": "Process",
   "answers": "Which task runs when, what overlaps, and where are we today?",
-  "use_when": "Four to ten tasks or workstreams with a start and an end on one time scale. You choose the scale for the slide: \"units\" is how many steps it has (days, weeks, months, quarters, sprints) and \"unit_labels\" names them when numbers are not enough (\"Jan\", \"Feb\"). Optional: a band of periods above the scale (quarters over weeks, years over quarters, phases over sprints), a group name that repeats down the rows (workstream, owner, site), one milestone a row, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. Colour has one meaning: the accent is the row the title names, and status is written in words. The title names the task or the date that matters, and that row takes the accent.",
+  "use_when": "Four to ten tasks or workstreams with a start and an end on one time scale. You choose the scale for the slide: \"units\" is how many steps it has (days, weeks, months, quarters, sprints) and \"unit_labels\" names them when numbers are not enough (\"Jan\", \"Feb\"). Optional: a band of periods above the scale (quarters over weeks, years over quarters, phases over sprints), a group name that repeats down the rows (workstream, owner, site), one milestone a row, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. Colour has one meaning a slide. A plan: the accent is the row the title names. A progress report: give every row a \"state\" (done, in_progress, planned, late) and the bars take the theme colour, finished work the darkest, work under way lighter, planned work an outline and late work red, with a key under the chart; \"done_until\" draws the finished part of a bar that is under way. Rows run in the order of the work, first task at the top.",
   "avoid_when": "Three to five phases with what each delivers (use roadmap), dates without durations (use timeline), or more than ten rows (group them into workstreams first, or split the plan by workstream).",
   "slots": {
    "title": {
@@ -10538,7 +10575,18 @@
      "group": 18,
      "label": 18
     },
-    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\""
+    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"
+   },
+   "state_labels": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "done": 16,
+     "in_progress": 16,
+     "planned": 16,
+     "late": 16
+    },
+    "note": "Other words for the key of states"
    },
    "today": {
     "type": "int",
@@ -10682,7 +10730,18 @@
      "group": 12,
      "label": 0
     },
-    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\""
+    "note": "Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"
+   },
+   "state_labels": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "done": 9,
+     "in_progress": 9,
+     "planned": 9,
+     "late": 9
+    },
+    "note": "Other words for the key of states"
    },
    "today": {
     "type": "int",
@@ -10768,6 +10827,12 @@
     "type": "text",
     "required": false,
     "max_chars": 20
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 40,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   },
   "example": {
@@ -10775,6 +10840,7 @@
    "group_label": "Region",
    "covered_label": "Met",
    "open_label": "Not yet met",
+   "highlight_reason": "Furthest behind",
    "groups": [
     {
      "name": "North",
@@ -10852,6 +10918,12 @@
     "type": "text",
     "required": false,
     "max_chars": 20
+   },
+   "highlight_reason": {
+    "type": "text",
+    "required": false,
+    "max_chars": 22,
+    "note": "Required with a highlight: why this row is marked, in a few words drawn on the marked row (\"Decision needed today\")"
    }
   }
  },
@@ -10860,7 +10932,7 @@
   "name": "For each item, how much of its total is done",
   "family": "Numbers",
   "answers": "How far is each one towards its own total?",
-  "use_when": "Three to eight items (workstreams, sites, budgets, targets), each with an amount done and a total, where the reader compares how far each has got. Every track has the same length and fills to the share done; the amounts are written beside it, so a small total and a large one are both readable. The item the title is about takes the accent.",
+  "use_when": "Three to eight items (workstreams, sites, budgets, targets), each with an amount done and a total, where the reader compares how far each has got. Every track has the same length and fills to the share done; the amounts are written beside it, so a small total and a large one are both readable. The bars take the theme colour: a complete item the darkest, one under way lighter, a late one red. The item the title is about has its name in the accent.",
   "avoid_when": "The totals themselves are the message (use chart_callout or rising_bars_ask), there is one total only (use big_number or waffle), or the items are counted one by one and few (use coverage_marks).",
   "slots": {
    "title": {
@@ -10901,7 +10973,7 @@
      "figure": 24,
      "note": 50
     },
-    "note": "Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about"
+    "note": "Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about (its name and share take the accent); \"late\": true draws the bar in red; \"done\": null for a count nobody has reported, drawn as a dashed track with the words in \"unknown\" (\"Not reported\"), never as zero"
    },
    "item_label": {
     "type": "text",
@@ -10912,6 +10984,16 @@
     "type": "text",
     "required": false,
     "max_chars": 24
+   },
+   "state_labels": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "done": 16,
+     "in_progress": 16,
+     "late": 16
+    },
+    "note": "Other words for the key: complete, under way, late"
    }
   },
   "example": {
@@ -10986,7 +11068,7 @@
      "figure": 24,
      "note": 0
     },
-    "note": "Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about"
+    "note": "Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about (its name and share take the accent); \"late\": true draws the bar in red; \"done\": null for a count nobody has reported, drawn as a dashed track with the words in \"unknown\" (\"Not reported\"), never as zero"
    },
    "item_label": {
     "type": "text",
@@ -10997,6 +11079,16 @@
     "type": "text",
     "required": false,
     "max_chars": 24
+   },
+   "state_labels": {
+    "type": "row",
+    "required": false,
+    "fields": {
+     "done": 9,
+     "in_progress": 9,
+     "late": 9
+    },
+    "note": "Other words for the key: complete, under way, late"
    }
   }
  },
