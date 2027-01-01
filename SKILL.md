@@ -186,7 +186,7 @@ These come from a reader's corrections to a status deck. `check` fails on the on
 
 ### Pick each slide's layout from the library
 
-After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (102 layouts: 78 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`, which also draws the plain `cover`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
+After the storyline and before building, choose a layout for every slide from `layouts/CATALOG.md` (103 layouts: 79 visual layouts drawn by `layouts/build_layouts.py`, 24 chart and table layouts drawn by `scripts/build_deck.py`, which also draws the plain `cover`). [references/consulting-layout-coverage.md](references/consulting-layout-coverage.md) maps the slide and chart types consulting firms use to these layouts and lists what is left out or still missing. Full steps are in [references/layout-library.md](references/layout-library.md).
 
 **The order is fixed, and a text box comes last.** Card layouts accept any text, so they always "fit"; that is why they must never be the first thing tried. For every content slide go through these steps in order and stop at the first that works:
 

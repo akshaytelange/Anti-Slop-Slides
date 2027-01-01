@@ -1528,6 +1528,13 @@ FORECAST_WORDS = re.compile(r"\b(?:next (?:year|quarter|period|month)|forecast|i
 ONE_AMOUNT_ASK = re.compile(r"\b(?:how much|how many|share of|grown|growth|trend|over (?:time|\w+ years)|steps? to|largest|smallest|biggest)\b", re.I)
 
 
+# "How did the quote move after each review", "how did the estimate get from the first figure to this one": one figure
+# that was revised in steps. A bridge ("how do we get from last year's cost to this year's") is left to the waterfall.
+JOURNEY_ASK = re.compile(r"(?=.*\b(?:estimates?|quotes?|quotations?|bids?|offers?|requests?|forecasts?|figure|number|cost|price|budget|amount)\b)"
+                         r"(?=.*\b(?:moved?|changed?|revised|revisions?|get to|got to|went|rose|fell|journey)\b)"
+                         r"(?=.*\b(?:first|each|step by step|review|rounds?|versions?|revised|revisions?|get to|got to|journey)\b)", re.I | re.S)
+
+
 def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[float, dict]]:
     q = words(query)
     for pattern, meaning in MEANS:
@@ -1549,6 +1556,8 @@ def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[fl
             score += -4 if ONE_AMOUNT_ASK.search(query) else 4 if EACH_ASK.search(query) else 0
         if e["id"] == "two_options":                    # a choice between exactly two; with three or more it is the wrong picture
             score += 8 if TWO_ASK.search(query) else -4
+        if e["id"] == "number_journey":
+            score += 8 if JOURNEY_ASK.search(query) else -4
         if e["id"] == "funnel_and_forecast" and not (FUNNEL_WORDS.search(query) and FORECAST_WORDS.search(query)):
             score -= 8
         # A question with two parts of different shapes ("where does each stand, and what meeting moves them") is a composition.

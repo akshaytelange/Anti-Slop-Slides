@@ -4,7 +4,7 @@ All notable changes to this project. Dates are commit dates. All example data is
 
 ## Unreleased: status decks (2027-01-01)
 
-- **Two layouts.** `summary_panel`: the summary as one filled panel, two to four points side by side, each led by its key figure (or an icon when no point has a figure), with the ask in a line below. `projects_by_stage`: every item of a portfolio as a bar on one scale, grouped by the stage it has reached. Catalog: 102 layouts.
+- **Three layouts.** `summary_panel`: the summary as one filled panel, two to four points side by side, each led by its key figure (or an icon when no point has a figure), with the ask in a line below. `projects_by_stage`: every item of a portfolio as a bar on one scale, grouped by the stage it has reached. `number_journey`: how one figure (a cost, a lead time, a headcount) moved over dated steps, each with its reason, against an optional line for the target or budget. Catalog: 103 layouts.
 - **Process cards lead with the date or key number** (`chevron_flow`), with short lines and no bullets; a step with a `"state"` takes that state's shade.
 - **Due dates get a column** (`progress_to_total` `"columns"` and `"cells"`); a date nobody set is drawn as "No date set".
 - **Colours follow the theme** on process arrows, pipeline rows, plain Gantt bars, chart context bars and the agenda's band.

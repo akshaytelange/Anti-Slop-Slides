@@ -45,6 +45,7 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 | What is the whole story on one page? | `one_page_case` (a change, before and now) | `scr_summary` (three-step logic), `exec_summary` (reasons) |
 | What are the two to four things to take away from this review, and what do we ask? | `summary_panel` (one filled panel, each point led by its key figure, the ask in a line below) | `numbered_takeaways` (one point outweighs the rest), `kpi_dashboard` (the figures need detail) |
 | What is every project worth, and which stage has each reached? | `projects_by_stage` (ten to 26 items as bars on one scale, grouped by stage, earliest first) | `ranked_bars_long` (no stages), `whole_and_part` (the totals, not the items) |
+| How did this number get to where it is, and what is it measured against? | `number_journey` (one figure over three to seven dated steps with the reason for each, options as outlines, an optional line for the target or budget) | `waterfall` (the changes add up), `line_chart` (measured at regular intervals) |
 | Where are we, where must we get to, and what do we ask? | `rising_bars_ask` (amounts to scale, the gap, the ask) | `scr_summary` (when there are no amounts) |
 | What are the main points? | `numbered_takeaways` (unequal weight) | `three_pillars` (parallel and equal) |
 | What is the one number, and how is it worked out? | `big_number` | `hero_metric`, `waterfall` |

@@ -1,6 +1,7 @@
 """States follow the theme colour, a marked row says why, and an unknown count is not a zero (made-up content)."""
 import pytest
 import copy
+import re
 import sys
 from pathlib import Path
 
@@ -844,3 +845,45 @@ def test_no_small_line_is_drawn_under_the_highlighted_part(tmp_path):
     for f in bl.both_paths(tmp_path / "d.pptx"):
         bars = [sh for sh in Presentation(str(f)).slides[0].shapes if sh.shape_type == 1]
         assert bars and not [sh for sh in bars if sh.height / 9525 <= 8]
+
+
+def test_number_journey_draws_figures_gaps_and_the_line(tmp_path):
+    """One figure over dated steps: a bar for each step with a figure, none for a step without, and the line named."""
+    from pptx import Presentation
+    sl = sample("number_journey")
+    plain = {k: v for k, v in sl.items() if k not in ("mark", "mark_label")}
+    spec = {"title": "T", "layout_sample": True, "slides": [sl, plain]}
+    assert bl.check(copy.deepcopy(spec), tmp_path) == []
+    bl.build_both(spec, tmp_path / "d.pptx")
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        with_line, without = [list(s.shapes) for s in Presentation(str(f)).slides]
+        for shapes in (with_line, without):
+            texts = [sh.text_frame.text for sh in shapes if sh.has_text_frame]
+            assert all(t["date"] in texts and t["name"] in texts for t in sl["steps"])
+            tall = [sh for sh in shapes if sh.shape_type == 1 and sh.width > 8e5 and sh.height > 5e5 and not sh.text_frame.text]
+            assert len(tall) == 4
+            heights = [sh.height for sh in sorted(tall, key=lambda sh: sh.left)]
+            assert heights == sorted(heights, reverse=True) and abs(heights[-1] / heights[0] - 19 / 42) < 0.03
+        said = lambda shapes: " ".join(sh.text_frame.text for sh in shapes if sh.has_text_frame)
+        assert "Target:" in said(with_line) and "Target:" not in said(without)
+
+
+@pytest.mark.parametrize("edit, says", [
+    (lambda c: c.pop("mark_label"), "go together"),
+    (lambda c: c["steps"][0].pop("figure"), 'no \\"figure\\"|no "figure"'),
+    (lambda c: c["steps"][0].update(value=-3), "from 0 up"),
+    (lambda c: c["steps"][0].update(look="old"), "is one of"),
+    (lambda c: [t.pop("value") and t.pop("figure") for t in c["steps"][:2]], "fewer than three"),
+])
+def test_number_journey_says_what_is_wrong_with_its_input(tmp_path, edit, says):
+    sl = sample("number_journey")
+    edit(sl)
+    assert re.search(says, " ".join(bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path)))
+
+
+def test_suggest_finds_the_number_journey_and_leaves_bridges_and_trends_alone():
+    top = lambda q: bl.suggest(q)[0][1]["id"]
+    assert top("How did the cost estimate change from the first quote to now?") == "number_journey"
+    assert top("How did the quote move after each review?") == "number_journey"
+    assert top("How has revenue changed over time?") == "line_chart"
+    assert "number_journey" not in [e["id"] for _, e in bl.suggest("How do we get from last year's cost to this year's?")[:3]]
