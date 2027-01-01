@@ -115,6 +115,11 @@ def _lines(d: Deck, txt, width: float, size: float, bold: bool = False) -> int:
     return kit.bold_lines(txt, width, d.shown(size)) if bold else kit.est_lines(txt, width, d.shown(size))
 
 
+def _chars(d: Deck, width: float, size: float, bold: bool = False) -> int:
+    """About how many characters one line of this width holds at this size."""
+    return max(1, int(width * 0.75 / (d.shown(size) * (0.54 if bold else 0.5))))
+
+
 def bars(d: Deck, s, p, x, y, w, h):
     big = _big(d)
     bs = p["bars"]
@@ -193,6 +198,19 @@ def process_arrows(d: Deck, s, p, x, y, w, h):
     cw = w / n
     hot = int(p.get("highlight") or 0)
     for i, t in enumerate(steps):
+        # A step's name stays inside its arrow and its note above the foot of the place. In a narrow place or in
+        # larger type they would run out of both, so the slide is refused with what a step this wide holds.
+        name_lines = _lines(d, t["label"], cw - 48, T_HEAD, True)
+        note_lines = _lines(d, _get(t, "text"), cw - 40, T_BODY)
+        if name_lines * d.shown(T_HEAD) * 1.6 > ch - 4:
+            raise ValueError(f"composed: the name of step {i + 1} (\"{str(t['label'])[:28]}\") needs {name_lines} lines and its arrow holds "
+                             f"{max(1, int((ch - 4) / (d.shown(T_HEAD) * 1.6)))}. With {n} steps in this place a name holds about "
+                             f"{_chars(d, cw - 48, T_HEAD, True)} characters a line: shorten it, use fewer steps, or give the steps the full width.")
+        if note_lines * d.shown(T_BODY) * 1.6 > h - ch - 8:
+            raise ValueError(f"composed: the note under step {i + 1} (\"{str(_get(t, 'text'))[:28]}\") needs {note_lines} lines and "
+                             f"{max(0, int((h - ch - 8) / (d.shown(T_BODY) * 1.6)))} fit under the arrows. With {n} steps a line holds about "
+                             f"{_chars(d, cw - 40, T_BODY)} characters: shorten the note or use fewer steps.")
+    for i, t in enumerate(steps):
         on = hot == i + 1
         cx = x + i * cw
         d.chevron(s, cx, y, cw, ch, t["label"], fill="accent" if on else "grey", color="FFFFFF" if on else "ink", first=i == 0, size=T_HEAD)
@@ -226,6 +244,11 @@ def callout(d: Deck, s, p, x, y, w, h):
             d.text(s, x + pad, top + lead_h + 2 * g, iw, y + h - 10 - (top + lead_h + 2 * g), work, size=T_BODY, color="FFFFFF")
         return
     mid_y = y + h * (0.46 if work else 0.56)
+    lead_lines = _lines(d, _get(p, "lead"), iw, T_HEAD)
+    if lead_lines * d.shown(T_HEAD) * 1.6 > mid_y - 36 - yy + 6:
+        raise ValueError(f"composed: the lead of the callout needs {lead_lines} lines and {max(1, int((mid_y - 36 - yy) / (d.shown(T_HEAD) * 1.6)))} "
+                         f"fit between its heading and its figure. A line holds about {_chars(d, iw, T_HEAD)} characters: shorten the lead, "
+                         "or drop the heading.")
     d.text(s, x + pad, yy, iw, mid_y - 36 - yy, _get(p, "lead"), size=T_HEAD, color="FFFFFF", anchor="b")
     d.text(s, x + pad, mid_y - 32, iw, 72, [[(fig, B)]], size=d.one_line_size(fig, iw, (36, 24), True), color="FFFFFF", anchor="m", fit=False)
     if work:
@@ -289,9 +312,15 @@ def meeting_band(d: Deck, s, p, x, y, w, h):
         ax = x + name_w + i * cw
         d.line(s, ax, y + 16, ax, y + h - 16, color="muted")
         text = _get(a, "text")
-        d.text(s, ax + 16, y + 10, cw - 28, (h - 20) / 2 if text else h - 20, [[(a["head"], B)]], size=T_BODY, anchor="b" if text else "m")
-        if text:
-            d.text(s, ax + 16, y + h / 2 + 2, cw - 28, h / 2 - 12, text, size=T_BODY, color="muted", anchor="t")
+        # The point and its note are one block in the middle of the band. Two halves of the band held two lines
+        # each, so a note of three lines ran to the band's lower edge.
+        lines = _lines(d, a["head"], cw - 28, T_BODY, True) + _lines(d, text, cw - 28, T_BODY)
+        if lines * d.shown(T_BODY) * 1.6 > h - 12:
+            raise ValueError(f"composed: point {i + 1} of the meeting band (\"{str(a['head'])[:28]}\") needs {lines} lines with its note and the "
+                             f"band holds {int((h - 12) / (d.shown(T_BODY) * 1.6))}. With {len(items)} points a line holds about "
+                             f"{_chars(d, cw - 28, T_BODY)} characters: shorten the note or use fewer points.")
+        paras = [[(a["head"], B)]] + ([[(text, {"color": "muted"})]] if text else [])
+        d.text(s, ax + 16, y + 6, cw - 28, h - 12, paras, size=T_BODY, anchor="m", fit=False)
 
 
 DRAW = {"funnel": funnel, "bars": bars, "stage_rows": stage_rows, "process_arrows": process_arrows, "callout": callout,

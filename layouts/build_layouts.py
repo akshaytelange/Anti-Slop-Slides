@@ -1159,10 +1159,24 @@ def both_paths(out: Path) -> tuple[Path, Path]:
 def build_both(spec: dict, out: Path, strict: bool = True, spec_dir: Path | None = None) -> dict:
     """Every brief gets both versions: the pre-read to send and the presentation to show."""
     read_out, present_out = both_paths(Path(out))
-    _, read_notes = build_mode(spec, read_out, "read", strict, spec_dir)
+    # A slide can fit the pre-read and not the screen, where type is larger. Both versions are tried before anything
+    # is refused, so one run names every slide that does not fit and says in which version.
+    refused, read_notes = [], []
+    try:
+        _, read_notes = build_mode(spec, read_out, "read", strict, spec_dir)
+    except SpecError as e:
+        refused.append("In the pre-read:\n  " + str(e))
     if pre_read_only(spec):   # the person asked for the pre-read alone, so the screen version is not built or checked
+        if refused:
+            raise SpecError(refused[0].split("\n  ", 1)[1])
         return {"read": (read_out, read_notes)}
-    _, present_notes = build_mode(spec, present_out, "present", strict, spec_dir)
+    try:
+        _, present_notes = build_mode(spec, present_out, "present", strict, spec_dir)
+    except SpecError as e:
+        refused.append("In the presentation version (larger type, so a slide can fit the pre-read and not the screen; "
+                       "shorten the text in the slide's \"present\" block or in the slide):\n  " + str(e))
+    if refused:
+        raise SpecError("\n".join(refused))
     return {"read": (read_out, read_notes), "present": (present_out, present_notes)}
 
 
@@ -1270,14 +1284,24 @@ def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[
         raise SystemExit("Content does not fit:\n  " + "\n  ".join(problems))
     d = deck_class(spec.get("theme"))
     d.assumed_ok = spec.get("assumed_figures") is True
+    refused = []
     for n, c in enumerate(spec["slides"], 1):
         s = d.slide()
         y0 = body_top(d, c)
-        with body_from(y0):
-            draw_slide(d, s, c, n)
+        try:
+            with body_from(y0):
+                draw_slide(d, s, c, n)
+        except SpecError as e:
+            # Every slide that cannot be drawn is named in one run, and the slides that can are still checked, so the
+            # author does not fix one slide only to meet the next refusal on the run after.
+            refused.append(str(e))
+            continue
         if c["layout"] in checks.SPACE_CHECKED and not any(w.startswith(f"slide {d._n}:") and "empty" in w for w in d.warnings):
             for note in checks.space_notes(s, lambda v: v / kit.EMU_PER_PX, y0, kit.BODY_Y1):
                 d.advise(f"({c['layout']}) {note}")
+    if refused:
+        also = [w for w in d.warnings if w not in refused]
+        raise SpecError("\n  ".join(refused + ([f"On the slides that can be drawn ({len(also)} notes):"] + also if also else [])))
     d.save(out)
     # The presentation was checked slide by slide against the screen capacity before it was drawn
     # (present_spec), under the pre-read's slide numbers; it is not reported a second time here.

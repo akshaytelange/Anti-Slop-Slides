@@ -576,3 +576,33 @@ def test_a_word_unit_stands_apart_from_its_figure_and_thousands_are_separated():
     assert library_more._fmt(9, "Nurses") == "9 Nurses" and library_more._fmt(7.5, "Minutes") == "7.5 Minutes"
     assert library_more._fmt(9, "%") == "9%" and library_more._fmt(9, "k") == "9k" and library_more._fmt(12450000) == "12,450,000"
     assert library_extra._number_format([1200, 3400], "calls") == '#,##0" calls"'
+
+
+def test_every_refused_slide_is_named_in_one_run_and_in_its_version(tmp_path):
+    ok = {"layout": "composed", **copy.deepcopy(REGISTRY["composed"]["example"])}
+    bad = copy.deepcopy(ok)
+    bad["arrangement"] = "side"
+    bad["components"] = [bad["components"][1], {"component": "bars", "proves": bad["components"][0]["proves"], "bars": [
+        {"label": "Stock counts move to the night", "sub": "Counts move to the night team so", "value": v} for v in (5, 4, 3, 2, 1)]}]
+    spec = {"title": "t", "layout_sample": True, "slides": [bad, ok, copy.deepcopy(bad)]}
+    with pytest.raises(bl.SpecError) as e:
+        bl.build_both(spec, tmp_path / "d.pptx", strict=False, spec_dir=tmp_path)
+    said = str(e.value)
+    assert "In the pre-read:" in said and "slide 1 (composed) does not fit" in said and "slide 3 (composed) does not fit" in said
+    assert "slide 2" not in said.split("In the presentation version")[0].split("On the slides")[0]
+
+
+def test_composed_parts_refuse_text_that_leaves_its_arrow_band_or_panel():
+    import components
+    d = kit.Deck("white_teal")
+    steps = {"steps": [{"label": "Stock counts move to", "text": "a note"} for _ in range(5)]}
+    with pytest.raises(ValueError, match="composed: the name of step 1"):
+        components.process_arrows(d, d.slide(), steps, 64, 120, 420, 300)
+    components.process_arrows(d, d.slide(), steps, 64, 120, 1150, 300)
+    band = {"name": "Weekly review", "agenda": [{"head": "Late orders by site", "text": "Each site lead brings the three oldest late orders and what holds them up this week"} for _ in range(5)]}
+    with pytest.raises(ValueError, match="composed: point 1 of the meeting band"):
+        components.meeting_band(d, d.slide(), band, 64, 500, 1150, 112)
+    call = {"heading": "What it means", "lead": "Stock counts move to the night team so that shops open with full shelves and fewer calls reach the help desk every week",
+            "figure": "1,200 calls", "working": "w"}
+    with pytest.raises(ValueError, match="composed: the lead of the callout"):
+        components.callout(d, d.slide(), call, 800, 120, 300, 300)
