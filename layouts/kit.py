@@ -452,6 +452,13 @@ class Deck:
                 self.warnings.append(f"slide {self._n}: text may overflow its box: \"{snippet}...\"")
         on_pale = self._on_pale_accent(s, shape, x + w / 2, y + h / 2)
         sh = shape or s.shapes.add_textbox(self.E(x), self.E(y), self.E(w), self.E(h))
+        if fit and shape is None and h > 0 and not any("size" in o for p in paras for _, o in p):
+            # Remembered for level_text: texts of one kind (one column of row names, one row of headings) that each
+            # shrank alone end at different sizes, and are then set at the smallest of them.
+            kind = (size, bool(bold or any(o.get("bold") for p in paras for _, o in p)), str(color), align)
+            used = snap(max(min(size, floor), size * scale))
+            getattr(self, "_kinds", None) is None and setattr(self, "_kinds", [])
+            self._kinds.append((self._n, kind + ("col", round(x), round(w), round(h)), kind + ("row", round(y), round(h)), sh, used))
         tf = sh.text_frame
         tf.word_wrap = wrap   # a big figure is set with wrap=False, so its unit never drops to a second line
         tf.margin_left = tf.margin_right = self.E(pad)
@@ -477,6 +484,32 @@ class Deck:
                     ink = ("accent", -0.5)     # a pale brand colour cannot be read as text on white: its dark shade can
                 self.paint(f.color, "ink" if on_pale and ink == "FFFFFF" else ink)
         return sh
+
+    def level_text(self) -> int:
+        """Texts of one kind on the slide just drawn take one size: the smallest any of them needed.
+
+        Each text shrinks to fit its own box, so five row names could print at three sizes because one of them was
+        long. A kind is the texts that asked for the same size, weight and colour and stand in one column (same left
+        edge, width and height) or one row (same top and height). Returns how many texts were changed."""
+        mine = [k for k in getattr(self, "_kinds", []) if k[0] == self._n]
+        self._kinds = []
+        changed = 0
+        for which in (1, 2):
+            groups: dict = {}
+            for rec in mine:
+                groups.setdefault(rec[which], []).append(rec)
+            for g in groups.values():
+                least = min(r[4] for r in g)
+                if len(g) < 2 or all(r[4] == least for r in g):
+                    continue
+                for n, rec in enumerate(mine):
+                    if rec in g and rec[4] != least:
+                        for para in rec[3].text_frame.paragraphs:
+                            for run in para.runs:
+                                run.font.size = Pt(least)
+                        mine[n] = rec[:4] + (least,)
+                        changed += 1
+        return changed
 
     def _pale_accent(self) -> bool:
         t = getattr(self, "t", None)

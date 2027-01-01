@@ -1268,7 +1268,11 @@ def draw_fault(c: dict, n: int, exc: Exception) -> str:
 def draw_slide(d, s, c: dict, n: int):
     try:
         normalize_highlight(c, n)
+        if hasattr(d, "_kinds"):
+            d._kinds = []
         REGISTRY[c["layout"]]["fn"](d, s, c)
+        if hasattr(d, "level_text"):
+            d.level_text()
     except SpecError:
         raise
     except DRAW_ERRORS as exc:

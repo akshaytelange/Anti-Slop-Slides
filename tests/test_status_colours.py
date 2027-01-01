@@ -606,3 +606,17 @@ def test_composed_parts_refuse_text_that_leaves_its_arrow_band_or_panel():
             "figure": "1,200 calls", "working": "w"}
     with pytest.raises(ValueError, match="composed: the lead of the callout"):
         components.callout(d, d.slide(), call, 800, 120, 300, 300)
+
+
+def test_texts_of_one_kind_take_one_size():
+    d = kit.Deck("white_teal")
+    s = d.slide()
+    names = ["Short", "A much longer row name that has to shrink to stay inside its own small box here", "Other"]
+    boxes = [d.text(s, 64, 200 + i * 40, 160, 32, n, size=15, bold=True) for i, n in enumerate(names)]
+    other = d.text(s, 400, 200, 300, 32, "A different kind of text", size=15)
+    sizes = [b.text_frame.paragraphs[0].runs[0].font.size.pt for b in boxes]
+    assert len(set(sizes)) > 1                                 # each shrank alone
+    assert d.level_text() == 2
+    sizes = [b.text_frame.paragraphs[0].runs[0].font.size.pt for b in boxes]
+    assert len(set(sizes)) == 1 and sizes[0] == min(sizes)
+    assert other.text_frame.paragraphs[0].runs[0].font.size.pt == 15
