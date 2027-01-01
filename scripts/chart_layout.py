@@ -80,12 +80,15 @@ def measure(text, family, size, bold=False):
 
 def wrap(text, family, width, size, bold=False):
     lines = []
+    # Without the font file the widths are an estimate, so lines break a little earlier: a line broken here and
+    # broken again by PowerPoint leaves one word alone on a line and pushes the text out of its box.
+    room = .965 if _font(family, size, bold) else .90
     for paragraph in str(text).splitlines():
         line = ""
         for word in paragraph.split():
             trial = (line + " " + word).strip()
-            if measure(trial, family, size, bold) > width * .965:
-                if not line or measure(word, family, size, bold) > width * .965:
+            if measure(trial, family, size, bold) > width * room:
+                if not line or measure(word, family, size, bold) > width * room:
                     raise ValueError("Shorten an unbreakable word in the chart layout")
                 lines.append(line)
                 line = word
@@ -197,6 +200,7 @@ def render(api, slide, theme, s, page, source):
     # slide starts and its title is the same size. (It used to set a larger title of its own, which wrapped to three
     # lines on screen and ran into the chart heading.)
     footer = s.get("source", source)
+    slide.name = "chart_layout"      # its body text is set at 18 and 20 pt and wrapped here, so the screen pass leaves it alone
     api.add_chrome(slide, theme, s["title"], footer or "", page)
     y = api.BODY_TOP / 12700 + (14 if api._PAGE.get("furniture") else 0)
     if s.get("lead"):

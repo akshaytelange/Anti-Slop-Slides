@@ -886,8 +886,14 @@ def _grow_chart_text(slide, qn) -> int:
     afterwards, and the boxes do not move: a text that would then take more lines than it was given prints over
     its neighbour. Such a text keeps its reading size, and the caller says so. Returns how many were kept."""
     stay = set()            # reading sizes of which one text would wrap: every text of that size stays, so one kind of text has one size
+    fixed = []
+    if slide.name == "chart_layout":
+        # A full-width or commentary chart is drawn once, at 18 and 20 pt, with its lines already broken: only the
+        # title, the source line and the page number take the projected sizes.
+        import build_deck
+        fixed = [sh for sh in slide.shapes if sh.top is not None and build_deck.TITLE_RULE_Y <= sh.top < build_deck.CONTENT_BOTTOM]
     for sh in slide.shapes:
-        if not (getattr(sh, "has_text_frame", False) and sh.width and sh.text_frame.word_wrap is not False):
+        if not (getattr(sh, "has_text_frame", False) and sh.width and sh.text_frame.word_wrap is not False) or sh in fixed:
             continue
         width, room = sh.width / 9525 - 8, (sh.height or 0) / 9525
         need, wrapped = 0.0, set()
@@ -907,10 +913,35 @@ def _grow_chart_text(slide, qn) -> int:
         if wrapped and need > room + 4:
             stay |= wrapped
     for sh in slide.shapes:
+        if sh in fixed:
+            continue
         for el in sh._element.iter(qn("a:rPr"), qn("a:endParaRPr"), qn("a:defRPr")):
             if el.get("sz") and int(el.get("sz")) not in stay:
                 el.set("sz", str(int(modes.up(int(el.get("sz")) / 100) * 100)))
     return len(stay)
+
+
+def _fit_source(slide):
+    """The source line of a chart slide has one line's height at the foot. Projected larger it can need two: it then
+    starts one line higher, so it ends where it always ends, and the exhibit above gives it that room."""
+    import build_deck
+    from pptx.util import Emu, Inches
+    foot = next((sh for sh in slide.shapes if sh.has_text_frame and sh.top is not None and sh.top >= build_deck.CONTENT_BOTTOM
+                 and sh.width > build_deck.CONTENT_W * 0.5 and sh.text_frame.text.strip()), None)
+    if foot is None:
+        return
+    run = next((r for p in foot.text_frame.paragraphs for r in p.runs if r.font.size), None)
+    size = run.font.size.pt if run else 10
+    lines = min(3, kit.est_lines(foot.text_frame.text.strip(), foot.width / 9525 - 8, size, False))
+    if lines < 2:
+        return
+    more = int((lines - 1) * size * 1.2 / 0.75 * 9525)
+    lowest = max((sh.top + sh.height for sh in slide.shapes if sh is not foot and sh.top is not None and sh.height
+                  and build_deck.TITLE_RULE_Y < sh.top < build_deck.CONTENT_BOTTOM), default=0)
+    over = lowest - (foot.top - more - Inches(0.08))
+    if over > 0:                                   # before the source line moves, or it would be moved with the exhibit
+        build_deck._move_content(slide, build_deck.BODY_TOP, build_deck.BODY_TOP, build_deck.CONTENT_BOTTOM, build_deck.CONTENT_BOTTOM - over)
+    foot.top, foot.height = Emu(foot.top - more), Emu(foot.height + more)
 
 
 def _clear_tall_title(slide):
@@ -955,6 +986,7 @@ def _finish_present(path: Path, notes: list[str], chart_slides: set[int] = froze
                                    "because at the projected size a text would wrap onto the line below it. Shorten the longest texts in the "
                                    "slide's \"present\" block to have them projected larger.")
             _clear_tall_title(slide)
+            _fit_source(slide)
     prs.save(str(path))
 
 

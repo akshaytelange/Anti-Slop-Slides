@@ -162,20 +162,28 @@ def resolve_marks(s, values):
     return out
 
 
-def draw_marks(api, slide, theme, s, gframe, values, low, high, axis_pt, label_pt):
-    """Draw `marks` over a native line chart: a dot on the line, a drop line to the axis, a label.
+def bold_pt(text, size, family="Calibri"):
+    """Width in points of one line of bold text, from the stored character widths when they can be loaded."""
+    try:
+        import sys
+        from pathlib import Path
+        here = str(Path(__file__).resolve().parent.parent / "layouts")
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import kit
+        return kit.bold_width(str(text), size, family) * 0.75
+    except Exception:
+        return len(str(text)) * size * 0.55
 
-    The plot area is pinned first, so the overlay lands on the same point in PowerPoint and
-    LibreOffice. The dot, line and label are ordinary editable shapes.
-    """
-    marks = resolve_marks(s, values)
-    if not marks:
-        return
-    chart, n = gframe.chart, len(s["categories"])
-    chart.value_axis.minimum_scale, chart.value_axis.maximum_scale = low, high
+
+def pin_plot(gframe, axis_pt, right=0.0):
+    """Fix the plot area inside the chart frame, so shapes drawn over it land on the same point in PowerPoint and
+    LibreOffice, and leave `right` points free after the last point for a label that stands beside the line's end.
+    Returns the frame and the plot area in points."""
+    chart = gframe.chart
     fx, fy, fw, fh = (v / 12700 for v in (gframe.left, gframe.top, gframe.width, gframe.height))
     left = axis_pt * 3.2 if chart.value_axis.visible else 8
-    px, py, pw, ph = left, 8, fw - left - 10, fh - 8 - axis_pt * 2.1
+    px, py, pw, ph = left, 8, fw - left - 10 - right, fh - 8 - axis_pt * 2.1
     area = chart._chartSpace.find(qn("c:chart")).find(qn("c:plotArea"))
     old = area.find(qn("c:layout"))
     if old is not None:
@@ -188,6 +196,21 @@ def draw_marks(api, slide, theme, s, gframe, values, low, high, axis_pt, label_p
         manual.append(el)
     layout.append(manual)
     area.insert(0, layout)
+    return fx, fy, px, py, pw, ph
+
+
+def draw_marks(api, slide, theme, s, gframe, values, low, high, axis_pt, label_pt, right=0.0):
+    """Draw `marks` over a native line chart: a dot on the line, a drop line to the axis, a label.
+
+    The plot area is pinned first, so the overlay lands on the same point in PowerPoint and
+    LibreOffice. The dot, line and label are ordinary editable shapes.
+    """
+    marks = resolve_marks(s, values)
+    if not marks:
+        return
+    chart, n = gframe.chart, len(s["categories"])
+    chart.value_axis.minimum_scale, chart.value_axis.maximum_scale = low, high
+    fx, fy, px, py, pw, ph = pin_plot(gframe, axis_pt, right)
 
     def at(slot, value):
         return fx + px + pw * (slot + 0.5) / n, fy + py + ph * (high - value) / (high - low)
@@ -203,7 +226,7 @@ def draw_marks(api, slide, theme, s, gframe, values, low, high, axis_pt, label_p
     base = fy + py + ph
     for (x, y), (_, _, label) in zip(spots, marks):
         lines = label.splitlines()
-        w = min(230.0, max(len(t) for t in lines) * label_pt * 0.55 + 6)
+        w = min(230.0, max(bold_pt(t, label_pt, theme.get("font") or "Calibri") for t in lines) * 1.04 + 8)
         h = sum(api._estimate_lines(t, w / 72, label_pt, em=0.52) for t in lines) * label_pt * 1.22
         best = None
         for bx, by, align in ((x - w - 9, y - h - 7, PP_ALIGN.RIGHT), (x + 9, y + 7, PP_ALIGN.LEFT),
@@ -309,6 +332,29 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
         if s["series"][j].get("highlight") or j in named:
             idx = max(i for i, xval in enumerate(values[j]) if xval is not None)
             ends[j] = (idx, values[j][idx])
+    # A line's end label carries its name when there are several lines. Above or below the last point it is centred on
+    # that point, so half of it lies on the line that arrives there (a rising line that ends near the top has no room
+    # above). Such a label stands to the right of the point instead, and the plot ends earlier to give it the room.
+    import textwrap
+    size_pt = 18 if adaptive else 10 if panels else 15
+    beside, right_room = {}, 0.0
+    if len(ids) > 1 and not panels:
+        for j in ids:
+            row = s["series"][j]
+            last = max(i for i, xval in enumerate(values[j]) if xval is not None)
+            wanted = s.get("end_labels", True) or j in named
+            if not wanted or last < 1 or values[j][last - 1] is None or last < len(cats) - 1:
+                continue
+            if not (row.get("highlight") or j in named or not adaptive):
+                continue
+            val, prev = values[j][last], values[j][last - 1]
+            below = val > high - 0.14 * (high - low)
+            if (below and val > prev) or (not below and val < prev and val > low + 0.12 * (high - low)):
+                text = "\n".join(textwrap.wrap(str(row["name"]), 16) + [fmt(val) + s.get("unit", "")])
+                beside[j] = text
+                right_room = max(right_room, max(bold_pt(x, size_pt, theme.get("font") or "Calibri") for x in text.splitlines()) * 1.04 + 16)
+        if right_room > w * 72 * 0.3:                 # never more than three tenths of the chart for a label
+            beside, right_room = {}, 0.0
     for k, (j, dashed, v) in enumerate(lines):
         ser = chart.series[k]
         row = s["series"][j]
@@ -381,7 +427,8 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
                 if near:
                     below = val < min(near) or (val == min(near) and j > min(j2 for j2 in ends if j2 != j))
             label.position = (
-                XL_LABEL_POSITION.BELOW if below else XL_LABEL_POSITION.ABOVE
+                XL_LABEL_POSITION.RIGHT if i == last and j in beside
+                else XL_LABEL_POSITION.BELOW if below else XL_LABEL_POSITION.ABOVE
             )
             title = (
                 (row["name"] + "  " if len(ids) > 1 and i == last and (not adaptive or s.get("end_labels", True) or j in ends and named) else "")
@@ -392,16 +439,22 @@ def draw_chart(api, slide, theme, s, ids, values, low, high, x, y, w, h, panels,
                 title += " (" + str(cats[last]) + ")"
             if event:
                 title += "  " + event
+            if i == last and j in beside:
+                title = beside[j]
             label.text_frame.text = title
-            font = label.text_frame.paragraphs[0].runs[0].font
-            font.name, font.size, font.bold, font.color.rgb = (
-                theme["font"],
-                Pt(18 if adaptive else 10 if panels else 15),
-                True,
-                color,
-            )
+            for para in label.text_frame.paragraphs:      # every line of a label that stands beside the line's end
+                for run in para.runs:
+                    font = run.font
+                    font.name, font.size, font.bold, font.color.rgb = (
+                        theme["font"],
+                        Pt(18 if adaptive else 10 if panels else 15),
+                        True,
+                        color,
+                    )
     if s.get("marks"):
-        draw_marks(api, slide, theme, s, gframe, values, low, high, 18 if adaptive else 12.5, 18 if adaptive else 12.5)
+        draw_marks(api, slide, theme, s, gframe, values, low, high, 18 if adaptive else 12.5, 18 if adaptive else 12.5, right_room)
+    elif right_room:
+        pin_plot(gframe, 18 if adaptive else 12.5, right_room)
 
 
 def matrix(api, slide, theme, s, values):
