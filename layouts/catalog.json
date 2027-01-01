@@ -10152,6 +10152,215 @@
   }
  },
  {
+  "id": "two_options",
+  "name": "Two options side by side, measure by measure",
+  "family": "Comparison",
+  "answers": "Which of the two options should we choose, and on what does each one win?",
+  "use_when": "A choice between exactly two options (lease or buy, build or partner, supplier A or B, plan 1 or plan 2) that differ on three to six measures. One column an option, one row a measure, so each pair of values is read across; the better value of a pair is bold, and the option you recommend stands on a band with a label that says so.",
+  "avoid_when": "Three or more options (use compare_rows, comparison_table or option_cards), one measure decides and it is an amount (use chart_callout or before_now), or the options are scored on weighted criteria (use harvey_matrix).",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 110,
+    "note": "Full-sentence takeaway"
+   },
+   "lead": {
+    "type": "text",
+    "max_chars": 120,
+    "note": "One sentence under the title"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "note": {
+    "type": "text",
+    "max_chars": 160
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "options": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 2,
+    "fields": {
+     "name": 28,
+     "note": 56
+    },
+    "note": "Exactly two, in the order the reader knows them; \"note\" is one line under the name (what the option is)"
+   },
+   "measures": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 6,
+    "fields": {
+     "name": 28,
+     "better": null
+    },
+    "sub": {
+     "values": [
+      2,
+      44
+     ]
+    },
+    "note": "Each with \"values\": the two values, first option first; optional \"better\": 1 or 2 for the option that wins on this measure (drawn bold), left out when neither does"
+   },
+   "recommended": {
+    "type": "int",
+    "required": false,
+    "note": "1 or 2: the option the title recommends; left out when the slide only compares"
+   },
+   "recommended_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24,
+    "note": "Words on the recommended column; \"Recommended\" when left out"
+   },
+   "decides": {
+    "type": "text",
+    "required": false,
+    "max_chars": 120,
+    "note": "Optional line under the rows: what decides between the two"
+   }
+  },
+  "example": {
+   "title": "Leasing the vans costs 60,000 less over five years and keeps 230,000 in the bank",
+   "options": [
+    {
+     "name": "Lease the vans",
+     "note": "Five years, repairs included"
+    },
+    {
+     "name": "Buy the vans",
+     "note": "Paid this year, own workshop"
+    }
+   ],
+   "measures": [
+    {
+     "name": "Cost over five years",
+     "values": [
+      "410,000",
+      "470,000"
+     ],
+     "better": 1
+    },
+    {
+     "name": "Cash needed this year",
+     "values": [
+      "30,000",
+      "260,000"
+     ],
+     "better": 1
+    },
+    {
+     "name": "Days off the road",
+     "values": [
+      "2 a repair",
+      "5 a repair"
+     ],
+     "better": 1
+    },
+    {
+     "name": "Value after five years",
+     "values": [
+      "None",
+      "About 90,000"
+     ],
+     "better": 2
+    },
+    {
+     "name": "Main risk",
+     "values": [
+      "The fee rises 3% a year",
+      "Resale value is a guess"
+     ]
+    }
+   ],
+   "recommended": 1,
+   "decides": "Buying only wins if the vans are kept for eight years or more.",
+   "source": "Fleet comparison (placeholder data)"
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "options 2, measures 3-5",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "Full-sentence takeaway"
+   },
+   "source": {
+    "type": "text",
+    "max_chars": 140
+   },
+   "part": {
+    "type": "text",
+    "max_chars": 12,
+    "note": "Set by the builder when a list continues on a second slide: \"1 of 2\""
+   },
+   "assumed": {
+    "type": "assumed",
+    "note": "Figures on this slide that are assumed, not measured: a list of {figure, what}, or true for every figure. Only when the person asked for assumed figures (deck-level \"assumed_figures\": true)"
+   },
+   "options": {
+    "type": "list",
+    "required": true,
+    "min_items": 2,
+    "max_items": 2,
+    "fields": {
+     "name": 24,
+     "note": 40
+    },
+    "note": "Exactly two, in the order the reader knows them; \"note\" is one line under the name (what the option is)"
+   },
+   "measures": {
+    "type": "list",
+    "required": true,
+    "min_items": 3,
+    "max_items": 5,
+    "fields": {
+     "name": 24,
+     "better": null
+    },
+    "sub": {
+     "values": [
+      2,
+      30
+     ]
+    },
+    "note": "Each with \"values\": the two values, first option first; optional \"better\": 1 or 2 for the option that wins on this measure (drawn bold), left out when neither does"
+   },
+   "recommended": {
+    "type": "int",
+    "required": false,
+    "note": "1 or 2: the option the title recommends; left out when the slide only compares"
+   },
+   "recommended_label": {
+    "type": "text",
+    "required": false,
+    "max_chars": 24,
+    "note": "Words on the recommended column; \"Recommended\" when left out"
+   },
+   "decides": {
+    "type": "text",
+    "required": false,
+    "max_chars": 90,
+    "note": "Optional line under the rows: what decides between the two"
+   }
+  }
+ },
+ {
   "id": "whole_and_part",
   "name": "A whole, the part kept, and where that part stands",
   "family": "Numbers",

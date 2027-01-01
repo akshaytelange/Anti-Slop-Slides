@@ -96,12 +96,27 @@ def _item_name(it) -> str:
     return str(it[0]) if isinstance(it, list) and it else str(it)
 
 
+# Layouts whose highlight must be one of the names drawn: a name found nowhere on the slide marks nothing.
+HL_STRICT = {"marimekko": "segments", "share_bars": "segments", "scatter_bubble": "points"}
+
+
 def normalize_highlight(c: dict, n: int = 0) -> list[str]:
     """A highlight is written in four ways across the layouts: a number from 1, a number from 0, the item's name,
     or "highlight": true on the item. An author cannot keep them apart, so every layout takes any of them and this
     turns it into the form the layout reads. One that points at nothing is reported, never ignored."""
     lid = c.get("layout")
-    key = HL_NUMBER.get(lid) or HL_ZERO.get(lid) or HL_NAME.get(lid) or HL_FLAG.get(lid)
+    if lid in ("plain_table", "compare_rows") and isinstance(c.get("rows"), list):
+        # A table row written as a plain list, as most people write one, is read as the row it means.
+        for i, r in enumerate(c["rows"]):
+            if isinstance(r, list):
+                cells = ["" if v is None else str(v) for v in r]
+                c["rows"][i] = {"cells": cells} if lid == "plain_table" else {"name": cells[0] if cells else "", "cells": cells[1:]}
+    if lid == "flow_bands" and isinstance(c.get("highlight"), str) and isinstance(c.get("flows"), list):
+        ends = {str(f.get(k)) for f in c["flows"] if isinstance(f, dict) for k in ("from", "to") if f.get(k)}
+        if ends and c["highlight"].strip().casefold() not in {x.casefold() for x in ends}:
+            return [f"slide {n} ({lid}) highlight: \"{c['highlight']}\" is no source or destination on the slide. They are: "
+                    + ", ".join(f'"{x}"' for x in sorted(ends)[:10]) + "."]
+    key = HL_NUMBER.get(lid) or HL_ZERO.get(lid) or HL_NAME.get(lid) or HL_FLAG.get(lid) or HL_STRICT.get(lid)
     items = c.get(key) if key else None
     if not isinstance(items, list) or not items:
         return []
@@ -113,7 +128,10 @@ def normalize_highlight(c: dict, n: int = 0) -> list[str]:
     idx, out = None, []
     if isinstance(h, bool):
         return [f"{where}: true says a highlight is wanted but not which one. Give the number of the item (from {base}) or its name."] if h else []
-    if isinstance(h, int):
+    if isinstance(h, float) and not h.is_integer():
+        return [f"{where}: {h:g} is not a whole number. Give the number of the item (from {base}) or its name."]
+    if isinstance(h, (int, float)):
+        h = int(h)
         idx = h - base
         if lid in HL_NUMBER and h == 0:
             return []                                        # 0 is the documented way to ask for no highlight
@@ -123,7 +141,7 @@ def normalize_highlight(c: dict, n: int = 0) -> list[str]:
         low = [x.strip().casefold() for x in names]
         if h.strip().casefold() in low:
             idx = low.index(h.strip().casefold())
-        elif lid not in HL_NAME or key == "rows":
+        elif lid not in HL_NAME or key == "rows" or lid in HL_STRICT:
             return [f"{where}: \"{h}\" is the name of no item on the slide. The items are: " + ", ".join(f'"{x}"' for x in names[:8]) + "."]
     elif flagged and lid not in HL_FLAG:
         idx = flagged[0]
@@ -139,7 +157,7 @@ def normalize_highlight(c: dict, n: int = 0) -> list[str]:
         for it in items:
             if isinstance(it, dict) and it.get("highlight") is True:
                 del it["highlight"]
-        c["highlight"] = names[idx] if lid in HL_NAME else idx + base
+        c["highlight"] = names[idx] if lid in HL_NAME or lid in HL_STRICT else idx + base
     return out
 
 
@@ -266,6 +284,22 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                     if isinstance(it, dict) and "value" in it and it["value"] is None:
                         out.append(f"slide {n} ({lid}) {key}[{i}].value: empty, so \"{_item_name(it)}\" would be drawn as a blank. Give the "
                                    "number, or take the item out and say on the slide that it is not known.")
+    for key, items in c.items():                    # a plain list of figures with a hole in it
+        if key in ("values", "series") and isinstance(items, list) and items and any(v is None for v in items) \
+                and all(v is None or num_(v) for v in items):
+            k = items.index(None)
+            out.append(f"slide {n} ({lid}) {key}[{k}]: empty, so that bar or point would be drawn as a blank. Give the number, or take "
+                       "the item out and say on the slide that it is not known.")
+    if lid == "two_options":
+        if c.get("recommended") not in (None, 0, 1, 2):
+            out.append(f"slide {n} ({lid}) recommended: 1 or 2, the option the title recommends.")
+        for i, r in enumerate(c.get("measures") or []):
+            if isinstance(r, dict):
+                if not isinstance(r.get("values"), list) or len(r["values"]) != 2 or any(str(v).strip() == "" for v in r["values"]):
+                    out.append(f"slide {n} ({lid}) measures[{i}].values: two values, the first option's first. Write what is known "
+                               "(\"Not known\") where one is missing, so no value stands under the wrong option.")
+                if r.get("better") not in (None, 0, 1, 2):
+                    out.append(f"slide {n} ({lid}) measures[{i}].better: 1 or 2, the option that wins on this measure, or leave it out.")
     if lid == "funnel":
         vals = [s_.get("value") for s_ in c.get("stages") or [] if isinstance(s_, dict)]
         for i in range(1, len(vals)):
@@ -1309,9 +1343,16 @@ MEANS = [(r"\b(?:grow\w*|grew|increas\w*|decreas\w*|declin\w*|fall\w*|fell|ris(?
          (r"\b(?:split|divid\w*|allocat\w*|break ?down|made up|composition|spent|spend)\b", "share mix whole part"),
          (r"\b(?:next steps?|actions?|owns?|owners?|by when)\b", "need who does when"),
          (r"\b(?:plan|schedule|timeline|calendar|months?|weeks?|quarters?)\b.{0,30}\b(?:next|coming|ahead)\b|\b(?:next|coming)\b.{0,30}\b(?:months?|weeks?|quarters?)\b|\bschedule|timeline\b", "task runs when happens"),
-         (r"\b(?:most|biggest|largest|highest|lowest|smallest|top|worst|best)\b", "rank highest lowest"),
+         (r"\b(?:most|biggest|largest|highest|lowest|smallest|top|worst)\b", "rank highest lowest"),
+         (r"\b(?:choose|chose|choice|select|pick|prefer|recommend\w*|best|should we (?:use|buy|take|go)|which (?:option|supplier|vendor|partner|tool|route|plan|site))\b",
+          "options consider win compare criterion"),
+         (r"\b(?:differ\w*|versus|vs|against each other|side by side)\b", "options compare criterion measures"),
+         (r"\bwho does what\b|\b(?:responsib\w*|accountab\w*|roles?)\b", "responsible accountable consulted informed role does"),
          (r"\brisks?\b|\bgo wrong\b", "wrong risk"),
          (r"\bhow many\b|\bhow much\b", "figure number")]
+TWO_ASK = re.compile(r"\b(?:two|both) (?:options?|plans?|routes?|suppliers?|vendors?|offers?|choices|alternatives|bids|sites|tools)\b|\beither\b"
+                     r"|\b(?:lease|rent|build|make|buy|partner|keep|replace|repair|hire|outsource|insource|stay|move) or "
+                     r"(?:lease|rent|build|make|buy|partner|keep|replace|repair|hire|outsource|insource|stay|move)\b", re.I)
 # Covers, dividers and the thank-you slide answer a question about the deck, never one about its content.
 FURNITURE = {"cover_hero", "cover_split", "cover", "section_divider", "thank_you", "agenda"}
 FURNITURE_ASK = re.compile(r"\b(?:cover|opening|title slide|first slide|divider|section|agenda|thank|closing slide|last slide)\b", re.I)
@@ -1352,6 +1393,8 @@ def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[fl
         # a trend, a share or steps in order is left to the chart or the flow.
         if e["id"] == "compare_rows":
             score += -4 if ONE_AMOUNT_ASK.search(query) else 4 if EACH_ASK.search(query) else 0
+        if e["id"] == "two_options":                    # a choice between exactly two; with three or more it is the wrong picture
+            score += 8 if TWO_ASK.search(query) else -4
         if e["id"] == "funnel_and_forecast" and not (FUNNEL_WORDS.search(query) and FORECAST_WORDS.search(query)):
             score -= 8
         # A question with two parts of different shapes ("where does each stand, and what meeting moves them") is a composition.

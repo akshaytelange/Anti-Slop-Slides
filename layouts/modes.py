@@ -232,6 +232,9 @@ PRESENT: dict[str, dict] = {
     "compare_rows": {"reader_asks": {"max_chars": 90}, "stage_basis": {"max_chars": 110}, "columns": {"max_items": 3, "item_chars": 20}, "stages": {"item_chars": 14},
                      "rows": {"max_items": 5, "fields": {"name": 22, "sub": 0}, "sub": {"cells": (3, 34)}}},
     "value_chain": {"support": {"fields": {"text": 0}}, "primary": {"max_items": 5, "fields": {"figure": 10, "text": 0}}},
+    # Both values of every measure stay: a pair with one side missing compares nothing.
+    "two_options": {"options": {"max_items": 2, "fields": {"name": 24, "note": 40}}, "decides": {"max_chars": 90},
+                    "measures": {"max_items": 5, "fields": {"name": 24}, "sub": {"values": (2, 30)}}},
 }
 
 

@@ -333,3 +333,37 @@ def test_gantt_milestone_on_the_last_day_stands_at_the_end_and_has_a_key(tmp_pat
     assert any(abs((b.left + b.width) / 9525 - centre) < 1 for b in bars)
     c["rows"][5]["milestone_at"] = "soon"
     assert any("milestone_at" in p for p in bl.validate(c, 1))
+
+
+def test_leftover_highlights_and_empty_figures_are_reported():
+    assert any("name of no item" in p for p in bl.validate(dict(sample("share_bars"), highlight="Zed"), 1))
+    assert any("points at no item" in p for p in bl.validate(dict(sample("share_bars"), highlight=7), 1))
+    assert any("not a whole number" in p for p in bl.validate(dict(sample("chart_callout"), highlight=2.5), 1))
+    assert any("no source or destination" in p for p in bl.validate(dict(sample("flow_bands"), highlight="Zed"), 1))
+    c = sample("chart_callout")
+    c["values"][1] = None
+    assert any("drawn as a blank" in p for p in bl.validate(c, 1))
+
+
+def test_a_table_row_written_as_a_list_is_read_and_a_short_one_is_named():
+    c = sample("plain_table")
+    c["rows"][1] = list(c["rows"][1]["cells"])
+    assert not bl.validate(c, 1)
+    c = sample("plain_table")
+    c["rows"][1] = list(c["rows"][1]["cells"])[:-1]
+    said = bl.validate(c, 1)
+    assert any("cells for" in p for p in said)
+
+
+def test_two_options_keeps_both_values_and_is_offered_for_a_choice_of_two():
+    c = sample("two_options")
+    assert not bl.validate(c, 1) and not bl.validate(c, 1, "present")
+    c["measures"][0]["values"] = ["410,000"]
+    assert any("two values" in p for p in bl.validate(c, 1))
+    c = sample("two_options")
+    c["recommended"] = 3
+    assert any("recommended" in p for p in bl.validate(c, 1))
+    assert bl.suggest("should we lease or buy the vans")[0][1]["id"] == "two_options"
+    assert bl.suggest("how do the two plans differ")[0][1]["id"] == "two_options"
+    assert "two_options" not in [e["id"] for _, e in bl.suggest("which of the five suppliers should we choose")][:1]
+    assert bl.suggest("who does what in the project")[0][1]["id"] == "raci"

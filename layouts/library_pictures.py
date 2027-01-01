@@ -1,4 +1,4 @@
-"""Six layouts that draw the message instead of listing it in boxes.
+"""Seven layouts that draw the message instead of listing it in boxes.
 
   rising_bars_ask    amounts to scale that rise to a target, with the ask that closes the gap
   who_serves_whom    options drawn as who serves which parts, and what stops when one of them fails
@@ -6,6 +6,7 @@
   stream_flow        a stream to scale that loses a branch at each filter and splits at the end
   whole_and_part     a whole, the part of it that is kept, and where that part stands, by value
   compare_rows       one row an item, the same measures for every row, and how far each has got
+  two_options        two options as columns, one row a measure, the better value of each pair in bold
 
 Each replaces a card layout where the content has a shape of its own: a summary whose point is a
 gap between amounts, options that differ in who does the work, roles that act at different stages.
@@ -483,6 +484,80 @@ def compare_rows(d: Deck, s, c):
             long = max(len(str(x)) for x in (r.get("cells") or [""])) > 44 or len(rows) > 5
             d.text(s, x_cells + j * cw, top, cw - 16, inner, str(cell), size=T_BODY if long and len(rows) > 5 else T_HEAD, anchor="m",
                    color="muted" if quiet else "ink")
+
+
+# ------------------------------------------------------------------ two options, measure by measure
+@layout("two_options", "Two options side by side, measure by measure", "Comparison",
+        "Which of the two options should we choose, and on what does each one win?",
+        "A choice between exactly two options (lease or buy, build or partner, supplier A or B, plan 1 or plan 2) that differ on "
+        "three to six measures. One column an option, one row a measure, so each pair of values is read across; the better value "
+        "of a pair is bold, and the option you recommend stands on a band with a label that says so.",
+        "Three or more options (use compare_rows, comparison_table or option_cards), one measure decides and it is an amount "
+        "(use chart_callout or before_now), or the options are scored on weighted criteria (use harvey_matrix).",
+        {"options": S("list", required=True, min_items=2, max_items=2, fields={"name": 28, "note": 56},
+                      note="Exactly two, in the order the reader knows them; \"note\" is one line under the name (what the option is)"),
+         "measures": S("list", required=True, min_items=3, max_items=6, fields={"name": 28, "better": None}, sub={"values": (2, 44)},
+                       note="Each with \"values\": the two values, first option first; optional \"better\": 1 or 2 for the option that wins "
+                            "on this measure (drawn bold), left out when neither does"),
+         "recommended": S("int", note="1 or 2: the option the title recommends; left out when the slide only compares"),
+         "recommended_label": S(max_chars=24, note="Words on the recommended column; \"Recommended\" when left out"),
+         "decides": S(max_chars=120, note="Optional line under the rows: what decides between the two")},
+        {"title": "Leasing the vans costs 60,000 less over five years and keeps 230,000 in the bank",
+         "options": [{"name": "Lease the vans", "note": "Five years, repairs included"},
+                     {"name": "Buy the vans", "note": "Paid this year, own workshop"}],
+         "measures": [{"name": "Cost over five years", "values": ["410,000", "470,000"], "better": 1},
+                      {"name": "Cash needed this year", "values": ["30,000", "260,000"], "better": 1},
+                      {"name": "Days off the road", "values": ["2 a repair", "5 a repair"], "better": 1},
+                      {"name": "Value after five years", "values": ["None", "About 90,000"], "better": 2},
+                      {"name": "Main risk", "values": ["The fee rises 3% a year", "Resale value is a guess"]}],
+         "recommended": 1, "decides": "Buying only wins if the vans are kept for eight years or more.",
+         "source": "Fleet comparison (placeholder data)"})
+def two_options(d: Deck, s, c):
+    d.header(s, c)
+    big = on_screen(d)
+    opts, rows = c["options"][:2], c["measures"]
+    rec = int(c.get("recommended") or 0)
+    name_w = 280 if big else 264
+    gap = 16
+    cw = (X1 - X0 - name_w - gap) / 2
+    xs = [X0 + name_w, X0 + name_w + cw + gap]
+    has_note = any(mid(o, "note") for o in opts)
+    head_h = (88 if big else 80) if has_note else 56
+    decides = mid(c, "decides")
+    marked = any(r.get("better") in (1, 2) for r in rows)
+    foot = (40 if decides else 0) + (28 if marked else 0)
+    room = BODY_Y1 - BODY_Y0 - head_h - foot
+    row_h = next((v for v in (80, 72, 64, 56, 48) if v * len(rows) <= room), room / len(rows))
+    y = centred_top(head_h + row_h * len(rows) + foot)
+    end = y + head_h + row_h * len(rows)
+    if rec in (1, 2):                                # the recommended option stands on a band, and the band says why
+        x = xs[rec - 1]
+        d.box(s, x, y, cw, end - y, fill="tint", radius=0)
+        d.box(s, x, y, cw, 4, fill="ink" if kit.red_like(d.t.get("accent", "")) else "accent", radius=0)
+        d.row_tag(s, x + cw, y + 4, mid(c, "recommended_label", "Recommended"), width=cw - 24)
+    for k, o in enumerate(opts):
+        on = rec == k + 1
+        top = y + (26 if rec in (1, 2) else 8)
+        d.text(s, xs[k] + 16, top, cw - 32, 28, [[(o["name"], B)]], size=T_HEAD, color="ink", anchor="m", fit=False)
+        if mid(o, "note"):
+            d.text(s, xs[k] + 16, top + 28, cw - 32, head_h - (top - y) - 32, o["note"], size=T_BODY, color="ink" if on else "muted", anchor="t")
+    d.line(s, X0, y + head_h, X1, y + head_h, color="ink")
+    for i, r in enumerate(rows):
+        ry = y + head_h + i * row_h
+        if i:
+            d.line(s, X0, ry, X1, ry)
+        d.text(s, X0, ry, name_w - 16, row_h, [[(r["name"], B)]], size=T_BODY, color="muted", anchor="m")
+        values = list(r.get("values") or [])[:2]
+        for k, v in enumerate(values):
+            won = r.get("better") == k + 1
+            d.text(s, xs[k] + 16, ry, cw - 32, row_h, [[(str(v), B if won else {})]], size=T_HEAD, color="ink", anchor="m")
+    d.line(s, X0, end, X1, end, color="ink")
+    fy = end + 8
+    if decides:
+        d.text(s, X0, fy, BODY_W, 28, [[("What decides it: ", B), (decides, {})]], size=T_BODY, color="ink", anchor="m")
+        fy += 32
+    if marked:
+        d.text(s, X0, fy, BODY_W, 20, "Bold marks the better of the two on that measure.", size=T_CAPTION, color="muted", anchor="m", fit=False)
 
 
 # ------------------------------------------------------------------ a whole and its part

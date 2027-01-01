@@ -427,6 +427,8 @@ SHAPES = [
      ["matrix_2x2", "nine_box", "scatter_bubble", "heat_table", "harvey_matrix", "rag_matrix", "speed_control", "tile_map"]),
     ("the same measures for several items of one kind", "one row an item (company, project, vendor, department, risk), one column a measure, circles for the stage where there is one",
      ["compare_rows", "heat_table", "harvey_matrix", "range_bars", "dumbbell", "rag_matrix"]),
+    ("a choice between two options", "one column an option, one row a measure, the better value of each pair in bold and the recommended option on a band",
+     ["two_options", "dumbbell"]),
     ("evidence in someone's words or a picture", "the quote or the image itself, with the finding beside it",
      ["quote_evidence", "image_callouts", "stage_quote"]),
 ]
@@ -498,7 +500,7 @@ def boxes_notes(slides: list[dict], version: str) -> list[str]:
 
 
 # ---- variety: a deck of one layout reads as one slide shown many times -----------------------
-ROWS_AND_TABLES = {"compare_rows", "plain_table", "comparison_table", "heat_table", "harvey_matrix", "rag_matrix", "raci", "table"}
+ROWS_AND_TABLES = {"compare_rows", "two_options", "plain_table", "comparison_table", "heat_table", "harvey_matrix", "rag_matrix", "raci", "table"}
 IN_A_ROW = 3          # this many slides of one look in a row is a run
 SHARE_OF_DECK = 1 / 3  # one look on more than this share of a deck of six or more content slides
 

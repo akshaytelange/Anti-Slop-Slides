@@ -98,7 +98,7 @@ WITHOUT_ICONS = {
         "before_now", "numbered_takeaways", "one_page_case", "scr_summary", "text_points", "three_pillars", "stage_points",
         "stage_statement", "next_steps", "risk_pairs", "pros_cons", "option_cards", "agenda", "exec_summary", "decision_ask"],
     "Rows or cells of one kind: the same icon on every row tells the reader nothing": [
-        "before_after", "compare_rows", "four_box", "nine_box", "plain_table", "who_pays", "comparison_table", "harvey_matrix",
+        "before_after", "compare_rows", "two_options", "four_box", "nine_box", "plain_table", "who_pays", "comparison_table", "harvey_matrix",
         "matrix_2x2", "raci", "rag_matrix"],
     "The parties are already drawn as marks, boxes or photos": [
         "who_serves_whom", "separate_or_joined", "org_chart", "team"],
