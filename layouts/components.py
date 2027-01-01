@@ -112,7 +112,18 @@ def _lines(d: Deck, txt, width: float, size: float, bold: bool = False) -> int:
     txt = str(txt or "")
     if not txt:
         return 0
-    return kit.bold_lines(txt, width, d.shown(size)) if bold else kit.est_lines(txt, width, d.shown(size))
+    # Counted with the font's stored widths and real breaks at spaces, as PowerPoint sets it. Regular type runs about
+    # 6% narrower than bold. A rough count by characters refused text that printed cleanly.
+    return kit.bold_lines(txt, width if bold else width * 1.06, d.shown(size))
+
+
+def _cut_word(d: Deck, texts, width: float, size: float, bold: bool = True) -> str:
+    """The first word that is wider than a line of this width, and so would be split in two; "" when none is."""
+    for txt in texts:
+        for word in str(txt or "").split():
+            if kit.bold_width(word, d.shown(size)) * (1.0 if bold else 0.94) > width:
+                return word
+    return ""
 
 
 def _chars(d: Deck, width: float, size: float, bold: bool = False) -> int:
@@ -127,8 +138,15 @@ def bars(d: Deck, s, p, x, y, w, h):
     subs = any(_get(b, "sub") for b in bs)
     # Under each bar: its name, then its note, each with the lines the longest one needs in a slot this wide.
     # Fixed heights held one line each, so in a narrow place a name of three lines printed over its note.
-    slot0 = w / n - 12
-    name_h = max(_lines(d, b["label"], slot0, T_HEAD, True) for b in bs) * d.shown(T_HEAD) * 1.6
+    slot0 = w / n - 4
+    # A name with a word wider than its slot is set one size smaller before it is refused: "Monday" under four
+    # bars in the side place fits at the body size and would be split at the heading size.
+    lab = next((z for z in (T_HEAD, T_BODY) if not _cut_word(d, [b["label"] for b in bs], slot0, z)), kit.T_CAPTION)
+    cut = _cut_word(d, [b["label"] for b in bs], slot0, lab)
+    if cut:
+        raise ValueError(f"composed: the label \"{cut}\" is wider than its bar's slot ({int(slot0)} px with {n} bars in this place), so it "
+                         f"would be split in two. Use a shorter word, fewer bars, or give the bars the main place.")
+    name_h = max(_lines(d, b["label"], slot0, lab, True) for b in bs) * d.shown(lab) * 1.6
     sub_h = max((_lines(d, _get(b, "sub"), slot0, T_BODY) for b in bs), default=0) * d.shown(T_BODY) * 1.6
     lab_h = max((64 if big else 44) + ((0 if big else 40) if subs else 0), 10 + name_h + (4 + sub_h if subs else 0) + 6)
     if lab_h > h * 0.42:
@@ -153,9 +171,9 @@ def bars(d: Deck, s, p, x, y, w, h):
         fig = _get(b, "figure", f"{b['value']:g}")
         d.text(s, x + i * slot + 4, base - bh - 56, slot - 8, 50, [[(fig, B)]], size=d.one_line_size(fig, slot - 8, (36, 24), True),
                color="accent" if on else "ink", align="c", anchor="b", fit=False)
-        d.text(s, x + i * slot + 6, base + 10, slot - 12, max(56 if big else 36, name_h), [[(b["label"], B)]], size=T_HEAD, align="c", fit=False)
+        d.text(s, x + i * slot + 2, base + 10, slot - 4, max(56 if big else 36, name_h), [[(b["label"], B)]], size=lab, align="c", fit=False)
         if _get(b, "sub"):
-            d.text(s, x + i * slot + 6, base + 10 + max(36, name_h + 4), slot - 12, max(sub_h, 20), b["sub"], size=T_BODY, color="muted", align="c", fit=False)
+            d.text(s, x + i * slot + 2, base + 10 + max(36, name_h + 4), slot - 4, max(sub_h, 20), b["sub"], size=T_BODY, color="muted", align="c", fit=False)
 
 
 def stage_rows(d: Deck, s, p, x, y, w, h):
@@ -244,8 +262,8 @@ def callout(d: Deck, s, p, x, y, w, h):
             d.text(s, x + pad, top + lead_h + 2 * g, iw, y + h - 10 - (top + lead_h + 2 * g), work, size=T_BODY, color="FFFFFF")
         return
     mid_y = y + h * (0.46 if work else 0.56)
-    lead_lines = _lines(d, _get(p, "lead"), iw, T_HEAD)
-    if lead_lines * d.shown(T_HEAD) * 1.6 > mid_y - 36 - yy + 6:
+    lead_lines = _lines(d, _get(p, "lead"), iw, T_BODY)      # the lead shrinks to the body size before it is refused
+    if lead_lines * d.shown(T_BODY) * 1.6 > mid_y - 36 - yy + 6:
         raise ValueError(f"composed: the lead of the callout needs {lead_lines} lines and {max(1, int((mid_y - 36 - yy) / (d.shown(T_HEAD) * 1.6)))} "
                          f"fit between its heading and its figure. A line holds about {_chars(d, iw, T_HEAD)} characters: shorten the lead, "
                          "or drop the heading.")

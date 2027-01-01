@@ -620,3 +620,31 @@ def test_texts_of_one_kind_take_one_size():
     sizes = [b.text_frame.paragraphs[0].runs[0].font.size.pt for b in boxes]
     assert len(set(sizes)) == 1 and sizes[0] == min(sizes)
     assert other.text_frame.paragraphs[0].runs[0].font.size.pt == 15
+
+
+def _accents(path):
+    from pptx import Presentation
+    return [[(x.left, x.top, x.text_frame.text if x.has_text_frame else "", x._element.xml.count("accent1")) for x in s.shapes]
+            for s in Presentation(str(path)).slides]
+
+
+@pytest.mark.parametrize("lid", ["compare_rows", "plain_table", "funnel", "chevron_flow", "roadmap", "range_bars", "stage_steps", "option_cards"])
+def test_both_versions_built_together_match_each_built_alone(lid, tmp_path):
+    """The pre-read build changed the shared spec, and the screen version of `both` lost its highlight."""
+    c = {"layout": lid, **copy.deepcopy(REGISTRY[lid]["example"])}
+    key = next((k for k, v in c.items() if isinstance(v, list) and len(v) > 1 and all(isinstance(r, dict) for r in v)), None)
+    if key and lid != "option_cards":
+        c.pop("highlight", None)
+        for r in c[key]:
+            r.pop("highlight", None)
+        c[key][1]["highlight"] = True                      # the flag form, which drawing rewrites
+        if "highlight_reason" in REGISTRY[lid]["slots"]:
+            c["highlight_reason"] = "Named in the title"
+    spec = {"title": "t", "layout_sample": True, "slides": [c]}
+    before = copy.deepcopy(spec)
+    done = bl.build_both(spec, tmp_path / "d.pptx", strict=False, spec_dir=tmp_path)
+    assert spec == before                                    # building changes nothing in the author's spec
+    for mode in ("read", "present"):
+        alone = tmp_path / f"alone-{mode}.pptx"
+        bl.build_mode(copy.deepcopy(before), alone, mode, False, tmp_path)
+        assert _accents(done[mode][0]) == _accents(alone), mode

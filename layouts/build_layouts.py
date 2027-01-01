@@ -1129,7 +1129,11 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
     bad = assumed_problems(spec)
     if bad and strict:
         raise SystemExit("Assumed figures are not marked correctly:\n  " + "\n  ".join(bad))
-    spec = with_assumed(spec, mode)
+    # Each version works on its own copy. Drawing rewrites a slide in place (a highlight written as a flag on an item
+    # becomes the number the layout reads), and the copy the pre-read had changed reached the presentation version
+    # without its highlight.
+    import copy as _copy
+    spec = with_assumed(_copy.deepcopy(spec), mode)
     mixed = any("type" in sl for sl in spec["slides"])
     if mode == "read":
         made, notes, problems = read_spec(spec), None, one_look(spec["slides"], "pre-read")
