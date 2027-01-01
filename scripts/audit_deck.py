@@ -509,6 +509,19 @@ def collect_slide_evidence_numbers(slide, title_shape) -> set[float]:
     for tot in series_totals:
         evidence.add(tot)
         evidence.add(abs(tot))
+    # A count the title states ("14 teams", "9 of 12 depots") is shown when the slide draws that many like things:
+    # rows of a list, bars, marks. Shapes of one size, and texts that start at one left edge or one top edge,
+    # are counted, and each count is a figure the slide shows.
+    from collections import Counter
+    sizes, lefts, tops = Counter(), Counter(), Counter()
+    for sh in _iter_shapes(slide.shapes):
+        if (title_shape is not None and sh == title_shape) or sh.width is None or sh.height is None:
+            continue
+        sizes[(round(sh.width / 38100), round(sh.height / 38100), sh.shape_type)] += 1
+        if shape_text(sh).strip():
+            lefts[round(sh.left / 38100)] += 1
+            tops[round(sh.top / 38100)] += 1
+    evidence.update(float(v) for v in [*sizes.values(), *lefts.values(), *tops.values()] if v >= 6)
     # Recognize exact pairwise / top-3 sums & % shares among distinct positive body numbers (capped for speed)
     uniq = sorted({round(n, 2) for n in all_raw_nums if n > 0}, reverse=True)[:12]
     total_cand = uniq[0] if uniq else 0.0

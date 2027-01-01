@@ -220,12 +220,12 @@ PRESENT: dict[str, dict] = {
                          "acts": {"max_items": 24, "fields": {"text": 26}}, "outputs": {"max_items": 6, "item_chars": 14},
                          "meeting": {"fields": {"name": 26, "sub": 50}}, "agenda": {"max_items": 3, "fields": {"head": 24, "text": 0}}},
     "whole_and_part": {"total": {"fields": {"figure": 30, "sub": 30}}, "kept": {"fields": {"label": 34}}, "out_text": {"max_chars": 80},
-                       "parts": {"max_items": 4, "fields": {"figure": 22, "label": 20, "sub": 24}}},
+                       "parts": {"max_items": 5, "fields": {"figure": 22, "label": 20, "sub": 24}}},
     "funnel_and_forecast": {"stages": {"max_items": 4, "fields": {"figure": 14, "label": 26, "sub": 0}},
                             "next": {"fields": {"heading": 16, "lead": 44, "figure": 10, "working": 90}}, "strip_heading": {"max_chars": 66},
                             "steps": {"max_items": 5, "fields": {"label": 14, "figure": 10, "sub": 0}}},
     "composed": {"arrangement": {"max_chars": 14}},
-    "gantt": {"rows": {"max_items": 8, "fields": {"name": 28, "group": 12, "label": 0}}, "periods": {"max_items": 4}, "unit_labels": {"max_items": 24, "item_chars": 6}},
+    "gantt": {"rows": {"max_items": 10, "fields": {"name": 28, "group": 12, "label": 0}}, "periods": {"max_items": 4}, "unit_labels": {"max_items": 24, "item_chars": 6}},
     "coverage_marks": {"groups": {"max_items": 6, "fields": {"name": 22, "note": 40}}},
     "progress_to_total": {"items": {"max_items": 6, "fields": {"name": 24, "figure": 24, "note": 0}}},
     "ranked_bars_long": {"items": {"max_items": 30, "fields": {"name": 18, "figure": 10}}},
@@ -256,7 +256,9 @@ def present_slots(entry: dict) -> dict:
         if name == "source":      # the source line is never shortened: it may carry what the figures rest on
             out[name] = s
             continue
-        if s["type"] == "text" and s.get("max_chars"):
+        if s["type"] == "text" and s.get("max_chars") and s.get("setting"):
+            pass      # a setting ("first", "last") is a keyword, not wording for the screen: its room is not cut
+        elif s["type"] == "text" and s.get("max_chars"):
             s["max_chars"] = 90 if name == "title" else (s["max_chars"] if name in KEEP or name.endswith(("_heading", "_label"))
                                                          else math.ceil(s["max_chars"] * SHORT))
         if s.get("item_chars"):
@@ -730,15 +732,27 @@ def _say(v, depth=0) -> list[str]:
 SKIP_IN_NOTES = ("layout", "type", "title", "lead", "source", "note", "present", "image", "current", "highlight", "chosen",
                  "target", "native_chart", "unit", "number_format", "max_value", "low_is_dark", "part", "all_steps", "first",
                  "assumed", "emphasis", "linked", "status_words", "claim_basis", "section", "focus", "focus_payer", "parts", "no_picture",
-                 "reader_asks", "compares_periods", "researched", "one_measure_ok", "rows_found")
+                 "reader_asks", "compares_periods", "researched", "one_measure_ok", "rows_found", "speaker_notes")
 # How a table is drawn (width, alignment), not what it says.
 DRAWING_KEYS = {"width", "align", "is_status", "bold", "color", "fill", "numeric"}
+
+
+def own_notes(slide: dict) -> str:
+    """The presenter's own speaker notes for a slide ("speaker_notes": a text or a list of lines). They go into the
+    notes of both versions as written and are never drawn on the slide."""
+    v = slide.get("speaker_notes")
+    if isinstance(v, list):
+        v = "\n".join(str(x) for x in v if x not in (None, ""))
+    return str(v or "").strip()
 
 
 def notes_for(slide: dict) -> str:
     """Everything the pre-read slide says, as speaker notes for the projected
     one: the lead first, then each block under its own heading, then the source."""
     lines = []
+    own = own_notes(slide)
+    if own:                      # what the presenter wrote to say comes first, apart from what the slide itself holds
+        lines += [own, "", "On the pre-read slide:"]
     if slide.get("lead"):
         lines.append(str(slide["lead"]))
     for k, v in slide.items():
@@ -770,7 +784,7 @@ NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
 def numbers(obj) -> set[str]:
     if isinstance(obj, dict):
-        return set().union(*[numbers(v) for k, v in obj.items() if k not in ("layout", "type", "current", "highlight", "chosen", "part", "first", "emphasis", "focus", "focus_payer", "payer", "lane", "stage", "fails", "parts", "no_picture")] or [set()])
+        return set().union(*[numbers(v) for k, v in obj.items() if k not in ("layout", "type", "current", "highlight", "chosen", "part", "first", "emphasis", "focus", "focus_payer", "payer", "lane", "stage", "fails", "parts", "no_picture", "speaker_notes")] or [set()])
     if isinstance(obj, list):
         return set().union(*[numbers(v) for v in obj] or [set()])
     if isinstance(obj, bool) or obj is None:

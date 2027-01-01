@@ -187,3 +187,12 @@ def test_a_full_date_and_an_open_owner_fit_the_closing_slide_on_screen():
     acts = [{"action": "Name the desk lead", "owner": "[DATA NEEDED: owner]", "due": "30 Apr 2027"},
             {"action": "Open the shared log", "owner": "Operations director", "due": "31 May 2027"}]
     assert bl.validate(ex("next_steps", actions=acts), 1, "present") == []
+
+
+def test_feedback_to_the_maker_is_not_a_point_of_the_brief():
+    brief = ("The portal went live on 8 March and 64 of 90 buyers are trained.\n"
+             "I liked slide 18 in version 1 because it looked natural. Please remove the bullet points.\n"
+             "Finance must confirm the budget of 12 lakh by April.\n"
+             "You have mentioned a date column, so maybe that date column adds specificity.")
+    items = checks.brief_items(brief)
+    assert len(items) == 2 and items[0].startswith("The portal") and items[1].startswith("Finance")

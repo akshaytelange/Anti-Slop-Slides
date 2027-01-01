@@ -255,8 +255,12 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                     a_, b_ = r.get("start"), r.get("end")
                     if not (whole(a_) and whole(b_) and 1 <= a_ <= b_ <= total):
                         out.append(f"slide {n} ({lid}) rows[{i}]: \"start\" and \"end\" are step numbers from 1 to {total}, start first.")
-                    if r.get("milestone") is not None and not (whole(r["milestone"]) and 1 <= r["milestone"] <= total):
-                        out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}.")
+                    ms_ = r.get("milestone")
+                    if ms_ is not None and not all(whole(m_) and 1 <= m_ <= total for m_ in (ms_ if isinstance(ms_, list) else [ms_])):
+                        out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}, or a list of them.")
+                    for eb_ in r.get("more_bars") or []:
+                        if not (isinstance(eb_, dict) and whole(eb_.get("start")) and whole(eb_.get("end")) and 1 <= eb_["start"] <= eb_["end"] <= total):
+                            out.append(f"slide {n} ({lid}) rows[{i}].more_bars: each is {{\"start\", \"end\"}} in step numbers from 1 to {total}, start first.")
                     if r.get("milestone_at") not in (None, "start", "middle", "end"):
                         out.append(f"slide {n} ({lid}) rows[{i}].milestone_at: \"start\", \"middle\" or \"end\", not \"{r['milestone_at']}\".")
                 import kit as _kit
@@ -357,9 +361,11 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "progress_to_total":
         for i, it in enumerate(c.get("items") or []):
             unknown = "done" in it and it["done"] is None and num_(it.get("total")) and it["total"] > 0
-            if not unknown and not (num_(it.get("done")) and num_(it.get("total")) and it["total"] > 0 and 0 <= it["done"] <= it["total"]):
+            no_total = "total" in it and it["total"] is None and (it.get("done") is None or (num_(it.get("done")) and it["done"] >= 0))
+            if not unknown and not no_total and not (num_(it.get("done")) and num_(it.get("total")) and it["total"] > 0 and 0 <= it["done"] <= it["total"]):
                 out.append(f"slide {n} ({lid}) items[{i}]: needs numeric \"done\" and \"total\", with the total above zero and done no larger than it. "
-                           "For a count nobody has reported write \"done\": null, which is drawn as not reported and not as zero.")
+                           "For a count nobody has reported write \"done\": null, which is drawn as not reported and not as zero; for an item that has no total yet "
+                           "write \"total\": null, which is drawn as \"No total set\" with no bar.")
     if lid == "ranked_bars_long":
         its = c.get("items") or []
         if not all(num_(it.get("value")) and it["value"] >= 0 for it in its):
@@ -424,7 +430,7 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found", "unconfirmed"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found", "unconfirmed", "speaker_notes", "dates_in_notes_ok"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -773,11 +779,18 @@ def accent_notes(c: dict, n: int) -> list[str]:
     return out
 
 
+NAMED_NUMBER = re.compile(r"\b(?:phase|part|step|stage|wave|round|release|version|sprint|tier|level|lot|batch|option|scenario|horizon|week|day|quarter|"
+                          r"line|site|plant|unit|zone|no\.?|number)\s+\d{1,3}\b|\b[QH][1-4]\b|\bFY\s?\d{2,4}\b", re.I)
+
+
 def title_figures(c: dict, made: list[dict], n: int) -> list[str]:
     """The figure a title quotes must be on the screen under it, not only in the speaker notes."""
-    body = lambda sl: modes.numbers({k: v for k, v in sl.items() if k not in ("title", "present", "source", "part", "assumed")})  # noqa: E731
+    # What the parts of a bar are labelled with is on the slide too (whole_and_part writes each part's figure).
+    body = lambda sl: (modes.numbers({k: v for k, v in sl.items() if k not in ("title", "present", "source", "part", "assumed")})  # noqa: E731
+                       | modes.numbers(sl.get("parts") if isinstance(sl.get("parts"), list) else None))
     # A date in the title ("by 31 March 2027") is not a figure the slide has to prove.
     title = re.sub(r"\b\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b(?:19|20)\d\d\b", " ", str(c.get("title") or ""))
+    title = NAMED_NUMBER.sub(" ", title)      # "Phase 2" names a phase; it is not a figure the slide has to show
     want = modes.numbers(title) & body(c)
     shown = set().union(*[body(m) for m in made] or [set()])
     lost = sorted(want - shown)
@@ -1143,6 +1156,14 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
         warnings = _build_mixed(made, out, spec.get("theme"), spec_dir or Path.cwd(), mode == "present")
     else:
         out, warnings = build(made, out, strict=strict and mode == "read", deck_class=modes.PresentDeck if mode == "present" else Deck)
+    if notes is None and any(modes.own_notes(c) for c in made["slides"]):
+        # The presenter's own notes are in the pre-read file as well, so either file can be presented from.
+        from pptx import Presentation
+        prs = Presentation(str(out))
+        for slide, c in zip(prs.slides, made["slides"]):
+            if modes.own_notes(c):
+                slide.notes_slide.notes_text_frame.text = modes.own_notes(c)
+        prs.save(str(out))
     if notes is not None:
         _finish_present(out, notes, {i for i, c in enumerate(made["slides"]) if "type" in c})
     elif spec.get("_assumed_text") and not spec.get("assumed_appendix"):

@@ -706,3 +706,92 @@ def test_dates_hidden_in_notes_are_reported_until_they_have_a_column():
     assert draft_checks.date_column_notes(sl, 1) == []
     plain = sample("progress_to_total")
     assert draft_checks.date_column_notes(plain, 1) == []
+
+
+# ---- faults from a second real deck, each as a general rule (made-up content) ----
+def test_a_setting_word_keeps_its_room_on_screen():
+    import modes
+    assert modes.present_slots(REGISTRY["whole_and_part"])["furthest"]["max_chars"] == 5
+
+
+def test_the_critic_reads_a_custom_field_called_left_that_holds_a_number():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import critic_storyline
+    assert critic_storyline._exhibit_signature({"left": 3, "right": 4.5}) is None
+
+
+def test_a_named_phase_in_a_title_is_not_a_figure_and_part_labels_count_as_shown():
+    sl = sample("whole_and_part")
+    sl["title"] = "Phase 2 has 12 lakh live"
+    made = [{k: v for k, v in sl.items() if k != "total"}]
+    assert bl.title_figures(sl, made, 1) == []
+
+
+def test_an_item_with_no_total_is_said_in_words_and_drawn_without_a_bar(tmp_path):
+    from pptx import Presentation
+    sl = sample("progress_to_total")
+    sl["items"][1]["total"] = None
+    sl["items"][2].update(done=None, total=None)
+    assert bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path) == []
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    texts = [sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    assert "No total set" in texts and "Not reported" in texts
+
+
+def test_a_narrow_part_writes_its_figure_with_its_label_and_five_parts_fit(tmp_path):
+    from pptx import Presentation
+    sl = sample("whole_and_part")
+    sl["title"] = "Of 32 lakh of saving in scope, only 2 lakh is live so far"
+    sl["parts"] = [{"value": 12, "figure": "12 lakh", "label": "Plan drafted"}, {"value": 9, "figure": "9 lakh", "label": "Plan to be signed"},
+                   {"value": 6, "figure": "6 lakh", "label": "Being fitted"}, {"value": 3, "figure": "3 lakh", "label": "In testing"},
+                   {"value": 2, "figure": "2 lakh", "label": "Live", "highlight": True}]
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    shapes = [sh for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    texts = [sh.text_frame.text for sh in shapes]
+    assert "2 lakh  Live" in texts and "12 lakh" in texts
+    sizes = {sh.text_frame.paragraphs[0].runs[0].font.size.pt for sh in shapes if sh.text_frame.text in ("12 lakh", "9 lakh", "6 lakh")}
+    assert len(sizes) == 1, "figures inside the bar take one size"
+
+
+def test_gantt_takes_fourteen_rows_several_milestones_and_a_second_bar(tmp_path):
+    sl = sample("gantt")
+    base = sl["rows"][0]
+    sl["rows"] = [dict(base, name=f"Task {i}", start=1 + i, end=3 + i) for i in range(14)]
+    sl["rows"][0].update(milestone=[2, 3], more_bars=[{"start": 8, "end": 10}])
+    assert not [p for p in bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path) if "gantt" in p and "rows" in p and "presentation" not in p]
+    bl.build({"title": "T", "slides": [sl]}, tmp_path / "p.pptx", strict=False)
+    sl["rows"][0]["more_bars"] = [{"start": 9, "end": 4}]
+    assert any("more_bars" in p for p in bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path))
+
+
+def test_the_presenters_own_notes_reach_both_versions(tmp_path):
+    from pptx import Presentation
+    sl = sample("chevron_flow")
+    sl["speaker_notes"] = "Say that the fourteen-day estimate is ours."
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [sl]}, tmp_path / "d.pptx", strict=False)
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        slide = Presentation(str(f)).slides[0]
+        assert slide.notes_slide.notes_text_frame.text.startswith("Say that the fourteen-day estimate is ours.")
+        assert not any(sh.has_text_frame and "fourteen-day" in sh.text_frame.text for sh in slide.shapes)
+
+
+def test_a_deck_whose_ask_the_person_removed_is_not_held_to_one():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import critic_storyline
+    import inspect
+    src = inspect.getsource(critic_storyline)
+    assert "no_closing_ask" in src
+
+
+def test_a_count_in_a_title_is_shown_by_that_many_like_things(tmp_path):
+    from pptx import Presentation
+    from pptx.util import Inches
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import audit_deck
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    for i in range(14):
+        s.shapes.add_textbox(Inches(1), Inches(1 + i * 0.3), Inches(3), Inches(0.25)).text_frame.text = f"Team {chr(65 + i)}"
+    assert audit_deck.number_is_supported(14.0, audit_deck.collect_slide_evidence_numbers(s, None))

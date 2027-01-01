@@ -601,7 +601,7 @@ def two_options(d: Deck, s, c):
 # ------------------------------------------------------------------ a whole and its part
 @layout("whole_and_part", "A whole, the part kept, and where that part stands", "Numbers",
         "How much was found, how much of it is kept, and how far along is the kept part?",
-        "One amount, the part of it that passed (in scope, approved, funded), and two to four states that the kept part is in. "
+        "One amount, the part of it that passed (in scope, approved, funded), and two to five states that the kept part is in. "
         "Every bar is to scale by the main measure (the value); the second measure (the count) is written under each figure. "
         "Use it for a pipeline or a budget in one period when the reader is held to the value, not the count.",
         "No amount exists at all, only counts (use stream_flow), or what was dropped at each filter is the message (use stream_flow).",
@@ -609,12 +609,12 @@ def two_options(d: Deck, s, c):
          "kept": S("row", required=True, fields={"label": 34, "value": None}),
          "out_text": S(max_chars=100, note="What was left out and why, written in the rest of the top bar"),
          "parts_heading": S(max_chars=60),
-         "parts": S("list", required=True, min_items=2, max_items=4, fields={"figure": 22, "label": 20, "sub": 24, "value": None, "highlight": None},
+         "parts": S("list", required=True, min_items=2, max_items=5, fields={"figure": 22, "label": 20, "sub": 24, "value": None, "highlight": None},
                     note="The states of the kept part; their values must add up to the kept value. A state whose amount is not known takes "
                          "\"value\": null and \"[DATA NEEDED: ...]\" as its figure; such states share the rest of the bar, drawn empty. "
                          "\"highlight\": true on the one the title is about. Write the states in the order of the work, earliest stage on "
                          "the left and the finished state last; they take shades of the deck's colour, the furthest along the darkest"),
-         "furthest": S(max_chars=5, note="\"first\" when the finished state must stand on the left; \"last\" (the usual order of work) when left out")},
+         "furthest": S(max_chars=5, setting=True, note="\"first\" when the finished state must stand on the left; \"last\" (the usual order of work) when left out")},
         {"title": "Of 32 lakh of saving in scope, 12 lakh is live and 20 lakh is on its way",
          "total": {"value": 80, "figure": "Over 80 lakh found", "sub": "64 depots surveyed"},
          "kept": {"value": 32, "label": "32 lakh in scope, 28 depots"},
@@ -657,17 +657,33 @@ def whole_and_part(d: Deck, s, c):
     whole = max(float(kept["value"]), known) if unknown else (known or 1)
     share = (whole - known) / len(unknown) if unknown else 0      # states with no amount yet share what is left, and say so
     width = lambda p: BODY_W * (float(p["value"]) if p.get("value") is not None else share) / whole   # noqa: E731
-    x, spans = X0, []                          # where each state's label sits: under its bar, wider when the bar is narrow
-    for p in parts:
+    # Where each state's label sits: under its bar, and wider than the bar when the bar is narrow. Labels are laid
+    # out left to right at the width each needs and pushed back from the right edge, so two narrow neighbours
+    # both keep a readable label; a label that had to move is joined to its bar by a short line.
+    least = [200 if width(p) >= 150 else 216 for p in parts]
+    lws = [max(width(p), m) for p, m in zip(parts, least)]
+    over = sum(lws) - BODY_W
+    if over > 0:                               # the wide labels give up room, never below what a label needs
+        give = sum(lw - m for lw, m in zip(lws, least)) or 1
+        lws = [lw - (lw - m) * min(1.0, over / give) for lw, m in zip(lws, least)]
+    x, spans, mids = X0, [], []
+    for p, lw in zip(parts, lws):
         w = width(p)
-        lw = max(w, 200)
-        lx = min(max(X0, x + w / 2 - lw / 2), X1 - lw)
+        lx = max(X0, x + w / 2 - lw / 2, spans[-1][1] if spans else X0)
         spans.append([lx, lx + lw])
+        mids.append(x + w / 2)
         x += w
-    for a, b in zip(spans, spans[1:]):         # neighbours share the overlap, so no two labels cross
-        if a[1] > b[0]:
-            a[1] = b[0] = (a[1] + b[0]) / 2
+    edge = X1
+    for sp in reversed(spans):
+        if sp[1] > edge:
+            sp[0], sp[1] = sp[0] - (sp[1] - edge), edge
+        edge = sp[0]
     x = X0
+    # Every figure that fits in its part takes one size. A part too narrow for that size has its figure written
+    # with its label under the bar, at the label's size, so the part the title is about is never the small one.
+    fits = [d.one_line_size(p["figure"], width(p) - 16, (36, 24, 15), bold=True) for p in parts]
+    inside = [f >= 24 and p.get("value") is not None for f, p in zip(fits, parts)]
+    common = min([f for f, ok in zip(fits, inside) if ok] or [24])
     # The states run in the order of the work. Each takes a shade of the deck's own colour, the furthest along the
     # darkest, so a change of palette carries the whole picture and no state is an unexplained grey.
     first = c.get("furthest") == "first"
@@ -683,12 +699,15 @@ def whole_and_part(d: Deck, s, c):
         d.box(s, x, y2, w, h2, fill=fill, line="muted" if open_ else None, radius=0)
         if i and not open_:
             d.line(s, x, y2, x, y2 + h2, color="FFFFFF", w=1.5)     # a hairline keeps two neighbouring shades apart
-        size = T_BODY if open_ else d.one_line_size(p["figure"], w - 16, (36, 24, 15), bold=True)
-        d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=size, color=ink, align="c", anchor="m")
+        if open_ or inside[i]:
+            d.text(s, x + 8, y2, w - 16, h2, [[(p["figure"], {} if open_ else B)]], size=T_BODY if open_ else common, color=ink, align="c", anchor="m")
         lx, lw = spans[i][0] + 4, spans[i][1] - spans[i][0] - 8
         if on and not open_:
             d.box(s, x, y2 + h2, w, 4, fill="accent", radius=0)
-        d.text(s, lx, y2 + h2 + 8, lw, 28, [[(p["label"], B)]], size=T_HEAD, color="accent" if on else "ink", align="c", anchor="m")
+        label = p["label"] if open_ or inside[i] else f"{p['figure']}  {p['label']}"
+        if abs((spans[i][0] + spans[i][1]) / 2 - mids[i]) > max(w / 2, 24):
+            d.line(s, mids[i], y2 + h2 + 1, (spans[i][0] + spans[i][1]) / 2, y2 + h2 + 9, color="muted")
+        d.text(s, lx, y2 + h2 + 8, lw, 28, [[(label, B)]], size=T_HEAD, color="accent" if on else "ink", align="c", anchor="m")
         d.text(s, lx, y2 + h2 + 36, lw, 28, mid(p, "sub"), size=T_BODY, color="muted", align="c", anchor="m")
         x += w
 

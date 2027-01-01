@@ -179,6 +179,10 @@ These come from a reader's corrections to a status deck. `check` fails on the on
 7. **A section slide before each part.** In a deck of 12 slides or more with an agenda of three or more parts, repeat the agenda before each part from the second on, with `"current"` set to that part's number: `{"type": "agenda", "title": "...", "items": [...], "current": 2}`. The part that starts stands on a band. `"no_section_slides"` with a reason waives it.
 8. **A budget is one whole.** Allocated, spent and left are parts of one amount: draw them as one bar (`hero_metric` with `"metric_bar"`, or `whole_and_part`), or `progress_to_total` for several budgets. Three separate figures make the reader do the subtraction.
 9. **A thank-you slide only when the person asks.** Use `thank_you` as the last slide, after the ask or the next steps. The ask stays the closing slide for every check.
+10. **A process card leads with its date or key number.** In `chevron_flow` each step has a card under its arrow: the date or the key number stands large at the top (`"number"`, with `"number_label"` under it), then up to three short lines, written without bullets. Give every step a number or none; `check` reports a mix, because a card without one starts with an empty band. When the steps have a state, give each a `"state"` and the arrows take the state shades with a key.
+11. **Due dates stand in a column of their own.** When the items of a status slide have due dates, the reader asks "by when?" of every row: in `progress_to_total` add `"columns": ["Due", "Owner"]` and give each item `"cells"`. A date nobody has set is drawn as "No date set", never left blank and never hidden in a note. `check` reports dates written inside notes.
+12. **The presenter's own words go in `"speaker_notes"`.** A text or a list of lines on any slide; it is written into the notes of both versions and never drawn on the slide.
+13. **A deck the person wants without an ask says so.** `"no_closing_ask": "<the person's words>"` at the top of the spec; the closing slide is then not held to a decision, an owner and a date. Never set it on your own.
 
 ### Pick each slide's layout from the library
 

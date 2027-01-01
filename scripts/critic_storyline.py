@@ -94,7 +94,8 @@ DECISION_RE = re.compile(r"\b(approve|confirm|decide|assign|freeze|fund|launch|c
 def _exhibit_signature(s: dict[str, Any]) -> tuple | None:
     """The chart data a slide shows, as a comparable tuple (None if it has no bar data)."""
     groups = []
-    for bars in (s.get("bars"), (s.get("left") or {}).get("bars"), (s.get("right") or {}).get("bars")):
+    side = lambda k: s.get(k) if isinstance(s.get(k), dict) else {}   # noqa: E731  (a custom layout may use "left" for a number)
+    for bars in (s.get("bars"), side("left").get("bars"), side("right").get("bars")):
         if bars:
             groups.append(tuple(sorted((str(b.get("label")), float(b.get("value", 0))) for b in bars)))
     return tuple(groups) if groups else None
@@ -239,6 +240,10 @@ def critique_storyline(path: Path) -> dict[str, Any]:
         and not any(s.get("actions") or s.get("ask") or s.get("type") == "decision_ask"
                     for s in spec.get("slides", []))
     )
+    # The person may have taken the ask out of the deck (a review that informs and asks for nothing). Their reason is
+    # recorded in "no_closing_ask" at the top of the spec, and the closing slide is then not held to an ask.
+    if spec and len(str(spec.get("no_closing_ask") or "").split()) >= 3 and "decision" not in spec:
+        monitoring = True
     if spec is not None:
         issues.extend(decision_review.action_and_repeat_checks(spec.get("slides", [])))
         issues.extend(summary_checks(spec.get("slides", [])))

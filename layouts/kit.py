@@ -447,6 +447,12 @@ class Deck:
                 if need <= h + 2 or size * scale <= floor:
                     break
                 scale -= 0.04
+            if need > h + 6 and all(any(o.get("bold", bold) for _, o in p) for p in paras):
+                # Bold text is counted again from the letters' real widths before a warning is given: the rough
+                # count takes a heading that prints on two lines for three, and warned where the picture fits.
+                font = self.t.get("font", "Calibri")
+                need = sum(bold_lines("".join(t for t, _ in p), inner_w, max((o.get("size", size) for _, o in p), default=size) * scale, font, slack=0.97)
+                           * max((o.get("size", size) for _, o in p), default=size) * scale * 1.2 / 0.75 + gap / 0.75 for p in paras)
             if need > h + 6:
                 snippet = "".join(t for t, _ in paras[0])[:40]
                 self.warnings.append(f"slide {self._n}: text may overflow its box: \"{snippet}...\"")
