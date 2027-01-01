@@ -17,7 +17,7 @@
  "scripts/render_slides.py": "cc8f58bca6d27643",
  "scripts/storyboard.py": "f3c52b0451eed716",
  "scripts/time_series.py": "1e4075d89c7f164d",
- "layouts/build_layouts.py": "705ae43dce1d11f6",
+ "layouts/build_layouts.py": "249adeacc0798922",
  "layouts/checks.py": "828c4eb739ecfc25",
  "layouts/components.py": "61e43dec6a64e952",
  "layouts/draft_checks.py": "564d9b0581aeb328",
@@ -28,10 +28,10 @@
  "layouts/library_extra.py": "efac2b13113b79a8",
  "layouts/library_frames.py": "09a97a4f177d5500",
  "layouts/library_more.py": "cabce6c38c7b285d",
- "layouts/library_pictures.py": "7a9bd4ba32e11fce",
+ "layouts/library_pictures.py": "0abffc98475bd763",
  "layouts/library_plans.py": "981af6f8bcb63aab",
  "layouts/library_present.py": "fbbda14e300e0ad7",
  "layouts/library_screen.py": "51fd409ae50f7d01",
- "layouts/modes.py": "49c710f5dcaab427",
+ "layouts/modes.py": "f2019e0990f31ee6",
  "layouts/present_examples.py": "72fb554eee964bc8"
 }

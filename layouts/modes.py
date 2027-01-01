@@ -630,7 +630,7 @@ STAGE_NOTE = {
 NEVER_CUT = ("ask", "statement", "decision", "recommendation")
 SPOKEN = " Nothing to fix if the presenter says it; to show it, write the screen wording in a \"present\" block."
 # Lists whose items are positions (a table row's cells): every one is kept, in place.
-POSITIONAL = ("cells",)
+POSITIONAL = ("cells", "values")   # lists whose place carries meaning: a cell under its column, a value under its option
 
 
 def _auto(c: dict, entry: dict, explicit=frozenset(), cuts: list | None = None) -> dict:

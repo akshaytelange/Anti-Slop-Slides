@@ -521,8 +521,10 @@ def two_options(d: Deck, s, c):
     gap = 16
     cw = (X1 - X0 - name_w - gap) / 2
     xs = [X0 + name_w, X0 + name_w + cw + gap]
-    has_note = any(mid(o, "note") for o in opts)
-    head_h = (88 if big else 80) if has_note else 56
+    rec_top = 26 if rec in (1, 2) else 8             # the recommended label stands above the option names
+    note_lines = max((est_lines(mid(o, "note"), cw - 32, d.shown(T_BODY)) for o in opts if mid(o, "note")), default=0)
+    head_h = rec_top + 28 + (note_lines * _line_h(d, T_BODY) + 10 if note_lines else 4)
+    head_h = -(-head_h // 8) * 8
     decides = mid(c, "decides")
     marked = any(r.get("better") in (1, 2) for r in rows)
     foot = (40 if decides else 0) + (28 if marked else 0)
@@ -537,7 +539,7 @@ def two_options(d: Deck, s, c):
         d.row_tag(s, x + cw, y + 4, mid(c, "recommended_label", "Recommended"), width=cw - 24)
     for k, o in enumerate(opts):
         on = rec == k + 1
-        top = y + (26 if rec in (1, 2) else 8)
+        top = y + rec_top
         d.text(s, xs[k] + 16, top, cw - 32, 28, [[(o["name"], B)]], size=T_HEAD, color="ink", anchor="m", fit=False)
         if mid(o, "note"):
             d.text(s, xs[k] + 16, top + 28, cw - 32, head_h - (top - y) - 32, o["note"], size=T_BODY, color="ink" if on else "muted", anchor="t")

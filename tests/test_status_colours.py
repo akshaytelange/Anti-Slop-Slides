@@ -367,3 +367,20 @@ def test_two_options_keeps_both_values_and_is_offered_for_a_choice_of_two():
     assert bl.suggest("how do the two plans differ")[0][1]["id"] == "two_options"
     assert "two_options" not in [e["id"] for _, e in bl.suggest("which of the five suppliers should we choose")][:1]
     assert bl.suggest("who does what in the project")[0][1]["id"] == "raci"
+
+
+def test_two_options_never_loses_a_value_on_screen_and_the_band_follows_the_title():
+    import modes
+    c = sample("two_options")
+    c["measures"][0]["values"] = ["410,000", "470,000 with two drivers hired again"]
+    screen = modes.present_content(c) if hasattr(modes, "present_content") else None
+    said = bl.validate(dict(c), 1, "present")
+    assert any("values" in p and "characters" in p for p in said), said
+    assert not any("two values" in p for p in said)
+    c = sample("two_options")
+    c["measures"][0]["values"] = ["4", None]
+    assert any("two values" in p for p in bl.validate(c, 1))
+    c = sample("two_options")
+    c["title"] = "We recommend buying the vans"
+    assert any("the band is on" in p for p in bl.validate(c, 1))
+    assert not bl.validate(sample("two_options"), 1)

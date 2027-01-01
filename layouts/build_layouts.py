@@ -293,9 +293,19 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "two_options":
         if c.get("recommended") not in (None, 0, 1, 2):
             out.append(f"slide {n} ({lid}) recommended: 1 or 2, the option the title recommends.")
+        opts_ = [o for o in c.get("options") or [] if isinstance(o, dict)]
+        if c.get("recommended") in (1, 2) and len(opts_) == 2:
+            # The band must stand on the option the title argues for: a title that names only the other one contradicts it.
+            from library import QUIET_WORDS
+            starts = lambda text: {w[:3] for w in re.findall(r"[a-z]{3,}", str(text).lower()) if w not in QUIET_WORDS}   # noqa: E731  "buy" meets "buying"
+            mine, other = (starts(opts_[k].get("name", "")) for k in ((0, 1) if c["recommended"] == 1 else (1, 0)))
+            said = starts(c.get("title", ""))
+            if said & (other - mine) and not said & (mine - other):
+                out.append(f"slide {n} ({lid}) recommended: the title names \"{opts_[2 - c['recommended']].get('name')}\" and the band is on "
+                           f"\"{opts_[c['recommended'] - 1].get('name')}\". Mark the option the title recommends, or correct the title.")
         for i, r in enumerate(c.get("measures") or []):
             if isinstance(r, dict):
-                if not isinstance(r.get("values"), list) or len(r["values"]) != 2 or any(str(v).strip() == "" for v in r["values"]):
+                if not isinstance(r.get("values"), list) or len(r["values"]) != 2 or any(v is None or str(v).strip() == "" for v in r["values"]):
                     out.append(f"slide {n} ({lid}) measures[{i}].values: two values, the first option's first. Write what is known "
                                "(\"Not known\") where one is missing, so no value stands under the wrong option.")
                 if r.get("better") not in (None, 0, 1, 2):
