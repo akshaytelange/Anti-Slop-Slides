@@ -274,3 +274,25 @@ def test_a_highlight_that_points_at_nothing_is_reported():
     assert any("name of no item" in p for p in bl.validate(sl, 1))
     sl["highlight"] = True
     assert any("not which one" in p for p in bl.validate(sl, 1))
+
+
+def test_wrong_data_is_reported_and_not_drawn_in_silence():
+    f = sample("funnel")
+    f["stages"][2]["value"] = f["stages"][1]["value"] + 10
+    assert any("only narrows" in p for p in bl.validate(f, 1))
+    f = sample("funnel")
+    f["stages"][2]["value"] = None
+    assert any("drawn as a blank" in p for p in bl.validate(f, 1))
+    s = sample("share_bars")
+    s["rows"][0]["shares"][0] += 20
+    assert any("not 100" in p for p in bl.validate(s, 1))
+    r = sample("range_bars")
+    r["rows"][0]["low"], r["rows"][0]["high"] = r["rows"][0]["high"], r["rows"][0]["low"]
+    assert any("above high" in p for p in bl.validate(r, 1))
+    for lid in ("funnel", "share_bars", "range_bars", "marimekko", "whole_and_part", "progress_to_total"):
+        assert not bl.validate(sample(lid), 1), lid
+
+
+def test_limits_answers_for_chart_and_table_layouts():
+    said = bl.chart_limits("chart_table")
+    assert '"type": "chart_table"' in said and "holds:" in said

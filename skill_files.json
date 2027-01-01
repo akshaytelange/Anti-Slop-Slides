@@ -17,7 +17,7 @@
  "scripts/render_slides.py": "cc8f58bca6d27643",
  "scripts/storyboard.py": "f3c52b0451eed716",
  "scripts/time_series.py": "8a4fcaa0a36a6db5",
- "layouts/build_layouts.py": "c99aa32c61c79865",
+ "layouts/build_layouts.py": "e1bff26621a39a32",
  "layouts/checks.py": "603daef7e8a3970f",
  "layouts/components.py": "61e43dec6a64e952",
  "layouts/draft_checks.py": "564d9b0581aeb328",

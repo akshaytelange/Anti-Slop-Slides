@@ -255,6 +255,31 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                                "the title and the state say which row matters.")
                 if c.get("today") is not None and not (whole(c["today"]) and 1 <= c["today"] <= total):
                     out.append(f"slide {n} ({lid}) today: a step number from 1 to {total}.")
+    # Data that is wrong and would still be drawn: a blank row for a missing value, a funnel that widens, shares that
+    # are not a whole, a range that ends before it starts. Each is said here, because the picture would not show it.
+    if lid not in ("whole_and_part", "progress_to_total", "composed"):
+        for key, items in c.items():
+            if isinstance(items, list):
+                for i, it in enumerate(items):
+                    if isinstance(it, dict) and "value" in it and it["value"] is None:
+                        out.append(f"slide {n} ({lid}) {key}[{i}].value: empty, so \"{_item_name(it)}\" would be drawn as a blank. Give the "
+                                   "number, or take the item out and say on the slide that it is not known.")
+    if lid == "funnel":
+        vals = [s_.get("value") for s_ in c.get("stages") or [] if isinstance(s_, dict)]
+        for i in range(1, len(vals)):
+            if num_(vals[i]) and num_(vals[i - 1]) and vals[i] > vals[i - 1]:
+                out.append(f"slide {n} ({lid}) stages[{i}].value: {vals[i]:g} is more than the stage before it ({vals[i - 1]:g}). A funnel "
+                           "only narrows; check the order of the stages or the figures.")
+    if lid in ("share_bars", "marimekko"):
+        for i, r in enumerate(c.get("rows" if lid == "share_bars" else "columns") or []):
+            sh_ = r.get("shares") if isinstance(r, dict) else None
+            if isinstance(sh_, list) and sh_ and all(num_(v) for v in sh_) and abs(sum(sh_) - 100) > 1.5:
+                out.append(f"slide {n} ({lid}) \"{_item_name(r)}\": the shares add up to {sum(sh_):g}, not 100. Correct them, or add the "
+                           "part that is missing (\"Other\").")
+    if lid == "range_bars":
+        for i, r in enumerate(c.get("rows") or []):
+            if isinstance(r, dict) and num_(r.get("low")) and num_(r.get("high")) and r["low"] > r["high"]:
+                out.append(f"slide {n} ({lid}) rows[{i}] (\"{_item_name(r)}\"): low ({r['low']:g}) is above high ({r['high']:g}). Swap them.")
     if lid == "plain_table" and mode == "read":
         import library
         cols = len(c.get("columns") or [])
@@ -1176,6 +1201,27 @@ def limits(lid: str) -> str:
     return "\n".join(lines)
 
 
+def chart_limits(lid: str) -> str:
+    """What is known about a chart or table layout ("type" slides, drawn by scripts/build_deck.py): what it holds,
+    the rows of references/spec-fields.md that name it, and where a full example is."""
+    entry = next((e for e in all_entries() if e["id"] == lid and e.get("engine") != "layouts"), None)
+    if not entry:
+        raise SystemExit(f"Unknown layout '{lid}'. Run 'suggest' or read layouts/CATALOG.md.")
+    lines = [f"{lid}: {entry['name']} (a chart or table layout: write \"type\": \"{lid}\", not \"layout\")",
+             f"holds: {entry.get('holds') or 'see the example'}", f"use when: {entry.get('use_when', '')}", f"not when: {entry.get('avoid_when', '')}"]
+    ref = HERE.parent / "references" / "spec-fields.md"
+    rows = [ln for ln in ref.read_text(encoding="utf-8").splitlines() if ln.startswith("|") and f"`{lid}`" in ln] if ref.exists() else []
+    if rows:
+        lines.append("fields that name it in references/spec-fields.md:")
+        for ln in rows[:14]:
+            cells = [x.strip() for x in ln.strip("|").split("|")]
+            lines.append(f"  {cells[0]}: {cells[-1][:230]}")
+    lines.append(f"A full example of every chart and table layout is in examples/ (search the spec files for \"type\": \"{lid}\"). "
+                 "Its text has no character limits of its own: build both versions and look at the slide, and on screen a text that "
+                 "would leave its box keeps its pre-read size, which check reports.")
+    return "\n".join(lines)
+
+
 def all_entries() -> list[dict]:
     return [public(e) for e in REGISTRY.values()] + builder_layouts()
 
@@ -1369,8 +1415,9 @@ def main():
             print("  check:", n)
     elif a.cmd == "limits":
         if a.layout not in REGISTRY:
-            raise SystemExit(f"Unknown layout '{a.layout}'. Run 'suggest' or read layouts/CATALOG.md.")
-        print(limits(a.layout))
+            print(chart_limits(a.layout))
+        else:
+            print(limits(a.layout))
     elif a.cmd == "coverage":
         import checks
         spec = json.loads(Path(a.spec).read_text())
