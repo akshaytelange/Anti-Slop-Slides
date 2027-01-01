@@ -485,7 +485,17 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     in_group = lambda sh: sh._element.getparent().tag.endswith("}grpSp")  # noqa: E731
     drawn_charts = {id(sh._element.getparent()) for sh in acc if in_group(sh)}
     charts = [sh for sh in shapes if getattr(sh, "has_chart", False)]
-    acc_n = accent_places([sh for sh in acc if not in_group(sh)]) + len(drawn_charts) \
+    # On a chart drawn from shapes, the marks of the highlighted series (five accent bars, one a group) are one place,
+    # as they are in a native chart, and a value written on or beside such a mark belongs to it.
+    data_drawn = str(getattr(slide, "name", "") or "").startswith("chart")
+    loose = [sh for sh in acc if not in_group(sh)]
+    series = []
+    if data_drawn or str(getattr(slide, "name", "") or "").startswith("marks"):
+        series = [sh for sh in loose if not (sh.has_text_frame and sh.text_frame.text.strip())]
+        near = lambda a, b: (px(a.left) - 16 < px(b.left) + px(b.width) and px(b.left) - 16 < px(a.left) + px(a.width)   # noqa: E731
+                             and px(a.top) - 16 < px(b.top) + px(b.height) and px(b.top) - 16 < px(a.top) + px(a.height))
+        loose = [sh for sh in loose if sh not in series and not any(near(sh, m) for m in series)]
+    acc_n = accent_places(loose) + (1 if series else 0) + len(drawn_charts) \
         + sum(1 for sh in charts if uses_accent(sh.chart._chartSpace, accent))
     if acc_n > ACCENT_MAX:
         rules.append(f"accent: used in {acc_n} places, limit {ACCENT_MAX}. Keep it for what the title names; make the rest neutral.")
@@ -521,10 +531,12 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
     tops = near_misses([px(sh.top) for sh in big])
     bottoms = near_misses([px(sh.top) + px(sh.height) for sh in big if px(sh.height) > 60])
     rights = near_misses([px(sh.left) + px(sh.width) for sh in big if px(sh.width) > 60])
+    # Bars drawn to a scale and boxes spread by their number end where the data puts them: the lattice is for layout
+    # boxes, so a chart drawn from shapes is not measured against it.
     for name, pairs in (("left", lefts), ("top", tops), ("bottom", bottoms), ("right", rights)):
-        if pairs:
+        if pairs and not data_drawn:
             rules.append(f"alignment: {name} edges miss by 1 to 3 px at {', '.join(f'{a}/{b}' for a, b in pairs[:4])}. Make them share one edge.")
-    bad_gaps = grid_gaps(big)
+    bad_gaps = [] if data_drawn else grid_gaps(big)
     if bad_gaps:
         rules.append(f"grid: gaps between boxes of {', '.join(bad_gaps[:6])}. Every gap is a multiple of {GAP} px.")
 
@@ -544,8 +556,8 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         look.append(f"words: {words} words. Above about 130 a slide stops reading at a glance; cut or split.")
     for sh, big in sized:
         tf = sh.text_frame
-        if px(sh.top) > 660:
-            continue  # source line and page number
+        if px(sh.top) > 660 or (px(sh.top) + px(sh.height) > 690 and tf.text.lstrip().lower().startswith("source")):
+            continue  # source line (also one that takes two lines and so starts higher) and page number
         for p in tf.paragraphs:
             n = len("".join(r.text for r in p.runs))
             per_line = (px(sh.width) * 0.75) / (big * 0.5)

@@ -1,6 +1,6 @@
 {
  "scripts/audit_deck.py": "571368b25b8cd484",
- "scripts/build_deck.py": "88333e6382165e46",
+ "scripts/build_deck.py": "059764492a1236b7",
  "scripts/build_starter_deck.py": "9cfed1e33391f165",
  "scripts/chart_layout.py": "3c455837a3ff1d0f",
  "scripts/check_skill_files.py": "4618c65105c23312",
@@ -8,7 +8,7 @@
  "scripts/critic_storyline.py": "f86b89cb0f105313",
  "scripts/csv_to_spec.py": "c66cc6613ea7dc53",
  "scripts/decision_review.py": "006c361783b70756",
- "scripts/design_review.py": "04ecfc6e02e7f7d4",
+ "scripts/design_review.py": "35291e3d9416a000",
  "scripts/diagram_profile.py": "bdfee8981d83ecc6",
  "scripts/evidence_checks.py": "9e09a355b4025add",
  "scripts/extract_theme.py": "678f5725ae6ca2b4",

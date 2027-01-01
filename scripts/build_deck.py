@@ -374,6 +374,12 @@ def _title_lines(title: str, family: str, width_in: float, size_pt: float = 24.0
     return max(1, total)
 
 
+# Slide types whose marks are placed by the data or by the number of items: bars to a scale, points on two axes, boxes
+# spread over the width. Tables and text layouts are not in this list.
+DATA_DRAWN = {"chart_table", "dual_ranked", "waterfall", "line_chart", "line_panels", "grouped_column", "stacked_column", "dumbbell",
+              "bullet", "diverging_bar", "matrix_2x2", "timeline", "swimlane", "driver_tree"}
+
+
 def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: int) -> None:
     """Fixed title band: the rule sits at the same height on every slide, and every title
     starts at the same height.
@@ -882,7 +888,8 @@ def _ranked_rows(spec):
 
 
 def _takeaway_column(slide, theme, blocks, x, bottom):
-    """Right-hand column beside a chart: a hairline divider, then accent headings with short bodies."""
+    """Right-hand column beside a chart: a hairline divider, then bold headings with short bodies. The headings are in ink:
+    the accent belongs to the bar the title names, and three coloured headings beside it made four accents on one slide."""
     top = Inches(1.62)
     w = SLIDE_W - M_RIGHT - x
     add_line(slide, x - Inches(0.35), top, x - Inches(0.35), bottom, theme["rule"], width_pt=0.75)
@@ -894,7 +901,7 @@ def _takeaway_column(slide, theme, blocks, x, bottom):
     y = top
     for head, body, hh, bh in sized:
         add_paras(slide, theme, x, y, w, Inches(hh + 0.08 + bh),
-                  [(str(head), SZ_HEADER, True, theme["accent"], 0), (str(body), SZ_BODY, False, theme["ink"], 6)])
+                  [(str(head), SZ_HEADER, True, theme["ink"], 0), (str(body), SZ_BODY, False, theme["ink"], 6)])
         y += Inches(hh + 0.08 + bh) + gap
 
 
@@ -3185,6 +3192,10 @@ def build_from_spec(
         if stype not in RENDERERS:
             raise ValueError(f"Unsupported slide type '{stype}' on slide {idx}. Valid: {', '.join(RENDERERS.keys())}")
         slide = prs.slides.add_slide(blank)
+        if stype in DATA_DRAWN:
+            slide.name = f"chart:{stype}"      # the design review reads this: marks placed by the data follow the data, not the grid
+        elif stype == "harvey_matrix":
+            slide.name = f"marks:{stype}"      # the circles of the recommended row are one highlighted series
         if mixed:
             slide_spec = {k: v for k, v in slide_spec.items() if k != "sticker"}
         _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, page_deck)

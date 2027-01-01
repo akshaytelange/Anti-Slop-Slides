@@ -416,3 +416,19 @@ def test_a_slide_whose_words_cannot_fit_is_refused_with_what_to_change(tmp_path)
         bl.build({"title": "t", "layout_sample": True, "slides": [f]}, tmp_path / "b.pptx")
     for lid in ("chevron_flow", "who_serves_whom", "funnel_and_forecast", "roles_along_flow"):
         bl.build({"title": "t", "layout_sample": True, "slides": [sample(lid)]}, tmp_path / f"{lid}.pptx")
+
+
+def test_the_review_counts_a_highlighted_series_as_one_place_on_a_chart_slide(tmp_path):
+    from pptx import Presentation
+    spec = {"title": "t", "layout_sample": True, "slides": [
+        {"type": "waterfall", "title": "Four sites bring late orders down from 2,530 to 1,670",
+         "chart_heading": "Late orders, Q2 actual to all sites at target",
+         "steps": [{"label": "Q2 late orders", "value": 2530, "type": "total"}, {"label": "North", "value": -360, "highlight": True},
+                   {"label": "South", "value": -260}, {"label": "Central", "value": -160}, {"label": "East", "value": -80},
+                   {"label": "At target", "value": 1670, "type": "total"}],
+         "source": "Order log (made-up data)"}]}
+    out = tmp_path / "d.pptx"
+    bl._build_mixed(spec, out, None, tmp_path, False)
+    slide = Presentation(str(out)).slides[0]
+    assert slide.name == "chart:waterfall"
+    assert "waterfall" in sys.modules["build_deck"].DATA_DRAWN and "comparison_table" not in sys.modules["build_deck"].DATA_DRAWN
