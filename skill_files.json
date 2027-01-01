@@ -14,7 +14,7 @@
  "scripts/extract_theme.py": "678f5725ae6ca2b4",
  "scripts/fix_deck.py": "f6c202cc7208b314",
  "scripts/long_storyline.py": "144a9f0e516d5394",
- "scripts/render_slides.py": "cc8f58bca6d27643",
+ "scripts/render_slides.py": "ff5d4865456708c3",
  "scripts/storyboard.py": "f3c52b0451eed716",
  "scripts/time_series.py": "1e4075d89c7f164d",
  "layouts/build_layouts.py": "aadf942e334c26f7",
