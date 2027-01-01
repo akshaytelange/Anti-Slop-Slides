@@ -274,6 +274,41 @@ def clean_paras(paras) -> list:
     return out
 
 
+LOGO_TOP, LOGO_H, LOGO_MAX_W, LOGO_GAP = 20, 40, 168, 24   # px: the logo's box at the top right, and the clear space beside it
+
+
+def logo_of(spec: dict | None, base: Path | None = None) -> dict | None:
+    """The deck's logo, from the spec: "logo" is a picture file, or {"file", "height"} (24 to 56 px, 40 when left
+    out). Returns its path and its box in px: right edge on the right margin, top 20 px under the page edge, so it
+    stands beside the first line of the title. The title's box ends a clear gap before it (Deck.title_w and
+    build_deck.add_chrome), so a long title wraps to a second line and never runs into the logo. The file is the
+    user's own and stays outside the skill's folder."""
+    raw = (spec or {}).get("logo")
+    if not raw:
+        return None
+    raw = {"file": raw} if isinstance(raw, str) else dict(raw)
+    f = Path(str(raw.get("file") or ""))
+    if not f.is_absolute():
+        f = (base or Path.cwd()) / f
+    if not f.is_file():
+        raise ValueError(f"deck \"logo\": no picture at {f}. Give a PNG or JPEG file, by a path from the spec's folder.")
+    h = raw.get("height", LOGO_H)
+    if not isinstance(h, (int, float)) or isinstance(h, bool) or not 24 <= h <= 56:
+        raise ValueError("deck \"logo\": \"height\" is 24 to 56 px (40 when left out); a taller logo would stand in the title's second line.")
+    from PIL import Image
+    with Image.open(f) as im:
+        pw, ph = im.size
+    w = h * pw / max(ph, 1)
+    if w > LOGO_MAX_W:
+        w, h = LOGO_MAX_W, LOGO_MAX_W * ph / max(pw, 1)
+    return {"path": str(f), "x": X1 - w, "y": LOGO_TOP + (LOGO_H - h) / 2 if h < LOGO_H else LOGO_TOP, "w": w, "h": h}
+
+
+def title_width(logo: dict | None) -> float:
+    """Width in px of the title's box: the body width, less the logo and a clear gap when the deck has a logo."""
+    return BODY_W - (math.ceil(logo["w"]) + LOGO_GAP if logo else 0)
+
+
 class Deck:
     """Colours are linked to the PowerPoint theme, not fixed codes, so Design >
     Variants > Colors recolours every slide. The deck's own palette and font are
@@ -289,6 +324,8 @@ class Deck:
         self.warnings: list[str] = []
         self._n = 0
         self.assumed_ok = False   # set by the builder when the person asked for assumed figures
+        self.logo = None          # set by settings(): the deck's logo and its box
+        self.show_sources = True  # set by settings(): "source_lines": false leaves the "Source: ..." text off the slides
         tinted_page = self.t["page"].upper() != self.t["card"].upper()
         base = MSO_THEME_COLOR.BACKGROUND_2 if tinted_page and own_scheme else MSO_THEME_COLOR.BACKGROUND_1
         A1, BG1 = MSO_THEME_COLOR.ACCENT_1, MSO_THEME_COLOR.BACKGROUND_1
@@ -301,6 +338,15 @@ class Deck:
         }
         if own_scheme:
             self._write_scheme()
+
+    def settings(self, spec: dict | None, base: Path | None = None):
+        """Deck-wide choices from the spec that every slide follows: the logo and whether source lines are shown."""
+        self.logo = logo_of(spec, base)
+        self.show_sources = (spec or {}).get("source_lines") is not False
+        return self
+
+    def title_w(self) -> float:
+        return title_width(getattr(self, "logo", None))
 
     def _write_scheme(self):
         """Store this deck's palette and font as the file's theme."""
@@ -643,7 +689,7 @@ class Deck:
         title = str(c.get("title", "")) + (f" ({c['part']})" if c.get("part") else "")
         # By the title's printed width, not its character count: at 24 pt a line holds about 85
         # characters of ordinary words, and a count of 66 started the body a line too low.
-        return bold_lines(title, BODY_W, self.title_pt, self.t.get("font", "Calibri") if isinstance(getattr(self, "t", None), dict) else "Calibri")
+        return bold_lines(title, self.title_w(), self.title_pt, self.t.get("font", "Calibri") if isinstance(getattr(self, "t", None), dict) else "Calibri")
 
     def header(self, s, c):
         """Every slide starts with its action title; an optional lead sits
@@ -653,8 +699,12 @@ class Deck:
         # Chart slides from build_deck.py use the same start (TITLE_TOP).
         # A list that continues on a second slide keeps its title and says which part this is.
         title = c["title"] + (f" ({c['part']})" if c.get("part") else "")
-        self.text(s, X0, TITLE_TOP, BODY_W, 40 if self.title_lines(c) == 1 else 72, title, size=T_TITLE, bold=True, floor=T_TITLE, anchor="t", snap_grid=False,
+        self.text(s, X0, TITLE_TOP, self.title_w(), 40 if self.title_lines(c) == 1 else 72, title, size=T_TITLE, bold=True, floor=T_TITLE, anchor="t", snap_grid=False,
                   fit=False, spacing=TITLE_LEADING)
+        logo = getattr(self, "logo", None)
+        if logo:
+            # Same box on every slide; the title's box ends before it, so the two never touch.
+            s.shapes.add_picture(logo["path"], self.E(logo["x"]), self.E(logo["y"]), self.E(logo["w"]), self.E(logo["h"])).name = "logo"
         if c.get("lead"):
             # The line under the title belongs to the title: close under a one-line title, and a
             # line lower under a two-line one so the two never touch.
@@ -667,6 +717,8 @@ class Deck:
         note, src = c.get("note"), re.sub(r"^\s*sources?\s*:\s*", "", str(c.get("source") or ""), flags=re.I)
         if c.get("assumed"):   # the mark below says it once
             note, src = without_assumed_echo(note or ""), without_assumed_echo(src)
+        if not getattr(self, "show_sources", True):
+            src = ""     # the person chose a deck without source lines; notes and the mark for assumed figures stay
         bits = [b for b in (note, ("Source: " + src) if src else None) if b]
         paras = []
         if c.get("assumed"):

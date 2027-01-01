@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -31,7 +32,7 @@ from pptx.enum.dml import MSO_FILL
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.oxml.xmlchemy import OxmlElement
-from pptx.util import Inches, Pt
+from pptx.util import Emu, Inches, Pt
 
 if __package__:
     from . import time_series, chart_layout
@@ -46,6 +47,15 @@ SLIDE_H = Inches(7.5)
 M_LEFT = Inches(0.65)
 M_RIGHT = Inches(0.65)
 CONTENT_W = SLIDE_W - M_LEFT - M_RIGHT
+
+# The title, the source line and the page number stand in the boxes the layout library draws them in
+# (layouts/kit.py: header and footer, in pixels on a 1280 x 720 page), so a deck that mixes chart or agenda
+# slides with library slides shows each of them at one place on every slide. tests/test_hand_edit_lessons.py
+# holds the two files to the same numbers.
+_PX = 9525
+CHROME_X, CHROME_W = Emu(62 * _PX), Emu(1156 * _PX)
+FOOTER_BOX = (Emu(62 * _PX), Emu(680 * _PX), Emu((1156 - 80) * _PX), Emu(28 * _PX))
+PAGE_NUM_BOX = (Emu((1218 - 60) * _PX), Emu(684 * _PX), Emu(60 * _PX), Emu(16 * _PX))
 
 SZ_COVER = Pt(36)
 SZ_TITLE = Pt(24)
@@ -393,17 +403,25 @@ def add_chrome(slide, theme: dict[str, Any], title: str, footer: str, page_num: 
     set_bg(slide, theme["bg"])
     furniture = _PAGE.get("furniture")
     title_top = Inches(0.32) if furniture else Inches(28 / 96)
-    lines = _title_lines(title, theme["font"], CONTENT_W / 914400.0)
+    logo = _PAGE.get("logo")
+    # With a logo the title's box ends a clear gap before it, as on the library slides (kit.title_width).
+    title_w = CHROME_W - (Emu((math.ceil(logo["w"]) + 24) * _PX) if logo else 0)
+    lines = _title_lines(title, theme["font"], title_w / 914400.0)
     # Under a tracker row a two-line title steps down to 20 pt so it clears the row
     size = SZ_TITLE if lines == 1 or (lines == 2 and not furniture) else Pt(18 if lines > 2 else 20)
-    add_text(slide, theme, M_LEFT, title_top, CONTENT_W, TITLE_RULE_Y - Inches(0.06) - title_top, title,
+    add_text(slide, theme, CHROME_X, title_top, title_w, TITLE_RULE_Y - Inches(0.06) - title_top, title,
              size=size, bold=True, valign=MSO_ANCHOR.TOP, line_spacing=1.04,
              accent_phrases=focus_phrases(_PAGE.get("spec"), title))
     add_rule(slide, M_LEFT, TITLE_RULE_Y, CONTENT_W, theme["ink"], height_pt=1.25)
     if footer and str(footer).strip() and not re.match(r"\s*sources?\b", str(footer), re.I):
         footer = "Source: " + str(footer).strip()      # as the layout slides write it, so every slide names its source the same way
-    add_text(slide, theme, M_LEFT, SLIDE_H - Inches(0.42), CONTENT_W - Inches(0.8), Inches(0.25), footer, size=SZ_FOOTER, color=theme["muted"])
-    add_text(slide, theme, SLIDE_W - M_RIGHT - Inches(0.6), SLIDE_H - Inches(0.42), Inches(0.6), Inches(0.25), str(page_num), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
+    if logo:
+        slide.shapes.add_picture(logo["path"], Emu(int(logo["x"] * _PX)), Emu(int(logo["y"] * _PX)), Emu(int(logo["w"] * _PX)),
+                                 Emu(int(logo["h"] * _PX))).name = "logo"
+    if (_PAGE.get("deck") or {}).get("source_lines") is False:
+        footer = ""      # the person chose a deck without source lines
+    add_text(slide, theme, *FOOTER_BOX, footer, size=SZ_FOOTER, color=theme["muted"])
+    add_text(slide, theme, *PAGE_NUM_BOX, str(page_num), size=SZ_FOOTER, color=theme["muted"], align=PP_ALIGN.RIGHT)
 
 
 # ---------------------------------------------------------------------------
@@ -3204,6 +3222,13 @@ def build_from_spec(
 
     blank = _pick_blank_layout(prs)
 
+    deck_logo = None
+    if spec.get("logo"):
+        layouts_dir = str(SCRIPT_DIR.parent / "layouts")
+        if layouts_dir not in sys.path:
+            sys.path.insert(0, layouts_dir)
+        import kit as _kit
+        deck_logo = _kit.logo_of(spec, spec_path.resolve().parent)
     library_deck = None
     # The tag ("Preliminary") and the section tracker sit in a row above the title, and only the
     # chart slides can draw them. In a deck that also has library slides they would appear on a few
@@ -3223,6 +3248,7 @@ def build_from_spec(
             if library_deck is None:
                 build_layouts.load_custom()
                 library_deck = build_layouts.Deck(resolved_theme, prs=prs, own_scheme=not resolved_tpl)
+                library_deck.settings(spec, spec_path.resolve().parent)
             problems = build_layouts.validate(slide_spec, idx)
             if problems:
                 raise ValueError("Content does not fit:\n  " + "\n  ".join(problems))
@@ -3243,6 +3269,7 @@ def build_from_spec(
             slide_spec = {k: v for k, v in slide_spec.items() if k != "sticker"}
         _PAGE["furniture"] = stype != "cover" and _has_furniture(slide_spec, page_deck)
         _PAGE["deck"] = spec
+        _PAGE["logo"] = deck_logo if stype != "cover" else None
         _PAGE["spec"] = slide_spec
         _PAGE["base"] = spec_path.resolve().parent
         try:
@@ -3284,6 +3311,7 @@ def build_from_spec(
         finally:
             _PAGE["furniture"] = False
             _PAGE.pop("deck", None)
+            _PAGE.pop("logo", None)
             _PAGE.pop("spec", None)
             _PAGE.pop("base", None)
 

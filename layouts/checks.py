@@ -414,7 +414,7 @@ TEXT_BOXES = {"scr_summary", "three_pillars", "numbered_takeaways", "text_points
               "four_box", "plain_table", "pros_cons", "before_after", "strategy_house", "case_study", "quote_wall", "risk_pairs",
               "team", "stage_points", "exec_summary", "comparison_table"}
 # Slides that are not content to be pictured: covers, dividers, the agenda and the closing ask.
-NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "thank_you", "agenda", "next_steps", "decision_ask", "stage_statement"}
+NOT_CONTENT = {"cover", "cover_split", "cover_hero", "section_divider", "thank_you", "appendix_divider", "agenda", "next_steps", "decision_ask", "stage_statement"}
 
 # What a message can show, and the layouts that draw it. `shapes` prints this; a slide is matched
 # to a row before any layout is chosen, and a text box is what is left when no row applies.
@@ -591,6 +591,31 @@ def section_notes(spec: dict) -> list[str]:
         if len(seen) >= 3 and seen != sorted(seen):
             out.append(f"slide {i} ({_kind(c)}) lists the deck's parts as " + ", ".join(f"\"{names[j]}\"" for j in seen)
                        + f", and the agenda on slide {at} has them in another order. Keep one order through the deck: the agenda's.")
+    return out
+
+
+def backup_notes(spec: dict) -> list[str]:
+    """Backup slides stand behind one divider. A backup slide is any slide after the thank-you slide, and any slide
+    marked "backup": true with everything after it. Without a divider the reader cannot tell where the talk ends,
+    and the first backup page reads as one more slide of the story."""
+    slides = [c for c in spec.get("slides") or [] if isinstance(c, dict)]
+    kinds = [_kind(c) for c in slides]
+    out = []
+    thanks = next((i for i, k in enumerate(kinds) if k == "thank_you"), None)
+    flagged = next((i for i, c in enumerate(slides) if c.get("backup") is True), None)
+    starts = [i for i in (thanks + 1 if thanks is not None and thanks + 1 < len(slides) else None, flagged) if i is not None]
+    dividers = [i for i, k in enumerate(kinds) if k == "appendix_divider"]
+    if len(dividers) > 1:
+        out.append(f"slides {', '.join(str(i + 1) for i in dividers)} are all appendix dividers. A deck has one, before its first backup slide.")
+    if dividers and dividers[0] == len(slides) - 1:
+        out.append(f"slide {dividers[0] + 1} (appendix_divider) is the last slide: nothing follows it. Remove it, or add the backup slides.")
+    if not starts:
+        return out
+    first = min(starts)
+    if kinds[first] != "appendix_divider" and not (first and kinds[first - 1] == "appendix_divider"):
+        why = "follows the thank-you slide" if thanks is not None and first == thanks + 1 else "is marked as backup"
+        out.append(f"slide {first + 1} ({kinds[first]}) {why}, and nothing tells the reader that the talk has ended and backup material "
+                   f"begins. Put {{\"layout\": \"appendix_divider\", \"title\": \"Appendix\"}} before it.")
     return out
 
 

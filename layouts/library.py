@@ -233,6 +233,24 @@ def thank_you(d: Deck, s, c):
         d.text(s, 500, y, 700, 32, c["contact"], size=T_BODY, color="muted", anchor="t")
 
 
+@layout("appendix_divider", "Appendix divider before the backup slides", "Structure",
+        "Where does the talk end and the backup material begin?",
+        "The deck has backup slides: working, detail or reference pages that are not part of the talk. One divider stands before "
+        "the first of them, after the closing slide (and after the thank-you slide when there is one), and may list what the backup holds.",
+        "The deck has no backup slides, or the slides that follow are part of the story: those belong in the agenda's parts.",
+        {"title": S(required=True, max_chars=30, note="\"Appendix\" or \"Backup\", or the same in the deck's language"),
+         "contents": S("strings", max_items=6, item_chars=70, note="What the backup slides hold, one line each, in their order")},
+        {"title": "Appendix", "contents": ["How the ten days were measured", "The full list of suppliers"]}, common=False)
+def appendix_divider(d: Deck, s, c):
+    s.name = "appendix"         # the audit reads this: a signpost, and the closing slide is looked for before it
+    d.box(s, 0, 0, 432, H, fill="accent", radius=0)
+    lines = [str(x) for x in c.get("contents") or [] if str(x).strip()]
+    d.text(s, 500, 232, 700, 120, c["title"], size=48, bold=True, anchor="b" if lines else "m", fit=False)
+    for i, line in enumerate(lines):
+        d.text(s, 500, 376 + i * 36, 700, 32, line, size=T_HEAD, color="ink" if i == 0 else "muted", anchor="m")
+    d.text(s, X1 - 60, 684, 60, 16, str(d._n), size=T_CAPTION, color="muted", align="r", fit=False)   # the same box as every page number (kit.footer)
+
+
 # ------------------------------------------------------------------ summary
 @layout("one_page_case", "The whole case on one page", "Summary",
         "What changed, how, and what did it deliver?",

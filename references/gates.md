@@ -53,6 +53,8 @@ Refinements that move a clean deck from good (80/100) to consulting-grade (95–
 
 ## Consulting exceptions
 
+`--allow no_sources` is for a deck whose spec sets `"source_lines": false` because the user chose a deck without source lines; it takes off the "no clear source line" finding and nothing else.
+
 Use only when the brief requires the convention. Document the reason in DECK.md and repeat the flags on every audit, including `--final`. For example, `--allow tracker --allow dashboard` applies to matching content throughout the deck, regardless of slide order.
 
 | Kind | What qualifies |
