@@ -30,6 +30,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import kit  # noqa: E402
 from kit import Deck  # noqa: E402
 import library  # noqa: E402
 from library import REGISTRY  # noqa: E402
@@ -386,6 +387,7 @@ def one_look(slides: list[dict], version: str) -> list[str]:
     return out
 
 
+BODY_TOP_LEAD_ONE_LINE = 136   # content start under a one-line title with a lead
 BODY_TOP_ONE_LINE, BODY_TOP_TWO_LINES = 112, 144   # where the content starts under a title with no lead
 
 
@@ -394,8 +396,10 @@ def body_top(d, c: dict) -> int:
     lead under it the content starts at the usual line; with no lead it starts higher and uses
     the freed height, so the slide has no empty band between its title and its content."""
     import kit
-    if c.get("lead") or not c.get("title"):
+    if not c.get("title"):
         return kit.BODY_TOP
+    if c.get("lead"):   # under a one-line title the lead sits closer and the content starts higher
+        return BODY_TOP_LEAD_ONE_LINE if d.title_lines(c) == 1 else kit.BODY_TOP
     return BODY_TOP_ONE_LINE if d.title_lines(c) == 1 else BODY_TOP_TWO_LINES
 
 
@@ -569,8 +573,8 @@ def screen_titles(spec: dict) -> list[str]:
         over = c.get("present")
         titles = [o.get("title") or c.get("title") for o in (over if isinstance(over, list) else [over or {}])]
         for t in titles:
-            if t and len(t) > modes.SCREEN_TITLE_CHARS:
-                out.append(f"slide {n}: the title has {len(t)} characters and wraps on screen (one line holds {modes.SCREEN_TITLE_CHARS}). "
+            if t and kit.bold_lines(t, kit.BODY_W, modes.P_TITLE) > 1:   # by printed width, as the builder decides it
+                out.append(f"slide {n}: the title has {len(t)} characters and wraps on screen (one line holds about {modes.SCREEN_TITLE_CHARS}). "
                            "Give a shorter \"title\" in its \"present\" block.")
     return out
 

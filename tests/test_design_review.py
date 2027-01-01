@@ -191,3 +191,34 @@ def test_an_empty_band_is_measured_on_the_picture():
     assert dr.ink_rows(_pic(), 120, dr.FOOT_Y) is None
     low = dr.ink_rows(_pic(mark=(60, 320, 1200, 640)), 120, dr.FOOT_Y)
     assert low[0] - 120 >= dr.BAND_TOP
+
+
+# ---- the gap under the title
+def test_a_long_title_that_prints_on_one_line_is_one_line():
+    import kit
+    t74 = "Each role acts at every stage, and a weekly review keeps the depots moving"
+    assert len(t74) > 66 and kit.bold_lines(t74, kit.BODY_W, 24) == 1       # 66 characters was the old, wrong limit
+    assert kit.bold_lines(t74 + " and the plants on plan too", kit.BODY_W, 24) == 2
+    assert kit.bold_lines("W" * 50, kit.BODY_W, 24) == 1 and kit.bold_width("W" * 50, 24) > kit.BODY_W   # one unbroken word cannot wrap
+    assert kit.bold_lines("i" * 80, kit.BODY_W, 24) == 1                    # narrow letters: by width, not by count
+
+
+def test_body_starts_under_a_long_one_line_title(tmp_path):
+    t74 = "Each role acts at every stage, and a weekly review keeps the depots moving"
+    spec = {"layout_sample": True, "slides": [{"layout": "big_number", **REGISTRY["big_number"]["example"], "title": t}
+                                              for t in ("A short title that fits easily on one line", t74)]}
+    out, _ = bl.build(spec, tmp_path / "d.pptx")
+    prs = Presentation(str(out))
+    firsts = [min(sh.top for sh in list(s.shapes)[1:] if sh.top / 9525 > 90) for s in prs.slides]
+    assert firsts[0] == firsts[1]
+
+
+def test_title_gap_is_read_from_the_picture():
+    im = Image.new("RGB", (1280, 720), "white")
+    d = ImageDraw.Draw(im)
+    d.rectangle((62, 34, 900, 62), fill=(30, 30, 30))       # one printed title line
+    d.rectangle((62, 140, 1200, 600), fill=(240, 240, 240))  # a pale panel under it
+    lines, end, start = dr.title_gap(im, 24)
+    assert lines == 1 and round(start - end) == 77
+    d.rectangle((62, 68, 700, 96), fill=(30, 30, 30))       # a second title line
+    assert dr.title_gap(im, 24)[0] == 2

@@ -416,7 +416,8 @@ def test_every_point_of_the_brief_must_land_on_a_slide(tmp_path):
 
 
 def test_content_starts_higher_when_the_title_has_no_subheader(tmp_path):
-    """The title stays put on every slide; without a lead the content moves up and uses the height."""
+    """The title stays put on every slide; without a lead the content moves up and uses the height,
+    and a lead under a one-line title sits close to it with the content 24 px higher than before."""
     plain = ex("cause_chain", title="Asking in sequence made onboarding slow")
     plain.pop("lead", None)
     with_lead = {**plain, "lead": "Three causes, each with what it led to."}
@@ -428,7 +429,7 @@ def test_content_starts_higher_when_the_title_has_no_subheader(tmp_path):
             shapes = sorted((sh for sh in slide.shapes if sh.top is not None), key=lambda sh: sh.top)
             assert round(shapes[0].top / 9525) == 28                      # the title, at the same place
             tops.append(min(round(sh.top / 9525) for sh in shapes if sh.shape_type == 1))
-        assert tops[0] < tops[2] < tops[1] and tops[1] - tops[0] == 48    # 112, 144 and 160 px
+        assert [v - tops[0] for v in tops] == [0, 24, 32]    # no lead; a lead under a one-line title; a two-line title
         assert notes == []
 
 

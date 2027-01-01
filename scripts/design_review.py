@@ -36,6 +36,8 @@ What it measures, per slide:
   words      word count, long lines, centred paragraphs
   band       an empty band under the title or above the source line
   repeat     one figure written three or more times, the title included
+  gap        the space between the title and the content, against the deck's usual one
+  bottom edge  content that runs past the body area
 and across the deck: titles that do not sit at the same place on every slide.
 """
 from __future__ import annotations
@@ -43,6 +45,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 from collections import Counter
@@ -279,6 +282,35 @@ def ink_rows(img: Image.Image, top_px: float, bottom_px: float):
     return top_px + rows[0] / k, top_px + (rows[-1] + 1) / k
 
 
+GAP_OVER = 24        # px: a title-to-content gap this much above the deck's usual one is a band
+
+
+def title_gap(img: Image.Image, title_pt: float = 24):
+    """Measured on the picture: (lines the title prints on, where it ends, where the content under it
+    starts), in slide pixels, or None when there is no title at the top or nothing under it."""
+    k = img.size[0] / 1280
+    a = np.asarray(img.convert("RGB").crop((int(40 * k), 0, int(1240 * k), int(FOOT_Y * k))), dtype=int)
+    bg = np.array(img.convert("RGB").getpixel((3, 3)))
+    ink = (np.abs(a - bg).sum(axis=2) > 24).sum(axis=1) > 2   # a pale panel is content too
+    runs, start = [], None
+    for y, on in enumerate(list(ink) + [False]):
+        if on and start is None:
+            start = y
+        elif not on and start is not None:
+            runs.append((start / k, y / k))
+            start = None
+    if not runs or runs[0][0] > 60:
+        return None
+    top, end, i = runs[0][0], runs[0][1], 1
+    while i < len(runs) and runs[i][0] - end < 14:    # the next line of the same title, or a descender's row
+        end = runs[i][1]
+        i += 1
+    if i >= len(runs):
+        return None
+    pitch = title_pt * 4 / 3 * 1.04                    # a title line, top to top
+    return max(1, math.ceil((end - top) / pitch - 0.25)), end, runs[i][0]
+
+
 FIGURE = re.compile(r"(?:[₹$£€]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:Cr|crore|lakh|k|m|bn|million|billion)\b)?"
                     r"|\d[\d,]*(?:\.\d+)?\s?(?:%|Cr\b|crore\b|lakh\b|million\b|billion\b|bn\b))", re.I)
 
@@ -513,7 +545,21 @@ def review_slide(slide, img: Image.Image, accent: str | None) -> dict:
         for f, n in repeated_figures(t_text, others):
             look.append(f"repeat: \"{f}\" is written {n} times on this slide, the title included. The title and one place on the picture are enough.")
 
-    return {"rules": rules, "look_at": look, "title_anchor": title_box, "accent_places": acc_n, "font_sizes": sizes, "words": words,
+    # the gap under the title, measured on the picture and judged against the deck in main()
+    gap = None
+    if title:
+        g = title_gap(img, title[1])
+        if g:
+            gap = {"lines": g[0], "px": round(g[2] - g[1]), "box_px": round(px(title[0].height))}
+    # nothing may run past the bottom of the body area into the source line
+    low = [sh for sh in shapes if px(sh.top) < 640 and px(sh.top) + px(sh.height) > FOOT_Y + 6 and px(sh.height) < 700
+           and (getattr(sh, "has_text_frame", False) and sh.text_frame.text.strip() or sh.shape_type in (1, 13, 3))]
+    if low and title:
+        worst = max(px(sh.top) + px(sh.height) for sh in low)
+        rules.append(f"bottom edge: content runs to y={round(worst)}, past the body area (ends at {FOOT_Y - 4}). A layout sizes itself to the "
+                     "space left under the title and lead; shorten the content or fix the layout's fixed height.")
+
+    return {"rules": rules, "look_at": look, "title_anchor": title_box, "title_gap": gap, "accent_places": acc_n, "font_sizes": sizes, "words": words,
             "heavy_regions": [[round(s, 2), [int(c[0]), int(c[1])]] for s, c in regions[:4]]}
 
 
@@ -569,6 +615,19 @@ def main() -> int:
             if t and t[2] == kind and (abs(t[0] - usual[0]) > 1 or abs(t[1] - usual[1]) > 2):
                 r["rules"].append(f"consistency: the title {kind} at x={t[0]}, y={t[1]}; on most slides it {kind} at x={usual[0]}, y={usual[1]}. "
                                     "The title should not move from slide to slide.")
+    # the gap between title and content, against the deck's usual one
+    gaps = [r["title_gap"]["px"] for r in results[1:] if r.get("title_gap")]
+    if len(gaps) >= 3:
+        usual = sorted(gaps)[len(gaps) // 2]
+        for r in results[1:]:
+            g = r.get("title_gap")
+            if not g or g["px"] < usual + GAP_OVER:
+                continue
+            if g["lines"] == 1 and g["box_px"] >= 60:
+                r["rules"].append(f"gap: {g['px']} px between the title and the content, {usual} px on most slides. The title prints on one line "
+                                  "but the content was placed for two. Rebuild with the current builder, or shorten the title by a word.")
+            else:
+                r["look_at"].append(f"gap: {g['px']} px between the title and the content, {usual} px on most slides. Start the content under the title.")
     deck_sizes = sorted({s for r in results for s in r["font_sizes"] if s < DISPLAY_FROM})
     deck_rules = []
     if len(deck_sizes) > TEXT_SIZES:

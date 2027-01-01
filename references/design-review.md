@@ -36,6 +36,8 @@ Each researched principle is turned into a number wherever a number is honest. T
 | Alignment | No two box edges miss each other by 1 to 3 px. | `RULE alignment` |
 | Consistency | The title ends at the same place on every content slide (x = 62, y = 93). | `RULE consistency` |
 | Top margin | The first line of the title starts at least 14 px from the top edge. Every title is anchored at the top and starts 28 px from the top edge, in both versions, so a title that wraps grows downward. | `RULE top margin` |
+| Title to content | The content starts the same distance under the title on every slide. A slide whose title prints on one line while the content was placed for two is a broken rule; any other gap 24 px or more above the deck's usual one is a pointer. Measured on the picture. | `RULE gap`, `LOOK gap` |
+| Bottom edge | Nothing runs past the body area into the source line. | `RULE bottom edge` |
 | Capacity | Each layout slot has a maximum number of items and characters. | `build_layouts.py check` |
 
 | Principle | Why it stays a judgement | Pointer |
