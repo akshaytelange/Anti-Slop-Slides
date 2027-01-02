@@ -3,7 +3,7 @@
 A set of ready slide layouts the skill picks from, plus the rule for what to do when none fits. Every layout is drawn as native PowerPoint shapes at fixed positions, so the result is editable and looks the same each time.
 
 - `layouts/CATALOG.md` lists every layout: the question it answers, when to use it, when not to, and how much it holds.
-- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py`, `layouts/library_pictures.py`, `layouts/library_plans.py` and `layouts/library_compose.py` (with the parts in `layouts/components.py`) draw the 76 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
+- `layouts/library.py`, `layouts/library_more.py`, `layouts/library_extra.py`, `layouts/library_frames.py`, `layouts/library_present.py`, `layouts/library_screen.py`, `layouts/library_pictures.py`, `layouts/library_plans.py`, `layouts/library_status.py` and `layouts/library_compose.py` (with the parts in `layouts/components.py`) draw the 78 visual layouts. `scripts/build_deck.py` draws the 24 chart and table layouts. Both read colours from `themes.json`.
 - `layouts/custom/` holds layouts added later. They join the catalog automatically.
 
 Every layout has two versions, a pre-read and a presentation version, built from one spec: see [two-versions.md](two-versions.md). The list of consulting slide types this library covers, and the ones it does not, is in [consulting-layout-coverage.md](consulting-layout-coverage.md).
@@ -43,6 +43,9 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 |---|---|---|
 | What is this deck about? | `cover_hero` (full-colour cover, with the headline figure or a photo) | `cover_split`, `cover` |
 | What is the whole story on one page? | `one_page_case` (a change, before and now) | `scr_summary` (three-step logic), `exec_summary` (reasons) |
+| What are the two to four things to take away from this review, and what do we ask? | `summary_panel` (one filled panel, each point led by its key figure, the ask in a line below) | `numbered_takeaways` (one point outweighs the rest), `kpi_dashboard` (the figures need detail) |
+| What is every project worth, and which stage has each reached? | `projects_by_stage` (ten to 26 items as bars on one scale, grouped by stage, earliest first) | `ranked_bars_long` (no stages), `whole_and_part` (the totals, not the items) |
+| How did this number get to where it is, and what is it measured against? | `number_journey` (one figure over three to seven dated steps with the reason for each, options as outlines, an optional line for the target or budget) | `waterfall` (the changes add up), `line_chart` (measured at regular intervals) |
 | Where are we, where must we get to, and what do we ask? | `rising_bars_ask` (amounts to scale, the gap, the ask) | `scr_summary` (when there are no amounts) |
 | What are the main points? | `numbered_takeaways` (unequal weight) | `three_pillars` (parallel and equal) |
 | What is the one number, and how is it worked out? | `big_number` | `hero_metric`, `waterfall` |
@@ -87,14 +90,15 @@ Quick guide by question. Where a row names a card or table layout, it is step (d
 
 ### Before you write: limits, arrows, accents
 
-- `python3 layouts/build_layouts.py limits <layout>` prints what every field holds, and what the simpler screen version holds. `layouts/CATALOG.md` has a "Simpler screen version" column with the same in short.
+- `python3 layouts/build_layouts.py limits <layout>` prints what every field holds in the pre-read and in the presentation version. `layouts/CATALOG.md` has a "Simpler screen version" column with the same in short.
 - The accent goes only on the element the slide's title is about. No layout adds one by default; set `"highlight"` (or `key_effect` / `key_cause`) to choose it. `check` names each accented element and warns when the title does not point to it.
 - A `funnel` is drawn to scale: a stage of 3 after a stage of 6 is half as wide, and a bar too thin for its figure shows the figure beside it.
 - **Arrows mean order.** `cause_chain` draws an arrow from one cause to the next only with `"linked": true`; separate causes get none. The branch row of `chevron_flow` draws arrows between its items only with `"sequence": true` inside `branch`; parallel exceptions get none.
 - **The accent means "the title is about this".** `chart_callout` accents the bar whose category the title names, or the bar you give in `highlight`. If the title names no bar, every bar stays grey.
 - **A grid of words is `plain_table`** (who pays what, and how). Mark the column or row the title is about with `emphasis` or `highlight`.
 - **A choice between working apart and working through one centre is `separate_or_joined`**: the same parts drawn twice, once unconnected and once joined to a hub.
-- **Short content is opened up, not left at the top.** `chevron_flow`, `roadmap` and `org_chart` set a short list one size larger and space it down the slide. When the lower part is still empty, `check` says so and names what to add.
+- **Short content starts at the top.** Two or three rows, a short table or a few steps start right under the title, and the blank space stays at the bottom, in both versions; nothing is moved to the middle of the slide. Only one big figure (`from_to`) may stand in the middle.
+- **Short lists are set larger.** `chevron_flow`, `roadmap` and `org_chart` set a short list one size larger and space it down the slide. When the lower part is still empty, `check` says so and names what to add.
 - **Covers.** `cover_hero` is the stronger opening when the deck has one headline figure; `cover_split` suits a deck whose three parts are worth previewing, and each step should carry a line of text.
 - **Status tables** (`rag_matrix`, a chart-builder layout) colour a status cell by its word. The known words are listed in `layouts/catalog.json` under `rag_matrix`; add your own with `"status_words": {"bad": ["Escalated"]}`. A status with no known word is drawn plain and the build prints a `check:` line.
 
@@ -124,7 +128,7 @@ Then test the sketch with three questions. Could a reader state the title from t
 Then compose the new layout rather than forcing one:
 
 1. Copy `layouts/custom/_template.py` to `layouts/custom/<id>.py`.
-2. Fill in the catalog entry: the question it answers, when to use it, when not to, the slots and their limits, and placeholder example content.
+2. Fill in the catalog entry: the question it answers, when to use it, when not to, the slots and their limits, and placeholder example content. The limits are the pre-read's; the presentation version takes a share of them because its type is larger. Where the drawing holds something else on screen, write it on the field with `screen="same"` or `screen={"max_chars": ..., "max_items": ..., "fields": {...}}`.
 3. Draw it with the kit functions only, following the rules in section 4.
 4. Build it and look at the render: `python3 layouts/build_layouts.py gallery out.pptx`, then `python3 scripts/render_slides.py out.pptx --sheet`.
 5. Run `python3 layouts/build_layouts.py catalog` so the catalog lists it. The next deck can pick it like any other layout.

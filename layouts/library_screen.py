@@ -10,7 +10,7 @@ from __future__ import annotations
 from pptx.enum.shapes import MSO_SHAPE
 
 from kit import BODY_H, BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, Deck, est_lines
-from library import B, S, centred_top, layout
+from library import B, S, fills_body, layout
 
 
 def _screen(d: Deck) -> bool:
@@ -292,8 +292,8 @@ def flow_focus(d: Deck, s, c):
         lines = max(est_lines(str(st.get("line", "")), colw - 32, d.shown(T_HEAD)) for st in steps)
         card_h = max(96, lines * d.shown(T_HEAD) * 1.9 + 40) // 8 * 8
         need = ch + 16 + card_h + (120 if foot else 0)
-    y0 = centred_top(need)
-    if y0 == BODY_Y0:           # nearly full: use the whole body, as before
+    y0 = BODY_Y0
+    if fills_body(need):         # nearly full: use the whole body, as before
         ph = BODY_Y1 - (y0 + ch + 24)
         card_h = BODY_Y1 - (y0 + ch + 16) - (120 if foot else 0)
     for i, st in enumerate(steps):

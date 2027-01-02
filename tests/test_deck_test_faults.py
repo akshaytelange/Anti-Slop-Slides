@@ -219,3 +219,45 @@ def test_gantt_explains_a_provisional_bar_in_both_versions(tmp_path):
         out, _ = bl.build_mode({"layout_sample": True, "slides": [copy.deepcopy(sl)]}, tmp_path / f"{mode}.pptx", mode=mode)
         words = " ".join(sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame)
         assert "Dates not yet agreed" in words and "Go-live, week 20" in words
+
+
+def _custom(tmp_path, monkeypatch, edit=lambda s: s):
+    src = (ROOT / "layouts" / "custom" / "_template.py").read_text().replace("my_layout", "zz_screen_test")
+    (tmp_path / "custom").mkdir(exist_ok=True)
+    (tmp_path / "custom" / "zz_screen_test.py").write_text(edit(src))
+    with monkeypatch.context() as m:
+        m.setattr(bl, "HERE", tmp_path)
+        bl.load_custom()
+
+
+def test_a_custom_layouts_screen_limits_are_explained_and_can_be_set(tmp_path, monkeypatch):
+    """The presentation took a share of a custom layout's limits and never said so."""
+    import modes
+    slide = {"layout": "zz_screen_test", "title": "Two checks hold most of the delay today",
+             "items": [{"head": "First", "text": "The contract check waits until the bank details are confirmed by finance"}, {"head": "Second", "text": "Short"}]}
+    spec = {"title": "t", "layout_sample": True, "slides": [slide]}
+    field = 'fields={"head": 30, "text": 90}'
+    try:
+        _custom(tmp_path, monkeypatch)
+        found = [p for p in bl.check(copy.deepcopy(spec), tmp_path) if "presentation version" in p]
+        assert len(found) == 1 and "worked out from the layout's own" in found[0] and "text 90" in found[0] and "screen=" in found[0]
+        assert "worked out" in bl.limits("zz_screen_test")
+        for says, text, items in (('screen="same"', 90, 4), ('screen={"fields": {"text": 75}, "max_items": 3}', 75, 3)):
+            _custom(tmp_path, monkeypatch, lambda s: s.replace(field + ")", field + ", " + says + ")"))
+            slot = modes.present_slots(bl.REGISTRY["zz_screen_test"])["items"]
+            assert slot["fields"] == {"head": 30, "text": text} and slot["max_items"] == items
+            assert not [p for p in bl.check(copy.deepcopy(spec), tmp_path) if "presentation version" in p]
+            assert "worked out" not in bl.limits("zz_screen_test")
+    finally:
+        bl.REGISTRY.pop("zz_screen_test", None)
+        sys.modules.pop("custom_zz_screen_test", None)
+
+
+def test_the_band_of_a_section_slide_is_a_shade_of_the_theme_accent(tmp_path):
+    """Recoloured in PowerPoint, everything followed except the band behind the current part."""
+    from pptx import Presentation
+    agenda = {"type": "agenda", "title": "Agenda", "current": 2, "items": [{"heading": h} for h in ("Where we stand", "What we found", "What we ask for")]}
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [agenda, bl.gallery_slide("summary_panel")]}, tmp_path / "d.pptx", strict=False)
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        band = next(sh for sh in Presentation(str(f)).slides[0].shapes if sh.shape_type == 1 and sh.width > 9e6 and sh.height > 2e5)
+        assert band._element.spPr.find(".//{*}solidFill/{*}schemeClr").get("val") == "accent1"

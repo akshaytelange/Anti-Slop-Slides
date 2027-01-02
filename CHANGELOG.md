@@ -2,6 +2,19 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: status decks (2027-01-01)
+
+- **Three layouts.** `summary_panel`: the summary as one filled panel, two to four points side by side, each led by its key figure (or an icon when no point has a figure), with the ask in a line below. `projects_by_stage`: every item of a portfolio as a bar on one scale, grouped by the stage it has reached. `number_journey`: how one figure (a cost, a lead time, a headcount) moved over dated steps, each with its reason, against an optional line for the target or budget. Catalog: 103 layouts.
+- **Process cards lead with the date or key number** (`chevron_flow`), with short lines and no bullets; a step with a `"state"` takes that state's shade.
+- **Due dates get a column** (`progress_to_total` `"columns"` and `"cells"`); a date nobody set is drawn as "No date set".
+- **Colours follow the theme** on process arrows, pipeline rows, plain Gantt bars, chart context bars and the agenda's band.
+- **The agenda's band is saved as a shade of the theme colour**, so PowerPoint's Colors menu recolours it too; it was a fixed colour before.
+- **A custom layout's screen limits are explained and can be set.** The presentation version takes a share of the limits a layout declares; `check` and `limits` now say so, and `screen=` on a field states its own.
+- **`"speaker_notes"`** on any slide, and `"no_closing_ask"` for a deck the person wants without an ask.
+- **Short content starts under the title.** Tables, rows, plans and steps with few items stood in the middle of the slide, which left a gap under the title; the blank space now stays at the bottom, and `design_review.py` fails a centred table as a gap.
+- `whole_and_part` no longer draws a small line under the highlighted part; its coloured label marks it.
+- Faults from a second real deck: see the pull request.
+
 ## Unreleased: a first draft that needs fewer corrections (2026-12-31)
 
 A first draft passed every check and still came back with corrections: this year's result and next year's target on one picture, figures nobody had asked for (a monthly rate and a count worked out from an average), parts of a total given in one measure only, a peer table that compared the wrong thing, and a slide nobody needed. None of it was about looks, and nothing in the skill asked for it. Five rules now do, each enforced by `check` (`layouts/draft_checks.py`, guide in `references/first-draft-rules.md`).

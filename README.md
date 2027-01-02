@@ -136,7 +136,7 @@ When there is a decision and the audience's view is unknown, it writes two story
 
 ## Layout Library and the Two Versions
 
-The skill picks each slide's layout from a catalog of 100 (76 visual layouts drawn as editable shapes, 24 chart and table layouts) and creates a new one under `layouts/custom/` when none fits. See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`. `references/consulting-layout-coverage.md` maps the slide types consulting firms use to these layouts.
+The skill picks each slide's layout from a catalog of 103 (79 visual layouts drawn as editable shapes, 24 chart and table layouts) and creates a new one under `layouts/custom/` when none fits. See `layouts/CATALOG.md`, `layouts/gallery.png` and `references/layout-library.md`. `references/consulting-layout-coverage.md` maps the slide types consulting firms use to these layouts.
 
 Every brief is built in two versions from one spec (`references/two-versions.md`):
 

@@ -3049,13 +3049,16 @@ def render_agenda(slide, theme, spec, page_num, default_source):
         if current is not None and i == current:
             # The part about to start stands on a pale band, so the slide reads at once as "a new part begins here".
             band_h = min(step - Inches(0.24), Inches(0.96) if it.get("text") else Inches(0.60))
-            add_rect(slide, M_LEFT - Inches(0.16), y - Inches(0.12), CONTENT_W + Inches(0.32), band_h, theme["track"])
+            # The band is a pale shade of the deck's own colour, and is saved as a shade of the theme's accent, so it
+            # follows the theme of the spec and the Colors menu in PowerPoint.
+            add_rect(slide, M_LEFT - Inches(0.16), y - Inches(0.12), CONTENT_W + Inches(0.32), band_h, lighter(theme["accent"], 0.88))
         add_text(slide, theme, M_LEFT, y, num_w, Inches(0.36), str(i), size=SZ_HEADER, bold=True, color=num_col)
         add_text(slide, theme, text_x, y, text_w, Inches(0.36), str(it["heading"]), size=SZ_HEADER, bold=True, color=ink)
         if it.get("text") and step >= Inches(0.62):
             add_text(slide, theme, text_x, y + Inches(0.36), text_w, Inches(0.32), str(it["text"]), color=theme["muted"])
         if it.get("pages"):
-            add_text(slide, theme, SLIDE_W - M_RIGHT - pages_w, y, pages_w, Inches(0.36), str(it["pages"]),
+            # Smaller type than the heading: set a little lower, so both stand on one baseline.
+            add_text(slide, theme, SLIDE_W - M_RIGHT - pages_w, y + Inches(0.045), pages_w, Inches(0.32), str(it["pages"]),
                      color=theme["muted"], align=PP_ALIGN.RIGHT)
         if i < len(items) and current not in (i, i + 1):    # no hairline against the band of the part that starts
             add_rule(slide, text_x, y + step - Inches(0.16), CONTENT_W - num_w, theme["rule"], height_pt=0.5)

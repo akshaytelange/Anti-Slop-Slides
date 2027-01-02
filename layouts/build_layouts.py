@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 import kit  # noqa: E402
 from kit import Deck  # noqa: E402
 import library  # noqa: E402
-from library import REGISTRY  # noqa: E402
+from library import COMMON, REGISTRY  # noqa: E402
 import library_more  # noqa: E402,F401  (registers the added layouts)
 import library_extra  # noqa: E402,F401  (registers the seven layouts added last)
 import library_frames  # noqa: E402,F401  (registers the seven structure layouts)
@@ -42,6 +42,7 @@ import library_present  # noqa: E402,F401  (registers the presentation layouts)
 import library_screen  # noqa: E402,F401  (registers the five layouts drawn for a room)
 import library_pictures  # noqa: E402,F401  (registers the three layouts that draw the message instead of listing it)
 import library_plans  # noqa: E402,F401  (registers the plan, coverage, progress and long ranking layouts)
+import library_status  # noqa: E402,F401  (registers the summary panel and projects by stage)
 import library_compose  # noqa: E402,F401  (registers the layout that combines components)
 import modes  # noqa: E402
 import present_examples  # noqa: E402,F401  (example wording for the presentation version)
@@ -162,6 +163,25 @@ def normalize_highlight(c: dict, n: int = 0) -> list[str]:
     return out
 
 
+def scaled_note(c: dict, n: int, found: list[str]) -> list[str]:
+    """A layout made for one deck states its limits once, for the pre-read, and the presentation version takes a share
+    of them. The first message about such a field says where its limit comes from, and how the layout sets its own."""
+    lid = c.get("layout")
+    if not is_custom(lid):
+        return found
+    slots, now, told, out = REGISTRY[lid]["slots"], modes.present_slots(REGISTRY[lid]), set(), []
+    for p in found:
+        m = re.search(rf"\({re.escape(lid)}\) (\w+)", p)
+        name = m.group(1) if m else None
+        if name in slots and name not in told and name not in COMMON and slots[name].get("screen") is None and _cap(slots[name]) != _cap(now.get(name)):
+            told.add(name)
+            p += (f" The presentation limits of \"{name}\" are worked out from the layout's own (pre-read: {_cap(slots[name])}; presentation: {_cap(now.get(name))}), "
+                  "because larger type leaves less room. If the drawing holds more on screen, write that on the field in the layout: S(..., screen=\"same\"), "
+                  "or screen={\"max_chars\": ..., \"max_items\": ..., \"fields\": {...}}.")
+        out.append(p)
+    return out
+
+
 def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     """Check one slide against its layout's capacity. In "present" mode the
     slide is checked against the smaller capacity of the projected version."""
@@ -255,8 +275,12 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
                     a_, b_ = r.get("start"), r.get("end")
                     if not (whole(a_) and whole(b_) and 1 <= a_ <= b_ <= total):
                         out.append(f"slide {n} ({lid}) rows[{i}]: \"start\" and \"end\" are step numbers from 1 to {total}, start first.")
-                    if r.get("milestone") is not None and not (whole(r["milestone"]) and 1 <= r["milestone"] <= total):
-                        out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}.")
+                    ms_ = r.get("milestone")
+                    if ms_ is not None and not all(whole(m_) and 1 <= m_ <= total for m_ in (ms_ if isinstance(ms_, list) else [ms_])):
+                        out.append(f"slide {n} ({lid}) rows[{i}].milestone: a step number from 1 to {total}, or a list of them.")
+                    for eb_ in r.get("more_bars") or []:
+                        if not (isinstance(eb_, dict) and whole(eb_.get("start")) and whole(eb_.get("end")) and 1 <= eb_["start"] <= eb_["end"] <= total):
+                            out.append(f"slide {n} ({lid}) rows[{i}].more_bars: each is {{\"start\", \"end\"}} in step numbers from 1 to {total}, start first.")
                     if r.get("milestone_at") not in (None, "start", "middle", "end"):
                         out.append(f"slide {n} ({lid}) rows[{i}].milestone_at: \"start\", \"middle\" or \"end\", not \"{r['milestone_at']}\".")
                 import kit as _kit
@@ -357,9 +381,11 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "progress_to_total":
         for i, it in enumerate(c.get("items") or []):
             unknown = "done" in it and it["done"] is None and num_(it.get("total")) and it["total"] > 0
-            if not unknown and not (num_(it.get("done")) and num_(it.get("total")) and it["total"] > 0 and 0 <= it["done"] <= it["total"]):
+            no_total = "total" in it and it["total"] is None and (it.get("done") is None or (num_(it.get("done")) and it["done"] >= 0))
+            if not unknown and not no_total and not (num_(it.get("done")) and num_(it.get("total")) and it["total"] > 0 and 0 <= it["done"] <= it["total"]):
                 out.append(f"slide {n} ({lid}) items[{i}]: needs numeric \"done\" and \"total\", with the total above zero and done no larger than it. "
-                           "For a count nobody has reported write \"done\": null, which is drawn as not reported and not as zero.")
+                           "For a count nobody has reported write \"done\": null, which is drawn as not reported and not as zero; for an item that has no total yet "
+                           "write \"total\": null, which is drawn as \"No total set\" with no bar.")
     if lid == "ranked_bars_long":
         its = c.get("items") or []
         if not all(num_(it.get("value")) and it["value"] >= 0 for it in its):
@@ -424,7 +450,7 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found", "unconfirmed"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found", "unconfirmed", "speaker_notes", "dates_in_notes_ok"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -773,11 +799,18 @@ def accent_notes(c: dict, n: int) -> list[str]:
     return out
 
 
+NAMED_NUMBER = re.compile(r"\b(?:phase|part|step|stage|wave|round|release|version|sprint|tier|level|lot|batch|option|scenario|horizon|week|day|quarter|"
+                          r"line|site|plant|unit|zone|no\.?|number)\s+\d{1,3}\b|\b[QH][1-4]\b|\bFY\s?\d{2,4}\b", re.I)
+
+
 def title_figures(c: dict, made: list[dict], n: int) -> list[str]:
     """The figure a title quotes must be on the screen under it, not only in the speaker notes."""
-    body = lambda sl: modes.numbers({k: v for k, v in sl.items() if k not in ("title", "present", "source", "part", "assumed")})  # noqa: E731
+    # What the parts of a bar are labelled with is on the slide too (whole_and_part writes each part's figure).
+    body = lambda sl: (modes.numbers({k: v for k, v in sl.items() if k not in ("title", "present", "source", "part", "assumed")})  # noqa: E731
+                       | modes.numbers(sl.get("parts") if isinstance(sl.get("parts"), list) else None))
     # A date in the title ("by 31 March 2027") is not a figure the slide has to prove.
     title = re.sub(r"\b\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b(?:19|20)\d\d\b", " ", str(c.get("title") or ""))
+    title = NAMED_NUMBER.sub(" ", title)      # "Phase 2" names a phase; it is not a figure the slide has to show
     want = modes.numbers(title) & body(c)
     shown = set().union(*[body(m) for m in made] or [set()])
     lost = sorted(want - shown)
@@ -803,6 +836,7 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
     for n, c in enumerate(spec["slides"], 1):
         full = modes.notes_for(c)
         said: list[str] = []
+        at = len(problems)
         over = c.get("present") if isinstance(c.get("present"), dict) else {}
         known = "type" in c or c.get("layout") in REGISTRY
         kept = modes.keep_slide(c, said, simple_all) if known and (rule == "same" or over.get("simple") is False) else None
@@ -835,6 +869,7 @@ def present_spec(spec: dict) -> tuple[dict, list[str], list[str]]:
             problems += [p for m in made for p in validate(m, n, "present")]
         problems += [f"slide {n} {m}" for m in said if not m.endswith(modes.SPOKEN)]
         LAST_SPOKEN.extend(f"slide {n} {m}" for m in said if m.endswith(modes.SPOKEN))
+        problems[at:] = scaled_note(c, n, problems[at:])
         if kept is None and "type" not in c and c.get("layout") not in REGISTRY:
             made = [c]
         problems += modes.same_story(c, made, n)
@@ -1143,6 +1178,14 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
         warnings = _build_mixed(made, out, spec.get("theme"), spec_dir or Path.cwd(), mode == "present")
     else:
         out, warnings = build(made, out, strict=strict and mode == "read", deck_class=modes.PresentDeck if mode == "present" else Deck)
+    if notes is None and any(modes.own_notes(c) for c in made["slides"]):
+        # The presenter's own notes are in the pre-read file as well, so either file can be presented from.
+        from pptx import Presentation
+        prs = Presentation(str(out))
+        for slide, c in zip(prs.slides, made["slides"]):
+            if modes.own_notes(c):
+                slide.notes_slide.notes_text_frame.text = modes.own_notes(c)
+        prs.save(str(out))
     if notes is not None:
         _finish_present(out, notes, {i for i, c in enumerate(made["slides"]) if "type" in c})
     elif spec.get("_assumed_text") and not spec.get("assumed_appendix"):
@@ -1359,21 +1402,23 @@ def _cap(slot: dict | None) -> str:
 
 
 def limits(lid: str) -> str:
-    """What every field of a layout holds. The presentation keeps the pre-read slide, so one
-    limit serves both versions; the last column is the simpler screen version, used only for a
-    slide too dense for a room or when its author asks for it."""
+    """What every field of a layout holds, in the pre-read and in the presentation version. The presentation keeps the
+    picture and its larger type leaves less room for words, so its limits are smaller."""
     e = REGISTRY[lid]
-    lines = [f"{lid}: {e['name']}", f"{'field':<16}{'pre-read and presentation':<58}simpler screen version"]
+    lines = [f"{lid}: {e['name']}", f"{'field':<16}{'pre-read':<66}presentation version"]
     staged = lid in modes.STAGE_NOTE
-    ps = {} if staged else modes.present_slots(e)
+    ps = modes.present_slots(e)
     for name, slot in e["slots"].items():
         if name in ("part", "assumed"):
             continue
-        screen = ("90 characters" if name == "title" else _cap(slot) if name == "source" else "see below") if staged else _cap(ps.get(name))
-        lines.append(f"{name:<16}{_cap(slot):<58}{screen}")
+        screen = _cap(ps.get(name))
+        lines.append(f"{name:<16}{_cap(slot):<66}{screen}")
     if staged:
         lines.append("The simpler screen version is " + modes.STAGE_NOTE[lid])
-    lines.append(f"A slide of more than {modes.DENSE_WORDS} words takes the simpler version on screen, and the build says so. "
+    if is_custom(lid) and any(s.get("screen") is None for k, s in e["slots"].items() if k not in COMMON):
+        lines.append("The presentation limits of this custom layout are worked out from its pre-read limits. Where the drawing holds more or "
+                     "less on screen, write them on the field: S(..., screen=\"same\") or S(..., screen={\"max_chars\": ...}).")
+    lines.append(f"A slide of more than {modes.DENSE_WORDS} words takes the simpler screen version, and the build says so. "
                  "Ask for it on one slide with \"present\": {\"simple\": true}.")
     return "\n".join(lines)
 
@@ -1419,7 +1464,7 @@ def write_catalog():
              f"{len(entries)} layouts. Engine `layouts` is drawn by `layouts/build_layouts.py`; "
              "engine `build_deck` is drawn by `scripts/build_deck.py` (use `--theme warm_teal` to match).", "",
              "The presentation version of a slide is the same slide in larger type. The last-but-one column is the "
-             "simpler screen version, used only when a slide is too dense for a room or its author asks for it.", ""]
+             "what it holds on screen, where larger type leaves less room; \"Becomes ...\" names the simpler layout a slide takes only when it is too dense for a room or its author asks for it.", ""]
     fams: dict[str, list[dict]] = {}
     for e in entries:
         fams.setdefault(e["family"], []).append(e)
@@ -1483,6 +1528,13 @@ FORECAST_WORDS = re.compile(r"\b(?:next (?:year|quarter|period|month)|forecast|i
 ONE_AMOUNT_ASK = re.compile(r"\b(?:how much|how many|share of|grown|growth|trend|over (?:time|\w+ years)|steps? to|largest|smallest|biggest)\b", re.I)
 
 
+# "How did the quote move after each review", "how did the estimate get from the first figure to this one": one figure
+# that was revised in steps. A bridge ("how do we get from last year's cost to this year's") is left to the waterfall.
+JOURNEY_ASK = re.compile(r"(?=.*\b(?:estimates?|quotes?|quotations?|bids?|offers?|requests?|forecasts?|figure|number|cost|price|budget|amount)\b)"
+                         r"(?=.*\b(?:moved?|changed?|revised|revisions?|get to|got to|went|rose|fell|journey)\b)"
+                         r"(?=.*\b(?:first|each|step by step|review|rounds?|versions?|revised|revisions?|get to|got to|journey)\b)", re.I | re.S)
+
+
 def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[float, dict]]:
     q = words(query)
     for pattern, meaning in MEANS:
@@ -1504,6 +1556,8 @@ def suggest(query: str, items: int | None = None, top: int = 5) -> list[tuple[fl
             score += -4 if ONE_AMOUNT_ASK.search(query) else 4 if EACH_ASK.search(query) else 0
         if e["id"] == "two_options":                    # a choice between exactly two; with three or more it is the wrong picture
             score += 8 if TWO_ASK.search(query) else -4
+        if e["id"] == "number_journey":
+            score += 8 if JOURNEY_ASK.search(query) else -4
         if e["id"] == "funnel_and_forecast" and not (FUNNEL_WORDS.search(query) and FORECAST_WORDS.search(query)):
             score -= 8
         # A question with two parts of different shapes ("where does each stand, and what meeting moves them") is a composition.

@@ -438,8 +438,7 @@ def issue_tree(d: Deck, s, c):
     need = max(72, most * lp) + 24                                      # one branch with its answers
     pitch = min(int((BODY_H + GAP) / len(br)) // 8 * 8, max(96, need // 8 * 8 + (8 if need % 8 else 0)))
     height = pitch * (len(br) - 1) + max(72, most * lp)
-    from library import centred_top
-    top = centred_top(height)
+    top = BODY_Y0
     mids = [top + max(72, most * lp) / 2 + i * pitch for i in range(len(br))]
     centre = (mids[0] + mids[-1]) / 2
     d.tbox(s, X0, centre - 72, qw, 144, c["question"], fill="panel", line=None, size=T_HEAD, bold=True, pad=20)

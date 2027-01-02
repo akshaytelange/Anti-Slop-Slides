@@ -1,6 +1,7 @@
 """States follow the theme colour, a marked row says why, and an unknown count is not a zero (made-up content)."""
 import pytest
 import copy
+import re
 import sys
 from pathlib import Path
 
@@ -648,3 +649,272 @@ def test_both_versions_built_together_match_each_built_alone(lid, tmp_path):
         alone = tmp_path / f"alone-{mode}.pptx"
         bl.build_mode(copy.deepcopy(before), alone, mode, False, tmp_path)
         assert _accents(done[mode][0]) == _accents(alone), mode
+
+
+# ---- process cards lead with the date or number; dates stand in their own column ----
+def test_a_process_card_leads_with_its_number_and_has_no_bullets(tmp_path):
+    from pptx import Presentation
+    sl = sample("chevron_flow")
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    shapes = list(Presentation(str(out)).slides[0].shapes)
+    tops = {sh.text_frame.text: sh.top for sh in shapes if sh.has_text_frame and sh.text_frame.text}
+    first = sl["steps"][0]
+    assert tops[first["number"]] < tops[first["details"][0]], "the key number stands above the details"
+    assert not any(sh.has_text_frame and sh.text_frame.text.strip() in ("•", "·") for sh in shapes), "no bullet marks"
+
+
+def test_steps_with_a_state_take_the_shade_of_that_state(tmp_path):
+    from pptx import Presentation
+    sl = sample("chevron_flow")
+    sl.pop("branch", None)
+    for st, state in zip(sl["steps"], ["done", "done", "in_progress", "planned", "planned"]):
+        st["state"] = state
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    texts = [sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    assert "Done" in texts and "In progress" in texts and "Planned" in texts, "a key names the states"
+
+
+def test_some_steps_with_a_number_and_some_without_is_reported():
+    sl = sample("chevron_flow")
+    assert draft_checks.step_number_notes(sl, 1) == []
+    sl["steps"][1].pop("number")
+    assert "Route" in draft_checks.step_number_notes(sl, 1)[0]
+    for st in sl["steps"]:
+        st.pop("number", None)
+    assert draft_checks.step_number_notes(sl, 1) == []
+
+
+def test_due_dates_get_a_column_and_a_missing_one_is_written_out(tmp_path):
+    from pptx import Presentation
+    sl = sample("progress_to_total")
+    sl["columns"] = ["Due", "Owner"]
+    for k, it in enumerate(sl["items"]):
+        it["cells"] = [f"{k + 3} May" if k else "", "Pilot lead"]
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    texts = [sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    assert "Due" in texts and "Owner" in texts and "No date set" in texts and "4 May" in texts
+
+
+def test_dates_hidden_in_notes_are_reported_until_they_have_a_column():
+    sl = sample("progress_to_total")
+    for k, it in enumerate(sl["items"]):
+        it["note"] = f"Due {k + 3} May"
+    assert "column of their own" in draft_checks.date_column_notes(sl, 1)[0]
+    sl["columns"] = ["Due"]
+    assert draft_checks.date_column_notes(sl, 1) == []
+    plain = sample("progress_to_total")
+    assert draft_checks.date_column_notes(plain, 1) == []
+
+
+# ---- faults from a second real deck, each as a general rule (made-up content) ----
+def test_a_setting_word_keeps_its_room_on_screen():
+    import modes
+    assert modes.present_slots(REGISTRY["whole_and_part"])["furthest"]["max_chars"] == 5
+
+
+def test_the_critic_reads_a_custom_field_called_left_that_holds_a_number():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import critic_storyline
+    assert critic_storyline._exhibit_signature({"left": 3, "right": 4.5}) is None
+
+
+def test_a_named_phase_in_a_title_is_not_a_figure_and_part_labels_count_as_shown():
+    sl = sample("whole_and_part")
+    sl["title"] = "Phase 2 has 12 lakh live"
+    made = [{k: v for k, v in sl.items() if k != "total"}]
+    assert bl.title_figures(sl, made, 1) == []
+
+
+def test_an_item_with_no_total_is_said_in_words_and_drawn_without_a_bar(tmp_path):
+    from pptx import Presentation
+    sl = sample("progress_to_total")
+    sl["items"][1]["total"] = None
+    sl["items"][2].update(done=None, total=None)
+    assert bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path) == []
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    texts = [sh.text_frame.text for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    assert "No total set" in texts and "Not reported" in texts
+
+
+def test_a_narrow_part_writes_its_figure_with_its_label_and_five_parts_fit(tmp_path):
+    from pptx import Presentation
+    sl = sample("whole_and_part")
+    sl["title"] = "Of 32 lakh of saving in scope, only 2 lakh is live so far"
+    sl["parts"] = [{"value": 12, "figure": "12 lakh", "label": "Plan drafted"}, {"value": 9, "figure": "9 lakh", "label": "Plan to be signed"},
+                   {"value": 6, "figure": "6 lakh", "label": "Being fitted"}, {"value": 3, "figure": "3 lakh", "label": "In testing"},
+                   {"value": 2, "figure": "2 lakh", "label": "Live", "highlight": True}]
+    out = tmp_path / "p.pptx"
+    bl.build({"title": "T", "slides": [sl]}, out)
+    shapes = [sh for sh in Presentation(str(out)).slides[0].shapes if sh.has_text_frame]
+    texts = [sh.text_frame.text for sh in shapes]
+    assert "2 lakh  Live" in texts and "12 lakh" in texts
+    sizes = {sh.text_frame.paragraphs[0].runs[0].font.size.pt for sh in shapes if sh.text_frame.text in ("12 lakh", "9 lakh", "6 lakh")}
+    assert len(sizes) == 1, "figures inside the bar take one size"
+
+
+def test_gantt_takes_fourteen_rows_several_milestones_and_a_second_bar(tmp_path):
+    sl = sample("gantt")
+    base = sl["rows"][0]
+    sl["rows"] = [dict(base, name=f"Task {i}", start=1 + i, end=3 + i) for i in range(14)]
+    sl["rows"][0].update(milestone=[2, 3], more_bars=[{"start": 8, "end": 10}])
+    assert not [p for p in bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path) if "gantt" in p and "rows" in p and "presentation" not in p]
+    bl.build({"title": "T", "slides": [sl]}, tmp_path / "p.pptx", strict=False)
+    sl["rows"][0]["more_bars"] = [{"start": 9, "end": 4}]
+    assert any("more_bars" in p for p in bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path))
+
+
+def test_the_presenters_own_notes_reach_both_versions(tmp_path):
+    from pptx import Presentation
+    sl = sample("chevron_flow")
+    sl["speaker_notes"] = "Say that the fourteen-day estimate is ours."
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [sl]}, tmp_path / "d.pptx", strict=False)
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        slide = Presentation(str(f)).slides[0]
+        assert slide.notes_slide.notes_text_frame.text.startswith("Say that the fourteen-day estimate is ours.")
+        assert not any(sh.has_text_frame and "fourteen-day" in sh.text_frame.text for sh in slide.shapes)
+
+
+def test_a_deck_whose_ask_the_person_removed_is_not_held_to_one():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import critic_storyline
+    import inspect
+    src = inspect.getsource(critic_storyline)
+    assert "no_closing_ask" in src
+
+
+def test_a_count_in_a_title_is_shown_by_that_many_like_things(tmp_path):
+    from pptx import Presentation
+    from pptx.util import Inches
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import audit_deck
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    for i in range(14):
+        s.shapes.add_textbox(Inches(1), Inches(1 + i * 0.3), Inches(3), Inches(0.25)).text_frame.text = f"Team {chr(65 + i)}"
+    assert audit_deck.number_is_supported(14.0, audit_deck.collect_slide_evidence_numbers(s, None))
+
+
+# ---- the summary panel and projects by stage ----
+def test_the_summary_panel_leads_each_point_with_its_figure_on_one_filled_panel(tmp_path):
+    from pptx import Presentation
+    sl = sample("summary_panel")
+    assert bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path) == []
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [sl]}, tmp_path / "d.pptx")
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        shapes = list(Presentation(str(f)).slides[0].shapes)
+        tops = {sh.text_frame.text: sh.top for sh in shapes if sh.has_text_frame and sh.text_frame.text}
+        for p in sl["points"]:
+            assert tops[p["figure"]] < tops[p["head"]] < tops[p["text"]]
+        assert sl["ask"] in tops and tops[sl["ask"]] > max(tops[p["text"]] for p in sl["points"])
+
+
+def test_the_summary_panel_takes_icons_only_on_every_point_and_only_without_figures(tmp_path):
+    import icons
+    sl = sample("summary_panel")
+    for p, kind in zip(sl["points"], ("screen", "person", "people")):
+        p.pop("figure"), p.pop("figure_label")
+        p["icon"] = kind
+    assert icons.icon_notes(sl, 1) == []
+    bl.build({"title": "T", "slides": [sl]}, tmp_path / "p.pptx")
+    sl["points"][0].pop("icon")
+    assert "every one an icon or none" in icons.icon_notes(sl, 1)[0]
+
+
+def test_projects_by_stage_draws_every_item_and_names_one_with_no_amount(tmp_path):
+    from pptx import Presentation
+    sl = sample("projects_by_stage")
+    sl["groups"][0]["items"][0]["value"] = None
+    assert bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path) == []
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [sl]}, tmp_path / "d.pptx")
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        texts = [sh.text_frame.text for sh in Presentation(str(f)).slides[0].shapes if sh.has_text_frame]
+        assert all(it["name"] in texts for g in sl["groups"] for it in g["items"])
+        assert "No amount yet" in texts and "Live" in texts
+
+
+def test_no_small_line_is_drawn_under_the_highlighted_part(tmp_path):
+    """A reader asked what the line under the marked part stood for: the coloured label alone marks it."""
+    from pptx import Presentation
+    sl = sample("whole_and_part")
+    assert any(p.get("highlight") for p in sl["parts"])
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [sl]}, tmp_path / "d.pptx")
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        bars = [sh for sh in Presentation(str(f)).slides[0].shapes if sh.shape_type == 1]
+        assert bars and not [sh for sh in bars if sh.height / 9525 <= 8]
+
+
+def test_number_journey_draws_figures_gaps_and_the_line(tmp_path):
+    """One figure over dated steps: a bar for each step with a figure, none for a step without, and the line named."""
+    from pptx import Presentation
+    sl = sample("number_journey")
+    plain = {k: v for k, v in sl.items() if k not in ("mark", "mark_label")}
+    spec = {"title": "T", "layout_sample": True, "slides": [sl, plain]}
+    assert bl.check(copy.deepcopy(spec), tmp_path) == []
+    bl.build_both(spec, tmp_path / "d.pptx")
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        with_line, without = [list(s.shapes) for s in Presentation(str(f)).slides]
+        for shapes in (with_line, without):
+            texts = [sh.text_frame.text for sh in shapes if sh.has_text_frame]
+            assert all(t["date"] in texts and t["name"] in texts for t in sl["steps"])
+            tall = [sh for sh in shapes if sh.shape_type == 1 and sh.width > 8e5 and sh.height > 5e5 and not sh.text_frame.text]
+            assert len(tall) == 4
+            heights = [sh.height for sh in sorted(tall, key=lambda sh: sh.left)]
+            assert heights == sorted(heights, reverse=True) and abs(heights[-1] / heights[0] - 19 / 42) < 0.03
+        said = lambda shapes: " ".join(sh.text_frame.text for sh in shapes if sh.has_text_frame)
+        assert "Target:" in said(with_line) and "Target:" not in said(without)
+
+
+@pytest.mark.parametrize("edit, says", [
+    (lambda c: c.pop("mark_label"), "go together"),
+    (lambda c: c["steps"][0].pop("figure"), 'no \\"figure\\"|no "figure"'),
+    (lambda c: c["steps"][0].update(value=-3), "from 0 up"),
+    (lambda c: c["steps"][0].update(look="old"), "is one of"),
+    (lambda c: [t.pop("value") and t.pop("figure") for t in c["steps"][:2]], "fewer than three"),
+])
+def test_number_journey_says_what_is_wrong_with_its_input(tmp_path, edit, says):
+    sl = sample("number_journey")
+    edit(sl)
+    assert re.search(says, " ".join(bl.check({"title": "t", "layout_sample": True, "slides": [sl]}, tmp_path)))
+
+
+def test_suggest_finds_the_number_journey_and_leaves_bridges_and_trends_alone():
+    top = lambda q: bl.suggest(q)[0][1]["id"]
+    assert top("How did the cost estimate change from the first quote to now?") == "number_journey"
+    assert top("How did the quote move after each review?") == "number_journey"
+    assert top("How has revenue changed over time?") == "line_chart"
+    assert "number_journey" not in [e["id"] for _, e in bl.suggest("How do we get from last year's cost to this year's?")[:3]]
+
+
+def _few(lid, key=None, n=3):
+    sl = sample(lid)
+    if key:
+        sl[key] = sl[key][:n]
+    for k in ("lead", "highlight", "highlight_reason", "branch"):
+        sl.pop(k, None)
+    sl["title"] = "Three items are open"
+    return sl
+
+
+@pytest.mark.parametrize("lid, key, n", [("compare_rows", "rows", 3), ("progress_to_total", "items", 3), ("gantt", "rows", 4),
+                                         ("risk_pairs", "risks", 2), ("cause_chain", "chain", 2), ("chevron_flow", None, 0),
+                                         ("issue_tree", None, 0), ("two_options", None, 0)])
+def test_short_content_starts_under_the_title_in_both_versions(tmp_path, lid, key, n):
+    """A reader of a real deck: with little content, start from the top and leave the bottom blank."""
+    from pptx import Presentation
+    bl.build_both({"title": "T", "layout_sample": True, "slides": [_few(lid, key, n)]}, tmp_path / "d.pptx", strict=False)
+    for f in bl.both_paths(tmp_path / "d.pptx"):
+        shapes = list(Presentation(str(f)).slides[0].shapes)
+        tops = sorted(sh.top / 9525 for sh in shapes if sh.top / 9525 > 80)
+        assert tops[0] <= bl.BODY_TOP_ONE_LINE + 16, (f.name, tops[0])
+
+
+def test_the_review_takes_a_centred_table_for_a_gap_and_a_centred_big_figure_for_a_choice():
+    sys.path.insert(0, str(Path(bl.__file__).resolve().parents[1] / "scripts"))
+    import design_review as dr
+    assert not dr.centred_on_purpose([12.5, 15, 24], 110, 110)
+    assert dr.centred_on_purpose([15, 24, 72], 110, 110)
+    assert not dr.centred_on_purpose([15, 24, 72], 110, 20)

@@ -195,6 +195,18 @@ def ask_notes(c: dict, n: int, library_deck: bool) -> list[str]:
 LIST_ITEM = re.compile(r"^\s*(?:[-*•]|\(?\d{1,2}[.)]|\(?[a-z]\))\s+")
 
 
+# A sentence that speaks to whoever makes the deck, about the deck: feedback on an earlier version or an instruction
+# on how to draw it. It has to be followed, but it is not content that a slide must carry.
+TO_THE_MAKER = re.compile(r"\b(slides?(?: number)? \d+|this slide|that slide|version \d+|layouts?|templates?|"
+                          r"colou?rs?|fonts?|bullet points?|the header|the title|look(?:s|ed|ing)? (?:better|good|natural|dry|boxy|plain)|please|can you|could you|"
+                          r"i (?:want|wanted|like|liked|am liking|think|feel|had|would)|you (?:have|had|can|could|should|did)|make (?:it|sure|this|the)|"
+                          r"remove the|redo|rework|feedbacks?)\b", re.I)
+
+
+def to_the_maker(sentence: str) -> bool:
+    return bool(TO_THE_MAKER.search(sentence))
+
+
 def brief_items(brief: str) -> list[str]:
     """The brief cut into the points a reader would tick off: each list item and each sentence
     of running text. Headings and lines with nothing to cover are left out."""
@@ -208,7 +220,7 @@ def brief_items(brief: str) -> list[str]:
         line = LIST_ITEM.sub("", line)
         for sent in re.split(r"(?<=[.;!?])\s+(?=[A-Z(])", line):
             sent = sent.strip()
-            if len(stems(sent)) >= 3:
+            if len(stems(sent)) >= 3 and not to_the_maker(sent):
                 items.append(sent)
     return items
 

@@ -11,7 +11,7 @@ version. Example content is made up.
 from __future__ import annotations
 
 from kit import BODY_W, BODY_Y0, BODY_Y1, T_BODY, T_CAPTION, T_HEAD, X0, X1, Deck
-from library import S, centred_top, layout, mid, on_screen
+from library import S, layout, mid, on_screen
 
 import kit
 
@@ -34,22 +34,22 @@ def gantt_total(c) -> int:
 
 @layout("gantt", "Gantt chart: tasks as bars on a time scale", "Process",
         "Which task runs when, what overlaps, and where are we today?",
-        "Four to ten tasks or workstreams with a start and an end on one time scale. You choose the scale for the slide: "
+        "Four to fourteen tasks or workstreams with a start and an end on one time scale. You choose the scale for the slide: "
         "\"units\" is how many steps it has (days, weeks, months, quarters, sprints) and \"unit_labels\" names them when numbers are not "
         "enough (\"Jan\", \"Feb\"). Optional: a band of periods above the scale (quarters over weeks, years over quarters, phases over "
-        "sprints), a group name that repeats down the rows (workstream, owner, site), one milestone a row, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. "
+        "sprints), a group name that repeats down the rows (workstream, owner, site), milestones on a row, a second bar for a task that stops and starts again, a lighter bar for provisional dates, and a line for today. Use the coarsest unit that shows the overlap: months when weeks add nothing. "
         "Colour has one meaning a slide. A plan: the accent is the row the title names. A progress report: give every row a "
         "\"state\" (done, in_progress, planned, late) and the bars take the theme colour, finished work the darkest, work under "
         "way lighter, planned work an outline and late work red, with a key under the chart; \"done_until\" draws the finished "
         "part of a bar that is under way. Rows run in the order of the work, first task at the top.",
-        "Three to five phases with what each delivers (use roadmap), dates without durations (use timeline), or more than ten rows "
+        "Three to five phases with what each delivers (use roadmap), dates without durations (use timeline), or more than fourteen rows "
         "(group them into workstreams first, or split the plan by workstream).",
         {"units": S("int", note="How many steps the scale has (2 to 53). Leave out when \"unit_labels\" or \"periods\" give it"),
          "unit_labels": S("strings", min_items=2, max_items=24, item_chars=6, note="One short label a step, in place of numbers"),
          "periods": S("list", min_items=1, max_items=6, fields={"name": 14},
                       note="Optional band above the scale. Each with \"units\": how many steps it spans; together they cover the scale"),
-         "rows": S("list", required=True, min_items=4, max_items=10, fields={"name": 34, "group": 18, "label": 18},
-                   note="Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"milestone\" (a step number; the diamond stands at the end of the bar's last step, at the start of its first step and in the middle of any other, and \"milestone_at\": \"start\", \"middle\" or \"end\" moves it), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"),
+         "rows": S("list", required=True, min_items=4, max_items=14, fields={"name": 34, "group": 18, "label": 18},
+                   note="Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"more_bars\" (a list of {start, end} for a task that stops and starts again), \"milestone\" (a step number, or a list of them; the diamond stands at the end of the bar's last step, at the start of its first step and in the middle of any other, and \"milestone_at\": \"start\", \"middle\" or \"end\" moves it), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"),
          "state_labels": S("row", fields={"done": 16, "in_progress": 16, "planned": 16, "late": 16}, note="Other words for the key of states"),
          "today": S("int", note="Step number where the today line is drawn"),
          "unit_name": S(max_chars=10, note="What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"),
@@ -78,11 +78,11 @@ def gantt(d: Deck, s, c):
     gx0 = X0 + gw + nw + 8                       # where the time scale starts
     ww = (X1 - gx0) / total
     ph, wh = (32 if periods else 0), 24
-    # A short plan keeps its row height and stands in the middle of the space instead of leaving the lower half empty.
+    # A short plan keeps its row height and starts under the title; the blank space stays at the bottom.
     foot0 = 28 if any(r.get("milestone") or r.get("provisional") or r.get("state") for r in rows) else 0
     room0 = (BODY_Y1 - foot0 - (BODY_Y0 + ph + wh + 8)) / len(rows)
     rh0 = next((v for v in (72.0, 64.0, 56.0, 48.0, 40.0) if v <= room0), room0)
-    y = centred_top(ph + wh + 8 + rh0 * len(rows) + foot0)
+    y = BODY_Y0
     x = gx0
     starts = []
     for i, p in enumerate(periods):
@@ -124,6 +124,7 @@ def gantt(d: Deck, s, c):
     left_labels, spans = [], []
     t = c.get("today")
     tx = gx0 + (t - 0.5) * ww if _is_num(t) and 1 <= t <= total else None
+    quiet = kit.ramp(0, 1, light=0.6, accent=d.t.get("accent"))[0]    # a plain bar: a calm shade of the deck's own colour
     for i, r in enumerate(rows):
         ry = top + i * rh
         on = bool(r.get("highlight"))
@@ -148,7 +149,7 @@ def gantt(d: Deck, s, c):
             if bw - split > 0:
                 d.state_box(s, bx + split, ry + (rh - bh) / 2, bw - split, bh, st)
         else:
-            d.box(s, bx, ry + (rh - bh) / 2, bw, bh, fill="accent" if on else ("tint" if soft else "grey"), line="muted" if soft else None, radius=0)
+            d.box(s, bx, ry + (rh - bh) / 2, bw, bh, fill="accent" if on else ("tint" if soft else quiet), line="muted" if soft else None, radius=0)
         lab_w = (9 * len(mid(r, "label")) + 8) if mid(r, "label") else 0
         spans.append([bx - 9, bx + bw + 9])               # what the row holds across the scale: its bar, label and diamond
         lx = bx + bw + 8
@@ -159,10 +160,20 @@ def gantt(d: Deck, s, c):
             spans[-1][1] = lx + lab_w
         elif lab_w:
             left_labels.append((i, bx, ry, r["label"]))
-        m = r.get("milestone")
-        if _is_num(m):
+        for extra in r.get("more_bars") or []:              # a task that stops and starts again: further bars on the same row
+            ea, eb = int(extra["start"]), int(extra["end"])
+            ex, ew = gx0 + (ea - 1) * ww, max(ww * (eb - ea + 1), 6)
+            if by_state and not soft:
+                d.state_box(s, ex, ry + (rh - bh) / 2, ew, bh, kit.state_of(extra.get("state")) or st)
+            else:
+                d.box(s, ex, ry + (rh - bh) / 2, ew, bh, fill="accent" if on else ("tint" if soft else quiet), line="muted" if soft else None, radius=0)
+            spans[-1] = [min(spans[-1][0], ex - 9), max(spans[-1][1], ex + ew + 9)]
+        ms = r.get("milestone")
+        for m in (ms if isinstance(ms, list) else [ms]):
+            if not _is_num(m):
+                continue
             from pptx.enum.shapes import MSO_SHAPE
-            at = r.get("milestone_at") or ("end" if m == b else "start" if m == a else "middle")
+            at = (r.get("milestone_at") if not isinstance(ms, list) else None) or ("end" if m == b else "start" if m == a else "middle")
             mx = gx0 + (m - {"start": 1, "end": 0}.get(at, 0.5)) * ww
             spans[-1] = [min(spans[-1][0], mx - 12), max(spans[-1][1], mx + 12)]
             d.box(s, mx - 9, ry + rh / 2 - 9, 18, 18, fill="ink", shape=MSO_SHAPE.DIAMOND)
@@ -281,6 +292,14 @@ def coverage_marks(d: Deck, s, c):
 
 
 # ------------------------------------------------------------------ how much of each total is done
+NO_DATE = "No date set"
+
+
+def is_date_head(head) -> bool:
+    """True for a column that holds due dates, by its heading."""
+    return bool(__import__("re").search(r"\b(due|date|by|deadline|when|go[- ]live)\b", str(head).lower()))
+
+
 @layout("progress_to_total", "For each item, how much of its total is done", "Numbers",
         "How far is each one towards its own total?",
         "Three to eight items (workstreams, sites, budgets, targets), each with an amount done and a total, where the reader "
@@ -292,6 +311,8 @@ def coverage_marks(d: Deck, s, c):
         {"items": S("list", required=True, min_items=3, max_items=8, fields={"name": 30, "figure": 24, "note": 50},
                     note="Each with numeric \"done\" and \"total\"; \"figure\" is the amounts as written (\"45 of 60 sites\"); \"highlight\": true on the one the title is about (its name and share take the accent); \"late\": true draws the bar in red; \"done\": null for a count nobody has reported, drawn as a dashed track with the words in \"unknown\" (\"Not reported\"), never as zero"),
          "item_label": S(max_chars=20), "done_label": S(max_chars=24),
+         "columns": S("strings", max_items=2, item_chars=16, note="Up to two more columns, such as \"Due\" and \"Owner\"; each item then gives "
+                      "\"cells\" in that order (18 characters each). When the items have due dates, a date column is expected: a date left out is drawn as \"No date set\""),
          "state_labels": S("row", fields={"done": 16, "in_progress": 16, "late": 16}, note="Other words for the key: complete, under way, late")},
         {"title": "Four of five workstreams are past halfway; record transfer is at 20%",
          "item_label": "Workstream", "done_label": "Done so far",
@@ -305,17 +326,24 @@ def progress_to_total(d: Deck, s, c):
     d.header(s, c)
     big = on_screen(d)
     items = c["items"]
-    name_w = 280 if big else 256
-    pct_w = 88
-    fig_w = 300 if big else 264
+    # Optional columns after the amounts: a due date, an owner. On screen only the first is kept. A due date that
+    # nobody has set is written out ("No date set"), never left blank.
+    cols = [str(v) for v in (c.get("columns") or [])][:1 if big else 2]
+    col_w = (190 if big else 160) if cols else 0
+    name_w = (250 if big else 216) if cols else (280 if big else 256)
+    pct_w = (92 if big else 72) if cols else 88
+    fig_w = ((236 if big else 200) if cols else (300 if big else 264))
     x_t = X0 + name_w
-    tw = X1 - x_t - pct_w - fig_w - 16
+    tw = X1 - x_t - pct_w - fig_w - 16 - col_w * len(cols)
     head = 32
-    # A few items do not fill the slide: the rows keep their height and the picture stands in the middle of the
-    # space, with as much room above it as below, instead of leaving the lower half empty.
-    y = centred_top(head + min(96.0, (BODY_Y1 - BODY_Y0 - head) / len(items)) * len(items) + 32)
+    # A few items do not fill the slide: the rows keep their height and start under the title, and the
+    # blank space stays at the bottom.
+    y = BODY_Y0
     d.text(s, X0 + 12, y, name_w - 12, head, [[(mid(c, "item_label"), B)]], size=T_BODY, color="muted", anchor="m")
     d.text(s, x_t, y, tw, head, [[(mid(c, "done_label"), B)]], size=T_BODY, color="muted", anchor="m")
+    x_c = X1 - col_w * len(cols)
+    for j, col in enumerate(cols):
+        d.text(s, x_c + j * col_w, y, col_w - 12, head, [[(col, B)]], size=T_BODY, color="muted", anchor="m")
     y += head
     d.line(s, X0, y, X1, y, color="ink")
     rh = min(96.0, (BODY_Y1 - y) / len(items))
@@ -325,7 +353,7 @@ def progress_to_total(d: Deck, s, c):
         on = bool(it.get("highlight"))
         if i:
             d.line(s, X0, ry, X1, ry)
-        known = it.get("done") is not None
+        known = it.get("done") is not None and _is_num(it.get("total")) and it["total"] > 0     # no total is no share: said in words, never drawn as zero
         share = max(0.0, min(1.0, float(it["done"]) / float(it["total"]))) if known else 0.0
         col = "accent" if on else "ink"
         d.text(s, X0 + 12, ry + 6, name_w - 20, rh - 12, [[(it["name"], B)]], size=T_HEAD, color=col, anchor="m")
@@ -335,7 +363,7 @@ def progress_to_total(d: Deck, s, c):
         else:                                   # a count nobody has reported is not a zero: a dashed track and words, no bar
             for xa, ya, xb, yb in ((x_t, by, x_t + tw, by), (x_t, by + bh, x_t + tw, by + bh), (x_t, by, x_t, by + bh), (x_t + tw, by, x_t + tw, by + bh)):
                 d.line(s, xa, ya, xb, yb, color="muted", dash=True)
-            d.text(s, x_t + 12, by, tw - 24, bh, mid(it, "unknown", "Not reported"), size=T_CAPTION, color="muted", anchor="m", fit=False)
+            d.text(s, x_t + 12, by, tw - 24, bh, mid(it, "unknown", "Not reported" if it.get("done") is None else "No total set"), size=T_CAPTION, color="muted", anchor="m", fit=False)
         if share > 0:
             # The deck's own colour: complete is the darkest, under way is lighter, late is red.
             st = "late" if it.get("late") else ("done" if share >= 1 else "in_progress")
@@ -343,14 +371,23 @@ def progress_to_total(d: Deck, s, c):
         d.text(s, x_t + tw + 12, ry + 6, pct_w - 12, rh - 12, [[(f"{share:.0%}" if known else "", B)]], size=T_HEAD, color=col, anchor="m", fit=False)
         sub = mid(it, "note")
         fx = x_t + tw + pct_w + 8
-        d.text(s, fx, ry + 6, fig_w, (rh - 12) / 2 if sub else rh - 12, mid(it, "figure", f"{it['done']:g} of {it['total']:g}" if known else f"of {it['total']:g}"), size=T_BODY,
+        d.text(s, fx, ry + 6, fig_w, (rh - 12) / 2 if sub else rh - 12, mid(it, "figure", f"{it['done']:g} of {it['total']:g}" if known else (f"of {it['total']:g}" if _is_num(it.get("total")) else (f"{it['done']:g} so far, no total set" if _is_num(it.get("done")) else ""))), size=T_BODY,
                anchor="b" if sub else "m")
         if sub:
             d.text(s, fx, ry + rh / 2 + 2, fig_w, rh / 2 - 8, sub, size=T_CAPTION, color="muted", anchor="t")
+        cells = list(it.get("cells") or [])
+        for j, col in enumerate(cols):
+            cell = str(cells[j]).strip() if j < len(cells) and cells[j] is not None else ""
+            dated = is_date_head(col)
+            if not cell:
+                cell = NO_DATE if dated else "Not named"
+            missing = cell in (NO_DATE, "Not named")
+            d.text(s, x_c + j * col_w, ry + 6, col_w - 12, rh - 12, [[(cell, B if dated else {})]], size=T_BODY, anchor="m",
+                   color="alert" if dated and (missing or it.get("late")) else ("muted" if missing else "ink"))
     end = y + rh * len(items)
     d.line(s, X0, end, X1, end, color="ink")
     used = {"late" if it.get("late") else ("done" if float(it["done"]) >= float(it["total"]) else "in_progress")
-            for it in items if it.get("done") is not None and float(it["done"]) > 0}
+            for it in items if it.get("done") is not None and _is_num(it.get("total")) and it["total"] > 0 and float(it["done"]) > 0}
     if len(used) > 1 and end + 32 <= BODY_Y1 + 8:     # one state needs no key; two or three do
         d.state_key(s, x_t, end + 6, used, {"done": "Complete", "in_progress": "Under way", **(c.get("state_labels") or {})})
 

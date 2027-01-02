@@ -193,6 +193,13 @@ See [first-draft-rules.md](first-draft-rules.md). `check` fails without them; `b
 | `highlight_reason` | `compare_rows`, `plain_table`, `coverage_marks` | Required with a highlight: a few words drawn on the marked row that say why it is marked. |
 | row `state`, `done_until` | `gantt` | `done`, `in_progress`, `planned` or `late` on every row colours the bars by state in shades of the theme colour, with a key. `done_until` is the last finished step of a bar under way. |
 | item `done: null`, `late` | `progress_to_total` | A count nobody reported, drawn as "Not reported" (never as zero); `late: true` draws the bar in red. |
+| `speaker_notes` | slide | The presenter's own notes, a text or a list of lines. Written into the notes of both versions; never drawn. |
+| `no_closing_ask` | deck | The person's words for why the deck ends without an ask (a review that informs). The storyline critic then does not demand a decision, an owner and a date on the last slide. |
+| `columns`, item `cells` | `progress_to_total` | Up to two more columns, such as `["Due", "Owner"]`, with each item's `cells` in that order. A due date left out is drawn as "No date set". |
+| item `total: null` | `progress_to_total` | An item with no total yet: drawn as "No total set" with no bar. |
+| step `state` | `chevron_flow` | `done`, `in_progress`, `planned` or `late`: the arrow takes the shade of that state and the slide gets a key. |
+| row `more_bars`, `milestone` list | `gantt` | `more_bars`: `[{"start", "end"}]` for a task that stops and starts again. `milestone` may be a list of step numbers. Up to fourteen rows. |
+| `dates_in_notes_ok` | slide | A sentence saying why dates written in the notes of a status slide are not due dates; waives that check. |
 | `similar_slides_ok` | deck | A sentence saying why the deck is a run of like-for-like slides; waives the variety check. |
 | `reader` | deck | `{"who": "...", "asks": [{"q": "...", "slide": n}, {"q": "...", "open": "why not answered"}], "knows": ["short forms"]}`. At least three questions. |
 | `derived` | deck | Figures you worked out: `{"figure": "about 165", "working": "50 / (15 / 50)", "assumes": "...", "asked": "the person's words, for a rate or an average"}`. |
