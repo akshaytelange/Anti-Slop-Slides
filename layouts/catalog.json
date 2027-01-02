@@ -333,6 +333,54 @@
   }
  },
  {
+  "id": "appendix_divider",
+  "name": "Appendix divider before the backup slides",
+  "family": "Structure",
+  "answers": "Where does the talk end and the backup material begin?",
+  "use_when": "The deck has backup slides: working, detail or reference pages that are not part of the talk. One divider stands before the first of them, after the closing slide (and after the thank-you slide when there is one), and may list what the backup holds.",
+  "avoid_when": "The deck has no backup slides, or the slides that follow are part of the story: those belong in the agenda's parts.",
+  "slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 30,
+    "note": "\"Appendix\" or \"Backup\", or the same in the deck's language"
+   },
+   "contents": {
+    "type": "strings",
+    "required": false,
+    "max_items": 6,
+    "item_chars": 70,
+    "note": "What the backup slides hold, one line each, in their order"
+   }
+  },
+  "example": {
+   "title": "Appendix",
+   "contents": [
+    "How the ten days were measured",
+    "The full list of suppliers"
+   ]
+  },
+  "engine": "layouts",
+  "screen": "Same slide, larger type",
+  "simple": "contents up to 5",
+  "simple_slots": {
+   "title": {
+    "type": "text",
+    "required": true,
+    "max_chars": 90,
+    "note": "\"Appendix\" or \"Backup\", or the same in the deck's language"
+   },
+   "contents": {
+    "type": "strings",
+    "required": false,
+    "max_items": 5,
+    "item_chars": 39,
+    "note": "What the backup slides hold, one line each, in their order"
+   }
+  }
+ },
+ {
   "id": "one_page_case",
   "name": "The whole case on one page",
   "family": "Summary",
@@ -10867,8 +10915,8 @@
    "unit_name": {
     "type": "text",
     "required": false,
-    "max_chars": 10,
-    "note": "What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"
+    "max_chars": 24,
+    "note": "What one step is (\"Week\", \"Sprint\", \"Week of month\"), written beside the scale. Required when the steps are numbers: a row of bare 1, 2, 3 does not say what it counts"
    },
    "today_label": {
     "type": "text",
@@ -10947,6 +10995,7 @@
      "provisional": true
     }
    ],
+   "unit_name": "Week",
    "today": 9,
    "today_label": "Today",
    "milestone_label": "Go-live, week 20",
@@ -11029,8 +11078,8 @@
    "unit_name": {
     "type": "text",
     "required": false,
-    "max_chars": 6,
-    "note": "What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"
+    "max_chars": 14,
+    "note": "What one step is (\"Week\", \"Sprint\", \"Week of month\"), written beside the scale. Required when the steps are numbers: a row of bare 1, 2, 3 does not say what it counts"
    },
    "today_label": {
     "type": "text",

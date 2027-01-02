@@ -65,6 +65,14 @@ Use one entry per evidence section between the summary and the closing slide. Co
 
 Repeat `decision.recommendation` and each phrase in `decision.conditions` in the final title or ask. Without that block, put the decision in the summary's `ask` (otherwise the summary title is used). Carry through any “unless” clause in that ask. Keep the metric and supporting figures separate from the decision phrase when using the block.
 
+## Deck-wide look
+
+| Field | Where | Effect |
+|---|---|---|
+| `logo` | deck | `"logo.png"`, or `{"file": "logo.png", "height": 40}` (24 to 56 px). A PNG or JPEG named by a path from the spec's folder. Drawn at the top right of every slide that has a title (not the cover, a section divider, the thank-you slide or the appendix divider), in one box; the title's box ends 24 px before it. Keep the file in the user's own folder, not in the skill's. |
+| `source_lines` | deck | `false` leaves the "Source: ..." text off every slide. Notes and the mark for assumed figures still print. Ask the user for each deck; the default is to show them. Audit such a deck with `--allow no_sources`. |
+| `backup` | slide | `true` marks a backup slide. The first backup slide needs an `appendix_divider` before it. Slides after a `thank_you` slide count as backup without the mark. |
+
 ## Page furniture (any slide type except `cover`)
 
 | Field | Where | What it does |

@@ -2,6 +2,17 @@
 
 All notable changes to this project. Dates are commit dates. All example data is synthetic.
 
+## Unreleased: lessons from a deck finished by hand (2027-01-01)
+
+An author finished a real deck by hand and sent back the result. What they had to correct is now drawn right or refused.
+
+- **The page number and the title stand in one place on every slide.** Two routines drew them: the layout library and `scripts/build_deck.py` (agenda, section and chart slides). The second put the page number about 3 pt higher and a little to the left, in a larger box, and started the title 0.4 px further right, so the number jumped on every agenda and section slide of a mixed deck. Both now use the same boxes, and the audit reports "Page number moves between slides" (REFLEX) for any deck where the number changes place or size.
+- **Figures of equal rank take one size.** The audit reports big bold figures that stand side by side at mixed sizes ("Equal figures at different sizes", REFLEX).
+- **A deck can carry a logo** (`"logo"` at the top of the spec). It stands at the top right of every titled slide, and the title's box ends before it, so a long title wraps to a second line and never touches the logo. The intake asks for a brand colour and a logo once.
+- **`appendix_divider`**, a divider before the backup slides. `check` fails when a slide follows the thank-you slide, or is marked `"backup": true`, with no divider before it. The audit looks for the closing slide before the divider.
+- **A numbered scale says what it counts.** `gantt` requires `"unit_name"` when its steps are numbers (it was optional, and held 10 characters; now 24).
+- **Source lines are the person's choice.** `"source_lines": false` leaves the "Source: ..." text off every slide; the audit takes `--allow no_sources`. The intake asks for each deck, and the default is to show them.
+
 ## Unreleased: status decks (2027-01-01)
 
 - **Three layouts.** `summary_panel`: the summary as one filled panel, two to four points side by side, each led by its key figure (or an icon when no point has a figure), with the ask in a line below. `projects_by_stage`: every item of a portfolio as a bar on one scale, grouped by the stage it has reached. `number_journey`: how one figure (a cost, a lead time, a headcount) moved over dated steps, each with its reason, against an optional line for the target or budget. Catalog: 103 layouts.

@@ -262,6 +262,9 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
         if not (labels or periods or whole(units)):
             out.append(f"slide {n} ({lid}): give the time scale: \"units\" (how many days, weeks, months or quarters), \"unit_labels\", or \"periods\" with their \"units\".")
             bad = True
+        if not labels and not str(c.get("unit_name") or "").strip():
+            out.append(f"slide {n} ({lid}) unit_name: the scale is written as bare numbers (1, 2, 3), so say what one step is: "
+                       "\"unit_name\": \"Week\", \"Sprint\", \"Day\" or \"Week of month\". Or name the steps with \"unit_labels\".")
         if not bad:
             total = library_plans.gantt_total(c)
             if periods and sum(p["units"] for p in periods) != total:
@@ -450,7 +453,7 @@ def validate(c: dict, n: int = 0, mode: str = "read") -> list[str]:
     if lid == "chart_callout" and len(c.get("categories") or []) != len(c.get("values") or []):
         out.append(f"slide {n} ({lid}): categories and values differ in length.")
     # claim_basis and section are read by the storyline critic and the tracker, not drawn by the layout.
-    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found", "unconfirmed", "speaker_notes", "dates_in_notes_ok"}
+    known = set(REGISTRY[lid]["slots"]) | {"layout", "present", "claim_basis", "section", "backup", "sequence", "no_picture", "compares_periods", "researched", "one_measure_ok", "rows_found", "unconfirmed", "speaker_notes", "dates_in_notes_ok"}
     for k in c:
         if k not in known:
             out.append(f"slide {n} ({lid}): field '{k}' is not used by this layout.")
@@ -667,7 +670,7 @@ def with_assumed(spec: dict, mode: str = "read") -> dict:
 
 
 # ------------------------------------------------------- deck-level looks
-QUIET = {"cover_split", "cover_hero", "section_divider", "thank_you"}
+QUIET = {"cover_split", "cover_hero", "section_divider", "thank_you", "appendix_divider"}
 
 
 def one_look(slides: list[dict], version: str) -> list[str]:
@@ -945,6 +948,7 @@ def check(spec: dict, spec_dir: Path | None = None) -> list[str]:
         probs += checks.boxes_notes(spec["slides"], "pre-read")
     probs += checks.variety_notes(spec)
     probs += checks.section_notes(spec)
+    probs += checks.backup_notes(spec)
     if not any("unknown layout" in p or "required, but missing" in p for p in probs):
         import contextlib
         import io
@@ -1169,6 +1173,12 @@ def build_mode(spec: dict, out: Path, mode: str = "read", strict: bool = True, s
     # without its highlight.
     import copy as _copy
     spec = with_assumed(_copy.deepcopy(spec), mode)
+    if spec.get("logo"):
+        # The logo is named from the spec's folder; from here on every builder reads one absolute path.
+        lg = {"file": spec["logo"]} if isinstance(spec["logo"], str) else dict(spec["logo"])
+        if lg.get("file") and not Path(str(lg["file"])).is_absolute():
+            lg["file"] = str((spec_dir or Path.cwd()) / str(lg["file"]))
+        spec["logo"] = lg
     mixed = any("type" in sl for sl in spec["slides"])
     if mode == "read":
         made, notes, problems = read_spec(spec), None, one_look(spec["slides"], "pre-read")
@@ -1335,6 +1345,10 @@ def build(spec: dict, out: Path, strict: bool = True, deck_class=Deck) -> tuple[
         raise SystemExit("Content does not fit:\n  " + "\n  ".join(problems))
     d = deck_class(spec.get("theme"))
     d.assumed_ok = spec.get("assumed_figures") is True
+    try:
+        d.settings(spec)
+    except ValueError as e:
+        raise SpecError(str(e)) from e
     refused = []
     for n, c in enumerate(spec["slides"], 1):
         s = d.slide()
@@ -1508,7 +1522,7 @@ TWO_ASK = re.compile(r"\b(?:two|both) (?:options?|plans?|routes?|suppliers?|vend
                      r"|\b(?:lease|rent|build|make|buy|partner|keep|replace|repair|hire|outsource|insource|stay|move) or "
                      r"(?:lease|rent|build|make|buy|partner|keep|replace|repair|hire|outsource|insource|stay|move)\b", re.I)
 # Covers, dividers and the thank-you slide answer a question about the deck, never one about its content.
-FURNITURE = {"cover_hero", "cover_split", "cover", "section_divider", "thank_you", "agenda"}
+FURNITURE = {"cover_hero", "cover_split", "cover", "section_divider", "thank_you", "appendix_divider", "agenda"}
 FURNITURE_ASK = re.compile(r"\b(?:cover|opening|title slide|first slide|divider|section|agenda|thank|closing slide|last slide)\b", re.I)
 
 

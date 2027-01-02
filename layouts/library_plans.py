@@ -52,7 +52,7 @@ def gantt_total(c) -> int:
                    note="Each with \"start\" and \"end\" (step numbers from 1, inclusive); optional \"more_bars\" (a list of {start, end} for a task that stops and starts again), \"milestone\" (a step number, or a list of them; the diamond stands at the end of the bar's last step, at the start of its first step and in the middle of any other, and \"milestone_at\": \"start\", \"middle\" or \"end\" moves it), \"highlight\": true, \"provisional\": true for dates not yet agreed (lighter bar), and a short \"label\" beside the bar such as \"continues into next year\". For a progress report: \"state\" on every row (done, in_progress, planned or late) and optional \"done_until\" (the last finished step of a bar that is under way)"),
          "state_labels": S("row", fields={"done": 16, "in_progress": 16, "planned": 16, "late": 16}, note="Other words for the key of states"),
          "today": S("int", note="Step number where the today line is drawn"),
-         "unit_name": S(max_chars=10, note="What one step is (\"Week\", \"Sprint\", \"Day\"), written beside the scale when the steps are numbers"),
+         "unit_name": S(max_chars=24, note="What one step is (\"Week\", \"Sprint\", \"Week of month\"), written beside the scale. Required when the steps are numbers: a row of bare 1, 2, 3 does not say what it counts"),
          "today_label": S(max_chars=16), "milestone_label": S(max_chars=30, note="Words for the diamond in the key; \"Milestone\" when left out"),
          "provisional_label": S(max_chars=30, note="Words for the lighter bar in the key; \"Dates not yet agreed\" when left out")},
         {"title": "The booking system goes live in week 20; staff training is the only task that cannot slip",
@@ -64,7 +64,7 @@ def gantt_total(c) -> int:
                   {"group": "People", "name": "Write to patients", "start": 14, "end": 20},
                   {"group": "Go-live", "name": "Two clinics first", "start": 20, "end": 22, "milestone": 20},
                   {"group": "Go-live", "name": "All clinics", "start": 23, "end": 26, "provisional": True}],
-         "today": 9, "today_label": "Today", "milestone_label": "Go-live, week 20",
+         "unit_name": "Week", "today": 9, "today_label": "Today", "milestone_label": "Go-live, week 20",
          "source": "Project plan (placeholder data)"})
 def gantt(d: Deck, s, c):
     d.header(s, c)

@@ -617,6 +617,65 @@ def find_stat_tile_rows(slide) -> list[int]:
     return [len(row) for row in _tile_rows(slide)]
 
 
+def _sizes_pt(shape) -> set[float]:
+    return {r.font.size.pt for p in shape.text_frame.paragraphs for r in p.runs if r.font.size is not None and r.text.strip()}
+
+
+def page_number_findings(prs, slide_h: float) -> list[dict[str, str]]:
+    """The page number stands in one box and one size on every slide. A number that sits a few points higher or
+    further left on some slides jumps as the reader pages through, which the eye catches at once."""
+    seen: dict[tuple, list[int]] = {}
+    for idx, slide in enumerate(prs.slides, start=1):
+        for sh in slide.shapes:
+            if not sh.has_text_frame or sh.top is None or sh.text_frame.text.strip() != str(idx):
+                continue
+            if emu_to_in(sh.top) < slide_h - 0.65 or emu_to_in(sh.width) > 1.5:
+                continue
+            anchor = str(sh.text_frame.vertical_anchor or "top")
+            # Where the digits print: the right edge and the top of the box, its height when the text is not
+            # anchored to the top, and the size of the type. Rounded to a hundredth of an inch.
+            key = (round(emu_to_in(sh.left + sh.width), 2), round(emu_to_in(sh.top), 2),
+                   round(emu_to_in(sh.height), 2) if "TOP" not in anchor.upper() else 0, tuple(sorted(_sizes_pt(sh))))
+            seen.setdefault(key, []).append(idx)
+            break
+    if len(seen) <= 1:
+        return []
+    groups = sorted(seen.values(), key=len, reverse=True)
+    odd = sorted(i for g in groups[1:] for i in g)
+    return [{"severity": "SOME", "tell": "#29 Page number moves between slides",
+             "detail": f"The page number stands in a different place or size on slide(s) {', '.join(map(str, odd))} than on the other "
+                       f"{len(groups[0])}. Draw it in one box on every slide."}]
+
+
+def equal_figure_findings(slide) -> list[dict[str, str]]:
+    """Figures of equal rank on one slide are set in one size. Big bold figures that stand side by side (one top
+    edge, one height: a row of tiles, parts of one bar, cards of one process) and differ in size read as if the
+    larger figure mattered more, when the size only followed the width of its box."""
+    rows: dict[tuple, list[tuple[float, str]]] = {}
+    for sh in slide.shapes:
+        if not sh.has_text_frame or sh.top is None:
+            continue
+        runs = [r for p in sh.text_frame.paragraphs for r in p.runs if r.text.strip()]
+        txt = sh.text_frame.text.strip()
+        sizes = {r.font.size.pt for r in runs if r.font.size is not None}
+        if not runs or len(sizes) != 1 or not all(r.font.bold for r in runs) or len(txt) > 24 or "\n" in txt:
+            continue
+        if not (any(ch.isdigit() for ch in txt) or len(txt) <= 10):
+            continue      # a heading beside a figure is not a figure; a short stand-in for one ("No date", "None") is
+        rows.setdefault((round(emu_to_in(sh.top), 2), round(emu_to_in(sh.height), 2)), []).append((sizes.pop(), txt))
+    out = []
+    for group in rows.values():
+        sizes = sorted({sz for sz, _ in group})
+        # A row of figures: at least one at a display size, and at least one with a digit in it.
+        if len(group) >= 2 and len(sizes) > 1 and sizes[-1] >= 24 and sum(any(ch.isdigit() for ch in t) for _, t in group) >= max(1, len(group) // 2):
+            small = min(group)
+            out.append({"severity": "SOME", "tell": "#23 Equal figures at different sizes",
+                        "detail": f"Figures side by side are set at {', '.join(f'{z:g}' for z in sizes)} pt (\"{small[1]}\" is the smallest). "
+                                  "Figures of equal rank take one size: the largest at which every one of them fits, with a qualifier "
+                                  "such as \"About\" on its own line above the figure if that is what makes one too wide."})
+    return out
+
+
 FLOOR_TELLS = {
     "#32 Same body on two slides",
     "#29 Out-of-bounds shape",
@@ -682,7 +741,7 @@ THANKS_RE = re.compile(r"^(thank you|thanks|many thanks|thank you for your time)
 def is_signpost(slide) -> bool:
     """An agenda, a section slide or a thank-you slide: it guides the reader and carries no claim of its own."""
     name = str(getattr(slide, "name", "") or "").lower()
-    if name in ("agenda", "section", "thanks"):
+    if name in ("agenda", "section", "thanks", "appendix"):
         return True
     return any(sh.has_text_frame and THANKS_RE.match(sh.text_frame.text.strip()) for sh in slide.shapes)
 
@@ -738,7 +797,7 @@ def story_checks(prs, slide_h: float, slide_w: float, first_slide_is_cover: bool
     return out
 
 
-ALLOWANCES = {"tracker", "sticker", "appendix", "rag", "dashboard"}
+ALLOWANCES = {"tracker", "sticker", "appendix", "rag", "dashboard", "no_sources"}
 
 
 def _rag_markers(slide):
@@ -799,6 +858,12 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
         if not (thanks or (entry and is_assumed_list(entry[1]))):
             break      # a thank-you slide the person asked for comes after the closing slide, not in its place
         closing_idx -= 1
+    # Backup slides stand behind an appendix divider: the closing slide is looked for before it.
+    divider = next((i for i, sl in enumerate(prs.slides, start=1) if str(getattr(sl, "name", "") or "").lower() == "appendix"), None)
+    if divider and divider > 1:
+        closing_idx = divider - 1
+        while closing_idx > 1 and any(sh.has_text_frame and THANKS_RE.match(sh.text_frame.text.strip()) for sh in prs.slides[closing_idx - 1].shapes):
+            closing_idx -= 1
     allowed = set(allow)
     if allowed - ALLOWANCES:
         raise ValueError(f"Unknown consulting exceptions: {sorted(allowed - ALLOWANCES)}")
@@ -1234,6 +1299,9 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
                     "detail": f'Simplify "{m.group(0)}" — say the point directly.',
                 })
 
+        if not is_cover:
+            findings += equal_figure_findings(slide)
+
         if is_closing and total_slides >= 4:
             if not re.search(r"\b(owner|due|deadline|decision|approve|assign|next\s+review)\b", joined, re.IGNORECASE):
                 findings.append({
@@ -1246,7 +1314,7 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
             has_numbers = bool(re.search(r"\b\d+(?:,\d{3})*(?:\.\d+)?%?\b", joined))
             footer_joined = "\n".join(footer_text_parts)
             has_source = bool(re.search(r"\b(source|synthetic|data|internal|fiscal|q[1-4]\s+20\d{2})\b", footer_joined, re.IGNORECASE))
-            if has_numbers and not has_source:
+            if has_numbers and not has_source and "no_sources" not in allowed:
                 findings.append({
                     "severity": "WEAK",
                     "tell": "#8 Verify source citation",
@@ -1356,6 +1424,7 @@ def _audit_presentation(prs, path, first_slide_is_cover, final, allow):
             "detail": f"Found {len(counted_colors)} distinct saturated fill colors: {', '.join(c for c in accent_colors if c in counted_colors)}. Aim for 1 accent.",
         })
 
+    deck_findings += page_number_findings(prs, slide_h)
     deck_findings += story_checks(prs, slide_h, slide_w, first_slide_is_cover)
 
     counts = {"STRONG": 0, "SOME": 0, "WEAK": 0}
